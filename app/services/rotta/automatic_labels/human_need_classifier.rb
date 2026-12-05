@@ -12,7 +12,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   MODEL = 'deepseek/deepseek-v4.1-flash-1017'.freeze
   FALLBACK_MODELS = %w[deepseek/deepseek-v4-flash-0731 google/gemini-3.1-flash-lite].freeze
   VISION_FALLBACK_MODELS = %w[google/gemini-3.1-flash-lite].freeze
-  MAX_TOKENS = 200
+  # Room for the JSON even when the model reasons first on a long message.
+  MAX_TOKENS = 1000
   TIMEOUT_SECONDS = 20
   MAX_MESSAGE_CHARS = 900
   MAX_CONTEXT_MESSAGES = 10
@@ -59,14 +60,16 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
 
   # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
   def call(context)
-    content = request(
-      [MODEL, *FALLBACK_MODELS],
-      [
-        { role: 'system', content: system_prompt(context[:phase].to_s) },
-        { role: 'user', content: JSON.generate(sanitize_context(context)) }
-      ]
-    )
-    parse_decision(content)
+    messages = [
+      { role: 'system', content: system_prompt(context[:phase].to_s) },
+      { role: 'user', content: JSON.generate(sanitize_context(context)) }
+    ]
+    parse_decision(request([MODEL, *FALLBACK_MODELS], messages))
+  rescue Error => e
+    raise unless e.message.include?('JSON')
+
+    # The main model sometimes answers without JSON: ask the next one once.
+    parse_decision(request(FALLBACK_MODELS, messages))
   end
 
   def classify_image(bytes:, content_type:, caption: nil)
@@ -111,6 +114,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
         models: models,
         temperature: 0,
         max_tokens: MAX_TOKENS,
+        reasoning: { effort: 'low', exclude: true },
         response_format: { type: 'json_object' },
         messages: messages
       }.to_json,

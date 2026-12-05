@@ -25,6 +25,8 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_MARKERS = '(or[çc]amento final|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
                   'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
   CANCEL = /\bcancel\w*/
+  LONG_TEXT = 280
+  LONG_TEXT_CHECKED = %w[contrato reclamacao].freeze
   OFFER_TO_ADVANCE = /
     \b(?:(?:podemos|posso|quer|deseja|vamos|gostaria\ de)\s+(?:\w+\s+){0,2}
          (?:seguir|prosseguir|dar\ andamento|reservar|agendar|fechar|confirmar|garantir|montar\ o\ contrato|
@@ -115,6 +117,11 @@ class Rotta::AutomaticLabels::CaioDecision
     end
 
     strong = @analysis.categories(Rules::ANY).first
+    # A long message describing the move ("espelho quebrado", "assinatura da
+    # caixa") can hit these words by chance: the AI confirms when it is on.
+    if strong && @llm && LONG_TEXT_CHECKED.include?(strong) && @analysis.text.length > LONG_TEXT
+      return ask_llm(phase, hint: strong, fallback: strong)
+    end
     return applied(strong, phase) if strong
 
     attachment = attachment_outcome(phase)
@@ -182,7 +189,8 @@ class Rotta::AutomaticLabels::CaioDecision
 
   # A bare "ok/obrigado", a refusal or a "vou pensar" is not a return.
   def archived_idle?
-    return false if attachment_types.any?
+    # A transcribed audio is judged by what was said; other media always count.
+    return false if (attachment_types - ['audio']).any? || @audio_pending
 
     @analysis.idle?
   end

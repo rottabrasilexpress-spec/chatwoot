@@ -168,6 +168,7 @@ class Rotta::AutomaticLabels::CaioRules
        (?:fechei|fechamos|fechado|fechada|contratei|contratamos)\ com\ (?:a\ |o\ |uma\ |um\ )?(?!voces\b|vcs\b|vc\b|rotta\b)[a-z]+|
        (?:consegui|conseguimos|achei|achamos|encontrei|encontramos|arrumei|arrumamos)\ (?:um\ |uma\ |outro\ |outra\ )?
          (?:frete|empresa|mudanca|transportadora|orcamento|preco|valor|opcao|carreto|caminhao)|
+       (?:ja|ate)\ (?:me\ )?mudei|mudei\ ja|ja\ (?:nos\ )?mudamos|ja\ fiz\ a\ mudanca|
        cancel\w*)\b
   /x
   DEFERRAL = /
