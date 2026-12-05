@@ -145,14 +145,16 @@ class User < ApplicationRecord
   end
 
   def push_event_data
+    # Each avatar_url call signs a new variant URL; build it once for both keys.
+    avatar = avatar_url
     {
       id: id,
       name: name,
       available_name: available_name,
-      avatar_url: avatar_url,
+      avatar_url: avatar,
       type: 'user',
       availability_status: availability_status,
-      thumbnail: avatar_url
+      thumbnail: avatar
     }
   end
 

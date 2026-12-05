@@ -142,6 +142,12 @@ class Message < ApplicationRecord
   after_update_commit :dispatch_update_event
   after_commit :reindex_for_search, if: :should_index?, on: [:create, :update]
 
+  # Optional per-request cache of sender payloads. Conversation lists render one
+  # latest message per card and the same few agents/contacts repeat across
+  # cards; building their avatar URLs and availability once per request keeps
+  # the list response fast. Never set outside a single render.
+  attr_writer :sender_payload_cache
+
   def channel_token
     @token ||= inbox.channel.try(:page_access_token)
   end
@@ -183,9 +189,19 @@ class Message < ApplicationRecord
   end
 
   def merge_sender_attributes(data)
-    data[:sender] = sender.push_event_data if sender && !sender.is_a?(AgentBot)
-    data[:sender] = sender.push_event_data(inbox) if sender.is_a?(AgentBot)
+    return data unless sender
+
+    data[:sender] = cached_sender_payload do
+      sender.is_a?(AgentBot) ? sender.push_event_data(inbox) : sender.push_event_data
+    end
     data
+  end
+
+  def cached_sender_payload
+    return yield unless @sender_payload_cache
+
+    key = [sender_type, sender_id, (inbox_id if sender.is_a?(AgentBot))]
+    @sender_payload_cache[key] ||= yield
   end
 
   def webhook_push_event_data
