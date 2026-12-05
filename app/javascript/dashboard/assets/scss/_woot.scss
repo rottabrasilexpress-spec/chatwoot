@@ -55,6 +55,14 @@ body,
   scrollbar-width: thin;
 }
 
+// The two long lists people drag all day (conversations and the chat
+// thread) get a full-width bar: Chrome ignores ::-webkit-scrollbar once
+// scrollbar-width is set, and "thin" leaves a strip too narrow to grab.
+#app .conversations-list,
+#app .conversation-panel {
+  scrollbar-width: auto;
+}
+
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,
 #app::-webkit-scrollbar,

@@ -765,7 +765,7 @@ export default {
 
 :global(.conversation-panel) {
   scrollbar-color: rgb(var(--slate-7)) transparent;
-  scrollbar-width: thin;
+  scrollbar-width: auto;
 }
 
 :global(.conversation-panel::-webkit-scrollbar) {

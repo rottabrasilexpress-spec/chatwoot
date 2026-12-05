@@ -241,7 +241,7 @@ const getInReplyToMessage = parentMessage => {
 
 <template>
   <ul
-    class="rotta-message-list px-4 bg-n-surface-1"
+    class="rotta-message-list bg-n-surface-1 px-2.5 sm:px-3"
     :class="{ 'rotta-message-list--email': isAnEmailChannel }"
   >
     <slot name="beforeAll" />
@@ -402,6 +402,30 @@ const getInReplyToMessage = parentMessage => {
       > .rotta-bubble-outgoing
   ) {
   box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
+}
+
+/* Photos: the time sits on the picture, white on a soft dark fade. */
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep([data-bubble-name='image'] > .text-xs:last-child) {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  z-index: 1;
+  margin: 0;
+  padding: 1.25rem 0.5rem 0.3rem 2rem;
+  color: #fff !important;
+  background: radial-gradient(
+    at bottom right,
+    rgb(11 20 26 / 0.5),
+    transparent 70%
+  );
+  border-bottom-right-radius: 9px;
+  pointer-events: none;
+}
+
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep([data-bubble-name='image'] > .text-xs:last-child *) {
+  color: #fff !important;
 }
 
 .rotta-message-list :deep(.message--unread) {

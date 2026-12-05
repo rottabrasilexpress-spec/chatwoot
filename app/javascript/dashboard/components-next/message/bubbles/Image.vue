@@ -50,7 +50,7 @@ const handleImageError = () => {
 
 <template>
   <BaseBubble
-    class="overflow-hidden p-1.5"
+    class="overflow-hidden p-[3px]"
     data-bubble-name="image"
     @click="showGallery = true"
   >
@@ -60,9 +60,12 @@ const handleImageError = () => {
         {{ $t('COMPONENTS.MEDIA.IMAGE_UNAVAILABLE') }}
       </p>
     </div>
-    <div v-else-if="isLoaded" class="relative group rounded-lg overflow-hidden">
+    <div
+      v-else-if="isLoaded"
+      class="relative group overflow-hidden rounded-[9px]"
+    >
       <img
-        class="rotta-single-image block max-w-full max-h-80 w-auto h-auto object-contain skip-context-menu"
+        class="rotta-single-image block h-auto w-full object-cover skip-context-menu"
         :src="attachment.dataUrl"
         :width="attachment.width"
         :height="attachment.height"
@@ -100,6 +103,8 @@ const handleImageError = () => {
 
 <style scoped>
 .rotta-single-image {
-  max-width: min(20rem, 100%);
+  width: min(20.5rem, 100%);
+  max-height: 22rem;
+  min-height: 6rem;
 }
 </style>

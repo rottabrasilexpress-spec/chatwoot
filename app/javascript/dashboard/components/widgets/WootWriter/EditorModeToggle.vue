@@ -1,6 +1,6 @@
 <script setup>
-import { computed, useTemplateRef } from 'vue';
-import { useElementSize } from '@vueuse/core';
+import { computed } from 'vue';
+import Icon from 'next/icon/Icon.vue';
 import { REPLY_EDITOR_MODES } from './constants';
 
 const props = defineProps({
@@ -28,62 +28,21 @@ const props = defineProps({
 
 const emit = defineEmits(['setReplyMode', 'openConversationAi']);
 
-const wootEditorReplyMode = useTemplateRef('wootEditorReplyMode');
-const wootEditorPrivateMode = useTemplateRef('wootEditorPrivateMode');
-const wootEditorConversationAiMode = useTemplateRef(
-  'wootEditorConversationAiMode'
+/**
+ * Private note is forced when replies are restricted; otherwise the mode
+ * prop decides.
+ */
+const isPrivate = computed(
+  () => props.isReplyRestricted || props.mode === REPLY_EDITOR_MODES.NOTE
 );
 
-const replyModeSize = useElementSize(wootEditorReplyMode);
-const privateModeSize = useElementSize(wootEditorPrivateMode);
-const conversationAiModeSize = useElementSize(wootEditorConversationAiMode);
-
-/**
- * Computed boolean indicating if the editor is in private note mode
- * When isReplyRestricted is true, force switch to private note
- * Otherwise, respect the current mode prop
- * @type {ComputedRef<boolean>}
- */
-const isPrivate = computed(() => {
-  if (props.isReplyRestricted) {
-    // Force switch to private note when replies are restricted
-    return true;
-  }
-  // Otherwise respect the current mode
-  return props.mode === REPLY_EDITOR_MODES.NOTE;
-});
-
-const activeModeSize = computed(() => {
-  if (props.conversationAiActive) return conversationAiModeSize.width.value;
-  if (isPrivate.value) return privateModeSize.width.value;
-  return replyModeSize.width.value;
-});
-
-/**
- * Computes the width of the sliding background chip in pixels
- * Includes 16px of padding in the calculation
- * @type {ComputedRef<string>}
- */
-const width = computed(() => {
-  const widthWithPadding = activeModeSize.value + 16;
-  return `${widthWithPadding}px`;
-});
-
-/**
- * Computes the X translation value for the sliding background chip
- * Translates by the width of reply mode + padding when in private mode
- * @type {ComputedRef<string>}
- */
-const translateValue = computed(() => {
-  let xTranslate = 0;
-  if (props.conversationAiActive) {
-    xTranslate = replyModeSize.width.value + privateModeSize.width.value + 32;
-  } else if (isPrivate.value) {
-    xTranslate = replyModeSize.width.value + 16;
-  }
-
-  return `${xTranslate}px`;
-});
+const isLocked = computed(() => props.disabled || props.isReplyRestricted);
+const replyActive = computed(
+  () => !isPrivate.value && !props.conversationAiActive
+);
+const privateActive = computed(
+  () => isPrivate.value && !props.conversationAiActive
+);
 
 const selectMode = mode => {
   emit('setReplyMode', mode);
@@ -93,73 +52,145 @@ const selectMode = mode => {
 <template>
   <div
     role="group"
-    :aria-disabled="disabled || isReplyRestricted"
-    class="flex items-center w-auto h-8 p-1 transition-all border rounded-full bg-n-alpha-2 group relative duration-300 ease-in-out z-0 active:scale-[0.995] active:duration-75"
-    :class="{
-      'cursor-not-allowed': disabled || isReplyRestricted,
-    }"
+    :aria-disabled="isLocked"
+    class="rotta-mode-tabs"
+    :class="{ 'cursor-not-allowed': isLocked }"
   >
     <button
-      ref="wootEditorReplyMode"
       type="button"
       data-reply-mode
-      class="flex items-center gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm border-0 bg-transparent"
-      :class="{
-        'bg-n-solid-1 shadow-sm ring-1 ring-n-brand/20 font-semibold text-n-slate-12':
-          !isPrivate && !conversationAiActive,
-      }"
-      :disabled="disabled || isReplyRestricted"
-      :data-active="!isPrivate && !conversationAiActive"
-      :aria-pressed="!isPrivate && !conversationAiActive"
+      class="rotta-mode-tab rotta-mode-tab--reply"
+      :disabled="isLocked"
+      :data-active="replyActive"
+      :aria-pressed="replyActive"
       @click.stop="selectMode(REPLY_EDITOR_MODES.REPLY)"
     >
+      <Icon icon="i-lucide-reply" class="rotta-mode-tab__icon" />
       {{ $t('CONVERSATION.REPLYBOX.REPLY') }}
     </button>
     <button
-      ref="wootEditorPrivateMode"
       type="button"
       data-private-note-mode
-      class="flex items-center gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm border-0 bg-transparent"
-      :class="{
-        'bg-n-solid-1 shadow-sm ring-1 ring-n-brand/20 font-semibold text-n-slate-12':
-          isPrivate && !conversationAiActive,
-      }"
-      :disabled="disabled || isReplyRestricted"
-      :data-active="isPrivate && !conversationAiActive"
-      :aria-pressed="isPrivate && !conversationAiActive"
+      class="rotta-mode-tab rotta-mode-tab--note"
+      :disabled="isLocked"
+      :data-active="privateActive"
+      :aria-pressed="privateActive"
       @click.stop="selectMode(REPLY_EDITOR_MODES.NOTE)"
     >
+      <Icon icon="i-lucide-lock-keyhole" class="rotta-mode-tab__icon" />
       {{ $t('CONVERSATION.REPLYBOX.PRIVATE_NOTE') }}
     </button>
     <button
       v-if="showConversationAi"
-      ref="wootEditorConversationAiMode"
       type="button"
       data-conversation-ai-toggle
-      class="flex items-center gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm text-n-violet-9 border-0 bg-transparent"
-      :class="{
-        'bg-n-violet-2 shadow-sm ring-1 ring-n-violet-7 font-semibold text-n-violet-11':
-          conversationAiActive,
-      }"
-      :disabled="disabled || isReplyRestricted"
+      class="rotta-mode-tab rotta-mode-tab--ai"
+      :disabled="isLocked"
       :data-active="conversationAiActive"
       :aria-pressed="conversationAiActive"
       :title="$t('CONVERSATION.REPLYBOX.CONVERSATION_AI_HELPER')"
       @click.stop="$emit('openConversationAi')"
     >
+      <Icon icon="i-lucide-sparkles" class="rotta-mode-tab__icon" />
       {{ $t('CONVERSATION.REPLYBOX.CONVERSATION_AI') }}
     </button>
-    <div
-      aria-hidden="true"
-      class="absolute shadow-sm rounded-full h-6 w-[var(--chip-width)] ease-in-out translate-x-[var(--translate-x)] rtl:translate-x-[var(--rtl-translate-x)] bg-n-solid-1"
-      :class="{
-        'transition-all duration-300': !disabled && !isReplyRestricted,
-      }"
-      :style="{
-        '--chip-width': width,
-        '--translate-x': translateValue,
-        '--rtl-translate-x': `calc(-1 * var(--translate-x))`,
-      }"
-    />
   </div>
 </template>
+
+<style scoped>
+/* Composer modes as quiet tabs that belong to the reply box: plain text at
+   rest, a soft tinted pill in the mode's own colour when active (blue reply,
+   amber private note like the note itself, violet AI). One highlight only,
+   no sliding chip to drift out of place. */
+.rotta-mode-tabs {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.rotta-mode-tab {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.375rem;
+  height: 2rem;
+  padding: 0 0.75rem;
+  color: rgb(var(--slate-11));
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.rotta-mode-tab__icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  opacity: 0.8;
+}
+
+.rotta-mode-tab:hover:not(:disabled) {
+  color: rgb(var(--slate-12));
+  background: rgb(var(--alpha-2));
+}
+
+.rotta-mode-tab:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
+}
+
+.rotta-mode-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.rotta-mode-tab[data-active='true'] {
+  font-weight: 600;
+}
+
+.rotta-mode-tab[data-active='true'] .rotta-mode-tab__icon {
+  opacity: 1;
+}
+
+.rotta-mode-tab--reply[data-active='true'] {
+  color: #1a6fdc;
+  background: rgb(39 129 246 / 0.1);
+}
+
+.rotta-mode-tab--note[data-active='true'] {
+  color: rgb(var(--amber-11));
+  background: rgb(var(--amber-3));
+}
+
+.rotta-mode-tab--ai {
+  color: rgb(var(--violet-10));
+}
+
+.rotta-mode-tab--ai[data-active='true'] {
+  color: rgb(var(--violet-11));
+  background: rgb(var(--violet-3));
+}
+
+@media (max-width: 480px) {
+  .rotta-mode-tab {
+    padding: 0 0.6rem;
+    font-size: 0.75rem;
+  }
+
+  .rotta-mode-tab__icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-mode-tab {
+    transition: none;
+  }
+}
+</style>

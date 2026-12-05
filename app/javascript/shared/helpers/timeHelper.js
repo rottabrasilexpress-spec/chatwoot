@@ -180,6 +180,17 @@ export const whatsappMessageTimestamp = time => {
 };
 
 /**
+ * Time shown inside a chat bubble: only HH:mm (Brazil time), as on WhatsApp.
+ * The day lives in the separators between days.
+ * @param {number|string|Date} time - Unix seconds, ISO string or Date.
+ * @returns {string}
+ */
+export const whatsappBubbleTime = time => {
+  const date = normalizeUnixDate(time);
+  return date ? getBrazilFormatters().time.format(date) : '';
+};
+
+/**
  * Formats a Unix timestamp relative to today: the time for today, a caller-
  * supplied label for yesterday, and a date otherwise. The yesterday label is
  * passed in so the caller keeps ownership of translation.

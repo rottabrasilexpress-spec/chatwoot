@@ -1,6 +1,9 @@
 <script setup>
 import { computed } from 'vue';
-import { whatsappMessageTimestamp } from 'shared/helpers/timeHelper';
+import {
+  whatsappBubbleTime,
+  whatsappMessageTimestamp,
+} from 'shared/helpers/timeHelper';
 
 import MessageStatus from './MessageStatus.vue';
 import Icon from 'next/icon/Icon.vue';
@@ -34,7 +37,8 @@ const {
   additionalAttributes,
 } = useMessageContext();
 
-const readableTime = computed(() => whatsappMessageTimestamp(createdAt.value));
+const readableTime = computed(() => whatsappBubbleTime(createdAt.value));
+const fullTimestamp = computed(() => whatsappMessageTimestamp(createdAt.value));
 
 const providerStatus = computed(() => {
   return getMessageDeliveryStatus({
@@ -152,7 +156,9 @@ const statusToShow = computed(() => {
 <template>
   <div class="text-xs flex items-center gap-1.5">
     <div class="inline">
-      <time class="inline">{{ readableTime }}</time>
+      <time class="inline tabular-nums" :title="fullTimestamp">{{
+        readableTime
+      }}</time>
     </div>
     <Icon v-if="isPrivate" icon="i-lucide-lock-keyhole" class="size-3" />
     <MessageStatus v-if="showStatusIndicator" :status="statusToShow" />

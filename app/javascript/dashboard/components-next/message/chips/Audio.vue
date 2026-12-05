@@ -8,6 +8,7 @@ import {
 } from 'vue';
 import Icon from 'next/icon/Icon.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import { useMapGetter } from 'dashboard/composables/store';
 import AudioTranscriptionApi from 'dashboard/api/inbox/audioTranscription';
 import { transcriptCache } from './audioTranscriptCache.js';
 import { useEmitter } from 'dashboard/composables/emitter';
@@ -53,7 +54,7 @@ const playbackURL = computed(() => {
   return rawAudioURL.value;
 });
 
-const { messageType, sender, conversationId } = useMessageContext();
+const { messageType, sender, conversationId, inboxId } = useMessageContext();
 
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
 // Transcripts made on demand live for the session, so scrolling a message
@@ -113,9 +114,29 @@ const transcribe = async () => {
   }
 };
 
-const senderName = computed(() => sender?.value?.name || '');
-const senderAvatar = computed(
-  () => sender?.value?.thumbnail || sender?.value?.avatar_url || ''
+// Our voice notes show the company photo (the WhatsApp inbox picture, or the
+// Rotta mark); the customer's show their own photo, as on WhatsApp.
+const COMPANY_NAME = 'Rotta Brasil Express';
+const COMPANY_PHOTO = '/brand-assets/rottabrasil-mark.png';
+const getInbox = useMapGetter('inboxes/getInbox');
+const isOutgoing = computed(
+  () => messageType?.value === MESSAGE_TYPES.OUTGOING
+);
+const companyPhoto = computed(() => {
+  const findInbox = getInbox.value;
+  const inbox =
+    typeof findInbox === 'function' && inboxId?.value
+      ? findInbox(inboxId.value)
+      : null;
+  return inbox?.avatar_url || COMPANY_PHOTO;
+});
+const avatarName = computed(() =>
+  isOutgoing.value ? COMPANY_NAME : sender?.value?.name || ''
+);
+const avatarSrc = computed(() =>
+  isOutgoing.value
+    ? companyPhoto.value
+    : sender?.value?.thumbnail || sender?.value?.avatar_url || ''
 );
 
 const audioPlayer = useTemplateRef('audioPlayer');
@@ -295,16 +316,11 @@ const onEnd = () => {
   <div
     v-bind="$attrs"
     class="rotta-audio"
-    :class="{ 'rotta-audio--outgoing': messageType === MESSAGE_TYPES.OUTGOING }"
+    :class="{ 'rotta-audio--outgoing': isOutgoing }"
   >
     <div class="rotta-audio__row">
       <div class="rotta-audio__lead">
-        <Avatar
-          :name="senderName"
-          :src="senderAvatar"
-          :size="44"
-          rounded-full
-        />
+        <Avatar :name="avatarName" :src="avatarSrc" :size="44" rounded-full />
         <span class="rotta-audio__mic" aria-hidden="true">
           <Icon icon="i-lucide-mic" class="size-3" />
         </span>
@@ -316,11 +332,9 @@ const onEnd = () => {
         @click="playOrPause"
       >
         <Icon
-          v-if="isPlaying"
+          :icon="isPlaying ? 'i-ri-pause-fill' : 'i-ri-play-fill'"
           class="size-6"
-          icon="i-teenyicons-pause-small-solid"
         />
-        <Icon v-else class="size-6" icon="i-teenyicons-play-small-solid" />
       </button>
       <div class="rotta-audio__track">
         <div
@@ -427,7 +441,10 @@ const onEnd = () => {
 <style scoped>
 .rotta-audio {
   display: flex;
-  width: min(20rem, 100%);
+  /* A fixed width: a percentage would follow the shrink-to-fit bubble and
+     squeeze the waveform out of it. */
+  width: 20rem;
+  max-width: calc(100vw - 7rem);
   flex-direction: column;
   gap: 0.25rem;
   color: inherit;
