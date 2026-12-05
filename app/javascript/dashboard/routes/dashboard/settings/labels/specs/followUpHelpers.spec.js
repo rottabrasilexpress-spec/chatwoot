@@ -504,3 +504,29 @@ describe('follow-up helpers', () => {
     );
   });
 });
+
+describe('describeSendFailure', () => {
+  it('explains the WhatsApp reasons UAZAPI reports for failed sends', async () => {
+    const { describeSendFailure } = await import('../followUpHelpers');
+
+    expect(
+      describeSendFailure(
+        'the number 5511987654321@s.whatsapp.net is not on WhatsApp'
+      )
+    ).toBe('O número não foi encontrado no WhatsApp.');
+    expect(
+      describeSendFailure(
+        'failed to send usync query: websocket disconnected before info query returned response'
+      )
+    ).toBe('A conexão do WhatsApp caiu no momento do envio.');
+    expect(
+      describeSendFailure(
+        'error sending message after 2 attempts: WhatsApp server error 403'
+      )
+    ).toBe('O WhatsApp recusou o envio para este número (erro 403).');
+    expect(describeSendFailure('  unexpected failure  ')).toBe(
+      'unexpected failure'
+    );
+    expect(describeSendFailure(null)).toBe('');
+  });
+});

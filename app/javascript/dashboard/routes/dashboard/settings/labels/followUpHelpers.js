@@ -632,3 +632,22 @@ export const kanbanBucketFor = (job, now = Date.now(), responseMeta = {}) => {
   if (distance === 1) return 'tomorrow';
   return 'upcoming';
 };
+
+// UAZAPI answers failed sends with an English technical message. Explain the
+// common ones in plain Portuguese so the team knows what to do next.
+export const describeSendFailure = detail => {
+  const text = String(detail ?? '').trim();
+  if (!text) return '';
+  if (/not on whatsapp/i.test(text)) {
+    return 'O número não foi encontrado no WhatsApp.';
+  }
+  if (
+    /websocket disconnected|not connected|connection (closed|lost)/i.test(text)
+  ) {
+    return 'A conexão do WhatsApp caiu no momento do envio.';
+  }
+  if (/server error 403/i.test(text)) {
+    return 'O WhatsApp recusou o envio para este número (erro 403).';
+  }
+  return text;
+};

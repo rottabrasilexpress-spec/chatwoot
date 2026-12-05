@@ -39,6 +39,7 @@ import {
   orderedFollowUpStages,
   displayTrailStagesFor,
   nextFollowUpStageFor,
+  describeSendFailure,
 } from './followUpHelpers';
 import { createFollowUpRefreshScheduler } from './followUpRefreshScheduler';
 import FollowUpPagination from './FollowUpPagination.vue';
@@ -682,7 +683,7 @@ const statusClass = (status, job = null) => {
   return 'rotta-status--pending';
 };
 
-const firstReadableError = job => {
+const rawReadableError = job => {
   const rawError = [
     job?.last_error,
     job?.error_message,
@@ -701,6 +702,13 @@ const firstReadableError = job => {
   } catch {
     return String(rawError);
   }
+};
+
+const firstReadableError = job => {
+  const error = rawReadableError(job);
+  const reason = describeSendFailure(job?.send_failure_detail);
+  if (!reason || error.includes(reason)) return error;
+  return error ? `${error} — ${reason}` : reason;
 };
 
 const isOutsideDispatchWindow = job => {
