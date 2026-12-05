@@ -64,7 +64,7 @@ class Rotta::AutomaticLabels::CaioRules
     pessoal gente ai prazo tranquilo otimo qridos queridos amigo amiga
   ].to_set.freeze
 
-  FECHAR = 'fech(?:ar|armos|amos|o|a|ou)(?!\s+(?:a|o|minha|meu|nossa|nosso)\s+' \
+  FECHAR = 'fech(?:ar|armos|amos|o|a|ou)\b(?!\s+(?:a|o|minha|meu|nossa|nosso)\s+' \
            '(?:casa|ap\w*|imovel|loja|porta|janela|conta|mes|semana|aluguel|compra|venda|contrato\s+de\s+aluguel))'.freeze
   # Used inside /x patterns, so spaces are written as \s.
   CLOSE_VERB = "(?:#{FECHAR}|contrat(?:ar|armos|o|amos)|reserv(?:ar|armos|o|a)|agend(?:ar|armos|o|a)|" \
@@ -152,13 +152,15 @@ class Rotta::AutomaticLabels::CaioRules
          e\ possivel|gostaria\ de\ saber|queria\ saber|quero\ saber|preciso\ saber|tenho\ (?:uma\ )?duvida|
          fiquei\ (?:com\ )?(?:uma\ )?duvida|nao\ entendi|me\ (?:explica|informa|passa|diz|diga|confirma))\b
   /x
-  SHORT_COMMERCIAL = /\A(?:(?:e|o|a|no|na|e\ o|e\ a|e\ quanto\ ao?|sobre\ o|sobre\ a)\s+)*
+  SHORT_COMMERCIAL = /\b(?:tirar|esclarecer)\s+(?:umas?\s+|algumas\s+|duas\s+|minhas\s+)?duvidas?\b|\A(?:(?:e|o|a|no|na|e\ o|e\ a|e\ quanto\ ao?|sobre\ o|sobre\ a)\s+)*
                       (?:valor(?:es)?|precos?|desconto|prazo|datas?|disponibilidade|em\ quantas\ (?:vezes|parcelas)|a\ vista|pix|
                          pagamento|parcelamento|seguro|com\ (?:os\ )?ajudantes|sem\ (?:a\ )?montagem|com\ (?:a\ )?montagem)[\s?!.]*\z/x
   DECLINE = /
     \b(?:nao\ (?:tenho|temos)\ (?:mais\ )?interesse|sem\ interesse|desisti\w*|fech(?:ei|amos)\ com\ outr\w*|
        (?:ja\ )?contratei\ outr\w*|ja\ (?:contratei|contratamos|fiz\ a\ mudanca|resolvi|resolvemos|consegui\ outr\w*)|
-       nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|fechar|contratar|seguir|prosseguir|continuar)|nao\ (?:preciso|precisamos)\ mais|
+       nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|seguir|prosseguir|continuar)|
+       nao\ (?:vou|vamos|iremos|vai|quero|queremos)\ (?:mais\ )?(?:fech|contrat)\w*|
+       (?:vou|vamos)\ (?:fechar|contratar|ficar)\ com\ (?:um|uma|outr|ele|ela|eles|elas)\w*|nao\ (?:preciso|precisamos)\ mais|
        nao\ vai\ (?:mais\ )?(?:dar|rolar)|vou\ deixar\ (?:pra|para)\ (?:la|outra)|pode\ (?:cancelar|desconsiderar|encerrar)|
        nao\ (?:quero|queremos)\ (?:mais|fechar|contratar|seguir|prosseguir)|ficou\ inviavel|inviavel|optamos\ por\ outr\w*|
        ja\ (?:fechamos|fechei|fechou|esta\ fechad[oa]|ta\ fechad[oa]|contratamos|contratei|consegui|conseguimos|arrumei|achei)|
@@ -168,7 +170,8 @@ class Rotta::AutomaticLabels::CaioRules
        cancel\w*)\b
   /x
   DEFERRAL = /
-    \b(?:vou|vamos|irei|iremos)\s+(?:pensar|ver|analisar|conversar|falar|verificar|consultar|decidir|avaliar|organizar|pesquisar)|
+    \baviso\s+(?:em\s+breve|depois|amanha|assim\s+que)|
+    \b(?:vou|vamos|irei|iremos)\s+(?:pensar|ver|olhar|analisar|conversar|falar|verificar|consultar|decidir|avaliar|organizar|pesquisar)|
     \b(?:preciso|precisamos)\s+(?:ver|conversar|falar|pensar|analisar|consultar|decidir|avaliar|organizar)|
     \b(?:(?:te|lhe|vos|lhes)\s+)?(?:dou|darei|daremos|damos|trago)\s+(?:um\s+|o\s+)?retorno|
     \b(?:te|lhe)\s+(?:retorno|aviso|falo|chamo|procuro)\b|
