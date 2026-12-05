@@ -3149,6 +3149,7 @@ button.rotta-summary-card:focus-visible {
   align-items: center;
   gap: 0.5rem;
   margin-inline-start: auto;
+  white-space: nowrap;
 }
 
 .rotta-select {

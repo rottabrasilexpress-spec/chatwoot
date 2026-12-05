@@ -586,7 +586,7 @@ onMounted(async () => {
   overflow: hidden;
 }
 .conversation-labels span {
-  max-width: 7rem;
+  max-width: 9rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -594,7 +594,7 @@ onMounted(async () => {
   border: 1px solid rgb(var(--slate-4));
   border-left: 3px solid var(--label-color, rgb(var(--slate-6)));
   border-radius: 0.35rem;
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   color: rgb(var(--slate-11));
   background: rgba(var(--alpha-1));
 }
