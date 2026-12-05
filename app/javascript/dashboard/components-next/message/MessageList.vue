@@ -404,6 +404,15 @@ const getInReplyToMessage = parentMessage => {
   box-shadow: 0 1px 0.5px rgb(11 20 26 / 0.13);
 }
 
+/* Documents: the card fills the bubble with an even 4px frame and the time
+   sits under it on the right, like WhatsApp. */
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep([data-bubble-name='document'] > .text-xs:last-child) {
+  justify-content: flex-end;
+  margin-top: 0.1875rem;
+  padding: 0 0.375rem 0.0625rem;
+}
+
 /* Photos: the time sits on the picture, white on a soft dark fade. */
 .rotta-message-list:not(.rotta-message-list--email)
   :deep([data-bubble-name='image'] > .text-xs:last-child) {

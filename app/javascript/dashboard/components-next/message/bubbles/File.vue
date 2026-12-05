@@ -81,14 +81,16 @@ const details = computed(() =>
 .rotta-doc {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  width: min(20rem, 100%);
-  min-width: 15rem;
-  padding: 0.6rem 0.65rem;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 18.5rem;
+  max-width: 100%;
+  padding: 0.625rem 0.75rem 0.625rem 0.625rem;
   color: #111b21;
   text-decoration: none;
-  background: rgb(11 20 26 / 0.05);
-  border-radius: 8px;
+  background: rgb(11 20 26 / 0.045);
+  border-radius: 9px;
+  transition: background-color 120ms ease;
 }
 
 .rotta-doc:hover {
@@ -103,15 +105,16 @@ const details = computed(() =>
 .rotta-doc__badge {
   display: grid;
   flex: 0 0 auto;
-  width: 2.1rem;
-  height: 2.6rem;
+  width: 2.125rem;
+  height: 2.625rem;
   place-items: center;
   color: #fff;
   font-size: 0.5625rem;
   font-weight: 700;
   text-transform: uppercase;
   background: #8696a0;
-  border-radius: 4px;
+  border-radius: 5px;
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
 }
 
 .rotta-doc__badge--pdf {
@@ -161,5 +164,13 @@ const details = computed(() =>
   color: #54656f;
   border: 1px solid rgb(11 20 26 / 0.15);
   border-radius: 999px;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.rotta-doc:hover .rotta-doc__download {
+  color: #111b21;
+  background: #fff;
 }
 </style>

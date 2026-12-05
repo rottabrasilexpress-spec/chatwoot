@@ -768,31 +768,34 @@ provideMessageContext({
             :is-loading="isDeletedContentLoading"
             @click.stop="viewDeletedContent"
           />
-          <button
-            v-if="canShowQuickReaction"
-            type="button"
-            class="rotta-quick-react"
-            :class="{ 'is-open': showContextMenu && menuReactionsOnly }"
-            :aria-label="$t('CONVERSATION.CONTEXT_MENU.REACT')"
-            :title="$t('CONVERSATION.CONTEXT_MENU.REACT')"
-            @click.stop="openQuickReactions"
+          <div
+            v-if="canShowQuickReaction || (shouldShowContextMenu && isBubble)"
+            class="rotta-message-actions"
+            :class="{ 'is-open': showContextMenu }"
           >
-            <span class="i-lucide-smile-plus size-4" aria-hidden="true" />
-          </button>
-          <button
-            v-if="shouldShowContextMenu && isBubble"
-            type="button"
-            class="rotta-message-action-trigger"
-            :class="{ 'is-open': showContextMenu && !menuReactionsOnly }"
-            :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
-            :title="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
-            @click.stop="openContextMenuFromTrigger"
-          >
-            <span
-              class="i-lucide-chevron-down size-[18px]"
-              aria-hidden="true"
-            />
-          </button>
+            <button
+              v-if="shouldShowContextMenu && isBubble"
+              type="button"
+              class="rotta-message-action-trigger"
+              :class="{ 'is-open': showContextMenu && !menuReactionsOnly }"
+              :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+              :title="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
+              @click.stop="openContextMenuFromTrigger"
+            >
+              <span class="i-lucide-chevron-down size-4" aria-hidden="true" />
+            </button>
+            <button
+              v-if="canShowQuickReaction"
+              type="button"
+              class="rotta-quick-react"
+              :class="{ 'is-open': showContextMenu && menuReactionsOnly }"
+              :aria-label="$t('CONVERSATION.CONTEXT_MENU.REACT')"
+              :title="$t('CONVERSATION.CONTEXT_MENU.REACT')"
+              @click.stop="openQuickReactions"
+            >
+              <span class="i-lucide-smile-plus size-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
       <MessageError
@@ -872,61 +875,46 @@ provideMessageContext({
     color-mix(in srgb, var(--rotta-message-label-color) 18%, transparent);
 }
 
-.rotta-message-bubble-shell {
-  --rotta-fade: #fff;
-}
-
-.rotta-message-bubble-shell:has(> :is(.right-bubble, .rotta-bubble-outgoing)) {
-  --rotta-fade: #d9fdd3;
-}
-
-/* WhatsApp-style chevron: sits inside the corner over a soft fade of the
-   bubble colour, so it never shows a hard-edged chip over the text. */
-.rotta-message-action-trigger {
+/* Message actions live outside the bubble, in the free gutter on its open
+   side, so they never cover the text. The rail touches the bubble edge (no
+   gap) and lingers for a moment after the pointer leaves, so it can be
+   reached comfortably. */
+.rotta-message-actions {
   position: absolute;
-  top: 2px;
-  inset-inline-end: 2px;
+  top: 0;
   z-index: 3;
   display: flex;
-  align-items: flex-start;
-  justify-content: flex-end;
-  width: 2.25rem;
-  height: 1.75rem;
-  padding: 3px 4px 0 0;
-  border-radius: 0 10px 0 18px;
-  color: rgb(var(--slate-10));
-  background: radial-gradient(
-    ellipse at 78% 30%,
-    var(--rotta-fade) 52%,
-    color-mix(in srgb, var(--rotta-fade) 0%, transparent) 78%
-  );
+  flex-direction: column;
+  gap: 4px;
+  padding-inline: 5px;
   opacity: 0;
-  pointer-events: none;
-  transform: translateX(3px);
+  visibility: hidden;
+  transform: translateY(2px);
   transition:
-    opacity 120ms ease,
-    transform 120ms ease,
-    color 120ms ease;
+    opacity 140ms ease 450ms,
+    transform 140ms ease 450ms,
+    visibility 0s linear 590ms;
 }
 
-.rotta-message-bubble-shell:hover .rotta-message-action-trigger,
-.rotta-message-action-trigger:focus-visible,
-.rotta-message-action-trigger.is-open {
+.message--incoming .rotta-message-actions {
+  inset-inline-start: 100%;
+}
+
+.message--outgoing .rotta-message-actions {
+  inset-inline-end: 100%;
+}
+
+.rotta-message-bubble-shell:hover .rotta-message-actions,
+.rotta-message-actions:focus-within,
+.rotta-message-actions.is-open {
   opacity: 1;
-  pointer-events: auto;
+  visibility: visible;
   transform: none;
+  transition-delay: 0s;
 }
 
-.rotta-message-action-trigger:hover,
-.rotta-message-action-trigger.is-open {
-  color: rgb(var(--slate-12));
-}
-
-/* Quick reaction: a round button beside the bubble, on the open side. */
+.rotta-message-action-trigger,
 .rotta-quick-react {
-  position: absolute;
-  top: 50%;
-  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -934,47 +922,45 @@ provideMessageContext({
   height: 1.75rem;
   border-radius: 999px;
   color: rgb(var(--slate-11));
-  background: rgb(255 255 255 / 0.92);
-  box-shadow: 0 1px 3px rgb(11 20 26 / 0.18);
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%) scale(0.85);
+  background: rgb(255 255 255 / 0.94);
+  box-shadow:
+    0 1px 2px rgb(11 20 26 / 0.12),
+    0 0 0 1px rgb(11 20 26 / 0.04);
   transition:
-    opacity 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease,
     transform 120ms ease;
 }
 
-.message--incoming .rotta-quick-react {
-  inset-inline-start: calc(100% + 4px);
-}
-
-.message--outgoing .rotta-quick-react {
-  inset-inline-end: calc(100% + 4px);
-}
-
-.rotta-message-bubble-shell:hover .rotta-quick-react,
-.rotta-quick-react:focus-visible,
-.rotta-quick-react.is-open {
-  opacity: 1;
-  pointer-events: auto;
-  transform: translateY(-50%) scale(1);
-}
-
+.rotta-message-action-trigger:hover,
+.rotta-message-action-trigger.is-open,
 .rotta-quick-react:hover,
 .rotta-quick-react.is-open {
   color: rgb(var(--slate-12));
   background: #fff;
+  transform: scale(1.06);
+}
+
+.rotta-message-action-trigger:focus-visible,
+.rotta-quick-react:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
 }
 
 @media (hover: none) {
-  .rotta-message-action-trigger {
+  .rotta-message-actions {
     opacity: 1;
-    pointer-events: auto;
+    visibility: visible;
     transform: none;
+  }
+
+  .rotta-quick-react {
+    display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rotta-message-actions,
   .rotta-message-action-trigger,
   .rotta-quick-react {
     transition: none;

@@ -12,6 +12,7 @@ class Messages::DictationTranscriptionService
 
   def perform
     return { error: INPUT_ERROR } unless valid_audio?
+    return transcribe_with_open_router if Rotta::OpenRouterTranscriber.available?
     return { error: FEATURE_ERROR } unless Llm::SpeechToTextService.manual_available?(account)
 
     blob = create_blob
@@ -36,6 +37,36 @@ class Messages::DictationTranscriptionService
   private
 
   attr_reader :blob
+
+  # Preferred path: the installation's OpenRouter key and its cheapest
+  # Portuguese-capable model. The upload goes straight to OpenRouter, so no
+  # temporary blob is stored.
+  def transcribe_with_open_router
+    return { error: SIZE_ERROR } if audio.tempfile.size > Rotta::OpenRouterTranscriber::BYTE_LIMIT
+
+    text = Rotta::OpenRouterTranscriber.new.transcribe(
+      file: audio.tempfile,
+      filename: upload_filename,
+      language: 'pt',
+      prompt: PROMPT
+    ).to_s.strip
+    return { error: 'No speech detected' } if text.blank?
+
+    { success: true, text: text }
+  rescue Rotta::OpenRouterTranscriber::KeyRejectedError
+    { error: KEY_REJECTED_ERROR }
+  rescue Rotta::OpenRouterTranscriber::Error => e
+    Rails.logger.warn("[RottaTranscription] falhou: #{e.message}")
+    { error: 'Transcription failed' }
+  end
+
+  def upload_filename
+    name = audio.original_filename.presence || 'audio'
+    return name if File.extname(name).present?
+
+    extension = audio.content_type.to_s.split(';').first.to_s.split('/').last.presence || 'webm'
+    "#{name}.#{extension}"
+  end
 
   def valid_audio?
     audio.respond_to?(:tempfile) &&

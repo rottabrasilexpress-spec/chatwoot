@@ -8,15 +8,16 @@ import NextButton from 'dashboard/components-next/button/Button.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import FilterSelect from 'dashboard/components-next/filter/inputs/FilterSelect.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
+import RottaListShortcuts from './RottaListShortcuts.vue';
 
 const props = defineProps({
   pageTitle: { type: String, required: true },
   titleColor: { type: String, default: '' },
   searchScopeLabel: { type: String, default: '' },
-  showStatusChips: { type: Boolean, default: false },
+  showListShortcuts: { type: Boolean, default: false },
+  labels: { type: Array, default: () => [] },
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
-  activeStatus: { type: String, required: true },
   isOnExpandedLayout: { type: Boolean, required: true },
   conversationStats: { type: Object, required: true },
   isListLoading: { type: Boolean, required: true },
@@ -58,7 +59,6 @@ const rottaCopy = {
   focusModeConfirm: 'Abrir central focada',
   cancel: 'Cancelar',
   showAll: 'Mostrar todas as conversas',
-  statusGroup: 'Situação das conversas',
 };
 
 const searchPlaceholder = computed(() =>
@@ -71,13 +71,12 @@ const searchScopeHint = computed(
   () => `Buscando só em ${props.searchScopeLabel}`
 );
 
-const STATUS_CHIPS = [
-  { value: 'open', label: 'Abertas' },
-  { value: 'pending', label: 'Pendentes' },
-  { value: 'snoozed', label: 'Adiadas' },
-  { value: 'resolved', label: 'Resolvidas' },
-  { value: 'all', label: 'Todas' },
-];
+// "Todas" opens every conversation in any status; a label shortcut opens
+// that label's bucket (which already lists every status).
+const onShortcutSelect = labelTitle => {
+  if (!labelTitle) emit('statusChange', 'all');
+  emit('labelFilterChange', labelTitle);
+};
 
 const activeLabelOption = computed(() =>
   props.labelFilterOptions.find(
@@ -309,26 +308,13 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
         </template>
       </ComposeConversation>
     </div>
-    <div
-      v-if="showStatusChips"
-      class="rotta-status-chips"
-      role="radiogroup"
-      :aria-label="rottaCopy.statusGroup"
-    >
-      <button
-        v-for="chip in STATUS_CHIPS"
-        :key="chip.value"
-        type="button"
-        role="radio"
-        class="rotta-status-chip"
-        :class="{ 'is-active': activeStatus === chip.value }"
-        :aria-checked="activeStatus === chip.value"
-        @click="emit('statusChange', chip.value)"
-      >
-        {{ chip.label }}
-      </button>
-    </div>
-    <p v-else-if="searchScopeLabel && searchQuery" class="rotta-search-scope">
+    <RottaListShortcuts
+      v-if="showListShortcuts"
+      :labels="labels"
+      :active-label="activeLabelFilter"
+      @select="onShortcutSelect"
+    />
+    <p v-if="searchScopeLabel && searchQuery" class="rotta-search-scope">
       <span class="i-lucide-filter size-3" aria-hidden="true" />
       {{ searchScopeHint }}
     </p>
@@ -401,48 +387,6 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
   height: 1.5rem;
   border-radius: 999px;
   @apply text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12;
-}
-
-.rotta-status-chips {
-  display: flex;
-  gap: 0.375rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.rotta-status-chips::-webkit-scrollbar {
-  display: none;
-}
-
-.rotta-status-chip {
-  flex-shrink: 0;
-  height: 1.75rem;
-  padding: 0 0.75rem;
-  border-radius: 999px;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  border: 1px solid rgb(var(--slate-5));
-  @apply text-n-slate-11 bg-n-solid-1;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    border-color 120ms ease;
-}
-
-.rotta-status-chip:hover {
-  border-color: rgb(var(--slate-7));
-  @apply text-n-slate-12;
-}
-
-.rotta-status-chip.is-active {
-  color: #fff;
-  background: #2781f6;
-  border-color: #2781f6;
-}
-
-.rotta-status-chip:focus-visible {
-  outline: 2px solid #2781f6;
-  outline-offset: 2px;
 }
 
 .rotta-search-scope {

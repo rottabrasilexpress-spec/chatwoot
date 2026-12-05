@@ -13,6 +13,7 @@ RSpec.describe Messages::DictationTranscriptionService, type: :service do
   let(:speech_service) { instance_double(Llm::SpeechToTextService) } # rubocop:disable RSpec/VerifiedDoubles
 
   before do
+    allow(Rotta::OpenRouterTranscriber).to receive(:available?).and_return(false)
     allow(Llm::SpeechToTextService).to receive(:manual_available?).and_return(true)
     allow(Llm::SpeechToTextService).to receive(:too_large?).with(blob).and_return(false)
     allow(service).to receive(:create_blob).and_return(blob)
@@ -38,6 +39,26 @@ RSpec.describe Messages::DictationTranscriptionService, type: :service do
 
     expect(service.perform).to eq(error: described_class::FEATURE_ERROR)
     expect(service).not_to have_received(:create_blob)
+  end
+
+  it 'prefers OpenRouter and sends the upload without creating a blob' do
+    transcriber = instance_double(Rotta::OpenRouterTranscriber)
+    allow(Rotta::OpenRouterTranscriber).to receive(:available?).and_return(true)
+    allow(Rotta::OpenRouterTranscriber).to receive(:new).and_return(transcriber)
+    allow(transcriber).to receive(:transcribe).and_return(' Bom dia ')
+
+    expect(service.perform).to eq(success: true, text: 'Bom dia')
+    expect(transcriber).to have_received(:transcribe).with(hash_including(language: 'pt', prompt: described_class::PROMPT))
+    expect(service).not_to have_received(:create_blob)
+  end
+
+  it 'reports a rejected OpenRouter key as a rejected key' do
+    transcriber = instance_double(Rotta::OpenRouterTranscriber)
+    allow(Rotta::OpenRouterTranscriber).to receive(:available?).and_return(true)
+    allow(Rotta::OpenRouterTranscriber).to receive(:new).and_return(transcriber)
+    allow(transcriber).to receive(:transcribe).and_raise(Rotta::OpenRouterTranscriber::KeyRejectedError)
+
+    expect(service.perform).to eq(error: described_class::KEY_REJECTED_ERROR)
   end
 
   it 'reports a rejected OpenAI key separately from a missing one' do

@@ -564,6 +564,15 @@ export default {
           @click.stop="handleCopy"
         />
         <MenuItem
+          v-if="enabledOptions['reaction']"
+          :option="{
+            icon: 'i-lucide-smile-plus',
+            label: $t('CONVERSATION.CONTEXT_MENU.REACT'),
+          }"
+          variant="icon"
+          @click.stop="openReactionModal"
+        />
+        <MenuItem
           v-if="enabledOptions['edit']"
           :option="{
             icon: 'i-lucide-pencil',

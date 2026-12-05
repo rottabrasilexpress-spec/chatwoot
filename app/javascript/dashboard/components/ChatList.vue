@@ -408,16 +408,6 @@ const pageTitle = computed(() => {
   return 'Todas as conversas';
 });
 
-// Status chips are only meaningful where the status filter applies: label
-// buckets already show every status, and custom filters carry their own.
-const showStatusChips = computed(
-  () =>
-    !props.label &&
-    !props.conversationStatus &&
-    !hasAppliedFiltersOrActiveFolders.value &&
-    !props.conversationType
-);
-
 const searchScopeLabel = computed(() => {
   if (props.label) return activeLabelDisplayTitle.value;
   if (
@@ -546,6 +536,12 @@ const showLabelFilter = computed(() => {
     !props.conversationType
   );
 });
+
+// Label shortcuts act as tabs between "Todas" and the team's main label
+// buckets, so they show on the all-conversations and label views.
+const showListShortcuts = computed(
+  () => showLabelFilter.value && !props.conversationStatus
+);
 
 const showEndOfListMessage = computed(() => {
   return !!(
@@ -1259,10 +1255,10 @@ watch(conversationSearchQuery, searchQuery => {
       :page-title="pageTitle"
       :title-color="activeLabelColor"
       :search-scope-label="searchScopeLabel"
-      :show-status-chips="showStatusChips"
+      :show-list-shortcuts="showListShortcuts"
+      :labels="labels"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
-      :active-status="activeStatus"
       :is-on-expanded-layout="isOnExpandedLayout"
       :conversation-stats="conversationStats"
       :active-label-count="activeLabelCount"
