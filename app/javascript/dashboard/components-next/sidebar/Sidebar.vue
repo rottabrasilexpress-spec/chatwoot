@@ -60,7 +60,7 @@ const router = useRouter();
 const globalSearchTerm = ref('');
 const globalSearchInput = ref(null);
 const globalSearchCopy = {
-  placeholder: 'Buscar cliente, telefone...',
+  placeholder: 'Buscar cliente',
   label: 'Buscar em todas as conversas por cliente, telefone ou mensagem',
   hint: 'Busca em todas as conversas: nome, telefone, e-mail ou texto da mensagem. Enter para pesquisar.',
 };
