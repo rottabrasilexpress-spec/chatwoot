@@ -11,7 +11,7 @@ class Messages::DictationTranscriptionService
 
   def perform
     return { error: INPUT_ERROR } unless valid_audio?
-    return { error: FEATURE_ERROR } unless Llm::SpeechToTextService.available_for?(account)
+    return { error: FEATURE_ERROR } unless Llm::SpeechToTextService.manual_available?
 
     blob = create_blob
     return { error: SIZE_ERROR } if Llm::SpeechToTextService.too_large?(blob)

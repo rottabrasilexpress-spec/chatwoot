@@ -13,6 +13,7 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useWindowSize, useEventListener } from '@vueuse/core';
+import { useRouter } from 'vue-router';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
@@ -55,6 +56,23 @@ const isCallsAvailable = computed(
   () => isOnChatwootCloud.value || isEnterprise
 );
 const searchShortcut = useKbd([`$mod`, 'k']);
+const router = useRouter();
+const globalSearchTerm = ref('');
+const globalSearchInput = ref(null);
+const globalSearchCopy = {
+  placeholder: 'Buscar cliente, telefone...',
+  label: 'Buscar em todas as conversas por cliente, telefone ou mensagem',
+  hint: 'Busca em todas as conversas: nome, telefone, e-mail ou texto da mensagem. Enter para pesquisar.',
+};
+
+// Sidebar search runs the global search directly: Enter opens the results
+// for what was typed (clients, phone numbers, messages), not an empty page.
+const submitGlobalSearch = () => {
+  const q = globalSearchTerm.value.trim();
+  router.push({ name: 'search', query: q ? { q } : {} });
+  globalSearchTerm.value = '';
+  globalSearchInput.value?.blur();
+};
 const { t } = useI18n();
 
 const isACustomBrandedInstance = useMapGetter(
@@ -392,13 +410,6 @@ const allMenuItems = computed(() => {
       icon: 'i-lucide-message-circle',
       children: [
         {
-          name: 'UpcomingPickups',
-          label: 'Próximas Mudanças',
-          icon: 'i-lucide-truck',
-          to: accountScopedRoute('rotta_upcoming_pickups'),
-          activeOn: ['rotta_upcoming_pickups'],
-        },
-        {
           name: 'FollowingClients',
           label: 'Acompanhar clientes',
           icon: 'i-lucide-eye',
@@ -407,7 +418,8 @@ const allMenuItems = computed(() => {
         },
         {
           name: 'All',
-          label: 'Todos',
+          label: 'Todas as conversas',
+          description: 'Todas as conversas da caixa de entrada',
           icon: 'i-lucide-inbox',
           badgeCount: allUnreadCount.value,
           activeOn: ['inbox_conversation'],
@@ -416,10 +428,18 @@ const allMenuItems = computed(() => {
         {
           name: 'Unread',
           label: 'Não lidas',
+          description: 'Só conversas com mensagens ainda não lidas',
           icon: 'i-lucide-mail-open',
           badgeCount: allUnreadCount.value,
           activeOn: ['conversation_unread', 'conversation_through_unread'],
           to: accountScopedRoute('conversation_unread'),
+        },
+        {
+          name: 'UpcomingPickups',
+          label: 'Próximas Mudanças',
+          icon: 'i-lucide-truck',
+          to: accountScopedRoute('rotta_upcoming_pickups'),
+          activeOn: ['rotta_upcoming_pickups'],
         },
         {
           name: 'Archived',
@@ -432,7 +452,8 @@ const allMenuItems = computed(() => {
         },
         {
           name: 'Budgets',
-          label: 'ORÇAMENTOS',
+          label: 'Orçamentos',
+          sectionLabel: 'Etapas do atendimento',
           icon: 'i-lucide-clipboard-list',
           color: budgetLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
@@ -476,7 +497,7 @@ const allMenuItems = computed(() => {
         },
         {
           name: 'Finalized',
-          label: 'FINALIZADOS',
+          label: 'Finalizados',
           icon: 'i-lucide-circle-check-big',
           color: finalizedLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
@@ -724,21 +745,31 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
         class="flex gap-2"
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >
-        <RouterLink
+        <form
           v-if="!isEffectivelyCollapsed"
-          :to="{ name: 'search' }"
-          class="flex gap-2 items-center px-2 py-1 w-full h-7 rounded-lg outline outline-1 outline-n-weak bg-n-button-color transition-all duration-100 ease-out"
+          class="rotta-sidebar-search"
+          role="search"
+          @submit.prevent="submitGlobalSearch"
         >
-          <span class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10" />
-          <span class="flex-grow text-start text-n-slate-10">
-            {{ t('COMBOBOX.SEARCH_PLACEHOLDER') }}
-          </span>
           <span
-            class="hidden tracking-wide pointer-events-none select-none text-n-slate-10"
-          >
+            class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10"
+            aria-hidden="true"
+          />
+          <input
+            ref="globalSearchInput"
+            v-model="globalSearchTerm"
+            type="search"
+            autocomplete="off"
+            class="rotta-sidebar-search__input"
+            :placeholder="globalSearchCopy.placeholder"
+            :aria-label="globalSearchCopy.label"
+            :title="globalSearchCopy.hint"
+            @keydown.esc="globalSearchTerm = ''"
+          />
+          <kbd class="rotta-sidebar-search__kbd" aria-hidden="true">
             {{ searchShortcut }}
-          </span>
-        </RouterLink>
+          </kbd>
+        </form>
         <RouterLink
           v-else
           :to="{ name: 'search' }"
@@ -838,6 +869,61 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
 </template>
 
 <style scoped>
+.rotta-sidebar-search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  height: 2.25rem;
+  padding: 0 0.5rem 0 0.75rem;
+  border-radius: 12px;
+  border: 1px solid rgb(var(--slate-5));
+  @apply bg-n-solid-1;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.rotta-sidebar-search:hover {
+  border-color: rgb(var(--slate-7));
+}
+
+.rotta-sidebar-search:focus-within {
+  border-color: #2781f6;
+  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+}
+
+.rotta-sidebar-search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 0.8125rem;
+  @apply text-n-slate-12 placeholder:text-n-slate-10;
+}
+
+.rotta-sidebar-search__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.rotta-sidebar-search__kbd {
+  flex-shrink: 0;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  border: 1px solid rgb(var(--slate-5));
+  @apply text-n-slate-10 bg-n-slate-2;
+}
+
+.rotta-sidebar-search:focus-within .rotta-sidebar-search__kbd {
+  display: none;
+}
+
 .rotta-sidebar-toggle {
   position: absolute;
   inset-block-start: 4.35rem;

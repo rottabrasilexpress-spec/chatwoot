@@ -125,7 +125,8 @@ class Api::V1::AccountsController < Api::BaseController
   end
 
   def permitted_settings_attributes
-    [:auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting, :audio_transcriptions, :auto_resolve_label, :rotta_calculator_shared]
+    [:auto_resolve_after, :auto_resolve_message, :auto_resolve_ignore_waiting, :audio_transcriptions, :auto_resolve_label, :rotta_calculator_shared,
+     :rotta_pix_key, :rotta_pix_holder]
   end
 
   def check_signup_enabled

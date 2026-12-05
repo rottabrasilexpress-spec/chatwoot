@@ -8,13 +8,14 @@ import inboxMixin from 'shared/mixins/inboxMixin';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { getAllowedFileTypesByChannel } from '@chatwoot/utils';
 import VideoCallButton from '../VideoCallButton.vue';
+import RottaAttachMenu from './RottaAttachMenu.vue';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import { mapGetters } from 'vuex';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 
 export default {
   name: 'ReplyBottomPanel',
-  components: { NextButton, FileUpload, VideoCallButton },
+  components: { NextButton, FileUpload, VideoCallButton, RottaAttachMenu },
   mixins: [inboxMixin],
   props: {
     isNote: {
@@ -323,10 +324,18 @@ export default {
         sm
         @click="toggleEmojiPicker"
       />
+      <RottaAttachMenu
+        v-if="showAttachButton"
+        :disabled="isEditorDisabled"
+        :multiple="enableMultipleFileUpload"
+        @upload="onFileUpload"
+      />
+      <!-- Kept for drag-and-drop and the Alt+A shortcut; the + menu is the
+           visible entry point for attachments. -->
       <FileUpload
         v-if="showAttachButton"
         ref="uploadRef"
-        v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
+        class="rotta-hidden-upload"
         input-id="conversationAttachment"
         :size="4096 * 4096"
         :accept="allowedFileTypes"
@@ -339,15 +348,9 @@ export default {
         }"
         @input-file="onFileUpload"
       >
-        <NextButton
-          v-if="showAttachButton"
-          v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
-          icon="i-ph-paperclip"
-          :aria-label="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
-          slate
-          ghost
-          sm
-        />
+        <span class="sr-only">
+          {{ $t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON') }}
+        </span>
       </FileUpload>
       <NextButton
         v-if="showDictationButton"
@@ -491,5 +494,13 @@ export default {
   &:hover button {
     @apply enabled:bg-n-slate-9/20;
   }
+}
+
+.rotta-hidden-upload {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }
 </style>

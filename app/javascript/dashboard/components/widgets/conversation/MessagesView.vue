@@ -97,6 +97,7 @@ export default {
       labelSuggestions: [],
       hasNewMessages: false,
       newMessagesCount: 0,
+      isAwayFromBottom: false,
       pendingScrollTop: 0,
       scrollFrameId: null,
       historyLoadPromise: null,
@@ -447,6 +448,7 @@ export default {
       this.conversationPanel.scrollTop = this.conversationPanel.scrollHeight;
       this.hasNewMessages = false;
       this.newMessagesCount = 0;
+      this.isAwayFromBottom = false;
       this.hasUserScrolled = false;
       this.$nextTick(() => {
         this.isProgrammaticScroll = false;
@@ -622,6 +624,7 @@ export default {
           this.hasNewMessages = false;
           this.newMessagesCount = 0;
         }
+        this.isAwayFromBottom = !this.isNearBottom(320);
         emitter.emit(BUS_EVENTS.ON_MESSAGE_LIST_SCROLL);
         this.fetchPreviousMessages(scrollTop);
       });
@@ -729,18 +732,33 @@ export default {
           />
         </div>
       </div>
-      <button
-        v-if="hasNewMessages"
-        type="button"
-        class="rotta-new-messages absolute z-20 flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium shadow-lg"
-        :aria-label="$t('CONVERSATION.JUMP_TO_NEW_MESSAGES')"
-        @click="scrollToLatest"
-      >
-        <span>{{
-          $t('CONVERSATION.NEW_MESSAGES', { count: newMessagesCount })
-        }}</span>
-        <Icon icon="i-lucide-chevron-down" class="size-4" aria-hidden="true" />
-      </button>
+      <Transition name="rotta-jump">
+        <button
+          v-if="hasNewMessages || isAwayFromBottom"
+          type="button"
+          class="rotta-jump-bottom"
+          data-test="jump-to-bottom"
+          :aria-label="
+            hasNewMessages
+              ? $t('CONVERSATION.NEW_MESSAGES', { count: newMessagesCount })
+              : $t('CONVERSATION.JUMP_TO_NEW_MESSAGES')
+          "
+          :title="$t('CONVERSATION.JUMP_TO_NEW_MESSAGES')"
+          @click="scrollToLatest"
+        >
+          <Icon
+            icon="i-lucide-chevron-down"
+            class="size-5"
+            aria-hidden="true"
+          />
+          <span
+            v-if="hasNewMessages && newMessagesCount > 0"
+            class="rotta-jump-bottom__badge"
+          >
+            {{ newMessagesCount > 99 ? '99+' : newMessagesCount }}
+          </span>
+        </button>
+      </Transition>
       <ResizableEditorWrapper
         ref="resizableEditorWrapperRef"
         :container-height="Math.max(0, containerHeight - topBannerHeight)"
@@ -752,15 +770,72 @@ export default {
 </template>
 
 <style scoped>
-.rotta-new-messages {
-  right: 1rem;
+.rotta-jump-bottom {
+  position: absolute;
+  right: 1.25rem;
   bottom: calc(100% + 0.75rem);
-  color: #fff;
-  background: #2781f6;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  border-radius: 999px;
+  color: rgb(var(--slate-11));
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgb(11 20 26 / 0.12),
+    0 4px 14px -4px rgb(11 20 26 / 0.3);
+  transition:
+    color 120ms ease,
+    transform 120ms ease;
 }
 
-.rotta-new-messages:hover {
-  background: #1a6fdc;
+.rotta-jump-bottom:hover {
+  color: rgb(var(--slate-12));
+  transform: translateY(-1px);
+}
+
+.rotta-jump-bottom:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
+}
+
+.rotta-jump-bottom__badge {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.2rem;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  text-align: center;
+  color: #fff;
+  background: #25a35a;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.rotta-jump-enter-active,
+.rotta-jump-leave-active {
+  transition:
+    opacity 140ms ease,
+    transform 140ms ease;
+}
+
+.rotta-jump-enter-from,
+.rotta-jump-leave-to {
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-jump-enter-active,
+  .rotta-jump-leave-active {
+    transition: none;
+  }
 }
 
 :global(.conversation-panel) {
@@ -788,12 +863,8 @@ export default {
   background-clip: padding-box;
 }
 
-:global(.dark) .rotta-new-messages {
-  color: #fff;
-  background: #2781f6;
-}
-
-:global(.dark) .rotta-new-messages:hover {
-  background: #1a6fdc;
+:global(.dark) .rotta-jump-bottom {
+  color: rgb(var(--slate-11));
+  background: rgb(var(--solid-3));
 }
 </style>

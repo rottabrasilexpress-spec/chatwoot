@@ -49,7 +49,11 @@ import filterQueryGenerator from '../helper/filterQueryGenerator.js';
 import languages from 'dashboard/components/widgets/conversation/advancedFilterItems/languages';
 import countries from 'shared/constants/countries';
 import { generateValuesForEditCustomViews } from 'dashboard/helper/customViewsHelper';
-import { getLabelFilterOptions } from 'dashboard/helper/rottaLabelPresentation';
+import {
+  getLabelFilterOptions,
+  getLabelPresentationColor,
+  getLabelPresentationTitle,
+} from 'dashboard/helper/rottaLabelPresentation';
 import { getConversationSearchResults } from 'dashboard/helper/conversationSearch';
 import {
   applyConversationReadState,
@@ -79,7 +83,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['conversationLoad']);
-const { uiSettings } = useUISettings();
+const { uiSettings, updateUISettings } = useUISettings();
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -282,6 +286,23 @@ const activeLabelTitle = computed(() => {
   return matchingLabel?.title || props.label;
 });
 
+const activeLabelRecord = computed(() =>
+  labels.value.find(label => label.title === activeLabelTitle.value)
+);
+
+const activeLabelDisplayTitle = computed(() => {
+  if (!activeLabelTitle.value) return '';
+  return activeLabelRecord.value
+    ? getLabelPresentationTitle(activeLabelRecord.value)
+    : activeLabelTitle.value;
+});
+
+const activeLabelColor = computed(() =>
+  activeLabelRecord.value
+    ? getLabelPresentationColor(activeLabelRecord.value)
+    : ''
+);
+
 const isClosedPickupView = computed(
   () => labelRouteKey(activeLabelTitle.value) === CLOSED_PICKUP_LABEL
 );
@@ -357,7 +378,7 @@ const pageTitle = computed(() => {
     return 'Arquivados';
   }
   if (props.label) {
-    return `#${props.label}`;
+    return activeLabelDisplayTitle.value;
   }
   if (props.conversationType === wootConstants.CONVERSATION_TYPE.MENTION) {
     return t('CHAT_LIST.MENTION_HEADING');
@@ -384,7 +405,30 @@ const pageTitle = computed(() => {
   if (hasActiveFolders.value) {
     return activeFolder.value.name;
   }
-  return t('CHAT_LIST.TAB_HEADING');
+  return 'Todas as conversas';
+});
+
+// Status chips are only meaningful where the status filter applies: label
+// buckets already show every status, and custom filters carry their own.
+const showStatusChips = computed(
+  () =>
+    !props.label &&
+    !props.conversationStatus &&
+    !hasAppliedFiltersOrActiveFolders.value &&
+    !props.conversationType
+);
+
+const searchScopeLabel = computed(() => {
+  if (props.label) return activeLabelDisplayTitle.value;
+  if (
+    props.conversationInbox ||
+    props.teamId ||
+    props.conversationType ||
+    hasActiveFolders.value
+  ) {
+    return pageTitle.value;
+  }
+  return '';
 });
 
 function filterByAssigneeTab(conversations) {
@@ -779,6 +823,18 @@ function onBasicFilterChange(value, type) {
   resetAndFetchData();
 }
 
+function onStatusChipChange(status) {
+  if (status === activeStatus.value) return;
+  store.dispatch('setChatStatusFilter', status);
+  updateUISettings({
+    conversations_filter_by: {
+      status,
+      order_by: activeSortBy.value,
+    },
+  });
+  onBasicFilterChange(status, 'status');
+}
+
 function onLabelFilterChange(labelTitle) {
   const accountId = route.params.accountId;
 
@@ -951,8 +1007,19 @@ async function searchConversationsRemotely(query, requestId, page = 1) {
   conversationSearchError.value = false;
   conversationSearchController = new AbortController();
   try {
+    const {
+      labels: scopeLabels,
+      inboxId,
+      teamId,
+      conversationType,
+    } = conversationFilters.value;
     const { data } = await ConversationApi.lookup(
-      { page, perPage: 50, q: normalizedQuery },
+      {
+        page,
+        perPage: 50,
+        q: normalizedQuery,
+        scope: { labels: scopeLabels, inboxId, teamId, conversationType },
+      },
       { signal: conversationSearchController.signal }
     );
     if (requestId === conversationSearchRequestId) {
@@ -1190,6 +1257,9 @@ watch(conversationSearchQuery, searchQuery => {
     </div>
     <ChatListHeader
       :page-title="pageTitle"
+      :title-color="activeLabelColor"
+      :search-scope-label="searchScopeLabel"
+      :show-status-chips="showStatusChips"
       :has-applied-filters="hasAppliedFilters"
       :has-active-folders="hasActiveFolders"
       :active-status="activeStatus"
@@ -1210,6 +1280,7 @@ watch(conversationSearchQuery, searchQuery => {
       @basic-filter-change="onBasicFilterChange"
       @label-filter-change="onLabelFilterChange"
       @update-search-query="conversationSearchQuery = $event"
+      @status-change="onStatusChipChange"
       @mark-all-as-read="markAllVisibleAsRead"
     >
       <template v-if="isClosedPickupView" #basic-filter>

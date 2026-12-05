@@ -158,7 +158,7 @@ export const getLabelPresentationColor = label => {
 export const getLabelFilterOptions = labels => [
   {
     value: '',
-    label: 'Filtrar por etiqueta',
+    label: 'Todas as etiquetas',
     icon: 'i-lucide-tags',
   },
   ...labels

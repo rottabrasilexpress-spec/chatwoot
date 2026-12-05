@@ -13,8 +13,9 @@ const props = defineProps({
   component: { type: Function, default: null },
   badgeCount: { type: [Number, String], default: 0 },
   color: { type: String, default: '' },
-  hideTreeLine: { type: Boolean, default: false },
-  thinTreeLine: { type: Boolean, default: false },
+  // Rotta: optional caption that opens a new block of items, and a tooltip.
+  sectionLabel: { type: String, default: '' },
+  description: { type: String, default: '' },
 });
 
 const { resolvePermissions, resolveFeatureFlag } = useSidebarContext();
@@ -23,10 +24,9 @@ const shouldRenderComponent = computed(() => {
   return typeof props.component === 'function' || isVNode(props.component);
 });
 
-// Tree-line connector per leaf: vertical line (::before) + rounded elbow on the
-// last child (::after). Logical props (start / border-s / rounded-es)
-const TREE_CONNECTOR =
-  "child-item before:content-[''] before:absolute before:start-0 before:w-0.5 before:h-full before:bg-n-slate-4 first:before:rounded-t last:before:h-1/5 last:after:content-[''] last:after:absolute last:after:start-0 last:after:bottom-[calc(50%_-_2px)] last:after:h-3 last:after:w-2.5 last:after:border-b-2 last:after:border-s-2 last:after:rounded-es last:after:border-n-slate-4";
+const itemStyle = computed(() =>
+  props.color ? { '--rotta-nav-color': props.color } : undefined
+);
 </script>
 
 <template>
@@ -34,22 +34,17 @@ const TREE_CONNECTOR =
     :permissions="resolvePermissions(to)"
     :feature-flag="resolveFeatureFlag(to)"
     as="li"
-    class="py-0.5 ps-2 ms-3 relative text-n-slate-11 min-w-0"
-    :class="{
-      [TREE_CONNECTOR]: !hideTreeLine,
-      'before:!w-px last:after:!border-b last:after:!border-s':
-        !hideTreeLine && thinTreeLine,
-    }"
+    class="rotta-nav-leaf relative min-w-0 ps-3 py-px"
   >
+    <p v-if="sectionLabel" class="rotta-nav-section">{{ sectionLabel }}</p>
     <component
       :is="to ? 'router-link' : 'div'"
       :to="to"
-      :title="label"
-      :style="{ color: color || undefined }"
-      class="flex h-8 items-center gap-2 px-2 py-1 rounded-lg ltr:hover:bg-gradient-to-r rtl:hover:bg-gradient-to-l from-transparent via-n-slate-3/70 to-n-slate-3/70 group min-w-0"
-      :class="{
-        'text-n-slate-12 bg-n-alpha-2 active': active,
-      }"
+      :title="description || label"
+      :style="itemStyle"
+      :aria-current="active ? 'page' : undefined"
+      class="rotta-nav-item group"
+      :class="{ 'active is-active': active, 'has-color': color }"
     >
       <component
         :is="component"
@@ -57,12 +52,102 @@ const TREE_CONNECTOR =
         v-bind="{ label, icon, active, badgeCount }"
       />
       <template v-else>
-        <span v-if="icon" class="size-4 grid place-content-center rounded-full">
-          <Icon :icon="icon" class="size-4 inline-block" />
+        <span v-if="icon" class="rotta-nav-icon">
+          <Icon :icon="icon" class="size-[15px] inline-block" />
         </span>
-        <div class="flex-1 truncate min-w-0 text-sm">{{ label }}</div>
+        <div class="flex-1 truncate min-w-0 rotta-nav-label">{{ label }}</div>
         <SidebarUnreadBadge :count="badgeCount" />
       </template>
     </component>
   </Policy>
 </template>
+
+<style scoped>
+.rotta-nav-section {
+  margin: 0.625rem 0 0.25rem;
+  padding: 0 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  @apply text-n-slate-10;
+}
+
+.rotta-nav-item {
+  --rotta-nav-color: rgb(var(--slate-11));
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+  height: 2.125rem;
+  padding: 0 0.5rem 0 0.375rem;
+  border-radius: 10px;
+  @apply text-n-slate-12;
+  transition:
+    background-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.rotta-nav-item:hover {
+  @apply bg-n-alpha-2;
+}
+
+.rotta-nav-item:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
+}
+
+.rotta-nav-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 7px;
+  color: var(--rotta-nav-color);
+  background: color-mix(in srgb, var(--rotta-nav-color) 12%, transparent);
+}
+
+.rotta-nav-item:not(.has-color) .rotta-nav-icon {
+  background: transparent;
+}
+
+.rotta-nav-label {
+  font-size: 0.8125rem;
+}
+
+.rotta-nav-item.is-active {
+  @apply bg-n-solid-1;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.08),
+    0 0 0 1px rgb(var(--slate-4));
+}
+
+.rotta-nav-item.is-active::before {
+  content: '';
+  position: absolute;
+  inset-inline-start: -0.5rem;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--rotta-nav-color);
+}
+
+.rotta-nav-item.is-active:not(.has-color)::before {
+  background: #2781f6;
+}
+
+.rotta-nav-item.is-active:not(.has-color) .rotta-nav-icon {
+  color: #2781f6;
+}
+
+.rotta-nav-item.is-active .rotta-nav-label {
+  font-weight: 600;
+}
+
+.rotta-nav-item.has-color :deep([data-test-id='sidebar-unread-badge']) {
+  color: var(--rotta-nav-color);
+  background: color-mix(in srgb, var(--rotta-nav-color) 13%, transparent);
+}
+</style>

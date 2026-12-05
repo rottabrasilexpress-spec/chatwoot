@@ -165,7 +165,7 @@ describe('message audio chip', () => {
         expect(wrapper.find('[role="alert"]').exists()).toBe(true)
       );
       expect(wrapper.get('[role="alert"]').text()).toBe(
-        'A transcrição de áudio não está ativa nesta conta.'
+        'Transcrição indisponível: a chave da OpenAI não está configurada no servidor.'
       );
     } finally {
       vi.unstubAllGlobals();

@@ -368,6 +368,14 @@ watch(
   { immediate: true }
 );
 
+// The sidebar search can send a new query while this page is already open.
+watch(
+  () => route.query.q,
+  q => {
+    if (q && q !== query.value) onSearch(q);
+  }
+);
+
 onUnmounted(() => {
   query.value = '';
   store.dispatch('conversationSearch/clearSearchResults');

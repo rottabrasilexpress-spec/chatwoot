@@ -46,6 +46,18 @@ export default {
       type: Boolean,
       default: false,
     },
+    anchorTop: {
+      type: Number,
+      default: null,
+    },
+    alignEnd: {
+      type: Boolean,
+      default: false,
+    },
+    reactionsOnly: {
+      type: Boolean,
+      default: false,
+    },
   },
   emits: ['open', 'close', 'replyTo'],
   setup() {
@@ -211,6 +223,10 @@ export default {
     },
     closeReactionModal() {
       this.showReactionModal = false;
+    },
+    toggleQuickReaction(emoji) {
+      this.handleClose();
+      this.selectReaction(this.currentReaction === emoji ? '' : emoji);
     },
     async selectReaction(emoji) {
       if (this.isActionPending) return;
@@ -491,9 +507,39 @@ export default {
       v-if="isOpen && !isCannedResponseModalOpen"
       :x="contextMenuPosition.x"
       :y="contextMenuPosition.y"
+      :anchor-top="anchorTop"
+      :align-end="alignEnd"
       @close="handleClose"
     >
-      <div class="menu-container">
+      <div
+        v-if="enabledOptions['reaction']"
+        class="rotta-reaction-bar"
+        role="toolbar"
+        :aria-label="$t('CONVERSATION.CONTEXT_MENU.REACT')"
+      >
+        <button
+          v-for="emoji in quickReactions"
+          :key="emoji"
+          type="button"
+          class="rotta-reaction-bar__emoji"
+          :class="{ 'is-active': currentReaction === emoji }"
+          :aria-label="emoji"
+          :aria-pressed="currentReaction === emoji"
+          @click.stop="toggleQuickReaction(emoji)"
+        >
+          {{ emoji }}
+        </button>
+        <button
+          type="button"
+          class="rotta-reaction-bar__more"
+          :aria-label="$t('CONVERSATION.CONTEXT_MENU.REACTION_TITLE')"
+          :title="$t('CONVERSATION.CONTEXT_MENU.REACTION_TITLE')"
+          @click.stop="openReactionModal"
+        >
+          <span class="i-lucide-plus size-4" aria-hidden="true" />
+        </button>
+      </div>
+      <div v-if="!reactionsOnly" class="menu-container">
         <MenuItem
           v-if="enabledOptions['replyTo']"
           :option="{
@@ -511,15 +557,6 @@ export default {
           }"
           variant="icon"
           @click.stop="handleCopy"
-        />
-        <MenuItem
-          v-if="enabledOptions['reaction']"
-          :option="{
-            icon: 'i-lucide-smile-plus',
-            label: $t('CONVERSATION.CONTEXT_MENU.REACT'),
-          }"
-          variant="icon"
-          @click.stop="openReactionModal"
         />
         <MenuItem
           v-if="enabledOptions['edit']"
@@ -674,15 +711,100 @@ export default {
   @apply py-6 text-center text-sm text-n-slate-10;
 }
 
+.rotta-reaction-bar {
+  @apply mb-1.5 flex w-max items-center gap-0.5 bg-n-background p-1;
+  border-radius: 999px;
+  border: 1px solid rgb(var(--slate-4));
+  box-shadow:
+    0 10px 28px -10px rgb(11 20 26 / 0.32),
+    0 2px 6px rgb(11 20 26 / 0.08);
+  animation: rotta-menu-in 140ms ease-out;
+}
+
+.rotta-reaction-bar__emoji,
+.rotta-reaction-bar__more {
+  @apply flex items-center justify-center outline-none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.rotta-reaction-bar__emoji {
+  font-size: 1.4rem;
+  line-height: 1;
+
+  &:hover,
+  &:focus-visible {
+    transform: scale(1.18);
+    background: rgb(var(--slate-3));
+  }
+
+  &.is-active {
+    background: rgb(var(--slate-4));
+  }
+}
+
+.rotta-reaction-bar__more {
+  @apply text-n-slate-11;
+  background: rgb(var(--slate-3));
+
+  &:hover,
+  &:focus-visible {
+    @apply text-n-slate-12;
+    background: rgb(var(--slate-5));
+  }
+}
+
 .menu-container {
-  @apply p-1 bg-n-background shadow-xl rounded-md;
+  @apply bg-n-background;
+  min-width: 13.5rem;
+  padding: 0.375rem;
+  border-radius: 14px;
+  border: 1px solid rgb(var(--slate-4));
+  box-shadow:
+    0 14px 34px -12px rgb(11 20 26 / 0.34),
+    0 2px 6px rgb(11 20 26 / 0.08);
+  animation: rotta-menu-in 140ms ease-out;
+
+  :deep(.menu) {
+    width: 100%;
+    min-height: 2.25rem;
+    padding: 0.4rem 0.625rem;
+    border-radius: 9px;
+    @apply text-n-slate-12;
+
+    .menu-label {
+      @apply text-[13.5px];
+    }
+
+    &:hover {
+      @apply bg-n-alpha-2 text-n-slate-12;
+    }
+  }
 
   hr:first-child {
     @apply hidden;
   }
 
   hr {
-    @apply m-1 border-b border-solid border-n-strong;
+    @apply mx-1 my-1 border-b border-solid border-n-weak;
+  }
+}
+
+@keyframes rotta-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-reaction-bar,
+  .menu-container {
+    animation: none;
   }
 }
 

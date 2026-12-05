@@ -20,6 +20,13 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
     account.usage_limits[:captain][:responses][:current_available].positive?
   end
 
+  # On-demand transcription (an agent clicks "Transcrever áudio" or dictates a
+  # reply) only needs the installation's OpenAI key: it is a single, explicit
+  # request, so it does not depend on the Captain plan flag or credit pool.
+  def self.manual_available?
+    InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.value.present?
+  end
+
   def self.too_large?(blob)
     blob.present? && blob.byte_size > BYTE_LIMIT
   end

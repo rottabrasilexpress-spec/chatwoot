@@ -13,7 +13,7 @@ RSpec.describe Messages::DictationTranscriptionService, type: :service do
   let(:speech_service) { instance_double(Llm::SpeechToTextService) } # rubocop:disable RSpec/VerifiedDoubles
 
   before do
-    allow(Llm::SpeechToTextService).to receive(:available_for?).with(account).and_return(true)
+    allow(Llm::SpeechToTextService).to receive(:manual_available?).and_return(true)
     allow(Llm::SpeechToTextService).to receive(:too_large?).with(blob).and_return(false)
     allow(service).to receive(:create_blob).and_return(blob)
     allow(blob).to receive(:purge)
@@ -34,7 +34,7 @@ RSpec.describe Messages::DictationTranscriptionService, type: :service do
   end
 
   it 'rejects unavailable transcription before creating a blob' do
-    allow(Llm::SpeechToTextService).to receive(:available_for?).with(account).and_return(false)
+    allow(Llm::SpeechToTextService).to receive(:manual_available?).and_return(false)
 
     expect(service.perform).to eq(error: described_class::FEATURE_ERROR)
     expect(service).not_to have_received(:create_blob)

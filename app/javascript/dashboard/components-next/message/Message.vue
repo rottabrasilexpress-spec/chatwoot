@@ -155,11 +155,13 @@ const emit = defineEmits(['retry']);
 const contextMenuPosition = ref({});
 const showBackgroundHighlight = ref(false);
 const showContextMenu = ref(false);
+const menuAnchorTop = ref(null);
+const menuAlignEnd = ref(false);
+const menuReactionsOnly = ref(false);
 const showDeletedContentModal = ref(false);
 const deletedContent = ref('');
 const isDeletedContentLoading = ref(false);
 const { t } = useI18n();
-const replyActionLabel = 'Responder';
 const route = useRoute();
 const inboxGetter = useMapGetter('inboxes/getInbox');
 const inbox = computed(() => inboxGetter.value(props.inboxId) || {});
@@ -436,13 +438,6 @@ const canReplyToMessage = computed(() => {
   );
 });
 
-const canShowIncomingReplyAction = computed(
-  () =>
-    canReplyToMessage.value &&
-    props.messageType === MESSAGE_TYPES.INCOMING &&
-    isBubble.value
-);
-
 const payloadForContextMenu = computed(() => {
   return {
     id: props.id,
@@ -507,6 +502,13 @@ const contextMenuEnabledOptions = computed(() => {
   };
 });
 
+const canShowQuickReaction = computed(
+  () =>
+    isBubble.value &&
+    shouldShowContextMenu.value &&
+    Boolean(contextMenuEnabledOptions.value.reaction)
+);
+
 const shouldRenderMessage = computed(() => {
   const hasAttachments = !!(props.attachments && props.attachments.length > 0);
   const isEmailContentType = props.contentType === CONTENT_TYPES.INCOMING_EMAIL;
@@ -543,6 +545,9 @@ function openContextMenu(e) {
   if (e.type === 'contextmenu') {
     useTrack(ACCOUNT_EVENTS.OPEN_MESSAGE_CONTEXT_MENU);
   }
+  menuAnchorTop.value = null;
+  menuAlignEnd.value = false;
+  menuReactionsOnly.value = false;
   contextMenuPosition.value = {
     x: e.pageX || e.clientX,
     y: e.pageY || e.clientY,
@@ -550,15 +555,29 @@ function openContextMenu(e) {
   showContextMenu.value = true;
 }
 
-function openContextMenuFromTrigger(e) {
+// Anchors the menu to a hover button: it opens below the button, aligned to
+// the bubble side, and flips above it when there is no room underneath.
+function openAnchoredMenu(e, { reactionsOnly = false } = {}) {
   e.preventDefault();
   useTrack(ACCOUNT_EVENTS.OPEN_MESSAGE_CONTEXT_MENU);
-  const { right, bottom } = e.currentTarget.getBoundingClientRect();
+  const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
+  const isOutgoing = orientation.value === ORIENTATION.RIGHT;
+  menuAnchorTop.value = top;
+  menuAlignEnd.value = isOutgoing;
+  menuReactionsOnly.value = reactionsOnly;
   contextMenuPosition.value = {
-    x: right - 8,
-    y: bottom + 4,
+    x: isOutgoing ? right : left,
+    y: bottom + 6,
   };
   showContextMenu.value = true;
+}
+
+function openContextMenuFromTrigger(e) {
+  openAnchoredMenu(e);
+}
+
+function openQuickReactions(e) {
+  openAnchoredMenu(e, { reactionsOnly: true });
 }
 
 function closeContextMenu() {
@@ -745,30 +764,31 @@ provideMessageContext({
             :is-loading="isDeletedContentLoading"
             @click.stop="viewDeletedContent"
           />
-          <Button
-            v-if="canShowIncomingReplyAction"
+          <button
+            v-if="canShowQuickReaction"
             type="button"
-            ghost
-            slate
-            xs
-            icon="i-lucide-reply"
-            class="rotta-reply-action"
-            :aria-label="replyActionLabel"
-            :title="replyActionLabel"
-            @click.stop="handleReplyTo"
-          />
-          <Button
+            class="rotta-quick-react"
+            :class="{ 'is-open': showContextMenu && menuReactionsOnly }"
+            :aria-label="$t('CONVERSATION.CONTEXT_MENU.REACT')"
+            :title="$t('CONVERSATION.CONTEXT_MENU.REACT')"
+            @click.stop="openQuickReactions"
+          >
+            <span class="i-lucide-smile-plus size-4" aria-hidden="true" />
+          </button>
+          <button
             v-if="shouldShowContextMenu && isBubble"
             type="button"
-            ghost
-            slate
-            xs
-            icon="i-lucide-chevron-down"
             class="rotta-message-action-trigger"
+            :class="{ 'is-open': showContextMenu && !menuReactionsOnly }"
             :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
             :title="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
             @click.stop="openContextMenuFromTrigger"
-          />
+          >
+            <span
+              class="i-lucide-chevron-down size-[18px]"
+              aria-hidden="true"
+            />
+          </button>
         </div>
       </div>
       <MessageError
@@ -786,6 +806,9 @@ provideMessageContext({
         :is-open="showContextMenu"
         :enabled-options="contextMenuEnabledOptions"
         :message="payloadForContextMenu"
+        :anchor-top="menuAnchorTop"
+        :align-end="menuAlignEnd"
+        :reactions-only="menuReactionsOnly"
         hide-button
         @open="openContextMenu"
         @close="closeContextMenu"
@@ -844,69 +867,112 @@ provideMessageContext({
     color-mix(in srgb, var(--rotta-message-label-color) 18%, transparent);
 }
 
+.rotta-message-bubble-shell {
+  --rotta-fade: #fff;
+}
+
+.rotta-message-bubble-shell:has(> :is(.right-bubble, .rotta-bubble-outgoing)) {
+  --rotta-fade: #d9fdd3;
+}
+
+/* WhatsApp-style chevron: sits inside the corner over a soft fade of the
+   bubble colour, so it never shows a hard-edged chip over the text. */
 .rotta-message-action-trigger {
   position: absolute;
-  top: 0.35rem;
-  inset-inline-end: 0.35rem;
-  z-index: 2;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
+  top: 2px;
+  inset-inline-end: 2px;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: 2.25rem;
+  height: 1.75rem;
+  padding: 3px 4px 0 0;
+  border-radius: 0 10px 0 18px;
+  color: rgb(var(--slate-10));
+  background: radial-gradient(
+    ellipse at 78% 30%,
+    var(--rotta-fade) 52%,
+    color-mix(in srgb, var(--rotta-fade) 0%, transparent) 78%
+  );
   opacity: 0;
   pointer-events: none;
-  border-radius: 999px;
-  background: color-mix(in srgb, rgb(var(--solid-1)) 86%, transparent);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 14%);
-  transition: opacity 120ms ease;
+  transform: translateX(3px);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease,
+    color 120ms ease;
 }
 
 .rotta-message-bubble-shell:hover .rotta-message-action-trigger,
-.rotta-message-action-trigger:focus-visible {
+.rotta-message-action-trigger:focus-visible,
+.rotta-message-action-trigger.is-open {
   opacity: 1;
   pointer-events: auto;
+  transform: none;
 }
 
-.rotta-message-action-trigger:hover {
-  background: rgb(var(--solid-2));
+.rotta-message-action-trigger:hover,
+.rotta-message-action-trigger.is-open {
+  color: rgb(var(--slate-12));
 }
 
-.rotta-reply-action {
+/* Quick reaction: a round button beside the bubble, on the open side. */
+.rotta-quick-react {
   position: absolute;
-  right: 0.4rem;
-  bottom: 0.4rem;
-  z-index: 2;
-  width: 1.65rem;
-  min-width: 1.65rem;
-  height: 1.65rem;
-  min-height: 1.65rem;
-  padding: 0 !important;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  color: rgb(var(--slate-11));
+  background: rgb(255 255 255 / 0.92);
+  box-shadow: 0 1px 3px rgb(11 20 26 / 0.18);
   opacity: 0;
   pointer-events: none;
-  @apply text-n-blue-11 bg-n-solid-1;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
-  border-radius: 0.5rem;
-  transition: opacity 120ms ease;
+  transform: translateY(-50%) scale(0.85);
+  transition:
+    opacity 120ms ease,
+    transform 120ms ease;
 }
 
-.rotta-message-bubble-shell:hover .rotta-reply-action,
-.rotta-reply-action:focus-visible {
+.message--incoming .rotta-quick-react {
+  inset-inline-start: calc(100% + 4px);
+}
+
+.message--outgoing .rotta-quick-react {
+  inset-inline-end: calc(100% + 4px);
+}
+
+.rotta-message-bubble-shell:hover .rotta-quick-react,
+.rotta-quick-react:focus-visible,
+.rotta-quick-react.is-open {
   opacity: 1;
   pointer-events: auto;
+  transform: translateY(-50%) scale(1);
 }
 
-.rotta-reply-action:hover {
-  @apply text-n-blue-12 bg-n-blue-2;
+.rotta-quick-react:hover,
+.rotta-quick-react.is-open {
+  color: rgb(var(--slate-12));
+  background: #fff;
 }
 
 @media (hover: none) {
   .rotta-message-action-trigger {
-    opacity: 0.82;
+    opacity: 1;
     pointer-events: auto;
+    transform: none;
   }
+}
 
-  .rotta-reply-action {
-    opacity: 0.92;
-    pointer-events: auto;
+@media (prefers-reduced-motion: reduce) {
+  .rotta-message-action-trigger,
+  .rotta-quick-react {
+    transition: none;
   }
 }
 </style>

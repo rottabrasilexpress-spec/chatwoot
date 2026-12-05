@@ -27,15 +27,18 @@ const count = computed(() =>
 <template>
   <component
     :is="to ? 'router-link' : 'div'"
-    class="flex items-center gap-2 px-1.5 py-1 rounded-lg h-8 min-w-0"
+    class="rotta-nav-header flex items-center gap-2.5 px-2 rounded-[10px] h-[2.125rem] min-w-0"
     role="button"
     draggable="false"
     :to="to"
     :title="label"
+    :aria-expanded="expandable ? isExpanded : undefined"
+    :aria-current="isActive && !hasActiveChild ? 'page' : undefined"
     :class="{
-      'text-n-slate-12 bg-n-alpha-2 font-medium': isActive && !hasActiveChild,
-      'text-n-slate-12 font-medium': hasActiveChild,
-      'text-n-slate-11 hover:bg-n-alpha-2': !isActive && !hasActiveChild,
+      'is-active text-n-slate-12': isActive && !hasActiveChild,
+      'text-n-slate-12 font-semibold': hasActiveChild,
+      'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12':
+        !isActive && !hasActiveChild,
     }"
     @click.stop="emit('toggle')"
   >
@@ -74,9 +77,34 @@ const count = computed(() =>
     </div>
     <span
       v-if="expandable"
-      v-show="isExpanded"
-      class="i-lucide-chevron-up size-3"
-      @click.stop="emit('toggle')"
+      class="i-lucide-chevron-down size-3.5 text-n-slate-10 transition-transform duration-150"
+      :class="{ 'rotate-180': isExpanded }"
+      aria-hidden="true"
     />
   </component>
 </template>
+
+<style scoped>
+.rotta-nav-header {
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.rotta-nav-header.is-active {
+  font-weight: 600;
+  @apply bg-n-solid-1;
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 0.08),
+    0 0 0 1px rgb(var(--slate-4));
+}
+
+.rotta-nav-header.is-active :deep(.size-4) {
+  color: #2781f6;
+}
+
+.rotta-nav-header:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
+}
+</style>

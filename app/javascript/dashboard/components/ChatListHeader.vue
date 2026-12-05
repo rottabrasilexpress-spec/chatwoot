@@ -11,6 +11,9 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 
 const props = defineProps({
   pageTitle: { type: String, required: true },
+  titleColor: { type: String, default: '' },
+  searchScopeLabel: { type: String, default: '' },
+  showStatusChips: { type: Boolean, default: false },
   hasAppliedFilters: { type: Boolean, required: true },
   hasActiveFolders: { type: Boolean, required: true },
   activeStatus: { type: String, required: true },
@@ -35,6 +38,7 @@ const emit = defineEmits([
   'labelFilterChange',
   'updateSearchQuery',
   'markAllAsRead',
+  'statusChange',
 ]);
 
 const route = useRoute();
@@ -53,7 +57,37 @@ const rottaCopy = {
     'Uma nova janela será aberta sem a barra lateral, com layouts de uma a quatro conversas simultâneas. O Chatwoot atual continuará funcionando normalmente.',
   focusModeConfirm: 'Abrir central focada',
   cancel: 'Cancelar',
+  showAll: 'Mostrar todas as conversas',
+  statusGroup: 'Situação das conversas',
 };
+
+const searchPlaceholder = computed(() =>
+  props.searchScopeLabel
+    ? `Pesquisar em ${props.searchScopeLabel}...`
+    : rottaCopy.searchPlaceholder
+);
+
+const searchScopeHint = computed(
+  () => `Buscando só em ${props.searchScopeLabel}`
+);
+
+const STATUS_CHIPS = [
+  { value: 'open', label: 'Abertas' },
+  { value: 'pending', label: 'Pendentes' },
+  { value: 'snoozed', label: 'Adiadas' },
+  { value: 'resolved', label: 'Resolvidas' },
+  { value: 'all', label: 'Todas' },
+];
+
+const activeLabelOption = computed(() =>
+  props.labelFilterOptions.find(
+    option => option.value && option.value === props.activeLabelFilter
+  )
+);
+
+const labelFilterTriggerLabel = computed(() =>
+  activeLabelOption.value ? activeLabelOption.value.label : 'Etiquetas'
+);
 
 const openFocusMode = () => focusModeDialog.value?.open();
 
@@ -91,27 +125,25 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
     <div
       class="flex items-center justify-between gap-2 min-w-0 rotta-chat-list-header"
     >
-      <div class="flex items-center min-w-0">
+      <div class="flex items-center min-w-0 gap-1.5">
+        <span
+          v-if="titleColor"
+          class="rotta-list-title-dot"
+          :style="{ backgroundColor: titleColor }"
+          aria-hidden="true"
+        />
         <h1
-          class="text-base font-medium truncate text-n-slate-12"
+          class="text-base font-semibold truncate text-n-slate-12"
           :title="pageTitle"
         >
           {{ pageTitle }}
         </h1>
         <span
-          v-if="
-            allCount > 0 && hasAppliedFiltersOrActiveFolders && !isListLoading
-          "
-          class="px-2 py-1 my-0.5 mx-1 rounded-md capitalize bg-n-slate-3 text-xxs text-n-slate-12 shrink-0"
-          :title="allCount"
+          v-if="allCount > 0 && !isListLoading"
+          class="rotta-list-count"
+          :title="`${allCount} conversas`"
         >
           {{ formattedAllCount }}
-        </span>
-        <span
-          v-if="!hasAppliedFiltersOrActiveFolders && activeStatus !== 'all'"
-          class="px-2 py-1 my-0.5 mx-1 rounded-md capitalize bg-n-slate-3 text-xxs text-n-slate-12 shrink-0"
-        >
-          {{ $t(`CHAT_LIST.CHAT_STATUS_FILTER_ITEMS.${activeStatus}.TEXT`) }}
         </span>
         <div
           v-if="showRottaShortcuts"
@@ -184,10 +216,23 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
         </template>
         <FilterSelect
           v-if="showLabelFilter"
+          class="rotta-label-filter"
+          :class="{ 'is-active': activeLabelOption }"
           :model-value="activeLabelFilter"
           :options="labelFilterOptions"
+          :label="labelFilterTriggerLabel"
           @update:model-value="emit('labelFilterChange', $event)"
         />
+        <button
+          v-if="showLabelFilter && activeLabelOption"
+          type="button"
+          class="rotta-label-filter-clear"
+          :aria-label="rottaCopy.showAll"
+          :title="rottaCopy.showAll"
+          @click="emit('labelFilterChange', '')"
+        >
+          <span class="i-lucide-x size-3.5" aria-hidden="true" />
+        </button>
         <div v-if="!hasActiveFolders" class="relative">
           <NextButton
             id="toggleConversationFilterButton"
@@ -232,9 +277,9 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
           :value="searchQuery"
           type="search"
           autocomplete="off"
-          :placeholder="rottaCopy.searchPlaceholder"
-          :aria-label="rottaCopy.searchLabel"
-          class="w-full h-8 ltr:pr-8 rtl:pl-8 ltr:pl-9 rtl:pr-9 rounded-xl outline outline-1 outline-n-weak bg-n-surface-2 text-sm text-n-slate-12 placeholder:text-n-slate-10 focus:outline-n-brand"
+          :placeholder="searchPlaceholder"
+          :aria-label="searchPlaceholder"
+          class="rotta-search-input w-full h-9 ltr:pr-8 rtl:pl-8 ltr:pl-9 rtl:pr-9 rounded-xl text-sm text-n-slate-12 placeholder:text-n-slate-10"
           @input="emit('updateSearchQuery', $event.target.value)"
           @keydown.esc.prevent="emit('updateSearchQuery', '')"
         />
@@ -263,6 +308,29 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
         </template>
       </ComposeConversation>
     </div>
+    <div
+      v-if="showStatusChips"
+      class="rotta-status-chips"
+      role="radiogroup"
+      :aria-label="rottaCopy.statusGroup"
+    >
+      <button
+        v-for="chip in STATUS_CHIPS"
+        :key="chip.value"
+        type="button"
+        role="radio"
+        class="rotta-status-chip"
+        :class="{ 'is-active': activeStatus === chip.value }"
+        :aria-checked="activeStatus === chip.value"
+        @click="emit('statusChange', chip.value)"
+      >
+        {{ chip.label }}
+      </button>
+    </div>
+    <p v-else-if="searchScopeLabel && searchQuery" class="rotta-search-scope">
+      <span class="i-lucide-filter size-3" aria-hidden="true" />
+      {{ searchScopeHint }}
+    </p>
     <Dialog
       ref="focusModeDialog"
       type="edit"
@@ -276,6 +344,107 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
 </template>
 
 <style scoped>
+.rotta-list-title-dot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+  box-shadow: 0 0 0 3px rgb(var(--slate-3));
+}
+
+.rotta-list-count {
+  flex-shrink: 0;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  @apply bg-n-slate-3 text-n-slate-11;
+}
+
+.rotta-search-input {
+  border: 1px solid rgb(var(--slate-5));
+  outline: none;
+  @apply bg-n-solid-1;
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.rotta-search-input:hover {
+  border-color: rgb(var(--slate-7));
+}
+
+.rotta-search-input:focus {
+  border-color: #2781f6;
+  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+}
+
+.rotta-label-filter.is-active :deep(button) {
+  outline: 1px solid rgb(var(--blue-7));
+  @apply bg-n-blue-3 text-n-blue-11;
+}
+
+.rotta-label-filter-clear {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  @apply text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12;
+}
+
+.rotta-status-chips {
+  display: flex;
+  gap: 0.375rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rotta-status-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.rotta-status-chip {
+  flex-shrink: 0;
+  height: 1.75rem;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  border: 1px solid rgb(var(--slate-5));
+  @apply text-n-slate-11 bg-n-solid-1;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease,
+    border-color 120ms ease;
+}
+
+.rotta-status-chip:hover {
+  border-color: rgb(var(--slate-7));
+  @apply text-n-slate-12;
+}
+
+.rotta-status-chip.is-active {
+  color: #fff;
+  background: #2781f6;
+  border-color: #2781f6;
+}
+
+.rotta-status-chip:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
+}
+
+.rotta-search-scope {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.75rem;
+  @apply text-n-blue-11;
+}
+
 /* Keep the clear affordance consistent across Chromium, Firefox, and Safari. */
 :global(.rotta-conversation-search input::-webkit-search-cancel-button) {
   display: none;

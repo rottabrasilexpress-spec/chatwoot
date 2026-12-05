@@ -64,10 +64,22 @@ class ConversationApi extends ApiClient {
     });
   }
 
-  lookup({ q, page = 1, perPage = 50 }, requestConfig = {}) {
+  // `scope` keeps a search inside the list the agent is looking at
+  // (label, inbox, team or archive), so results never leak from other views.
+  lookup({ q, page = 1, perPage = 50, scope = {} }, requestConfig = {}) {
+    const { labels, inboxId, teamId, conversationType } = scope;
     return axios.get(`${this.url}/search`, {
       ...requestConfig,
-      params: { q, page, per_page: perPage, contact_search: true },
+      params: {
+        q,
+        page,
+        per_page: perPage,
+        contact_search: true,
+        labels,
+        inbox_id: inboxId,
+        team_id: teamId,
+        conversation_type: conversationType,
+      },
       timeout: 15000,
     });
   }

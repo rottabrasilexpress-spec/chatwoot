@@ -14,6 +14,9 @@ import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirecti
 const props = defineProps({
   x: { type: Number, default: 0 },
   y: { type: Number, default: 0 },
+  // Optional anchor info so the menu can flip instead of covering its trigger.
+  anchorTop: { type: Number, default: null },
+  alignEnd: { type: Boolean, default: false },
 });
 
 const emit = defineEmits(['close']);
@@ -34,15 +37,21 @@ const { width: menuWidth, height: menuHeight } = useElementBounding(menuRef);
 
 const calculatePosition = (x, y, menuW, menuH, windowW, windowH) => {
   const PADDING = 16;
+  const GAP = 6;
   // Initial position
-  let left = x;
+  let left = props.alignEnd ? x - menuW : x;
   let top = y;
   // Boundary checks
   const isOverflowingRight = left + menuW > windowW - PADDING;
   const isOverflowingBottom = top + menuH > windowH - PADDING;
+  // Flip above the trigger when there is room, so it stays visible.
+  const canFlipUp =
+    props.anchorTop !== null && props.anchorTop - menuH - GAP >= PADDING;
   // Adjust position if overflowing
   if (isOverflowingRight) left = windowW - menuW - PADDING;
-  if (isOverflowingBottom) top = windowH - menuH - PADDING;
+  if (isOverflowingBottom) {
+    top = canFlipUp ? props.anchorTop - menuH - GAP : windowH - menuH - PADDING;
+  }
   return {
     left: Math.max(PADDING, left),
     top: Math.max(PADDING, top),

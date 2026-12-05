@@ -20,7 +20,7 @@ describe('Rotta label presentation', () => {
     expect(getLabelFilterOptions(labels)).toEqual([
       {
         value: '',
-        label: 'Filtrar por etiqueta',
+        label: 'Todas as etiquetas',
         icon: 'i-lucide-tags',
       },
       {

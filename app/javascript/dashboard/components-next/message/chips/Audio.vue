@@ -76,7 +76,7 @@ const displayedTranscript = computed(() => {
 });
 
 const TRANSCRIBE_ERRORS = {
-  403: 'A transcrição de áudio não está ativa nesta conta.',
+  403: 'Transcrição indisponível: a chave da OpenAI não está configurada no servidor.',
   413: 'Este áudio é longo demais para transcrever.',
 };
 
