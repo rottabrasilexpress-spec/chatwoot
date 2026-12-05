@@ -38,13 +38,15 @@ class Rotta::AutomaticLabels::CaioRules
       signals.select { |_, reach| reaches.empty? || reaches.include?(reach) }.map(&:first).uniq
     end
 
+    # No letters or digits: "", ".", emoji.
     def empty?
-      text.blank?
+      !text.to_s.match?(/[a-z0-9]/)
     end
 
-    # Nothing in the text that a person needs to act on.
+    # Nothing in the text that a person needs to act on. A "vou pensar"
+    # outweighs a passing question or a polite "gostei".
     def idle?
-      empty? || ack || decline || (deferral && signals.empty?)
+      empty? || ack || decline || (deferral && (categories(ANY, POST) - ['interesse']).empty?)
     end
   end
 
@@ -57,9 +59,13 @@ class Rotta::AutomaticLabels::CaioRules
     atencao contato orcamento retorno informacao informacoes mensagem resposta deus abencoe sucesso tenha um uma
     dia tarde noite semana sim isso verdade claro ah ahh kk kkk kkkk haha rs rsrs
   ].to_set.freeze
-  GREETING_TOKENS = %w[oi oii oiii oie ola opa bom boa dia tarde noite tudo bem e voce vc como vai].to_set.freeze
+  GREETING_TOKENS = %w[
+    oi oii oiii oie oiee ola opa bom boa dia tarde noite tudo bem e voce vc vcs voces como vai com td tb tbm sr sra
+    pessoal gente ai prazo tranquilo otimo qridos queridos amigo amiga
+  ].to_set.freeze
 
-  FECHAR = 'fech(?:ar|armos|amos|o|a|ou)(?!\s+(?:a|o|minha|meu|nossa|nosso)\s+(?:casa|ap\w*|imovel|loja|porta|janela|conta|mes|semana))'.freeze
+  FECHAR = 'fech(?:ar|armos|amos|o|a|ou)(?!\s+(?:a|o|minha|meu|nossa|nosso)\s+' \
+           '(?:casa|ap\w*|imovel|loja|porta|janela|conta|mes|semana|aluguel|compra|venda|contrato\s+de\s+aluguel))'.freeze
   # Used inside /x patterns, so spaces are written as \s.
   CLOSE_VERB = "(?:#{FECHAR}|contrat(?:ar|armos|o|amos)|reserv(?:ar|armos|o|a)|agend(?:ar|armos|o|a)|" \
                'seguir|prosseguir|dar\s+continuidade|dar\s+andamento|fazer\s+com\s+voces|' \
@@ -69,11 +75,14 @@ class Rotta::AutomaticLabels::CaioRules
     \b(?:quero|queremos|vou|vamos|podemos|posso|gostaria\ de|gostariamos\ de|decidi|decidimos|bora|ja\ quero|
          quero\ muito|queria|queriamos|da\ pra|da\ para|consigo|precisamos|preciso)\s+(?:\w+\s+){0,2}#{CLOSE_VERB}\b|
     \b(?:pra|para|p)\s+(?:a\ gente\ |nos\ |eu\ )?(?:#{FECHAR}|contrat(?:ar|armos)|fazer\s+com\s+voces)\b|
-    \b(?:aceito|aceitamos|aprovo|aprovamos|aprovado|confirmo|confirmamos|negocio\ fechado|ta\ fechado|esta\ fechado|
-         pode\ fechar|pode\ seguir|pode\ prosseguir|pode\ agendar|pode\ reservar|pode\ marcar|pode\ confirmar|
-         vamos\ nessa|vamos\ fechar|fechado\ entao|entao\ fechado|fechamos)\b|
+    \b(?:pode\ fechar|pode\ agendar|pode\ reservar|pode\ marcar|vamos\ fechar|bora\ fechar)\b|
     \b(?:fico|ficamos|vou\ ficar|vamos\ ficar|quero|escolhi|escolhemos|prefiro|preferimos|vou\ de|vamos\ de)\s+
        (?:com\s+)?(?:a\ |o\ )?(?:opcao|proposta|orcamento|plano|primeira|segunda|terceira|op)\b
+  /x
+  # Acceptance words only mean closing once there is a quote to accept.
+  ACCEPT_WORDS = /
+    \b(?:aceito|aceitamos|aprovo|aprovamos|aprovado|confirmo|confirmamos|negocio\ fechado|ta\ fechado|esta\ fechado|
+         pode\ seguir|pode\ prosseguir|pode\ confirmar|vamos\ nessa|fechado\ entao|entao\ fechado|fechamos|fechou)\b
   /x
   INTEREST = /\b(?:tenho\ interesse|temos\ interesse|gostei\ (?:muito\ )?(?:do|da|dos)\ (?:orcamento|proposta|valor|valores|atendimento)|
                   orcamento\ (?:ficou\ )?(?:dentro|bom|otimo|justo)|valor\ (?:ficou\ )?(?:bom|otimo|justo|dentro)|
@@ -120,16 +129,20 @@ class Rotta::AutomaticLabels::CaioRules
        fora\ do\ (?:meu|nosso)\ orcamento|nao\ (?:cabe|consigo\ pagar|tenho\ esse\ valor)|cabe\ n[ao]s?\ (?:meu|minhas|nosso)|
        desconto|abatimento|abaixar|baixar\ (?:o|esse|um\ pouco)|consegue\ (?:baixar|melhorar|reduzir|fazer\ por|chegar|fazer\ mais\ barato)|
        (?:faz|faria|fazem|fecha|fecham|fazer)\ (?:por|em)\ (?:r\$\ ?)?\d|melhor\ (?:valor|preco|condicao)|
-       outra\ empresa|mais\ barato|valor\ menor|orcamento\ menor|condicoes|condicao\ melhor|negociar|negociacao)\b
+       outra\ empresa\ (?:cobrou|fez|passou|faz|cobra|me\ passou)|mais\ barato|valor\ menor|orcamento\ menor|
+       condicoes|condicao\ melhor|negociar|negociacao|
+       ficou\ (?:muito\ |bem\ |um\ pouco\ |meio\ )?(?:alto|salgado|pesado|puxado)|(?:ta|esta|muito|meio)\ (?:alto|salgado|puxado)|
+       nao\ (?:deu|da|cabe)\ (?:pra|para)\ (?:mim|nos|gente|a\ gente)|
+       saiu\ (?:um\ pouco\ |bem\ |muito\ )?(?:do|acima\ do|fora\ do)\ (?:que|meu|nosso))\b
   /x
   REVISION_ACTION = /\b(?:atualiz|recalcul|retific|revis|reajust|alter|ajust|refaz|refac|corrig|corrij|mud|troc|inclu|adicion|acrescent|retir|tir|remov|coloc)\w*/
   QUOTE_TOPIC = /\b(?:orcamentos?|cotacao|proposta|precos?|valor(?:es)?|frete|custos?|taxas?)\b/
-  SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|embalar|inventario|itens?|moveis|movel|caixas?|moto|carro|data|dia|origem|destino|endereco|rota|seguro|caminhao)\b/
+  SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|embalar|inventario|itens?|moveis|movel|caixas?|moto|carro|data|datas|origem|destino|endereco|rota|seguro|caminhao)\b/
   NEW_QUOTE = /\b(?:novo\ orcamento|nova\ cotacao|nova\ proposta|outro\ orcamento|orcamento\ (?:novo|atualizado|revisado)|recalcul\w*)\b/x
   DECLINED_REVISION = /\bnao\s+(?:precis[ao]|quero|gostaria|vamos|pode|e\ necessario|e\ para)\s+(?:de\s+)?(?:um\s+|uma\s+)?(?:#{REVISION_ACTION}|novo|nova)/x
   COMMERCIAL = /
     \b(?:valor(?:es)?|precos?|descontos?|pagamento|pix|boleto|cartao|sinal|entrada|parcel\w*|a\ vista|taxas?|juros|
-       ajudantes?|montagem|desmontagem|embalagem|servicos?|prazo|entrega|coleta|datas?|dia|disponibil\w*|vagas?|
+       ajudantes?|montagem|desmontagem|embalagem|servicos?|prazo|entrega|coleta|datas?|que\ dia|qual\ dia|no\ dia\ \d+|disponibil\w*|vagas?|
        reserva|agendamento|orcamentos?|proposta|contrato|contratacao|seguro|caminhao|bau|motorista|horario|
        inclus[oa]s?|incluid[oa]s?|inclui)\b
   /x
@@ -145,9 +158,14 @@ class Rotta::AutomaticLabels::CaioRules
   DECLINE = /
     \b(?:nao\ (?:tenho|temos)\ (?:mais\ )?interesse|sem\ interesse|desisti\w*|fech(?:ei|amos)\ com\ outr\w*|
        (?:ja\ )?contratei\ outr\w*|ja\ (?:contratei|contratamos|fiz\ a\ mudanca|resolvi|resolvemos|consegui\ outr\w*)|
-       nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|fechar|contratar|seguir)|nao\ (?:preciso|precisamos)\ mais|
+       nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|fechar|contratar|seguir|prosseguir|continuar)|nao\ (?:preciso|precisamos)\ mais|
        nao\ vai\ (?:mais\ )?(?:dar|rolar)|vou\ deixar\ (?:pra|para)\ (?:la|outra)|pode\ (?:cancelar|desconsiderar|encerrar)|
-       nao\ (?:quero|queremos)\ (?:mais|fechar|contratar|seguir)|ficou\ inviavel|inviavel|optamos\ por\ outr\w*)\b
+       nao\ (?:quero|queremos)\ (?:mais|fechar|contratar|seguir|prosseguir)|ficou\ inviavel|inviavel|optamos\ por\ outr\w*|
+       ja\ (?:fechamos|fechei|fechou|esta\ fechad[oa]|ta\ fechad[oa]|contratamos|contratei|consegui|conseguimos|arrumei|achei)|
+       (?:fechei|fechamos|fechado|fechada|contratei|contratamos)\ com\ (?:a\ |o\ |uma\ |um\ )?(?!voces\b|vcs\b|vc\b|rotta\b)[a-z]+|
+       (?:consegui|conseguimos|achei|achamos|encontrei|encontramos|arrumei|arrumamos)\ (?:um\ |uma\ |outro\ |outra\ )?
+         (?:frete|empresa|mudanca|transportadora|orcamento|preco|valor|opcao|carreto|caminhao)|
+       cancel\w*)\b
   /x
   DEFERRAL = /
     \b(?:vou|vamos|irei|iremos)\s+(?:pensar|ver|analisar|conversar|falar|verificar|consultar|decidir|avaliar|organizar|pesquisar)|
@@ -155,13 +173,17 @@ class Rotta::AutomaticLabels::CaioRules
     \b(?:(?:te|lhe|vos|lhes)\s+)?(?:dou|darei|daremos|damos|trago)\s+(?:um\s+|o\s+)?retorno|
     \b(?:te|lhe)\s+(?:retorno|aviso|falo|chamo|procuro)\b|
     \b(?:qualquer\ coisa|quando\ (?:eu\ )?(?:precisar|tiver|decidir|definir))\b|
-    \bmais\ (?:pra|para)\ frente\b|\bpor\ enquanto\b|\bainda\ (?:estou|to|tou|estamos)\s+(?:vendo|pesquisando|cotando|decidindo|organizando)
+    \bmais\ (?:pra|para)\ frente\b|\bpor\ enquanto\b|\bdaqui\ (?:a\ )?(?:\d+|um|uma|uns|umas|alguns|algumas)\ (?:ano|anos|mes|meses)\b|
+    \b(?:assim\ que|quando)\ (?:eu\ |a\ gente\ )?(?:resolver|souber|definir|decidir)\b|\bainda\ (?:estou|to|tou|estamos)\s+(?:vendo|pesquisando|cotando|decidindo|organizando)
   /x
   AUTO_REPLY = /
     \b(?:mensagem\ automatica|resposta\ automatica|atendimento\ automatico|no\ momento\ (?:nao\ )?(?:estou|estamos|posso|podemos)|
        fora\ do\ (?:nosso\ )?horario|estou\ ausente|estamos\ ausentes|horario\ de\ atendimento|
        em\ breve\ (?:retornaremos|responderemos|retornarei|responderei)|agradecemos\ (?:o\ )?(?:seu\ )?contato|
-       obrigad[oa]\ por\ (?:entrar\ em\ contato|sua\ mensagem|aguardar))\b
+       obrigad[oa]\ por\ (?:entrar\ em\ contato|sua\ mensagem|aguardar))\b|
+    \[\s*reacao\s*\]|\[ordermessage\]|
+    \b(?:seu\ numero\ pode\ ser|realizar\ uma\ recarga|recarga|oferecemos|nossos\ pacotes|clique\ no\ link|cupom|
+       fazemos\ passeios|conheca\ (?:nossos|nossa|nosso))\b
   /x
   ACCEPTANCE = /\A(?:(?:sim|pode|pode\ sim|pode\ ser|fechado|bora|vamos|combinado|ok|okay|isso|isso\ mesmo|perfeito|claro|
                        com\ certeza|quero|quero\ sim|aceito|confirmo|confirmado|beleza|certo|pode\ seguir|pode\ fazer|
@@ -192,7 +214,9 @@ class Rotta::AutomaticLabels::CaioRules
     t = @text
     signals = t.empty? ? [] : collect_signals(t)
     decline = t.match?(DECLINE)
-    signals = [] if decline && signals.none? { |category, _| %w[reclamacao pediu_atendente].include?(category) }
+    # A refusal keeps only what a person should still answer: a complaint, a
+    # request for a person, or a price objection Caio can still counter.
+    signals = signals.select { |category, _| %w[reclamacao pediu_atendente negociacao].include?(category) } if decline
 
     Analysis.new(
       text: t, signals: signals, decline: decline, deferral: t.match?(DEFERRAL), auto_reply: t.match?(AUTO_REPLY),
@@ -214,6 +238,7 @@ class Rotta::AutomaticLabels::CaioRules
     signals << ['reclamacao', ANY] if text.match?(COMPLAINT)
     signals << ['pagamento', ANY] if text.match?(PAYMENT)
     signals << ['contrato', ANY] if text.match?(CONTRACT) || (text.match?(DOCUMENTS) && text.match?(DOCUMENT_ACTION))
+    signals << ['quer_fechar', POST] if !closing && text.match?(ACCEPT_WORDS)
     signals << ['negociacao', POST] if text.match?(NEGOTIATION)
     signals << ['pagamento', POST] if text.match?(PAYMENT_CHOICE)
     signals << ['revisao_orcamento', POST] if revision_requested?

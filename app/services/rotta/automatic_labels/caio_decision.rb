@@ -22,6 +22,9 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_VALUE = 'R[$][[:space:]]*[0-9]'.freeze
   QUOTE_WORDS = '(or[çc]amento|proposta|valor|frete|op[çc][ãa]o|total|investimento|fica|ficou|sai |pre[çc]o)'.freeze
   PRE_QUOTE_HEADER = 'pr[ée][[:space:]‐‑–—-]*or[çc]amento'.freeze
+  QUOTE_MARKERS = '(or[çc]amento final|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
+                  'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
+  CANCEL = /\bcancel\w*/
   OFFER_TO_ADVANCE = /
     \b(?:(?:podemos|posso|quer|deseja|vamos|gostaria\ de)\s+(?:\w+\s+){0,2}
          (?:seguir|prosseguir|dar\ andamento|reservar|agendar|fechar|confirmar|garantir|montar\ o\ contrato|
@@ -107,6 +110,10 @@ class Rotta::AutomaticLabels::CaioDecision
   private
 
   def main_outcome(phase)
+    if phase == 'closed' && @analysis.text.match?(CANCEL)
+      return applied('reclamacao', phase, detail: 'Cliente fechado falou em cancelar')
+    end
+
     strong = @analysis.categories(Rules::ANY).first
     return applied(strong, phase) if strong
 
@@ -176,7 +183,7 @@ class Rotta::AutomaticLabels::CaioDecision
   def archived_idle?
     return false if attachment_types.any?
 
-    @analysis.empty? || @analysis.ack || @analysis.decline || (@analysis.deferral && @analysis.signals.empty?)
+    @analysis.idle?
   end
 
   # A new conversation of a contact whose earlier conversation is archived.
@@ -229,16 +236,19 @@ class Rotta::AutomaticLabels::CaioDecision
     labels = canonical_labels
     return 'archived' if labels.intersect?(ARCHIVED_LABELS)
     return 'closed' if labels.intersect?(CLOSED_STAGES)
-    return 'post_quote' if labels.intersect?(BUDGET_STAGES) || quote_sent_before?
+    # Budget labels are set before the values go out, so only the messages
+    # themselves (or a contract being issued) prove a quote was sent.
+    return 'post_quote' if labels.include?('emitir-contrato') || quote_sent_before?
 
     'pre_quote'
   end
 
   def quote_sent_before?
-    company_messages.where('messages.content ~* ?', QUOTE_VALUE)
-                    .where('messages.content ~* ?', QUOTE_WORDS)
-                    .where('left(messages.content, 150) !~* ?', PRE_QUOTE_HEADER)
-                    .exists?
+    with_value = company_messages.where('messages.content ~* ?', QUOTE_VALUE)
+                                 .where('messages.content ~* ?', QUOTE_WORDS)
+                                 .where('left(messages.content, 150) !~* ?', PRE_QUOTE_HEADER)
+    with_value.exists? || company_messages.where('messages.content ~* ?', QUOTE_MARKERS)
+                                          .where('left(messages.content, 150) !~* ?', PRE_QUOTE_HEADER).exists?
   end
 
   def company_offered_to_advance?

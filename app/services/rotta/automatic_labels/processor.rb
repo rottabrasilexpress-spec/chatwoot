@@ -2,20 +2,10 @@ class Rotta::AutomaticLabels::Processor
   CONTACT_STAGES = %w[primeiro-contato segundo-contato terceiro-contato ultimo-contato contato-instantaneo].freeze
   BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
                      orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo].freeze
-  CAIO_MIN_CONFIDENCE = 0.80
-  POST_BUDGET_INTEREST_TOPIC = /\b(valor(?:es)?|pre[cç]os?|desconto|pagamento|[aà] vista|parcel\w*|prazo|entrega|coleta|datas?|disponibil\w*|ajudantes?|servi[cç]os?|montagem|desmontagem|inclu\w*|contrat\w*|reserv\w*)\b/i
-  POST_BUDGET_INTEREST_REQUEST = /\?|\b(qual|quais|quanto|quando|como|pode|posso|consigo|tem|h[aá]|queria|gostaria|quero|preciso|d[uú]vida|saber|confirma\w*)\b/i
-  REVISION_ACTION = /\b(?:(?:atualiz|recalcul|retific|revis|reajust|alter|ajust|renov|melhor)(?:a|ar|e|em|aria|asse|ao)|refaz(?:er|a)?|refaca|corrig(?:ir|e)|corrija)\b/
-  QUOTE_TOPIC = /\b(?:orcamentos?|cotacao|proposta|precos?|valor(?:es)?|frete|custos?|taxas?)\b/
-  PRICE_REQUEST = /\b(?:quanto (?:fica|sai|custa)|(?:qual|saber|passar|mandar|informar|dizer) (?:seria |tambem )?(?:o |a )?#{QUOTE_TOPIC})/
-  EXTRA_PRICE = /\b(?:adiciona\w*|inclu\w*|acrescenta\w*|junto|a mais|com mais|se (?:eu |a gente )?(?:colocar|tirar|levar|trocar))\b/
-  SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|inventario|itens?|moveis|caixas?|moto|data|origem|destino|endereco|rota)\b/
-  SCOPE_CHANGE = /\b(?:(?:inclu|adicion|acrescent|retir|remov|troc|mud)(?:a|ar|e|er|ir|ua)|tirar|colocar|(?:agora|tambem) (?:vou precisar|preciso|quero))\b/
-  NEW_QUOTE = /\b(?:novo orcamento|nova cotacao|nova proposta|recalcular|recalcula|recalcule)\b/
-  DECLINED_REVISION = /\bnao (?:(?:precis[ao]|quero|gostaria|vamos|pode|e necessario|e para) (?:de (?:um |uma )?)?)?(?:#{REVISION_ACTION}|#{NEW_QUOTE})/
-  REVISION_LABELS = { 'kelvin' => 'kelvin', 'caio_attention' => 'caio-atencao' }.freeze
-  QUOTE_HEADING = '(^|\n)[[:space:][:punct:]]*(or[çc]amento[[:space:]]+final|proposta[[:space:]]+(comercial|final))([[:space:][:punct:]]|$)'
-  QUOTE_DIRECT = '(^|\n)[[:space:][:punct:]]*((o|seu)[[:space:]]+)?(valor( total)? (do|da) (frete|transporte|mudan[çc]a)[[:space:]]*(:|[ée] |fica |sai )|(frete|transporte|mudan[çc]a) (fica|sai) )'
+  ARCHIVED_LABELS = %w[arquivado arquivados].freeze
+  CAIO_LABEL = 'caio-atencao'.freeze
+  # How long a question asked after the quote may wait before Caio is called.
+  UNANSWERED_MINUTES = 30
 
   def initialize(message)
     @message = message
@@ -26,14 +16,29 @@ class Rotta::AutomaticLabels::Processor
 
   def perform
     return unless @conversation && @account
-    return if incoming? && !@message.private? && apply_budget_revision
 
-    apply_first_contact if @settings['first_contact'] && incoming?
+    revised = incoming? && !@message.private? && @settings['kelvin'] && apply_budget_revision
+    apply_first_contact if @settings['first_contact'] && incoming? && !revised
     apply_kelvin if @settings['kelvin'] && outgoing? && pre_budget?(@message.content)
     apply_caio_attention if @settings['caio_attention'] && incoming? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
     raise
+  end
+
+  # Runs UNANSWERED_MINUTES after a question the decision let pass: if nobody
+  # answered it, Caio is called. Caio Atenção is only ever removed by a person.
+  def check_unanswered
+    return unless @conversation && @account && @settings['caio_attention']
+    return if @conversation.rotta_archived? || caio_label_present?
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_unanswered")
+
+    answered = @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                            .where('messages.created_at > ?', @message.created_at).exists?
+    return record('caio_unanswered', 'skipped', nil, 'reason' => 'answered') if answered
+
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message, llm: false).unanswered_outcome(UNANSWERED_MINUTES)
+    apply_caio_outcome(outcome, 'caio_unanswered')
   end
 
   private
@@ -56,9 +61,11 @@ class Rotta::AutomaticLabels::Processor
     mutate_labels('kelvin', add: 'kelvin', remove: 'primeiro-contato')
   end
 
+  # A revision request after a quote sends the conversation back to the
+  # assistant (Kelvin). Caio Atenção is decided separately.
   def apply_budget_revision
-    additions = REVISION_LABELS.filter_map { |key, label| label if @settings[key] }
-    return false if additions.empty? || !budget_revision_requested?
+    analysis = Rotta::AutomaticLabels::CaioRules.analyze(@message.content)
+    return false unless analysis.categories.include?('revisao_orcamento')
 
     @conversation.with_lock do
       labels = canonical_labels
@@ -70,71 +77,51 @@ class Rotta::AutomaticLabels::Processor
       next true if final_quote && (final_quote <=> [@message.created_at, @message.id]).positive?
       next true if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:budget_revision")
 
-      if additions.include?('caio-atencao') &&
-         ((labels & CONTACT_STAGES).any? || (labels & BUDGET_STAGES).empty? || !quote_received_before_message?)
-        additions.delete('caio-atencao')
-      end
-      next false if additions.empty?
-
-      mutate_labels_locked('budget_revision', add: additions)
+      mutate_labels_locked('budget_revision', add: 'kelvin')
       true
     end
   end
 
-  def budget_revision_requested?
-    text = I18n.transliterate(@message.content.to_s).downcase
-    text.scan(/[^.!;?\n]+\??/).any? do |part|
-      next false if part.match?(DECLINED_REVISION)
+  def apply_caio_attention
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_attention")
+    return record('caio_attention', 'no_op', nil, 'reason' => 'already_applied') if caio_label_present?
 
-      price = part.match?(QUOTE_TOPIC)
-      scope = part.match?(SCOPE_TOPIC)
-      request = part.match?(POST_BUDGET_INTEREST_REQUEST)
-      revision = part.match?(REVISION_ACTION) && (price || scope)
-      updated_quote = price && part.match?(/\b(?:mande|envie|quero|preciso|gostaria|consegue|pode)\b.*\b(?:atualizad|revisad|recalculad)[oa]\b/)
-      extra_cost = part.match?(PRICE_REQUEST) && (part.match?(EXTRA_PRICE) || (scope && part.match?(/\b(?:com|sem|se)\b/)))
-      scope_change = request && scope && part.match?(SCOPE_CHANGE)
-      revision || updated_quote || part.match?(NEW_QUOTE) || extra_cost || scope_change
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).call
+    if outcome.apply?
+      apply_caio_outcome(outcome, 'caio_attention')
+    else
+      record('caio_attention', 'skipped', nil, outcome.log_metadata)
+      schedule_unanswered_check if outcome.wait_for_reply
     end
   end
 
-  def apply_caio_attention
-    decision_kind = caio_decision_kind
-    return record('caio_attention', 'skipped', nil, reason: 'no_human_need') if decision_kind == :none
-
-    reservation = nil
+  # Adds Caio Atenção and keeps why on the conversation, for the side panel.
+  # An archived conversation leaves the archive: the archive keeps only its
+  # own label, so the client could not carry Caio Atenção there.
+  def apply_caio_outcome(outcome, key)
     @conversation.with_lock do
-      labels = canonical_labels
-      return record('caio_attention', 'blocked', nil, reason: 'contact_trail') if (labels & CONTACT_STAGES).any?
-      return record('caio_attention', 'blocked', nil, reason: 'outside_budget_trail') if (labels & BUDGET_STAGES).empty?
-      return record('caio_attention', 'no_op', nil, reason: 'already_applied') if labels.include?('caio-atencao')
-      return record('caio_attention', 'blocked', nil, reason: 'budget_delivery_unconfirmed') unless quote_received_before_message?
+      @conversation.reload
+      next record(key, 'no_op', nil, 'reason' => 'already_applied') if caio_label_present?
 
-      reservation = reserve_caio_event
+      caio_title = account_label_title(CAIO_LABEL) || raise("Etiqueta #{CAIO_LABEL} não foi encontrada nesta conta.")
+      kept = @conversation.label_list.to_a.reject { |label| ARCHIVED_LABELS.include?(canonical(label)) }
+      attributes = (@conversation.additional_attributes || {}).deep_dup
+      attributes['rotta_caio_attention'] = outcome.to_attributes(@message)
+      @conversation.additional_attributes = attributes
+      @conversation.update_labels((kept + [caio_title]).uniq)
+      @conversation.reload
+      raise 'A confirmação autoritativa das etiquetas falhou.' unless @conversation.label_list.include?(caio_title)
+
+      record(key, 'applied', nil, outcome.log_metadata.merge('labels' => @conversation.label_list))
     end
+  end
 
-    return unless reservation
+  def schedule_unanswered_check
+    Rotta::CaioAttentionReplyCheckJob.set(wait: UNANSWERED_MINUTES.minutes).perform_later(@message.id)
+  end
 
-    decision = caio_decision(decision_kind)
-    unless decision.needs_human? && decision.confidence >= CAIO_MIN_CONFIDENCE
-      finalize_caio_event(reservation, 'skipped', confidence: decision.confidence, reason: decision.reason)
-      return
-    end
-
-    @conversation.with_lock do
-      labels = canonical_labels
-      if (labels & CONTACT_STAGES).any?
-        finalize_caio_event(reservation, 'blocked', reason: 'contact_trail_after_classification')
-      elsif (labels & BUDGET_STAGES).empty?
-        finalize_caio_event(reservation, 'blocked', reason: 'outside_budget_trail_after_classification')
-      elsif !quote_received_before_message?
-        finalize_caio_event(reservation, 'blocked', reason: 'budget_delivery_unconfirmed_after_classification')
-      else
-        mutate_labels_locked('caio_attention', add: 'caio-atencao')
-        finalize_caio_event(reservation, 'applied', confidence: decision.confidence, reason: decision.reason)
-      end
-    end
-  rescue Rotta::AutomaticLabels::HumanNeedClassifier::Error => e
-    finalize_caio_event(reservation, 'failed', error_message: e.message) if reservation
+  def caio_label_present?
+    canonical_labels.include?(CAIO_LABEL)
   end
 
   def prior_incoming_exists?
@@ -172,69 +159,6 @@ class Rotta::AutomaticLabels::Processor
     record(key, 'applied', nil, labels: @conversation.label_list)
   end
 
-  def reserve_caio_event
-    @account.rotta_automatic_label_logs.create!(
-      account: @account,
-      conversation: @conversation,
-      message: @message,
-      automation_key: 'caio_attention',
-      status: 'processing',
-      event_key: "#{@message.id}:caio_attention",
-      metadata: { 'model' => Rotta::AutomaticLabels::HumanNeedClassifier::MODEL }
-    )
-  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-    nil
-  end
-
-  def finalize_caio_event(log, status, error_message: nil, **metadata)
-    log.update!(status:, error_message:, metadata: log.metadata.to_h.merge(metadata.stringify_keys))
-  end
-
-  def llm_context
-    {
-      last_message: @message.content.presence || 'O cliente enviou um anexo sem legenda.',
-      recent_messages: prior_messages.where(private: false, message_type: [:incoming, :outgoing]).where.not(status: :failed)
-                                     .reorder(created_at: :desc, id: :desc).limit(6).to_a.reverse.map do |message|
-        {
-          role: message.message_type == 'incoming' ? 'cliente' : 'empresa',
-          content: message.content.to_s
-        }
-      end
-    }
-  end
-
-  def caio_decision_kind
-    return :ambiguous if @message.content.blank? && @message.attachments.where(file_type: [:file, :image]).exists?
-
-    Rotta::AutomaticLabels::CommercialIntent.classify(@message.content)
-  end
-
-  def caio_decision(kind)
-    if kind == :ambiguous
-      context = llm_context
-      unless Rotta::AutomaticLabels::CommercialIntent.confirmed_by_context?(context)
-        return Rotta::AutomaticLabels::HumanNeedClassifier.new.call(context)
-      end
-    end
-
-    Rotta::AutomaticLabels::HumanNeedClassifier::Decision.new(needs_human: true, confidence: 1.0, reason: 'regra_deterministica')
-  end
-
-  def prior_messages
-    @conversation.messages.where('(messages.created_at, messages.id) < (?, ?)', @message.created_at, @message.id)
-  end
-
-  def quote_received_before_message?
-    quotes = prior_messages.outgoing.where(private: false)
-                           .where('(content ~* ? OR content ~* ?)', QUOTE_HEADING, QUOTE_DIRECT)
-                           .where('content ~* ?', 'R[$][[:space:]]*[0-9]')
-                           .where('left(content, 150) !~* ?', 'pr[ée][[:space:]‐‑–—-]*or[çc]amento')
-    received = quotes.where(status: [:delivered, :read])
-    reply_id = @message.in_reply_to_external_id.to_s.presence
-    received = received.or(quotes.where(status: :sent, source_id: reply_id)) if reply_id
-    received.exists?
-  end
-
   def account_label_title(slug)
     @account.labels.find { |label| canonical(label.title) == slug }&.title
   end
@@ -244,7 +168,7 @@ class Rotta::AutomaticLabels::Processor
   end
 
   def canonical(value)
-    I18n.transliterate(value.to_s).downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '')
+    I18n.transliterate(value.to_s).downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '').sub(/\A\d+-/, '')
   end
 
   def pre_budget?(content)
