@@ -58,4 +58,28 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
   it 'marks a commercial question for checking' do
     expect(analysis('Qual o prazo de entrega?').categories(described_class::CHECK)).to eq(['duvida_comercial'])
   end
+
+  it 'reads a chase for an answer or a price as a complaint' do
+    ['Boa tarde Algum retorno?', 'Vc não mim falou o valor', 'Já se passaram 24h',
+     'Ainda não recebi o orçamento', 'Como faço pra conseguir o rastreamento da minha mudança'].each do |text|
+      expect(analysis(text).categories(described_class::ANY)).to include('reclamacao'), text
+    end
+  end
+
+  it 'keeps a soft chase for the unanswered check' do
+    expect(analysis('valor do orçamento solicitado').chase).to be(true)
+    expect(analysis('E o valor?').chase).to be(true)
+    expect(analysis('valor do orçamento solicitado').categories(described_class::ANY)).to be_empty
+    expect(analysis('Vocês fazem rastreamento?').categories(described_class::ANY)).to be_empty
+    expect(analysis('Qual o valor').chase).to be(false)
+    expect(analysis('Ok aguardo retorno! Obrigada').chase).to be(false)
+    expect(analysis('E valor exato é 3750').chase).to be(false)
+  end
+
+  it 'does not read waiting on someone else as a complaint' do
+    ['Estou aguardando retorno de aprovação', 'Sim tô esperando a resposta do RH'].each do |text|
+      expect(analysis(text).categories(described_class::ANY)).to be_empty, text
+    end
+    expect(analysis('Estou aguardando resposta desde cedo').categories(described_class::ANY)).to eq(['reclamacao'])
+  end
 end

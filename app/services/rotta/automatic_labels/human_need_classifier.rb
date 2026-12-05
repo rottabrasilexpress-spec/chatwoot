@@ -147,6 +147,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       - envia ou fala de documentos, contrato, assinatura, comprovante ou forma de pagamento (Pix, sinal, entrada, parcelas);
       - negocia o valor, acha caro, pede desconto, compara com outra empresa ou pede para refazer ou ajustar o orçamento;
       - pede para falar com uma pessoa, reclama, cobra uma resposta ou relata um problema;
+      - cobra o valor ou o retorno de um orçamento já pedido ("algum retorno?", "e o valor?", "não me passaram o valor"),
+        ou pergunta como acompanhar uma mudança já agendada;
       - depois de receber o orçamento, faz uma pergunta concreta sobre ele (valor, data, prazo, serviços incluídos,
         caminhão, seguro, ajudantes, pagamento) ou aceita uma opção;
       - fez uma pergunta que continua sem resposta clara nas mensagens recentes.

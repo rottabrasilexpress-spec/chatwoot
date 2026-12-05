@@ -101,12 +101,12 @@ class Rotta::AutomaticLabels::CaioDecision
     main_outcome(phase)
   end
 
-  # The client asked something after the quote and nobody answered.
+  # The client asked or chased something and nobody answered.
   def unanswered_outcome(minutes)
     text
     Outcome.new(apply: true, category: 'sem_resposta', reason: Rules::CATEGORIES['sem_resposta'],
                 detail: "Sem resposta há #{minutes} minutos", source: 'tempo', confidence: 1.0,
-                phase: 'post_quote', excerpt: excerpt)
+                phase: detect_phase, excerpt: excerpt)
   end
 
   private
@@ -134,11 +134,13 @@ class Rotta::AutomaticLabels::CaioDecision
     direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
     return applied('audio', phase, detail: @transcription_error) if post && @audio_pending && @analysis.empty?
-    return skip('sem_pedido', phase) if @analysis.idle? || (@analysis.greeting && !@analysis.question)
+    if @analysis.idle? || (@analysis.greeting && !@analysis.question)
+      return skip('sem_pedido', phase, wait: @analysis.chase && !@analysis.decline)
+    end
     return post_quote_check(phase) if post
     return ask_llm(phase, hint: nil) if @analysis.hint && @llm
 
-    skip('sem_sinal_de_fechamento', phase)
+    skip('sem_sinal_de_fechamento', phase, wait: waits_for_reply?(phase))
   end
 
   def post_quote_check(phase)
@@ -146,7 +148,7 @@ class Rotta::AutomaticLabels::CaioDecision
     unless @llm
       return applied(hint, phase) if hint
 
-      return skip('sem_ia_para_confirmar', phase, wait: @analysis.question)
+      return skip('sem_ia_para_confirmar', phase, wait: waits_for_reply?(phase))
     end
 
     ask_llm(phase, hint: hint, fallback: hint)
@@ -158,12 +160,27 @@ class Rotta::AutomaticLabels::CaioDecision
       return applied(decision.category, phase, source: 'ia', confidence: decision.confidence, detail: decision.reason)
     end
 
-    skip('ia_sem_necessidade', phase, wait: phase == 'post_quote' && @analysis.question,
+    skip('ia_sem_necessidade', phase, wait: waits_for_reply?(phase),
                                       detail: decision.reason, confidence: decision.confidence)
   rescue Classifier::Error => e
     return applied(fallback, phase, detail: 'IA indisponível; aplicado pela regra') if fallback
 
-    skip('ia_indisponivel', phase, wait: phase == 'post_quote' && @analysis.question, detail: e.message)
+    skip('ia_indisponivel', phase, wait: waits_for_reply?(phase), detail: e.message)
+  end
+
+  # A question or a chase that, left unanswered for a while, needs Caio:
+  # any question after the quote; before it, a chase ("e o valor?") or a
+  # price question once the pre-quote summary went out.
+  def waits_for_reply?(phase)
+    return false if @analysis.decline
+    return true if @analysis.chase
+    return @analysis.question if phase == 'post_quote'
+
+    phase == 'pre_quote' && @analysis.question && @analysis.text.match?(Rules::QUOTE_TOPIC) && pre_quote_sent?
+  end
+
+  def pre_quote_sent?
+    company_messages.where('left(messages.content, 150) ~* ?', PRE_QUOTE_HEADER).exists?
   end
 
   def archived_outcome

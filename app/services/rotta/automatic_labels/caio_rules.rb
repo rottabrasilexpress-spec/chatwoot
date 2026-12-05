@@ -33,7 +33,7 @@ class Rotta::AutomaticLabels::CaioRules
   CHECK = 'check'.freeze
 
   Analysis = Struct.new(:text, :signals, :ack, :greeting, :decline, :deferral, :auto_reply, :question,
-                        :acceptance, :hint, keyword_init: true) do
+                        :acceptance, :hint, :chase, keyword_init: true) do
     def categories(*reaches)
       signals.select { |_, reach| reaches.empty? || reaches.include?(reach) }.map(&:first).uniq
     end
@@ -97,7 +97,7 @@ class Rotta::AutomaticLabels::CaioRules
   /x
   HUMAN = /
     \b(?:(?:falar|conversar|atendid[oa]|atendimento|contato)\s+(?:com|por|pelo|pela|do|da)\s+(?:(?:um|uma|o|a|algum|alguem)\s+)?
-         (?:pessoa|human[oa]|atendente|caio|responsavel|gerente|vendedor|dono|consultor|alguem|setor|telefone)|
+         (?:pessoa|human[oa]|atendente|caio|responsavel|gerente|vendedor|dono|consultor|especialista|alguem|setor|telefone)|
        (?:chama|chame|passa|passe|transfere|transfira)\s+(?:(?:o|a|para|pro|pra)\s+)?(?:o\ |a\ )?(?:caio|human[oa]|atendente|responsavel|gerente)|
        (?:me|pode\ me|podem\ me|poderia\ me)\s+(?:liga|ligar|ligue|chama\ no\ telefone)|ligar\ (?:pra|para)\ mim|
        e\ (?:um\ )?robo|voce\ e\ (?:um\ )?robo|tem\ alguem\ (?:ai|disponivel)|falar\ com\ alguem|atendente\ humano|
@@ -118,10 +118,30 @@ class Rotta::AutomaticLabels::CaioRules
   COMPLAINT = /
     \b(?:reclama\w*|absurdo|descaso|pessimo|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui|
        ninguem\ (?:me\ )?(?:responde|atende|retorna)|nao\ (?:me\ )?(?:responderam|retornaram|deram\ retorno)|
-       (?:estou|to|tou|estamos|fico|fiquei)\ (?:esperando|aguardando)\ (?:ha|faz|desde|ate\ agora|resposta|retorno)|
+       (?:estou|to|tou|estamos|fico|fiquei)\ (?:esperando|aguardando)\ (?:ha|faz|desde|ate\ agora|(?:resposta|retorno)
+         (?!\ d[aoe]s?\ (?!voces|vcs|vc|rotta|empresa)))|
        ja\ (?:mandei|perguntei|falei|pedi)\ (?:\w+\ ){0,3}(?:vezes|antes|ontem)|atrasad\w*|atraso|
        quebr(?:ou|aram|ado|ada|ados|adas)|danific\w*|riscad\w*|amassad\w*|sumiu|sumiram|extravi\w*|
-       nao\ (?:chegou|chegaram|apareceu|apareceram|vieram|veio)|cade\ (?:o|a|os|as|meu|minha|meus|minhas)\b)
+       nao\ (?:chegou|chegaram|apareceu|apareceram|vieram|veio)|cade\ (?:o|a|os|as|meu|minha|meus|minhas)\b|
+       (?:tem\ |teve\ )?(?:algum|alguma)\ (?:retorno|novidade|resposta|posicao|posicionamento)|apress(?:ar|a|em|asse)\b|
+       nao\ (?:me\ )?(?:passaram|mandaram|enviaram|responderam|retornaram|falaram)\ (?:nada\ )?ate\ agora|
+       ja\ (?:se\ )?(?:passaram|passou|faz|fazem)\ (?:mais\ de\ )?(?:\d+|um|uma|dois|duas|tres)\ ?(?:h|hs|hrs|horas?|dias?|semanas?)\b|
+       (?:nao|ninguem)\ (?:me\ |mim\ )?(?:falou|falaram|passou|passaram|mandou|mandaram|enviou|enviaram|informou|informaram)\s+
+         (?:o\ |a\ )?(?:valor|orcamento|preco|cotacao|proposta)|
+       ainda\ (?:nao|n)\ (?:recebi|recebemos|chegou|veio|tive|tivemos)\ (?:o\ |a\ |nenhum\ |nenhuma\ )?
+         (?:orcamento|valor|retorno|resposta|proposta|cotacao)|
+       rastre(?:ar|amento|io)\ d[aoe]s?\ (?:minha|meu|mudanca|carga|entrega|frete|moto|carro)|
+       como\ (?:faco|consigo|posso|faz)\ (?:pra\ |para\ )?(?:rastrear|acompanhar)|acompanhar\ (?:a\ |o\ )?(?:minha\ |meu\ )(?:mudanca|carga|entrega|frete)|
+       onde\ (?:esta|ta|estao|tao)\ (?:a\ |o\ |as\ |os\ )?(?:minha|meu|minhas|meus)\ (?:mudanca|carga|entrega|moto|carro|coisas|moveis))
+  /x
+  # The client chases a price or quote already asked for, without an explicit
+  # complaint. Caio is called only if nobody answers it in time.
+  CHASE = /
+    (?:\A|,\s|\A(?:oi|ola|bom\ dia|boa\ tarde|boa\ noite)\s)(?:e|sobre)\ (?:o\ |a\ )?(?:valor|orcamento|preco|cotacao|proposta)
+      (?:\ (?:do|da)\ \w+)?[\s?!.]*\z|
+    \b(?:valor\ do\ (?:meu\ |nosso\ )?orcamento\ (?:solicitado|pedido|que\ (?:pedi|solicitei))|
+       (?:me\ )?passa\ (?:ai\ |pra\ mim\ )?(?:o\ |a\ )(?:valor|orcamento|preco|cotacao)|
+       (?:conseguiu|conseguiram|conseguem|consegue)\ (?:ver|fazer|calcular|montar|me\ passar|passar)\ (?:o\ |a\ )?(?:valor|orcamento|cotacao))
   /x
   NEGOTIATION = /
     \b(?:(?:ta|esta|ficou|achei|acho|meio|muito|bem|um\ pouco|bastante)\s+(?:muito\ |bem\ |um\ pouco\ |meio\ )?car[oa]|
@@ -226,7 +246,8 @@ class Rotta::AutomaticLabels::CaioRules
     Analysis.new(
       text: t, signals: signals, decline: decline, deferral: t.match?(DEFERRAL), auto_reply: t.match?(AUTO_REPLY),
       ack: ack_only?, greeting: greeting_only?, question: t.match?(QUESTION),
-      acceptance: t.length <= 40 && t.match?(ACCEPTANCE), hint: t.match?(HINT)
+      acceptance: t.length <= 40 && t.match?(ACCEPTANCE), hint: t.match?(HINT),
+      chase: t.length <= 120 && t.match?(CHASE)
     )
   end
 
