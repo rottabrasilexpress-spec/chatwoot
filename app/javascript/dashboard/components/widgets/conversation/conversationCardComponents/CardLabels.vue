@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, nextTick, useSlots } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store';
-import { useLabelPresentation } from 'dashboard/helper/rottaLabelPresentation';
+import {
+  getLabelPresentationTitle,
+  useLabelPresentation,
+} from 'dashboard/helper/rottaLabelPresentation';
 
 const props = defineProps({
   conversationLabels: {
@@ -71,7 +74,7 @@ const onShowLabels = e => {
       <woot-label
         v-for="(label, index) in activeLabels"
         :key="label ? label.id : index"
-        :title="label.title"
+        :title="getLabelPresentationTitle(label)"
         :description="label.description"
         :color="label.color"
         variant="smooth"

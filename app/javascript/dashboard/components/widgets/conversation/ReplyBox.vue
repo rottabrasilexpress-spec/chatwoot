@@ -129,6 +129,10 @@ export default {
   },
   data() {
     return {
+      // Touch screens have no Enter/Cmd shortcut to advertise on Send.
+      isTouchDevice: !!window.matchMedia?.(
+        '(hover: none) and (pointer: coarse)'
+      )?.matches,
       message: '',
       inReplyTo: {},
       isFocused: false,
@@ -388,6 +392,7 @@ export default {
       if (this.isPrivate) {
         sendMessageText = this.$t('CONVERSATION.REPLYBOX.CREATE');
       }
+      if (this.isTouchDevice) return sendMessageText;
       const keyLabel = this.isEditorHotKeyEnabled('cmd_enter')
         ? `(${this.shortcutKey})`
         : '(↵)';

@@ -764,7 +764,7 @@ export default {
 }
 
 :global(.conversation-panel) {
-  scrollbar-color: #f57611 transparent;
+  scrollbar-color: rgb(var(--slate-7)) transparent;
   scrollbar-width: thin;
 }
 
@@ -777,14 +777,14 @@ export default {
 }
 
 :global(.conversation-panel::-webkit-scrollbar-thumb) {
-  background: #f57611;
+  background: rgb(var(--slate-7));
   border: 2px solid transparent;
   border-radius: 999px;
   background-clip: padding-box;
 }
 
 :global(.conversation-panel::-webkit-scrollbar-thumb:hover) {
-  background: #dc650d;
+  background: rgb(var(--slate-9));
   background-clip: padding-box;
 }
 

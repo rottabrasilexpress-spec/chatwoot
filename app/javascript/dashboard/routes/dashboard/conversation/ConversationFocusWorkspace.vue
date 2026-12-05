@@ -12,6 +12,10 @@ import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import wootConstants from 'dashboard/constants/globals';
+import {
+  getLabelPresentationColor,
+  getLabelPresentationTitle,
+} from 'dashboard/helper/rottaLabelPresentation';
 
 const STORAGE_KEY = 'rotta-conversation-focus-workspace-v2';
 const route = useRoute();
@@ -257,7 +261,9 @@ onMounted(async () => {
                 ><span
                   v-for="label in conversation.labels.slice(0, 3)"
                   :key="label"
-                  >{{ label }}</span
+                  :title="getLabelPresentationTitle(label)"
+                  :style="{ '--label-color': getLabelPresentationColor(label) }"
+                  >{{ getLabelPresentationTitle(label) }}</span
                 ><span v-if="conversation.labels.length > 3"
                   >+{{ conversation.labels.length - 3 }}</span
                 ></span
@@ -586,8 +592,9 @@ onMounted(async () => {
   white-space: nowrap;
   padding: 0.08rem 0.32rem;
   border: 1px solid rgb(var(--slate-4));
+  border-left: 3px solid var(--label-color, rgb(var(--slate-6)));
   border-radius: 0.35rem;
-  font-size: 0.58rem;
+  font-size: 0.68rem;
   color: rgb(var(--slate-11));
   background: rgba(var(--alpha-1));
 }

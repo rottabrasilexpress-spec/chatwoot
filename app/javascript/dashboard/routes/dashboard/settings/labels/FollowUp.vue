@@ -1194,6 +1194,7 @@ onUnmounted(() => {
             class="rotta-summary-card rotta-summary-card--overdue"
             :class="{
               'rotta-summary-card--overdue-active': summaryPanel === 'overdue',
+              'rotta-summary-card--attention': overdueCount > 0,
             }"
             :aria-expanded="summaryPanel === 'overdue'"
             aria-controls="rotta-follow-up-summary-panel"
@@ -1210,6 +1211,7 @@ onUnmounted(() => {
             :class="{
               'rotta-summary-card--failures-active':
                 summaryPanel === 'failures',
+              'rotta-summary-card--attention': failureCount > 0,
             }"
             :aria-expanded="summaryPanel === 'failures'"
             aria-controls="rotta-follow-up-summary-panel"
@@ -1429,7 +1431,12 @@ onUnmounted(() => {
           class="rounded-xl border border-n-weak p-3 text-sm text-n-slate-11 my-3"
         >
           <summary class="cursor-pointer text-n-slate-12">
-            {{ cancelledCount }} acompanhamento(s) cancelado(s) manualmente
+            {{ cancelledCount }}
+            {{
+              cancelledCount === 1
+                ? 'acompanhamento cancelado manualmente'
+                : 'acompanhamentos cancelados manualmente'
+            }}
           </summary>
           <p class="my-2">
             O cancelamento foi preservado e não é uma falha. Para retomar,
@@ -2380,7 +2387,7 @@ onUnmounted(() => {
 .rotta-layout-picker button,
 .rotta-stage-filter button {
   display: inline-flex;
-  min-height: 2.5rem;
+  min-height: 2.25rem;
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
@@ -2507,10 +2514,23 @@ button.rotta-summary-card:focus-visible {
   @apply border-n-blue-7 bg-n-blue-2;
 }
 
-.rotta-summary-card--all-active,
 button.rotta-summary-card--all:hover,
 button.rotta-summary-card--all:focus-visible {
   @apply border-n-blue-7 bg-n-blue-2;
+}
+
+/* "Todos" is the default filter, not news: mark it with the border only so
+   the cards that need action can carry the colour. */
+.rotta-summary-card--all-active {
+  @apply border-n-blue-7;
+}
+
+.rotta-summary-card--overdue.rotta-summary-card--attention {
+  @apply border-n-amber-7 bg-n-amber-2;
+}
+
+.rotta-summary-card--failures.rotta-summary-card--attention {
+  @apply border-n-ruby-7 bg-n-ruby-2;
 }
 
 .rotta-summary-card--overdue-active,
@@ -2688,10 +2708,10 @@ button.rotta-summary-card:focus-visible {
 
 .rotta-toolbar {
   display: flex;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   padding: 1rem;
 }
 
@@ -2708,8 +2728,8 @@ button.rotta-summary-card:focus-visible {
 
 .rotta-view-tabs {
   display: grid;
-  grid-template-columns: repeat(3, minmax(12rem, 1fr));
-  flex: 1 1 100%;
+  grid-template-columns: repeat(3, auto);
+  flex: 0 1 auto;
   gap: 0.35rem;
   max-width: 100%;
   overflow-x: auto;
@@ -2721,11 +2741,11 @@ button.rotta-summary-card:focus-visible {
   align-items: center;
   flex: 0 0 auto;
   gap: 0.4rem;
-  min-height: 3.25rem;
+  min-height: 2.25rem;
   justify-content: center;
-  padding: 0.7rem 1rem;
+  padding: 0.4rem 0.85rem;
   @apply text-n-slate-11 bg-n-alpha-1 border border-n-weak;
-  font-size: 0.9rem;
+  font-size: 0.82rem;
   font-weight: 600;
   border-radius: 0.65rem;
   cursor: pointer;
@@ -3126,9 +3146,9 @@ button.rotta-summary-card:focus-visible {
 
 .rotta-select-wrap {
   display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  min-width: 13rem;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
 }
 
 .rotta-select {
@@ -3592,6 +3612,12 @@ button.rotta-summary-card:focus-visible {
 
   .rotta-select-wrap {
     min-width: 0;
+    margin-inline-start: 0;
+  }
+
+  .rotta-select {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
   }
 
   .rotta-actions--mobile :deep(button) {
@@ -3620,6 +3646,7 @@ button.rotta-summary-card:focus-visible {
   .rotta-view-tabs button {
     width: 100%;
     min-width: 0;
+    min-height: 2.75rem;
     white-space: normal;
     line-height: 1.2;
   }

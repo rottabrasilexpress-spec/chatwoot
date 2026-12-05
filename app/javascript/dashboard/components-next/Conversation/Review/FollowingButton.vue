@@ -71,13 +71,13 @@ onUnmounted(() => {
       :class="active ? 'i-lucide-eye' : 'i-lucide-eye-off'"
       aria-hidden="true"
     />
-    {{
+    <span class="sr-only sm:not-sr-only">{{
       session.busy[conversationId]
         ? copy.saving
         : active
           ? copy.active
           : copy.inactive
-    }}
+    }}</span>
   </button>
   <button
     v-if="!known && session.error"
