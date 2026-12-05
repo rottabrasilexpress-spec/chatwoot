@@ -17,7 +17,6 @@ import {
 } from 'dashboard/helper/rottaPickup';
 import { editPickupDates } from 'dashboard/composables/useRottaPickupDialog';
 import ConversationCallButton from './ConversationCallButton.vue';
-import FollowingButton from 'dashboard/components-next/Conversation/Review/FollowingButton.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -249,7 +248,6 @@ const copyConversationId = async () => {
         class="hidden md:flex"
       />
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
-      <FollowingButton v-if="chat.id" :conversation-id="chat.id" />
       <MoreActions :conversation-id="currentChat.id" />
     </div>
   </div>

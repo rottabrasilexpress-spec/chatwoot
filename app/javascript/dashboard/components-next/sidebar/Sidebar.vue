@@ -368,7 +368,23 @@ const newReportRoutes = () => [
 
 const reportRoutes = computed(() => newReportRoutes());
 
-const menuItems = computed(() => {
+// Screens Rotta does not use. They are only left out of the menu: routes,
+// components and data stay intact, so removing a name here restores it.
+const HIDDEN_MENU_ITEMS = new Set([
+  'FollowingClients',
+  'Calls',
+  'Reports',
+  'Calculator',
+]);
+
+const withoutHidden = items =>
+  items
+    .filter(item => !HIDDEN_MENU_ITEMS.has(item.name))
+    .map(item =>
+      item.children ? { ...item, children: withoutHidden(item.children) } : item
+    );
+
+const allMenuItems = computed(() => {
   return [
     {
       name: 'Conversation',
@@ -648,6 +664,8 @@ const menuItems = computed(() => {
     },
   ];
 });
+
+const menuItems = computed(() => withoutHidden(allMenuItems.value));
 </script>
 
 <template>
