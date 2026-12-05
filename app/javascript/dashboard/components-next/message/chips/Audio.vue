@@ -76,7 +76,8 @@ const displayedTranscript = computed(() => {
 });
 
 const TRANSCRIBE_ERRORS = {
-  403: 'Transcrição indisponível: a chave da OpenAI não está configurada no servidor.',
+  403: 'Transcrição indisponível: cadastre a chave da OpenAI em Configurações > Integrações > OpenAI.',
+  424: 'A OpenAI recusou a chave cadastrada. Confira em Configurações > Integrações > OpenAI.',
   413: 'Este áudio é longo demais para transcrever.',
 };
 

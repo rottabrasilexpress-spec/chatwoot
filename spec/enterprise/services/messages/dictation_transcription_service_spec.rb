@@ -39,4 +39,11 @@ RSpec.describe Messages::DictationTranscriptionService, type: :service do
     expect(service.perform).to eq(error: described_class::FEATURE_ERROR)
     expect(service).not_to have_received(:create_blob)
   end
+
+  it 'reports a rejected OpenAI key separately from a missing one' do
+    allow(Llm::SpeechToTextService).to receive(:new).and_return(speech_service)
+    allow(speech_service).to receive(:perform).and_raise(Faraday::UnauthorizedError.new('401'))
+
+    expect(service.perform).to eq(error: described_class::KEY_REJECTED_ERROR)
+  end
 end

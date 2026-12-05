@@ -16,6 +16,7 @@ class Api::V1::Accounts::Conversations::AudioTranscriptionsController < Api::V1:
 
   def error_status(error)
     return :forbidden if error == Messages::DictationTranscriptionService::FEATURE_ERROR
+    return :failed_dependency if error == Messages::DictationTranscriptionService::KEY_REJECTED_ERROR
     return :payload_too_large if error == Messages::DictationTranscriptionService::SIZE_ERROR
 
     :unprocessable_entity

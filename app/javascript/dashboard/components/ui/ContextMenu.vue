@@ -17,6 +17,9 @@ const props = defineProps({
   // Optional anchor info so the menu can flip instead of covering its trigger.
   anchorTop: { type: Number, default: null },
   alignEnd: { type: Boolean, default: false },
+  // Bottom edge the menu must stay above (e.g. the message list, so it never
+  // covers the reply box).
+  boundaryBottom: { type: Number, default: null },
 });
 
 const emit = defineEmits(['close']);
@@ -43,14 +46,20 @@ const calculatePosition = (x, y, menuW, menuH, windowW, windowH) => {
   let top = y;
   // Boundary checks
   const isOverflowingRight = left + menuW > windowW - PADDING;
-  const isOverflowingBottom = top + menuH > windowH - PADDING;
+  const bottomLimit =
+    props.boundaryBottom !== null
+      ? Math.min(windowH, props.boundaryBottom)
+      : windowH;
+  const isOverflowingBottom = top + menuH > bottomLimit - PADDING;
   // Flip above the trigger when there is room, so it stays visible.
   const canFlipUp =
     props.anchorTop !== null && props.anchorTop - menuH - GAP >= PADDING;
   // Adjust position if overflowing
   if (isOverflowingRight) left = windowW - menuW - PADDING;
   if (isOverflowingBottom) {
-    top = canFlipUp ? props.anchorTop - menuH - GAP : windowH - menuH - PADDING;
+    top = canFlipUp
+      ? props.anchorTop - menuH - GAP
+      : bottomLimit - menuH - PADDING;
   }
   return {
     left: Math.max(PADDING, left),

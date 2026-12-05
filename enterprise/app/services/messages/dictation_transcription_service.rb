@@ -1,5 +1,6 @@
 class Messages::DictationTranscriptionService
   FEATURE_ERROR = 'Audio transcription is not available for this account'.freeze
+  KEY_REJECTED_ERROR = 'OpenAI rejected the configured API key'.freeze
   SIZE_ERROR = 'Audio file exceeds the transcription limit'.freeze
   INPUT_ERROR = 'A valid audio file is required'.freeze
 
@@ -11,7 +12,7 @@ class Messages::DictationTranscriptionService
 
   def perform
     return { error: INPUT_ERROR } unless valid_audio?
-    return { error: FEATURE_ERROR } unless Llm::SpeechToTextService.manual_available?
+    return { error: FEATURE_ERROR } unless Llm::SpeechToTextService.manual_available?(account)
 
     blob = create_blob
     return { error: SIZE_ERROR } if Llm::SpeechToTextService.too_large?(blob)
@@ -27,7 +28,7 @@ class Messages::DictationTranscriptionService
 
     { success: true, text: text }
   rescue Faraday::UnauthorizedError
-    { error: FEATURE_ERROR }
+    { error: KEY_REJECTED_ERROR }
   ensure
     purge_blob
   end

@@ -156,6 +156,7 @@ const contextMenuPosition = ref({});
 const showBackgroundHighlight = ref(false);
 const showContextMenu = ref(false);
 const menuAnchorTop = ref(null);
+const menuBoundaryBottom = ref(null);
 const menuAlignEnd = ref(false);
 const menuReactionsOnly = ref(false);
 const showDeletedContentModal = ref(false);
@@ -546,6 +547,7 @@ function openContextMenu(e) {
     useTrack(ACCOUNT_EVENTS.OPEN_MESSAGE_CONTEXT_MENU);
   }
   menuAnchorTop.value = null;
+  menuBoundaryBottom.value = null;
   menuAlignEnd.value = false;
   menuReactionsOnly.value = false;
   contextMenuPosition.value = {
@@ -563,6 +565,8 @@ function openAnchoredMenu(e, { reactionsOnly = false } = {}) {
   const { left, right, top, bottom } = e.currentTarget.getBoundingClientRect();
   const isOutgoing = orientation.value === ORIENTATION.RIGHT;
   menuAnchorTop.value = top;
+  const list = e.currentTarget.closest('.conversation-panel');
+  menuBoundaryBottom.value = list ? list.getBoundingClientRect().bottom : null;
   menuAlignEnd.value = isOutgoing;
   menuReactionsOnly.value = reactionsOnly;
   contextMenuPosition.value = {
@@ -808,6 +812,7 @@ provideMessageContext({
         :message="payloadForContextMenu"
         :anchor-top="menuAnchorTop"
         :align-end="menuAlignEnd"
+        :boundary-bottom="menuBoundaryBottom"
         :reactions-only="menuReactionsOnly"
         hide-button
         @open="openContextMenu"

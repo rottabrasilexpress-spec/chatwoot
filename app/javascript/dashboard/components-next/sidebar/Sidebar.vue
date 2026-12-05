@@ -897,11 +897,13 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
 .rotta-sidebar-search__input {
   flex: 1;
   min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
   outline: none;
-  background: transparent;
+  box-shadow: none !important;
+  background: transparent !important;
   font-size: 0.8125rem;
   @apply text-n-slate-12 placeholder:text-n-slate-10;
 }
@@ -915,7 +917,9 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
   padding: 0.0625rem 0.375rem;
   border-radius: 6px;
   font-family: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
+  line-height: 1rem;
+  white-space: nowrap;
   border: 1px solid rgb(var(--slate-5));
   @apply text-n-slate-10 bg-n-slate-2;
 }

@@ -18,6 +18,21 @@ RSpec.describe Llm::SpeechToTextService, type: :service do
     )
   end
 
+  describe '.openai_credential' do
+    it 'prefers the account OpenAI integration key over the installation key' do
+      hook = instance_double(Integrations::Hook, settings: { 'api_key' => 'hook-key' })
+      hooks = double(find_by: hook) # rubocop:disable RSpec/VerifiedDoubles
+      allow(account).to receive(:hooks).and_return(hooks)
+
+      expect(described_class.openai_credential(account)).to eq(api_key: 'hook-key', source: :hook)
+      expect(described_class.manual_available?(account)).to be(true)
+    end
+
+    it 'falls back to the installation key when the account has no integration' do
+      expect(described_class.openai_credential(account)).to eq(api_key: 'test-api-key', source: :system)
+    end
+  end
+
   describe '.available_for?' do
     before do
       allow(account).to receive(:usage_limits).and_return(

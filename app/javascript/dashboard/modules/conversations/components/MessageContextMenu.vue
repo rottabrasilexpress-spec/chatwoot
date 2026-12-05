@@ -54,6 +54,10 @@ export default {
       type: Boolean,
       default: false,
     },
+    boundaryBottom: {
+      type: Number,
+      default: null,
+    },
     reactionsOnly: {
       type: Boolean,
       default: false,
@@ -509,6 +513,7 @@ export default {
       :y="contextMenuPosition.y"
       :anchor-top="anchorTop"
       :align-end="alignEnd"
+      :boundary-bottom="boundaryBottom"
       @close="handleClose"
     >
       <div

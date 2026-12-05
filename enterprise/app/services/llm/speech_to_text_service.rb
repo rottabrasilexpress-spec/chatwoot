@@ -21,24 +21,36 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
   end
 
   # On-demand transcription (an agent clicks "Transcrever áudio" or dictates a
-  # reply) only needs the installation's OpenAI key: it is a single, explicit
-  # request, so it does not depend on the Captain plan flag or credit pool.
-  def self.manual_available?
-    InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.value.present?
+  # reply) only needs an OpenAI key: it is a single, explicit request, so it
+  # does not depend on the Captain plan flag or credit pool.
+  def self.manual_available?(account = nil)
+    openai_credential(account).present?
+  end
+
+  # Same order as Captain tasks: the account's own OpenAI integration first,
+  # then the installation-wide key.
+  def self.openai_credential(account)
+    hook_key = account&.hooks&.find_by(app_id: 'openai', status: 'enabled')&.settings&.dig('api_key').presence
+    return { api_key: hook_key, source: :hook } if hook_key
+
+    system_key = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_API_KEY')&.value.presence
+    { api_key: system_key, source: :system } if system_key
   end
 
   def self.too_large?(blob)
     blob.present? && blob.byte_size > BYTE_LIMIT
   end
 
+  # rubocop:disable Lint/MissingSuper
   def initialize(blob:, account:, language: nil, prompt: nil)
-    super()
     @blob = blob
     @account = account
     @language = language
     @prompt = prompt
     @transcription_model = Llm::FeatureRouter.resolve(feature: 'audio_transcription', account: account)[:model]
+    build_client
   end
+  # rubocop:enable Lint/MissingSuper
 
   def perform
     temp_file_path = fetch_audio_file
@@ -62,13 +74,28 @@ class Llm::SpeechToTextService < Llm::LegacyBaseOpenAiService
       end
     end
 
-    account.increment_response_usage if transcribed_text.present?
+    # A key from the account's own integration is billed to that key, not to
+    # the Captain credit pool.
+    account.increment_response_usage if transcribed_text.present? && @credential_source != :hook
     transcribed_text
   ensure
     FileUtils.rm_f(temp_file_path) if temp_file_path.present?
   end
 
   private
+
+  def build_client
+    credential = self.class.openai_credential(account)
+    raise 'Failed to initialize OpenAI client: no OpenAI API key configured' if credential.blank?
+
+    @credential_source = credential[:source]
+    @client = OpenAI::Client.new(
+      access_token: credential[:api_key],
+      uri_base: credential[:source] == :hook ? 'https://api.openai.com/' : uri_base,
+      log_errors: Rails.env.development?
+    )
+    setup_model
+  end
 
   def fetch_audio_file
     temp_dir = Rails.root.join('tmp/uploads/audio-transcriptions')

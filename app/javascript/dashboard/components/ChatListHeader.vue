@@ -270,6 +270,7 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
     <div class="flex items-center gap-2">
       <div class="relative flex-1 min-w-0 rotta-conversation-search">
         <span
+          v-if="!searchQuery"
           class="absolute top-1/2 ltr:right-2.5 rtl:left-2.5 flex size-4 -translate-y-1/2 items-center justify-center pointer-events-none i-lucide-search text-n-slate-10"
         />
         <input
@@ -279,14 +280,14 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
           autocomplete="off"
           :placeholder="searchPlaceholder"
           :aria-label="searchPlaceholder"
-          class="rotta-search-input w-full h-9 ltr:pr-8 rtl:pl-8 ltr:pl-9 rtl:pr-9 rounded-xl text-sm text-n-slate-12 placeholder:text-n-slate-10"
+          class="rotta-search-input w-full h-9 ltr:pr-9 rtl:pl-9 ltr:pl-3 rtl:pr-3 rounded-xl text-sm text-n-slate-12 placeholder:text-n-slate-10"
           @input="emit('updateSearchQuery', $event.target.value)"
           @keydown.esc.prevent="emit('updateSearchQuery', '')"
         />
         <button
           v-if="searchQuery"
           type="button"
-          class="absolute top-1/2 ltr:left-1 rtl:right-1 flex items-center justify-center size-6 -translate-y-1/2 rounded-lg text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          class="absolute top-1/2 ltr:right-1.5 rtl:left-1.5 flex items-center justify-center size-6 -translate-y-1/2 rounded-lg text-n-slate-10 hover:bg-n-alpha-2 hover:text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
           :aria-label="rottaCopy.clearSearch"
           :title="rottaCopy.clearSearch"
           @click="emit('updateSearchQuery', '')"
@@ -363,7 +364,11 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
 }
 
 .rotta-search-input {
-  border: 1px solid rgb(var(--slate-5));
+  margin: 0 !important;
+  padding-block: 0 !important;
+  padding-inline-start: 0.75rem !important;
+  padding-inline-end: 2.25rem !important;
+  border: 1px solid rgb(var(--slate-5)) !important;
   outline: none;
   @apply bg-n-solid-1;
   transition:
@@ -371,12 +376,16 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
     box-shadow 120ms ease;
 }
 
+.rotta-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
 .rotta-search-input:hover {
-  border-color: rgb(var(--slate-7));
+  border-color: rgb(var(--slate-7)) !important;
 }
 
 .rotta-search-input:focus {
-  border-color: #2781f6;
+  border-color: #2781f6 !important;
   box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
 }
 
