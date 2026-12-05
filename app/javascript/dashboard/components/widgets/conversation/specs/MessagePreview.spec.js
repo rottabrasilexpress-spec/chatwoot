@@ -20,12 +20,12 @@ describe('MessagePreview', () => {
   it('identifies the latest outbound reply from the team', () => {
     const wrapper = mountPreview(1);
 
-    expect(wrapper.text()).toContain('CONVERSATION.LAST_REPLY_FROM_TEAM');
+    expect(wrapper.text()).toContain('CONVERSATION.LAST_REPLY_PREFIX');
   });
 
   it('does not mark an incoming customer message as a team reply', () => {
     const wrapper = mountPreview(0);
 
-    expect(wrapper.text()).not.toContain('CONVERSATION.LAST_REPLY_FROM_TEAM');
+    expect(wrapper.text()).not.toContain('CONVERSATION.LAST_REPLY_PREFIX');
   });
 });

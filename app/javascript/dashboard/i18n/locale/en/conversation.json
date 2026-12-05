@@ -10,6 +10,7 @@
     },
     "SELECT_A_CONVERSATION": "Please select a conversation from left pane",
     "LAST_REPLY_FROM_TEAM": "Our reply",
+    "LAST_REPLY_PREFIX": "Us:",
     "AI_STATUS": {
       "ACTIVE": "AI assistant is on",
       "BLOCKED": "AI assistant is paused",

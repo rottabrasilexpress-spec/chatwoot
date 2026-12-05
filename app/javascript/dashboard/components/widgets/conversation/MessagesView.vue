@@ -755,12 +755,12 @@ export default {
 .rotta-new-messages {
   right: 1rem;
   bottom: calc(100% + 0.75rem);
-  color: #111b21;
-  background: #d9fdd3;
+  color: #fff;
+  background: #2781f6;
 }
 
 .rotta-new-messages:hover {
-  background: #c7f5c0;
+  background: #1a6fdc;
 }
 
 :global(.conversation-panel) {
@@ -789,11 +789,11 @@ export default {
 }
 
 :global(.dark) .rotta-new-messages {
-  color: #e9edef;
-  background: #005c4b;
+  color: #fff;
+  background: #2781f6;
 }
 
 :global(.dark) .rotta-new-messages:hover {
-  background: #087f68;
+  background: #1a6fdc;
 }
 </style>

@@ -319,7 +319,7 @@ export default {
         icon="i-ph-smiley-sticker"
         :aria-label="$t('CONVERSATION.REPLYBOX.TIP_EMOJI_ICON')"
         slate
-        faded
+        ghost
         sm
         @click="toggleEmojiPicker"
       />
@@ -345,7 +345,7 @@ export default {
           icon="i-ph-paperclip"
           :aria-label="$t('CONVERSATION.REPLYBOX.TIP_ATTACH_ICON')"
           slate
-          faded
+          ghost
           sm
         />
       </FileUpload>
@@ -353,8 +353,8 @@ export default {
         v-if="showDictationButton"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_DICTATION_ICON')"
         :icon="isDictating ? 'i-ph-stop-circle' : 'i-ph-text-aa'"
-        color="blue"
-        :variant="isDictating ? 'solid' : 'faded'"
+        :color="isDictating ? 'blue' : 'slate'"
+        :variant="isDictating ? 'solid' : 'ghost'"
         sm
         :disabled="isTranscribing"
         :aria-label="$t('CONVERSATION.REPLYBOX.TIP_DICTATION_ICON')"
@@ -366,7 +366,7 @@ export default {
         icon="i-ph-signature"
         :aria-label="signatureToggleTooltip"
         slate
-        faded
+        ghost
         sm
         @click="toggleMessageSignature"
       />
@@ -374,7 +374,7 @@ export default {
         v-if="showQuotedReplyToggle"
         v-tooltip.top-end="quotedReplyToggleTooltip"
         icon="i-ph-quotes"
-        :variant="quotedReplyEnabled ? 'solid' : 'faded'"
+        :variant="quotedReplyEnabled ? 'solid' : 'ghost'"
         color="slate"
         sm
         :aria-pressed="quotedReplyEnabled"
@@ -387,7 +387,7 @@ export default {
         icon="i-ph-whatsapp-logo"
         :aria-label="$t('CONVERSATION.FOOTER.WHATSAPP_TEMPLATES')"
         slate
-        faded
+        ghost
         sm
         @click="$emit('selectWhatsappTemplate')"
       />
@@ -397,7 +397,7 @@ export default {
         icon="i-ph-whatsapp-logo"
         :aria-label="$t('CONTENT_TEMPLATES.MODAL.TITLE')"
         slate
-        faded
+        ghost
         sm
         @click="$emit('selectContentTemplate')"
       />
@@ -426,7 +426,7 @@ export default {
         icon="i-ph-article-ny-times"
         :aria-label="$t('HELP_CENTER.ARTICLE_SEARCH.OPEN_ARTICLE_SEARCH')"
         slate
-        faded
+        ghost
         sm
         @click="toggleInsertArticle"
       />
@@ -436,8 +436,8 @@ export default {
         v-if="showAudioRecorderButton"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
         :icon="!isRecordingAudio ? 'i-ph-microphone' : 'i-ph-microphone-slash'"
-        color="ruby"
-        :variant="isRecordingAudio ? 'solid' : 'faded'"
+        :color="isRecordingAudio ? 'ruby' : 'slate'"
+        :variant="isRecordingAudio ? 'solid' : 'ghost'"
         md
         data-test="audio-recorder-button"
         :aria-label="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
@@ -447,7 +447,7 @@ export default {
         v-if="showAudioPlayStopButton"
         :icon="audioRecorderPlayStopIcon"
         slate
-        faded
+        ghost
         md
         :label="recordingAudioDurationText"
         data-test="audio-preview-button"
@@ -468,7 +468,7 @@ export default {
 
 <style lang="scss" scoped>
 .left-wrap {
-  @apply items-center flex gap-2;
+  @apply items-center flex gap-1;
 }
 
 .right-wrap {

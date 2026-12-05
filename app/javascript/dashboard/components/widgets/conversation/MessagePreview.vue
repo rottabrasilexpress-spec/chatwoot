@@ -93,35 +93,23 @@ export default {
 
 <template>
   <div class="overflow-hidden text-ellipsis whitespace-nowrap">
-    <span
-      v-if="messageByAgent && !isMessagePrivate"
-      class="inline-flex align-middle rounded px-1.5 py-0.5 ltr:mr-1 rtl:ml-1 bg-n-blue-3 text-n-blue-11 text-[10px] leading-none font-semibold"
-    >
-      {{ $t('CONVERSATION.LAST_REPLY_FROM_TEAM') }}
-    </span>
     <MessageStatus
       v-if="deliveryStatus"
       :status="deliveryStatus"
       class="inline-flex align-middle ltr:mr-1 rtl:ml-1"
     />
+    <span
+      v-if="messageByAgent && !isMessagePrivate"
+      class="font-normal text-n-slate-11 ltr:mr-1 rtl:ml-1"
+    >
+      {{ $t('CONVERSATION.LAST_REPLY_PREFIX') }}
+    </span>
     <template v-if="showMessageType">
       <fluent-icon
         v-if="isMessagePrivate"
         size="16"
         class="-mt-0.5 align-middle text-n-slate-11 inline-block"
         icon="lock-closed"
-      />
-      <fluent-icon
-        v-else-if="messageByAgent"
-        size="16"
-        class="-mt-0.5 align-middle text-n-slate-11 inline-block"
-        icon="arrow-reply"
-      />
-      <fluent-icon
-        v-else-if="messageByContact"
-        size="16"
-        class="-mt-0.5 align-middle text-n-emerald-11 inline-block"
-        icon="arrow-down-left"
       />
       <fluent-icon
         v-else-if="isMessageAnActivity"

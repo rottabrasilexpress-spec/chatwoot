@@ -157,6 +157,15 @@ const openConversation = id => ({
   },
 });
 
+// Colour carries urgency only: today is red, the next two days amber,
+// later dates stay neutral and collected moves are muted.
+const timingTone = item => {
+  if (item.pickup_overdue) return 'text-n-slate-11';
+  if (item.days_until === 0) return 'text-n-ruby-11';
+  if (item.days_until > 0 && item.days_until <= 2) return 'text-n-amber-11';
+  return 'text-n-slate-12';
+};
+
 const timing = item => {
   if (item.pickup_overdue) return t('ROTTA_PICKUP.COLLECTED');
   if (item.days_until === 0)
@@ -201,55 +210,54 @@ watch(
 <template>
   <section class="h-full min-w-0 flex-1 overflow-y-auto bg-n-background">
     <div class="w-full px-4 py-5 sm:px-7 sm:py-7 2xl:px-10">
-      <header
-        class="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-n-amber-5 bg-n-amber-2 p-4 sm:p-5"
-      >
-        <div class="flex min-w-0 items-center gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl bg-n-amber-3 text-n-amber-11"
-          >
-            <Icon icon="i-lucide-truck" class="size-5" />
-          </span>
-          <div>
-            <h1 class="text-xl font-semibold text-n-slate-12 sm:text-2xl">
-              {{ $t('ROTTA_PICKUP.TITLE') }}
-            </h1>
-            <p class="text-sm text-n-slate-11">
-              {{ $t('ROTTA_PICKUP.SUBTITLE') }}
-            </p>
-          </div>
+      <header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="m-0 text-xl font-semibold text-n-slate-12">
+            {{ $t('ROTTA_PICKUP.TITLE') }}
+          </h1>
+          <p class="m-0 mt-1 text-sm text-n-slate-11">
+            {{ $t('ROTTA_PICKUP.SUBTITLE') }}
+            <span v-if="items.length" class="tabular-nums">
+              {{ `· ${$t('ROTTA_PICKUP.COUNT', total)}` }}
+            </span>
+          </p>
         </div>
         <div class="flex min-w-0 flex-wrap items-center gap-2">
-          <PickupSortButton v-model="pickupSort" class="bg-n-surface-1" />
+          <PickupSortButton v-model="pickupSort" class="h-8 bg-n-solid-1" />
           <div
             role="group"
             :aria-label="$t('ROTTA_PICKUP.LAYOUT')"
-            class="flex min-w-0 flex-wrap gap-1 rounded-xl border border-n-weak bg-n-surface-1 p-1"
+            class="flex min-w-0 flex-wrap gap-0.5 rounded-lg bg-n-alpha-2 p-0.5"
           >
             <button
               v-for="option in layoutOptions"
               :key="option.id"
               type="button"
               :aria-pressed="layout === option.id"
-              class="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium"
+              :title="option.title()"
+              class="inline-flex h-7 items-center gap-1.5 rounded-md px-2 text-xs font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               :class="
                 layout === option.id
-                  ? 'bg-n-amber-4 text-n-amber-11'
-                  : 'text-n-slate-11 hover:bg-n-alpha-2'
+                  ? 'bg-n-solid-1 text-n-slate-12 shadow-sm'
+                  : 'text-n-slate-11 hover:text-n-slate-12'
               "
               @click="chooseLayout(option.id)"
             >
-              <Icon :icon="option.icon" class="size-4" />
-              {{ option.title() }}
+              <Icon :icon="option.icon" class="size-3.5" />
+              <span class="hidden xl:inline">{{ option.title() }}</span>
             </button>
           </div>
           <button
             type="button"
             :disabled="loading"
-            class="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-n-weak bg-n-surface-1 px-3 text-sm hover:bg-n-alpha-2 disabled:opacity-50"
+            class="inline-flex h-8 items-center gap-1.5 rounded-lg border border-n-weak bg-n-solid-1 px-3 text-sm font-medium text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand disabled:opacity-50"
             @click="load()"
           >
-            <Icon icon="i-lucide-refresh-cw" class="size-4" />
+            <Icon
+              icon="i-lucide-refresh-cw"
+              class="size-3.5 text-n-slate-11"
+              :class="{ 'animate-spin': loading }"
+            />
             {{ $t('ROTTA_PICKUP.REFRESH') }}
           </button>
         </div>
@@ -266,112 +274,118 @@ watch(
       </p>
       <div
         v-if="!loading && !error && !items.length"
-        class="rounded-xl border border-n-weak bg-n-surface-1 p-6 text-sm text-n-slate-11"
+        class="rounded-xl border border-dashed border-n-weak px-6 py-10 text-center text-sm text-n-slate-11"
       >
+        <Icon
+          icon="i-lucide-truck"
+          class="mx-auto mb-3 block size-6 text-n-slate-10"
+        />
         {{ $t('ROTTA_PICKUP.EMPTY') }}
       </div>
-      <p v-if="items.length" class="mb-3 text-sm text-n-slate-11">
-        {{ $t('ROTTA_PICKUP.COUNT', total) }}
-      </p>
-      <ul class="grid gap-x-3 gap-y-4" :class="gridColumns">
+      <ul class="m-0 grid list-none gap-3 p-0" :class="gridColumns">
         <li
           v-for="item in items"
           :key="item.id"
-          class="flex min-w-0 flex-col rounded-xl border-2 border-n-slate-6 bg-n-surface-1"
+          class="flex min-w-0 flex-col rounded-xl border border-n-weak bg-n-solid-1 transition-colors hover:border-n-strong"
           :class="{
-            'gap-3 p-5 sm:p-6': layout === 'large',
-            'gap-3 p-4': layout === 'cards' || layout === 'list',
-            'gap-2.5 p-3': layout === 'compact',
-            'gap-2 p-2.5': layout === 'mini',
+            'gap-4 p-5 sm:p-6': layout === 'large',
+            'gap-4 p-4': layout === 'cards' || layout === 'list',
+            'gap-3 p-3': layout === 'compact',
+            'gap-2.5 p-3': layout === 'mini',
           }"
         >
           <div
-            class="grid min-w-0 gap-3"
+            class="grid min-w-0 gap-4"
             :class="{
               'lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center':
                 layout === 'list',
+              'gap-3': dense,
             }"
           >
             <div
-              class="flex min-w-0 flex-wrap items-start justify-between gap-x-3 gap-y-2"
+              class="flex min-w-0 items-start justify-between gap-x-3 gap-y-1"
               :class="{ 'flex-col': dense || layout === 'list' }"
             >
               <RouterLink
                 :to="openConversation(item.id)"
                 :title="$t('ROTTA_PICKUP.OPEN_CHAT')"
-                class="group flex min-w-0 max-w-full flex-1 items-center gap-2 rounded-lg text-n-slate-12"
+                class="group min-w-0 max-w-full flex-1 rounded-md text-n-slate-12 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
               >
                 <span
-                  class="grid shrink-0 place-items-center rounded-lg bg-n-teal-3 text-n-teal-11 group-hover:bg-n-teal-4"
-                  :class="dense ? 'size-8' : 'size-10'"
+                  class="block break-words font-semibold leading-snug group-hover:text-n-brand"
+                  :class="{
+                    'text-lg': layout === 'large',
+                    'text-base': layout === 'cards' || layout === 'list',
+                    'text-sm': dense,
+                  }"
+                >
+                  {{ splitPickupName(item.name, item.date_label)[0] }}
+                </span>
+                <span
+                  v-if="item.phone"
+                  class="mt-0.5 flex items-center gap-1 text-xs tabular-nums text-n-slate-11"
                 >
                   <Icon
-                    icon="i-ri-whatsapp-fill"
-                    :class="dense ? 'size-4' : 'size-5'"
+                    icon="i-ri-whatsapp-line"
+                    class="size-3.5 shrink-0 text-n-slate-10"
                   />
-                </span>
-                <span class="min-w-0">
-                  <span
-                    class="block break-words font-semibold leading-snug group-hover:underline"
-                    :class="{ 'text-lg': layout === 'large', 'text-sm': dense }"
-                  >
-                    {{ splitPickupName(item.name, item.date_label)[0] }}
-                  </span>
-                  <span
-                    v-if="item.phone"
-                    class="block break-words text-xs tabular-nums text-n-slate-11"
-                  >
-                    {{ item.phone }}
-                  </span>
+                  {{ item.phone }}
                 </span>
               </RouterLink>
               <p
-                class="flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 font-bold leading-snug tabular-nums"
-                :class="[
-                  layout === 'mini' ? 'text-sm' : 'text-base',
-                  item.pickup_overdue
-                    ? 'bg-n-teal-3 text-n-teal-11'
-                    : 'bg-n-ruby-3 text-n-ruby-11',
-                ]"
+                class="m-0 flex max-w-full shrink-0 items-center gap-1.5 text-sm font-semibold leading-snug tabular-nums"
+                :class="timingTone(item)"
                 :title="
                   item.pickup_overdue ? $t('ROTTA_PICKUP.PAST') : undefined
                 "
               >
                 <Icon
                   :icon="
-                    item.pickup_overdue
-                      ? 'i-lucide-circle-check'
-                      : 'i-lucide-clock-3'
+                    item.pickup_overdue ? 'i-lucide-check' : 'i-lucide-clock-3'
                   "
-                  class="size-4 shrink-0"
+                  class="size-3.5 shrink-0"
                 />
                 <span class="min-w-0 break-words">{{ timing(item) }}</span>
               </p>
             </div>
-            <div class="grid min-w-0 gap-2">
-              <div class="min-w-0 rounded-lg border border-n-weak px-2.5 py-2">
-                <dl class="grid min-w-0 grid-cols-2 gap-2">
-                  <div
-                    v-for="field in routeFields"
+            <div class="grid min-w-0" :class="dense ? 'gap-3' : 'gap-4'">
+              <div class="min-w-0">
+                <dl
+                  class="m-0 grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-end gap-x-2"
+                >
+                  <template
+                    v-for="(field, index) in routeFields"
                     :key="field.key"
-                    class="min-w-0"
                   >
-                    <dt class="text-xs font-medium text-n-slate-11">
-                      {{ field.title }}
-                    </dt>
-                    <dd
-                      class="mt-0.5 break-words text-sm font-medium text-n-slate-12"
-                    >
-                      {{
-                        item.route?.[field.key] || $t('ROTTA_PICKUP.PENDING')
-                      }}
-                    </dd>
-                  </div>
+                    <Icon
+                      v-if="index === 1"
+                      icon="i-lucide-arrow-right"
+                      class="mb-0.5 size-3.5 text-n-slate-9"
+                      aria-hidden="true"
+                    />
+                    <div class="min-w-0">
+                      <dt class="text-xs text-n-slate-11">
+                        {{ field.title }}
+                      </dt>
+                      <dd
+                        class="m-0 mt-0.5 break-words text-sm font-medium"
+                        :class="
+                          item.route?.[field.key]
+                            ? 'text-n-slate-12'
+                            : 'text-n-slate-10'
+                        "
+                      >
+                        {{
+                          item.route?.[field.key] || $t('ROTTA_PICKUP.PENDING')
+                        }}
+                      </dd>
+                    </div>
+                  </template>
                 </dl>
                 <button
                   v-if="!item.route?.origin || !item.route?.destination"
                   type="button"
-                  class="mt-1.5 inline-flex min-h-8 items-center gap-1.5 rounded border border-n-weak px-2 text-xs font-medium text-n-brand hover:bg-n-alpha-2 disabled:opacity-50"
+                  class="-ms-1 mt-1 inline-flex min-h-7 items-center gap-1 rounded-md px-1 text-xs font-medium text-n-brand hover:bg-n-alpha-2 disabled:opacity-50"
                   :disabled="Boolean(fillingRoute)"
                   @click="fillRoute(item)"
                 >
@@ -383,71 +397,59 @@ watch(
                   }}
                 </button>
               </div>
-              <div class="grid min-w-0 grid-cols-2 items-stretch gap-2">
-                <div
-                  class="min-w-0 rounded-lg bg-n-ruby-2 text-center"
-                  :class="dense ? 'p-2' : 'px-3 py-2.5'"
-                >
-                  <p
-                    class="flex items-center justify-center gap-1.5 text-xs font-medium text-n-ruby-11"
-                  >
+              <dl
+                class="m-0 grid min-w-0 grid-cols-2 gap-x-4 border-t border-n-weak"
+                :class="dense ? 'pt-2.5' : 'pt-3'"
+              >
+                <div class="min-w-0">
+                  <dt class="flex items-center gap-1 text-xs text-n-slate-11">
                     <Icon
                       icon="i-lucide-calendar-days"
-                      class="size-4 shrink-0"
+                      class="size-3.5 shrink-0 text-n-slate-10"
                     />
                     {{ $t('ROTTA_PICKUP.COLLECTION_SHORT') }}
-                  </p>
-                  <p
-                    class="mt-1 break-words font-semibold leading-snug tabular-nums text-n-ruby-11"
+                  </dt>
+                  <dd
+                    class="m-0 mt-0.5 break-words font-semibold leading-snug tabular-nums text-n-slate-12"
                     :class="layout === 'mini' ? 'text-xs' : 'text-sm'"
                   >
                     {{ pickupDateLabel(item.starts_on, item.ends_on) }}
-                  </p>
+                  </dd>
                 </div>
-                <div
-                  class="min-w-0 rounded-lg text-center"
-                  :class="[
-                    dense ? 'p-2' : 'px-3 py-2.5',
-                    item.delivery_on
-                      ? 'bg-n-teal-2 text-n-teal-11'
-                      : 'bg-n-alpha-2 text-n-slate-11',
-                  ]"
-                >
-                  <p
-                    class="flex items-center justify-center gap-1.5 text-xs font-medium"
-                  >
+                <div class="min-w-0">
+                  <dt class="flex items-center gap-1 text-xs text-n-slate-11">
                     <Icon
                       icon="i-lucide-package-check"
-                      class="size-4 shrink-0"
+                      class="size-3.5 shrink-0 text-n-slate-10"
                     />
                     {{ $t('ROTTA_PICKUP.DELIVERY_SHORT') }}
-                  </p>
-                  <p
+                  </dt>
+                  <dd
                     v-if="item.delivery_on"
-                    class="mt-1 break-words font-semibold leading-snug tabular-nums"
+                    class="m-0 mt-0.5 break-words font-semibold leading-snug tabular-nums text-n-slate-12"
                     :class="layout === 'mini' ? 'text-xs' : 'text-sm'"
                   >
                     {{ pickupDateLabel(item.delivery_on) }}
-                  </p>
-                  <div
+                  </dd>
+                  <dd
                     v-else
-                    class="mt-1 flex flex-wrap items-center justify-center gap-1.5 text-xs"
+                    class="m-0 mt-0.5 flex flex-wrap items-center gap-1 text-sm text-n-slate-10"
                   >
-                    <span>{{ $t('ROTTA_PICKUP.PENDING') }}</span>
+                    {{ $t('ROTTA_PICKUP.PENDING') }}
                     <button
                       type="button"
-                      class="grid size-7 shrink-0 place-items-center rounded-md border border-n-weak hover:bg-n-alpha-2"
+                      class="grid size-6 shrink-0 place-items-center rounded-md text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
                       :aria-label="$t('ROTTA_PICKUP.ADD_DELIVERY')"
                       :title="$t('ROTTA_PICKUP.ADD_DELIVERY')"
                       @click="
                         editPickupDates(item.id, store, { focusDelivery: true })
                       "
                     >
-                      <Icon icon="i-lucide-plus" class="size-4" />
+                      <Icon icon="i-lucide-plus" class="size-3.5" />
                     </button>
-                  </div>
+                  </dd>
                 </div>
-              </div>
+              </dl>
             </div>
           </div>
           <details
@@ -459,32 +461,22 @@ watch(
             </summary>
             <p class="mt-1 break-words">{{ item.note }}</p>
           </details>
-          <p v-else-if="item.note" class="break-words text-sm text-n-slate-11">
+          <p
+            v-else-if="item.note"
+            class="m-0 break-words text-sm leading-relaxed text-n-slate-11 line-clamp-3"
+            :title="item.note"
+          >
             {{ item.note }}
           </p>
           <div
-            class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-n-slate-5"
-            :class="dense ? 'pt-2' : 'pt-3'"
+            class="mt-auto flex flex-wrap items-center justify-end gap-1.5 border-t border-n-weak"
+            :class="dense ? 'pt-2.5' : 'pt-3'"
           >
-            <button
-              v-if="isFlexiblePickup(item)"
-              type="button"
-              :aria-label="$t('ROTTA_PICKUP.CONFIRM_DATE')"
-              class="min-h-9 rounded-lg bg-n-amber-3 font-medium text-n-amber-11 hover:bg-n-amber-4"
-              :class="dense ? 'px-2 text-xs' : 'px-3 text-sm'"
-              @click="editPickupDates(item.id, store, { confirmWindow: true })"
-            >
-              {{
-                dense
-                  ? $t('ROTTA_PICKUP.CONFIRM_SHORT')
-                  : $t('ROTTA_PICKUP.CONFIRM_DATE')
-              }}
-            </button>
             <button
               type="button"
               :aria-label="$t('ROTTA_PICKUP.EDIT_DATES')"
-              class="min-h-9 rounded-lg hover:bg-n-alpha-2"
-              :class="dense ? 'px-2 text-xs' : 'px-3 text-sm'"
+              class="me-auto h-8 rounded-lg font-medium text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12"
+              :class="dense ? 'px-2 text-xs' : 'px-2.5 text-sm'"
               @click="editPickupDates(item.id, store)"
             >
               {{
@@ -497,7 +489,7 @@ watch(
               type="button"
               :disabled="Boolean(completing)"
               :aria-label="$t('ROTTA_PICKUP.COMPLETE')"
-              class="min-h-9 rounded-lg bg-n-teal-3 font-semibold text-n-teal-11 hover:bg-n-teal-4 disabled:opacity-50"
+              class="h-8 rounded-lg border border-n-weak bg-n-solid-1 font-medium text-n-slate-12 hover:bg-n-alpha-2 disabled:opacity-50"
               :class="dense ? 'px-2 text-xs' : 'px-3 text-sm'"
               @click="complete(item)"
             >
@@ -509,27 +501,43 @@ watch(
                     : $t('ROTTA_PICKUP.COMPLETE')
               }}
             </button>
+            <button
+              v-if="isFlexiblePickup(item)"
+              type="button"
+              :aria-label="$t('ROTTA_PICKUP.CONFIRM_DATE')"
+              class="h-8 rounded-lg bg-n-brand font-medium text-white hover:brightness-110"
+              :class="dense ? 'px-2 text-xs' : 'px-3 text-sm'"
+              @click="editPickupDates(item.id, store, { confirmWindow: true })"
+            >
+              {{
+                dense
+                  ? $t('ROTTA_PICKUP.CONFIRM_SHORT')
+                  : $t('ROTTA_PICKUP.CONFIRM_DATE')
+              }}
+            </button>
           </div>
         </li>
       </ul>
       <nav
         v-if="page > 1 || hasMore"
         :aria-label="$t('ROTTA_PICKUP.PAGINATION')"
-        class="mt-5 flex items-center justify-between gap-3 text-sm"
+        class="mt-6 flex items-center justify-between gap-3 text-sm text-n-slate-11"
       >
         <button
           type="button"
           :disabled="page === 1 || loading"
-          class="rounded-lg border border-n-weak px-3 py-2 disabled:opacity-50"
+          class="h-8 rounded-lg border border-n-weak bg-n-solid-1 px-3 font-medium text-n-slate-12 hover:bg-n-alpha-2 disabled:opacity-50"
           @click="load(page - 1)"
         >
           {{ $t('ROTTA_PICKUP.PREV') }}
         </button>
-        <span>{{ $t('ROTTA_PICKUP.PAGE', { page }) }}</span>
+        <span class="tabular-nums">{{
+          $t('ROTTA_PICKUP.PAGE', { page })
+        }}</span>
         <button
           type="button"
           :disabled="!hasMore || loading"
-          class="rounded-lg border border-n-weak px-3 py-2 disabled:opacity-50"
+          class="h-8 rounded-lg border border-n-weak bg-n-solid-1 px-3 font-medium text-n-slate-12 hover:bg-n-alpha-2 disabled:opacity-50"
           @click="load(page + 1)"
         >
           {{ $t('ROTTA_PICKUP.NEXT') }}

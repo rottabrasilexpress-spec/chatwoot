@@ -3,6 +3,7 @@
     "CONTACT": "Cliente",
     "SELECT_A_CONVERSATION": "Por favor, selecione uma conversa no painel da esquerda",
     "LAST_REPLY_FROM_TEAM": "Nossa resposta",
+    "LAST_REPLY_PREFIX": "Rotta:",
     "CSAT_REPLY_MESSAGE": "Por favor, classifique a conversa",
     "404": "Desculpe, não conseguimos encontrar a conversa. Por favor, tente novamente",
     "SWITCH_VIEW_LAYOUT": "Alternar o layout",

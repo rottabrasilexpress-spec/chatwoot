@@ -43,7 +43,9 @@ const statusClass = computed(() => {
   return 'border-n-slate-4 bg-n-slate-2 text-n-slate-10';
 });
 const densityClass = computed(() => {
-  if (props.density === 'card') return 'h-4 px-1 text-[9px]';
+  // In the list the status is a quiet signal: coloured text, no pill.
+  if (props.density === 'card')
+    return 'h-4 px-0 text-[10px] !border-transparent !bg-transparent';
   return 'h-5 px-1.5 text-[10px]';
 });
 const iconClass = computed(() =>

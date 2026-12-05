@@ -282,51 +282,56 @@ const getInReplyToMessage = parentMessage => {
 </template>
 
 <style scoped>
+/* Rotta thread: a calm paper canvas where only the bubbles carry tone.
+   Incoming = white with a hairline, ours = a light Rotta-blue tint, both
+   with ink text so long quotes stay easy to read. No shadows. */
 .rotta-message-list {
   min-width: 0;
-  padding-top: 0.5rem;
+  padding-top: 0.75rem;
   padding-bottom: 1rem;
-  background-color: #efeae2;
-  background-image: radial-gradient(
-    circle at 20% 20%,
-    rgb(91 81 67 / 5%) 0 1px,
-    transparent 1px
-  );
-  background-size: 18px 18px;
+  background-color: rgb(var(--slate-2));
 }
 
 .rotta-message-list :deep(.rotta-message-bubble-container) {
-  margin-bottom: 0.3rem;
-  transition: background-color 160ms ease;
+  margin-bottom: 0.5rem;
 }
 
 .rotta-message-list :deep(.rotta-message-bubble-container.group-with-next) {
-  margin-bottom: 0.1rem;
+  margin-bottom: 0.125rem;
 }
 
-.rotta-message-list :deep(.rotta-message-bubble-container:hover) {
-  background-color: rgb(0 0 0 / 3%);
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(:is(.rotta-bubble-incoming, .rotta-bubble-outgoing)) {
+  color: rgb(var(--slate-12)) !important;
+  line-height: 1.5;
 }
 
 .rotta-message-list:not(.rotta-message-list--email)
   :deep(.rotta-bubble-incoming) {
-  color: #111b21 !important;
   background-color: #fff !important;
-  box-shadow: 0 1px 1px rgb(0 0 0 / 12%);
+}
+
+/* Hairline for incoming bubbles, unless the label colour already outlines
+   the bubble (label presentation "Contorno da mensagem"). */
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(
+    .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
+      > .rotta-bubble-incoming
+  ) {
+  box-shadow: inset 0 0 0 1px rgb(var(--slate-4));
 }
 
 .rotta-message-list:not(.rotta-message-list--email)
   :deep(.rotta-bubble-outgoing) {
-  color: #111b21 !important;
-  background-color: #d9fdd3 !important;
-  box-shadow: 0 1px 1px rgb(0 0 0 / 12%);
+  background-color: #eaf2fe !important;
 }
 
 .rotta-message-list:not(.rotta-message-list--email)
   :deep(.rotta-bubble-incoming > .text-xs),
 .rotta-message-list:not(.rotta-message-list--email)
   :deep(.rotta-bubble-outgoing > .text-xs) {
-  color: #667781 !important;
+  color: rgb(var(--slate-10)) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .rotta-message-list :deep(.message--unread) {
@@ -334,16 +339,7 @@ const getInReplyToMessage = parentMessage => {
 }
 
 :global(body.dark .rotta-message-list) {
-  background-color: #0b141a;
-  background-image: radial-gradient(
-    circle at 20% 20%,
-    rgb(255 255 255 / 3%) 0 1px,
-    transparent 1px
-  );
-}
-
-:global(body.dark .rotta-message-list .rotta-message-bubble-container:hover) {
-  background-color: rgb(255 255 255 / 3%);
+  background-color: rgb(var(--slate-1));
 }
 
 :global(
@@ -351,8 +347,7 @@ const getInReplyToMessage = parentMessage => {
       .rotta-message-list:not(.rotta-message-list--email)
       .rotta-bubble-incoming
   ) {
-  color: #e9edef !important;
-  background-color: #202c33 !important;
+  background-color: rgb(var(--slate-3)) !important;
 }
 
 :global(
@@ -360,22 +355,6 @@ const getInReplyToMessage = parentMessage => {
       .rotta-message-list:not(.rotta-message-list--email)
       .rotta-bubble-outgoing
   ) {
-  color: #e9edef !important;
-  background-color: #005c4b !important;
-}
-
-:global(
-    body.dark
-      .rotta-message-list:not(.rotta-message-list--email)
-      .rotta-bubble-incoming
-      > .text-xs
-  ),
-:global(
-    body.dark
-      .rotta-message-list:not(.rotta-message-list--email)
-      .rotta-bubble-outgoing
-      > .text-xs
-  ) {
-  color: #aebac1 !important;
+  background-color: rgb(39 129 246 / 0.22) !important;
 }
 </style>

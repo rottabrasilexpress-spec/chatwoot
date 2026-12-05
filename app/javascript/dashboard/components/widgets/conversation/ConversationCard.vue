@@ -191,8 +191,7 @@ const selectedModel = computed({
     class="relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full min-h-[5.25rem] py-0 cursor-pointer conversation border-b border-n-slate-3 hover:border-n-surface-1 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3 group hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
     :style="cardLabelBorderStyle"
     :class="{
-      'active animate-card-select !bg-n-blue-3 dark:!bg-n-blue-4 ring-2 ring-inset ring-n-blue-9 !border-n-blue-9':
-        isActiveChat,
+      'active animate-card-select rotta-card-active': isActiveChat,
       'selected bg-n-slate-2 !border-n-surface-1': selected,
       'rotta-kelvin-card': hasKelvinCaioLabel,
       'rotta-pinned-card': isPinned,
@@ -215,7 +214,7 @@ const selectedModel = computed({
         <Avatar
           :name="currentContactDisplayName"
           :src="currentContactAvatarUrl"
-          :size="44"
+          :size="40"
           :status="currentContact.availability_status"
           rounded-full
           class="rounded-full"
@@ -379,8 +378,10 @@ const selectedModel = computed({
   background: color-mix(in srgb, #2781f6 4%, transparent);
 }
 
-.rotta-incoming-card {
-  background: color-mix(in srgb, rgb(var(--teal-3)) 48%, transparent);
+/* Selected conversation: a quiet tint and a thin Rotta-blue rail. */
+.rotta-card-active {
+  background: rgb(39 129 246 / 0.07) !important;
+  box-shadow: inset 3px 0 0 #2781f6;
 }
 
 .rotta-card-label-border {
@@ -389,17 +390,15 @@ const selectedModel = computed({
   outline-offset: -1px;
 }
 
+/* A new customer message is signalled by weight and the blue count, not
+   by painting the row. */
 .rotta-incoming-card .conversation--user {
-  font-weight: 700;
-}
-
-.rotta-incoming-preview {
-  color: rgb(var(--teal-11)) !important;
   font-weight: 650;
 }
 
-.dark .rotta-incoming-card {
-  background: color-mix(in srgb, rgb(var(--teal-9)) 14%, transparent);
+.rotta-incoming-preview {
+  color: rgb(var(--slate-12)) !important;
+  font-weight: 500;
 }
 
 .rotta-conversation-content {
