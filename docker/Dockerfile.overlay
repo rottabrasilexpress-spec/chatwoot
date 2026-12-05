@@ -122,7 +122,6 @@ COPY app/views/api/v1/accounts/conversations/messages/index.json.jbuilder /app/a
 COPY app/views/api/v1/conversations/partials/_conversation.json.jbuilder /app/app/views/api/v1/conversations/partials/_conversation.json.jbuilder
 COPY enterprise/app/services/llm/speech_to_text_service.rb /app/enterprise/app/services/llm/speech_to_text_service.rb
 COPY enterprise/app/services/messages/dictation_transcription_service.rb /app/enterprise/app/services/messages/dictation_transcription_service.rb
-COPY enterprise/app/services/messages/audio_transcription_service.rb /app/enterprise/app/services/messages/audio_transcription_service.rb
 COPY lib/events/types.rb /app/lib/events/types.rb
 COPY lib/redis/alfred.rb /app/lib/redis/alfred.rb
 COPY enterprise/app/models/enterprise/audit/conversation.rb /app/enterprise/app/models/enterprise/audit/conversation.rb
