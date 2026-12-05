@@ -311,16 +311,6 @@ const getInReplyToMessage = parentMessage => {
   background-color: #fff !important;
 }
 
-/* Hairline for incoming bubbles, unless the label colour already outlines
-   the bubble (label presentation "Contorno da mensagem"). */
-.rotta-message-list:not(.rotta-message-list--email)
-  :deep(
-    .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
-      > .rotta-bubble-incoming
-  ) {
-  box-shadow: inset 0 0 0 1px rgb(var(--slate-4));
-}
-
 .rotta-message-list:not(.rotta-message-list--email)
   :deep(.rotta-bubble-outgoing) {
   background-color: #eaf2fe !important;
@@ -332,6 +322,51 @@ const getInReplyToMessage = parentMessage => {
   :deep(.rotta-bubble-outgoing > .text-xs) {
   color: rgb(var(--slate-10)) !important;
   font-variant-numeric: tabular-nums;
+}
+
+/* Shape: generous 20px corners (fixed in px, the root font is 14px), a 6px
+   tail on the sender's side, and stacked corners when the same person sends
+   several messages in a row. A barely-there shadow lifts the bubble off the
+   canvas without looking like a card. */
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(:is(.left-bubble, .right-bubble)) {
+  border-radius: 20px;
+}
+
+.rotta-message-list:not(.rotta-message-list--email) :deep(.left-bubble) {
+  border-end-start-radius: 6px;
+}
+
+.rotta-message-list:not(.rotta-message-list--email) :deep(.right-bubble) {
+  border-end-end-radius: 6px;
+}
+
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(.group-with-next + .message-bubble-container .left-bubble) {
+  border-start-start-radius: 6px;
+}
+
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(.group-with-next + .message-bubble-container .right-bubble) {
+  border-start-end-radius: 6px;
+}
+
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(
+    .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
+      > .rotta-bubble-incoming
+  ) {
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--slate-4)),
+    0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.rotta-message-list:not(.rotta-message-list--email)
+  :deep(
+    .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
+      > .rotta-bubble-outgoing
+  ) {
+  box-shadow: 0 1px 2px rgb(39 129 246 / 0.1);
 }
 
 .rotta-message-list :deep(.message--unread) {
