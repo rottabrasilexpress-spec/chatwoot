@@ -61,7 +61,7 @@ const handleSeeOriginal = () => {
 
 <template>
   <BaseBubble
-    class="px-4 py-3"
+    class="px-3 pb-1.5 pt-2"
     :class="{ 'rotta-deleted-message': isDeletedMessage }"
     data-bubble-name="text"
   >

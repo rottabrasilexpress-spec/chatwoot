@@ -188,11 +188,11 @@ const selectedModel = computed({
 
 <template>
   <div
-    class="relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full min-h-[5.25rem] py-0 cursor-pointer conversation border-b border-n-slate-3 hover:border-n-surface-1 hover:bg-n-alpha-1 dark:hover:bg-n-alpha-3 group hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
+    class="rotta-card relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full min-h-[5.25rem] py-0 cursor-pointer conversation group hover:z-[1]"
     :style="cardLabelBorderStyle"
     :class="{
       'active animate-card-select rotta-card-active': isActiveChat,
-      'selected bg-n-slate-2 !border-n-surface-1': selected,
+      'selected rotta-card-selected': selected,
       'rotta-kelvin-card': hasKelvinCaioLabel,
       'rotta-pinned-card': isPinned,
       'rotta-incoming-card': lastMessageFromContact && hasUnread,
@@ -367,21 +367,60 @@ const selectedModel = computed({
 </template>
 
 <style scoped>
-.rotta-kelvin-card {
+.rotta-card.rotta-kelvin-card {
+  border-color: rgb(192 38 211 / 38%);
+  background: color-mix(in srgb, rgb(192 38 211) 3%, rgb(var(--solid-1)));
+}
+
+.rotta-card.rotta-pinned-card:not(.rotta-card-active) {
+  background: color-mix(in srgb, #2781f6 4%, rgb(var(--solid-1)));
+}
+
+/* Each conversation is a rounded tile: white paper with a hairline on the
+   list canvas. Hover lifts it slightly; the open chat is tinted Rotta blue. */
+.rotta-card {
+  border: 1px solid rgb(var(--slate-4));
+  border-radius: 16px;
+  background: rgb(var(--solid-1));
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.rotta-card:hover {
+  border-color: rgb(var(--slate-6));
+  box-shadow: 0 1px 3px rgb(16 24 40 / 0.06);
+}
+
+.rotta-card.rotta-card-selected {
+  background: rgb(var(--slate-2));
+  border-color: rgb(var(--slate-6));
+}
+
+/* Open chat: unmistakable but calm. A crisp Rotta-blue edge, a soft halo
+   ring and a low blue glow lift the card above its neighbours. */
+.rotta-card.rotta-card-active {
+  z-index: 2;
+  background: linear-gradient(180deg, #f3f8ff 0%, #e8f1ff 100%);
+  border-color: #2781f6;
   box-shadow:
-    inset 0 0 0 1px rgb(192 38 211 / 38%),
-    0 1px 3px rgb(192 38 211 / 10%);
-  background: rgb(192 38 211 / 3%);
+    0 0 0 3px rgb(39 129 246 / 0.14),
+    0 8px 20px -8px rgb(39 129 246 / 0.45);
 }
 
-.rotta-pinned-card {
-  background: color-mix(in srgb, #2781f6 4%, transparent);
+.rotta-card.rotta-card-active .conversation--user {
+  font-weight: 650;
 }
 
-/* Selected conversation: a quiet tint and a thin Rotta-blue rail. */
-.rotta-card-active {
-  background: rgb(39 129 246 / 0.07) !important;
-  box-shadow: inset 3px 0 0 #2781f6;
+:global(body.dark .rotta-card.rotta-card-active) {
+  background: rgb(39 129 246 / 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-card {
+    transition: none;
+  }
 }
 
 .rotta-card-label-border {

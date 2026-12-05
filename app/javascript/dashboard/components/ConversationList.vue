@@ -79,7 +79,7 @@ defineExpose({ conversationListRef });
 <template>
   <div
     ref="conversationListRef"
-    class="flex-1 min-h-0 overflow-y-auto conversations-list"
+    class="flex-1 min-h-0 overflow-y-auto conversations-list bg-n-slate-2"
     :class="{ '!overflow-hidden': isContextMenuOpen }"
     @scroll.passive="onConversationListScroll"
   >
@@ -87,7 +87,7 @@ defineExpose({ conversationListRef });
       ref="virtualListRef"
       v-slot="{ item }"
       :data="conversationList"
-      class="[&>div:has(+_div_.active)>*]:!border-n-surface-1 [&>div:has(+_div_.selected)>*]:!border-n-surface-1"
+      class="pt-1 [&>div]:px-2 [&>div]:py-[3px]"
     >
       <ConversationItem
         :source="item"

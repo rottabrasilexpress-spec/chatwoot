@@ -8,23 +8,38 @@ vi.mock('dashboard/composables/store', () => ({
   useMapGetter: () => ref([]),
 }));
 
-const mountAudio = (dataUrl = 'https://example.com/audio.ogg') => {
+const { createTranscription } = vi.hoisted(() => ({
+  createTranscription: vi.fn(),
+}));
+vi.mock('dashboard/api/inbox/audioTranscription', () => ({
+  default: { create: createTranscription },
+}));
+
+const mountAudio = (
+  dataUrl = 'https://example.com/audio.ogg',
+  extraAttachment = {}
+) => {
   const Host = defineComponent({
     components: { AudioChip },
     setup() {
-      provideMessageContext({ messageType: ref(MESSAGE_TYPES.INCOMING) });
+      provideMessageContext({
+        messageType: ref(MESSAGE_TYPES.INCOMING),
+        conversationId: ref(42),
+        sender: ref({ name: 'Leo', thumbnail: '' }),
+      });
     },
     data: () => ({
       attachment: {
         dataUrl,
         fileType: 'audio',
+        ...extraAttachment,
       },
     }),
     template: '<AudioChip :attachment="attachment" />',
   });
 
   return mount(Host, {
-    global: { stubs: { Icon: true } },
+    global: { stubs: { Icon: true, Avatar: true }, mocks: { $t: key => key } },
   });
 };
 
@@ -68,13 +83,12 @@ describe('message audio chip', () => {
     );
   });
 
-  it('exposes playback speed controls and the current/total time', async () => {
+  it('exposes playback speed controls and a WhatsApp-style duration', async () => {
     const wrapper = mountAudio();
     const speedButton = wrapper.get('[data-test="audio-speed"]');
 
     expect(speedButton.text()).toBe('1x');
-    expect(wrapper.find('.rotta-audio__duration').text()).toContain('00:00');
-    expect(wrapper.find('.rotta-audio__time-separator').exists()).toBe(true);
+    expect(wrapper.find('.rotta-audio__duration').text()).toBe('0:00');
 
     await speedButton.trigger('click');
 
@@ -105,5 +119,56 @@ describe('message audio chip', () => {
     expect(wrapper.get('.rotta-audio__play').attributes('aria-label')).toBe(
       'Pausar áudio'
     );
+  });
+
+  it('transcribes the audio on demand and shows the text in the bubble', async () => {
+    createTranscription.mockResolvedValue({ data: { text: ' Bom dia ' } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        blob: async () => new Blob(['x'], { type: 'audio/ogg' }),
+      })
+    );
+    try {
+      const wrapper = mountAudio('https://example.com/a.ogg', { id: 901 });
+      await wrapper.get('[data-test="audio-transcribe"]').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.find('.rotta-audio__transcript').exists()).toBe(true)
+      );
+
+      const [{ conversationId, file }] = createTranscription.mock.calls[0];
+      expect(conversationId).toBe(42);
+      expect(file.type).toBe('audio/ogg');
+      expect(wrapper.get('.rotta-audio__transcript').text()).toBe('Bom dia');
+      expect(wrapper.find('[data-test="audio-transcribe"]').exists()).toBe(
+        false
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('explains why a transcription failed', async () => {
+    createTranscription.mockRejectedValue({ response: { status: 403 } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        blob: async () => new Blob(['x'], { type: 'audio/ogg' }),
+      })
+    );
+    try {
+      const wrapper = mountAudio('https://example.com/b.ogg', { id: 902 });
+      await wrapper.get('[data-test="audio-transcribe"]').trigger('click');
+      await vi.waitFor(() =>
+        expect(wrapper.find('[role="alert"]').exists()).toBe(true)
+      );
+      expect(wrapper.get('[role="alert"]').text()).toBe(
+        'A transcrição de áudio não está ativa nesta conta.'
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

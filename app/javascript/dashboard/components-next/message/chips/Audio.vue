@@ -7,6 +7,9 @@ import {
   getCurrentInstance,
 } from 'vue';
 import Icon from 'next/icon/Icon.vue';
+import Avatar from 'next/avatar/Avatar.vue';
+import AudioTranscriptionApi from 'dashboard/api/inbox/audioTranscription';
+import { transcriptCache } from './audioTranscriptCache.js';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
@@ -50,19 +53,72 @@ const playbackURL = computed(() => {
   return rawAudioURL.value;
 });
 
+const { messageType, sender, conversationId } = useMessageContext();
+
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
+// Transcripts made on demand live for the session, so scrolling a message
+// out of the virtual list and back does not lose (or re-bill) the text.
+const transcriptKey = computed(() => attachment.id || rawAudioURL.value);
+const transcript = ref(
+  attachment.transcribedText || transcriptCache.get(transcriptKey.value) || ''
+);
+const transcribeState = ref('idle');
+const transcribeError = ref('');
 const isTranscriptExpanded = ref(false);
 const isTranscriptLong = computed(
-  () => (attachment.transcribedText?.length || 0) > TRANSCRIPT_PREVIEW_LENGTH
+  () => transcript.value.length > TRANSCRIPT_PREVIEW_LENGTH
 );
 const displayedTranscript = computed(() => {
-  const text = attachment.transcribedText || '';
+  const text = transcript.value;
   if (!isTranscriptLong.value || isTranscriptExpanded.value) return text;
   return `${text.slice(0, TRANSCRIPT_PREVIEW_LENGTH).trimEnd()}…`;
 });
 
+const TRANSCRIBE_ERRORS = {
+  403: 'A transcrição de áudio não está ativa nesta conta.',
+  413: 'Este áudio é longo demais para transcrever.',
+};
+
+const transcriptionErrorMessage = error => {
+  const status = error?.response?.status;
+  if (TRANSCRIBE_ERRORS[status]) return TRANSCRIBE_ERRORS[status];
+  if (error?.response?.data?.error === 'No speech detected')
+    return 'Não foi possível identificar fala neste áudio.';
+  return 'Não foi possível transcrever agora. Tente de novo.';
+};
+
+const transcribe = async () => {
+  if (transcribeState.value === 'loading' || !playbackURL.value) return;
+  transcribeState.value = 'loading';
+  transcribeError.value = '';
+  try {
+    const response = await fetch(playbackURL.value, {
+      credentials: 'same-origin',
+    });
+    if (!response.ok) throw new Error('audio_unavailable');
+    const blob = await response.blob();
+    const type = blob.type.startsWith('audio/') ? blob.type : 'audio/ogg';
+    const name =
+      attachment.fileName || attachment.file_name || `audio-${Date.now()}.ogg`;
+    const { data } = await AudioTranscriptionApi.create({
+      conversationId: conversationId?.value,
+      file: new File([blob], name, { type }),
+    });
+    transcript.value = (data?.text || '').trim();
+    transcriptCache.set(transcriptKey.value, transcript.value);
+    transcribeState.value = 'idle';
+  } catch (error) {
+    transcribeState.value = 'error';
+    transcribeError.value = transcriptionErrorMessage(error);
+  }
+};
+
+const senderName = computed(() => sender?.value?.name || '');
+const senderAvatar = computed(
+  () => sender?.value?.thumbnail || sender?.value?.avatar_url || ''
+);
+
 const audioPlayer = useTemplateRef('audioPlayer');
-const { messageType } = useMessageContext();
 
 const isPlaying = ref(false);
 const currentTime = ref(0);
@@ -128,11 +184,18 @@ useEmitter('pause_playing_audio', currentPlayingId => {
 });
 
 const formatTime = time => {
-  if (!time || Number.isNaN(time)) return '00:00';
+  if (!time || !Number.isFinite(time)) return '0:00';
   const minutes = Math.floor(time / 60);
   const seconds = Math.floor(time % 60);
-  return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 };
+
+// WhatsApp shows the length at rest and the elapsed time while playing.
+const displayedTime = computed(() =>
+  formatTime(
+    isPlaying.value || currentTime.value ? currentTime.value : duration.value
+  )
+);
 
 const onTimeUpdate = () => {
   currentTime.value = audioPlayer.value?.currentTime;
@@ -235,6 +298,17 @@ const onEnd = () => {
     :class="{ 'rotta-audio--outgoing': messageType === MESSAGE_TYPES.OUTGOING }"
   >
     <div class="rotta-audio__row">
+      <div class="rotta-audio__lead">
+        <Avatar
+          :name="senderName"
+          :src="senderAvatar"
+          :size="44"
+          rounded-full
+        />
+        <span class="rotta-audio__mic" aria-hidden="true">
+          <Icon icon="i-lucide-mic" class="size-3" />
+        </span>
+      </div>
       <button
         class="rotta-audio__play"
         type="button"
@@ -243,93 +317,120 @@ const onEnd = () => {
       >
         <Icon
           v-if="isPlaying"
-          class="size-5"
+          class="size-6"
           icon="i-teenyicons-pause-small-solid"
         />
-        <Icon v-else class="size-5" icon="i-teenyicons-play-small-solid" />
+        <Icon v-else class="size-6" icon="i-teenyicons-play-small-solid" />
       </button>
-      <div
-        class="rotta-audio__waveform"
-        role="slider"
-        tabindex="0"
-        :aria-valuemin="0"
-        :aria-valuemax="duration || 0"
-        :aria-valuenow="currentTime"
-        :aria-label="waveformLabel"
-        @click="seekWaveform"
-      >
-        <span
-          v-for="(bar, index) in waveformBars"
-          :key="index"
-          class="rotta-audio__bar"
-          :class="{
-            'rotta-audio__bar--played':
-              index / waveformBars.length < waveformProgress / 100,
-          }"
-          :style="{ height: `${bar}%` }"
-        />
-        <input
-          type="range"
-          min="0"
-          :max="duration"
-          :value="currentTime"
-          class="rotta-audio__range"
-          @input="seek"
-        />
-      </div>
-      <div class="rotta-audio__meta">
-        <span class="rotta-audio__duration">
-          {{ formatTime(currentTime) }}
-          <span class="rotta-audio__time-separator" aria-hidden="true" />
-          {{ formatTime(duration) }}
-        </span>
-        <button
-          data-test="audio-speed"
-          class="rotta-audio__speed"
-          type="button"
-          :aria-label="`Velocidade do áudio: ${playbackSpeedLabel}`"
-          :title="`Velocidade do áudio: ${playbackSpeedLabel}`"
-          @click="changePlaybackSpeed"
+      <div class="rotta-audio__track">
+        <div
+          class="rotta-audio__waveform"
+          role="slider"
+          tabindex="0"
+          :aria-valuemin="0"
+          :aria-valuemax="duration || 0"
+          :aria-valuenow="currentTime"
+          :aria-label="waveformLabel"
+          @click="seekWaveform"
         >
-          {{ playbackSpeedLabel }}
-        </button>
+          <span
+            v-for="(bar, index) in waveformBars"
+            :key="index"
+            class="rotta-audio__bar"
+            :class="{
+              'rotta-audio__bar--played':
+                index / waveformBars.length < waveformProgress / 100,
+            }"
+            :style="{ height: `${bar}%` }"
+          />
+          <span
+            class="rotta-audio__thumb"
+            :style="{ left: `${waveformProgress}%` }"
+            aria-hidden="true"
+          />
+          <input
+            type="range"
+            min="0"
+            :max="duration"
+            :value="currentTime"
+            class="rotta-audio__range"
+            @input="seek"
+          />
+        </div>
+        <div class="rotta-audio__meta">
+          <span class="rotta-audio__duration">{{ displayedTime }}</span>
+          <button
+            data-test="audio-speed"
+            class="rotta-audio__speed"
+            type="button"
+            :aria-label="`Velocidade do áudio: ${playbackSpeedLabel}`"
+            :title="`Velocidade do áudio: ${playbackSpeedLabel}`"
+            @click="changePlaybackSpeed"
+          >
+            {{ playbackSpeedLabel }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <div
-      v-if="attachment.transcribedText && showTranscribedText"
-      class="text-n-slate-12 p-3 text-sm bg-n-alpha-1 rounded-lg w-full break-words"
-    >
-      {{ displayedTranscript }}
-      <button
-        v-if="isTranscriptLong"
-        class="block mt-1 p-0 border-0 bg-transparent text-n-slate-11 hover:text-n-slate-12 font-medium"
-        @click="isTranscriptExpanded = !isTranscriptExpanded"
-      >
-        {{
-          isTranscriptExpanded
-            ? $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_LESS')
-            : $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_MORE')
-        }}
-      </button>
-    </div>
+    <template v-if="showTranscribedText">
+      <div v-if="transcript" class="rotta-audio__transcript">
+        {{ displayedTranscript }}
+        <button
+          v-if="isTranscriptLong"
+          type="button"
+          class="rotta-audio__transcript-toggle"
+          @click="isTranscriptExpanded = !isTranscriptExpanded"
+        >
+          {{
+            isTranscriptExpanded
+              ? $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_LESS')
+              : $t('CONVERSATION.VOICE_CALL.TRANSCRIPT_SHOW_MORE')
+          }}
+        </button>
+      </div>
+      <template v-else>
+        <button
+          type="button"
+          data-test="audio-transcribe"
+          class="rotta-audio__transcribe"
+          :disabled="transcribeState === 'loading'"
+          @click="transcribe"
+        >
+          <Icon
+            :icon="
+              transcribeState === 'loading'
+                ? 'i-lucide-loader-circle'
+                : 'i-lucide-text'
+            "
+            class="size-3.5"
+            :class="{ 'animate-spin': transcribeState === 'loading' }"
+          />
+          {{
+            transcribeState === 'loading'
+              ? 'Transcrevendo…'
+              : 'Transcrever áudio'
+          }}
+        </button>
+        <p
+          v-if="transcribeState === 'error'"
+          role="alert"
+          class="rotta-audio__error"
+        >
+          {{ transcribeError }}
+        </p>
+      </template>
+    </template>
   </div>
 </template>
 
 <style scoped>
 .rotta-audio {
   display: flex;
-  width: min(22rem, 100%);
+  width: min(20rem, 100%);
   flex-direction: column;
-  gap: 0.45rem;
-  padding: 0;
+  gap: 0.25rem;
   color: inherit;
-  background: transparent;
-  border: 0;
-}
-
-.rotta-audio--outgoing {
-  color: #111b21;
 }
 
 .rotta-audio__row {
@@ -339,47 +440,97 @@ const onEnd = () => {
   width: 100%;
 }
 
+.rotta-audio__lead {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.rotta-audio__mic {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  display: grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  place-items: center;
+  color: #fff;
+  background: #2781f6;
+  border: 2px solid #fff;
+  border-radius: 999px;
+}
+
+.rotta-audio--outgoing .rotta-audio__mic {
+  background: #25a35a;
+  border-color: #d9fdd3;
+}
+
 .rotta-audio__play {
   display: grid;
   flex: 0 0 auto;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2rem;
+  height: 2rem;
   place-items: center;
-  color: #fff;
-  background: #f97316;
+  color: #54656f;
+  background: transparent;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
 .rotta-audio__play:hover {
-  background: #ea580c;
+  color: #111b21;
+  background: rgb(11 20 26 / 0.06);
+}
+
+.rotta-audio__play:focus-visible,
+.rotta-audio__transcribe:focus-visible,
+.rotta-audio__speed:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
+}
+
+.rotta-audio__track {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .rotta-audio__waveform {
   position: relative;
   display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
   align-items: center;
   gap: 2px;
-  height: 2rem;
+  height: 1.75rem;
   cursor: pointer;
 }
 
 .rotta-audio__bar {
-  z-index: 1;
   flex: 1 1 0;
   min-width: 2px;
-  max-width: 4px;
-  background: #8696a0;
+  max-width: 3px;
+  background: #b4bec4;
   border-radius: 99px;
-  opacity: 0.82;
 }
 
 .rotta-audio__bar--played {
-  background: #f97316;
-  opacity: 1;
+  background: #54656f;
+}
+
+.rotta-audio__thumb {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 0.8rem;
+  height: 0.8rem;
+  background: #2781f6;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.rotta-audio--outgoing .rotta-audio__thumb {
+  background: #25a35a;
 }
 
 .rotta-audio__range {
@@ -395,39 +546,93 @@ const onEnd = () => {
 
 .rotta-audio__meta {
   display: flex;
-  flex: 0 0 auto;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.375rem;
 }
 
 .rotta-audio__duration {
-  min-width: 5.5rem;
   color: #667781;
-  font-size: 0.7rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-.rotta-audio__time-separator::before {
-  content: '/';
-  padding: 0 0.15rem;
 }
 
 .rotta-audio__speed {
-  min-width: 2.35rem;
-  padding: 0.2rem 0.35rem;
-  color: #c2410c;
-  font-size: 0.7rem;
+  padding: 0 0.35rem;
+  color: #54656f;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
-  background: rgb(249 115 22 / 0.12);
+  background: rgb(11 20 26 / 0.06);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
 .rotta-audio__speed:hover {
-  color: #9a3412;
-  background: rgb(249 115 22 / 0.2);
+  background: rgb(11 20 26 / 0.1);
+}
+
+.rotta-audio__transcribe {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.125rem;
+  padding: 0.2rem 0.55rem;
+  color: #2781f6;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: rgb(39 129 246 / 0.08);
+  border: 0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.rotta-audio--outgoing .rotta-audio__transcribe {
+  color: #1d7a45;
+  background: rgb(37 163 90 / 0.12);
+}
+
+.rotta-audio__transcribe:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.rotta-audio__transcribe:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.rotta-audio__transcript {
+  margin-top: 0.125rem;
+  padding: 0.45rem 0.6rem;
+  color: #111b21;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  background: rgb(11 20 26 / 0.05);
+  border-radius: 8px;
+}
+
+.rotta-audio__transcript-toggle {
+  display: block;
+  margin-top: 0.2rem;
+  padding: 0;
+  color: #54656f;
+  font-weight: 600;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.rotta-audio__error {
+  margin: 0;
+  color: #b42318;
+  font-size: 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-audio__transcribe .animate-spin {
+    animation: none;
+  }
 }
 </style>

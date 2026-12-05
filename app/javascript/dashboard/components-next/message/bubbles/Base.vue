@@ -222,7 +222,7 @@ const replyToSenderName = computed(() => {
       <MessageMeta
         v-else
         :class="[flexOrientationClass, emailMetaClass, metaColorClass]"
-        class="mt-2"
+        class="mt-1"
       />
     </template>
   </div>

@@ -12,7 +12,7 @@ const attachment = computed(() => {
 </script>
 
 <template>
-  <BaseBubble class="bg-transparent" data-bubble-name="audio">
+  <BaseBubble class="px-2.5 pb-1.5 pt-2" data-bubble-name="audio">
     <AudioChip
       :attachment="attachment"
       class="text-n-slate-12 skip-context-menu"

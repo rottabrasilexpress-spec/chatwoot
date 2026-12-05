@@ -123,7 +123,7 @@ const canIssueContract = computed(
 // Thin rounded outline drawn on an overlay, so it never merges with the card's
 // bottom divider or with the outline of a neighbouring contract card.
 const CONTRACT_OUTLINE_CLASS =
-  "contract-outline after:content-[''] after:pointer-events-none after:absolute after:inset-x-1 after:top-[3px] after:bottom-1 after:rounded-[10px] after:border after:border-solid after:border-violet-500";
+  "contract-outline after:content-[''] after:pointer-events-none after:absolute after:inset-0 after:rounded-[16px] after:border after:border-solid after:border-violet-500";
 
 const chatMetadata = computed(() => props.source.meta || {});
 const assignee = computed(() => chatMetadata.value.assignee || {});
