@@ -411,6 +411,7 @@ const onEnd = () => {
             class="rotta-audio__transcribe"
             :disabled="transcribeState === 'loading'"
             :title="transcribeLabel"
+            :aria-label="transcribeLabel"
             @click="transcribe"
           >
             <Icon
@@ -422,7 +423,9 @@ const onEnd = () => {
               class="size-3"
               :class="{ 'animate-spin': transcribeState === 'loading' }"
             />
-            {{ transcribeLabel }}
+            <span class="rotta-audio__transcribe-text">
+              {{ transcribeLabel }}
+            </span>
           </button>
         </div>
       </div>
@@ -661,6 +664,13 @@ const onEnd = () => {
 
 .rotta-audio--outgoing .rotta-audio__transcribe:hover:not(:disabled) {
   background: rgb(0 120 95 / 0.1);
+}
+
+/* Narrow chats (phones): icon only, so it never runs into the time. */
+@container (max-width: 480px) {
+  .rotta-audio__transcribe-text {
+    display: none;
+  }
 }
 
 .rotta-audio__transcribe:disabled {
