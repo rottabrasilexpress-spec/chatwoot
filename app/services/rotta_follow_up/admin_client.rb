@@ -1,6 +1,11 @@
 module RottaFollowUp
   class AdminClient
     ADMIN_URL = 'https://saas.via-cargo.com/webhook/rotta-chatwoot-followup-admin-v1'.freeze
+    # Shared secret checked by the n8n webhook (Header Auth credential). The
+    # header is only sent when the variable is configured, so the rollout can
+    # happen before n8n starts requiring it.
+    TOKEN_HEADER = 'X-Rotta-Admin-Token'.freeze
+    TOKEN_ENV = 'ROTTA_FOLLOW_UP_ADMIN_TOKEN'.freeze
 
     Response = Struct.new(:status, :body, keyword_init: true) do
       def success?
@@ -11,10 +16,7 @@ module RottaFollowUp
     def self.request(payload)
       response = HTTParty.post(
         ADMIN_URL,
-        headers: {
-          'Accept' => 'application/json',
-          'Content-Type' => 'application/json'
-        },
+        headers: headers,
         body: payload.to_h.stringify_keys.to_json,
         timeout: 20
       )
@@ -24,6 +26,12 @@ module RottaFollowUp
       raise InvalidResponse, 'A resposta do painel de follow-up não era JSON válido.', cause: e
     rescue StandardError => e
       raise RequestError, 'Não foi possível comunicar com o painel de follow-up.', cause: e
+    end
+
+    def self.headers
+      base = { 'Accept' => 'application/json', 'Content-Type' => 'application/json' }
+      token = ENV[TOKEN_ENV].to_s.strip
+      token.empty? ? base : base.merge(TOKEN_HEADER => token)
     end
 
     class Error < StandardError; end
