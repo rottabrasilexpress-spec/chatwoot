@@ -119,6 +119,10 @@ const REALTIME_REFRESH_DEBOUNCE_MS = 400;
 // for an external worker transition while retaining the in-flight guard in
 // loadQueue to avoid overlapping requests.
 const QUEUE_RECONCILIATION_INTERVAL_MS = 5000;
+// Countdowns are shown in whole minutes and pending labels time out after 15
+// seconds, so a 5 second clock is precise enough. A 1 second clock re-rendered
+// the whole board every second and kept the page stuttering.
+const CLOCK_TICK_MS = 5000;
 
 const labelInfo = slug => {
   const canonicalStage = canonicalFollowUpStage(slug);
@@ -473,10 +477,19 @@ const nextFollowUpTimestamp = job => {
   return Number.isFinite(target) ? target : Number.MAX_SAFE_INTEGER;
 };
 
+// Resolve each job's dispatch time once per clock tick instead of on every
+// sort comparison (each resolution walks time-zone aware date math).
+const dispatchTimestampByJob = computed(
+  () =>
+    new Map(filteredJobs.value.map(job => [job, nextFollowUpTimestamp(job)]))
+);
+const dispatchTimestampFor = job =>
+  dispatchTimestampByJob.value.get(job) ?? nextFollowUpTimestamp(job);
+
 const orderedFilteredJobs = computed(() =>
   [...filteredJobs.value].sort((left, right) => {
     const targetDifference =
-      nextFollowUpTimestamp(left) - nextFollowUpTimestamp(right);
+      dispatchTimestampFor(left) - dispatchTimestampFor(right);
     if (targetDifference !== 0) return targetDifference;
     return labelInfo(currentStage(left)).title.localeCompare(
       labelInfo(currentStage(right)).title,
@@ -519,7 +532,7 @@ const jobsForColumn = columnKey => {
   );
   return [...jobsInColumn].sort((left, right) => {
     const targetDifference =
-      nextFollowUpTimestamp(left) - nextFollowUpTimestamp(right);
+      dispatchTimestampFor(left) - dispatchTimestampFor(right);
     if (targetDifference !== 0) return targetDifference;
     return (
       (stageOrder.get(displayStageFor(left)) ?? Number.MAX_SAFE_INTEGER) -
@@ -556,16 +569,27 @@ const allCount = computed(
   () => remoteSummary.value?.all ?? activeJobs.value.length
 );
 
+const dateFormatters = new Map();
+const dateFormatterFor = zone => {
+  if (!dateFormatters.has(zone)) {
+    dateFormatters.set(
+      zone,
+      new Intl.DateTimeFormat('pt-BR', {
+        timeZone: zone,
+        dateStyle: 'short',
+        timeStyle: 'short',
+        hour12: false,
+      })
+    );
+  }
+  return dateFormatters.get(zone);
+};
+
 const formatDate = value => {
   if (!value) return 'Sem data';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Data inválida';
-  return new Intl.DateTimeFormat('pt-BR', {
-    timeZone: timezone.value || TIMEZONE,
-    dateStyle: 'short',
-    timeStyle: 'short',
-    hour12: false,
-  }).format(date);
+  return dateFormatterFor(timezone.value || TIMEZONE).format(date);
 };
 
 const stageTrailText = (job, stage) => {
@@ -1058,7 +1082,7 @@ onMounted(async () => {
   if (!isMounted) return;
   clockTimer = window.setInterval(() => {
     now.value = Date.now();
-  }, 1000);
+  }, CLOCK_TICK_MS);
   refreshTimer = window.setInterval(
     () => loadQueue(),
     QUEUE_RECONCILIATION_INTERVAL_MS

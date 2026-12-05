@@ -61,4 +61,47 @@ describe('useConversationAiBrief', () => {
     wrapper.unmount();
     vi.unstubAllGlobals();
   });
+
+  it('requests the brief once when switching conversations', async () => {
+    const accountId = ref(1);
+    const conversationId = ref(44);
+    const chat = ref({ id: 44, labels: ['kelvin'] });
+    const user = ref({ id: 1 });
+    const lastPublicMessage = ref({ id: 900 });
+    const get = vi.fn().mockResolvedValue({ status: 204, data: null });
+    vi.stubGlobal('axios', { get });
+    vi.stubGlobal('chatwootConfig', {
+      rottaAttentionRequesterUserId: '1',
+      rottaConversationAiBriefAccountId: 1,
+    });
+    const wrapper = mount({
+      setup() {
+        return useConversationAiBrief({
+          accountId,
+          conversationId,
+          chat,
+          user,
+          lastPublicMessage,
+          openPanel: vi.fn(),
+        });
+      },
+      template: '<div />',
+    });
+    await flushPromises();
+    expect(get).toHaveBeenCalledOnce();
+
+    // Opening another chat changes its scope and its last message together.
+    conversationId.value = 45;
+    chat.value = { id: 45, labels: ['kelvin'] };
+    lastPublicMessage.value = { id: 950 };
+    await flushPromises();
+
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(get).toHaveBeenLastCalledWith(
+      '/api/v1/accounts/1/captain/conversation_ai/automatic_brief',
+      { params: { conversation_id: 45 } }
+    );
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+  });
 });

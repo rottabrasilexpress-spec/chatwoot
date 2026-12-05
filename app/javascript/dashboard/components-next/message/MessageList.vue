@@ -66,16 +66,40 @@ const isLabelActivity = message => {
   return labels.some(label => content.includes(label));
 };
 
-const allMessages = computed(() => {
-  const messages = props.messages.filter(message => !isLabelActivity(message));
-  return useCamelCase(messages, {
-    deep: true,
-    stopPaths: [
-      'content_attributes.translations',
-      'content_attributes.whatsapp_flow_response.response_json',
-    ],
-  });
-});
+const CAMEL_CASE_OPTIONS = {
+  deep: true,
+  stopPaths: [
+    'content_attributes.translations',
+    'content_attributes.whatsapp_flow_response.response_json',
+  ],
+};
+
+// The conversation loads its whole history page by page. Converting every
+// message again on each page handed every <Message> new props, so the list
+// re-rendered completely for each page (quadratic work while opening a chat).
+// Reuse the converted object while the store's message keeps the same
+// top-level values; replaced or edited messages are converted again.
+const camelCaseCache = new WeakMap();
+const toCamelCaseMessage = message => {
+  const values = Object.values(message);
+  const cached = camelCaseCache.get(message);
+  if (
+    cached &&
+    cached.values.length === values.length &&
+    cached.values.every((value, index) => value === values[index])
+  ) {
+    return cached.result;
+  }
+  const result = useCamelCase(message, CAMEL_CASE_OPTIONS);
+  camelCaseCache.set(message, { values, result });
+  return result;
+};
+
+const allMessages = computed(() =>
+  props.messages
+    .filter(message => !isLabelActivity(message))
+    .map(toCamelCaseMessage)
+);
 
 const startsNewDay = (index, messages) => {
   if (index === 0) return true;

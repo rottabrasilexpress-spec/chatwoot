@@ -371,16 +371,29 @@ export const dispatchWindowFor = (job, responseMeta = {}) => {
   };
 };
 
+// Building an Intl.DateTimeFormat with a time zone is expensive, and the board
+// calls this helper several times per job on every render and sort.
+const dateTimePartsFormatters = new Map();
+const dateTimePartsFormatter = timezone => {
+  if (!dateTimePartsFormatters.has(timezone)) {
+    dateTimePartsFormatters.set(
+      timezone,
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: timezone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      })
+    );
+  }
+  return dateTimePartsFormatters.get(timezone);
+};
+
 const dateTimeParts = (date, timezone) => {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: timezone,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(new Date(date));
+  const parts = dateTimePartsFormatter(timezone).formatToParts(new Date(date));
   return Object.fromEntries(
     parts
       .filter(({ type }) => type !== 'literal')

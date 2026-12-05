@@ -70,15 +70,27 @@ export default function useConversationAiBrief({
     }
   };
 
+  // Opening another chat changes the scope and the last message in the same
+  // tick. Coalesce both triggers so the brief is requested once, not twice.
+  let refreshQueued = false;
+  const queueRefresh = () => {
+    if (refreshQueued) return;
+    refreshQueued = true;
+    Promise.resolve().then(() => {
+      refreshQueued = false;
+      refresh();
+    });
+  };
+
   watch(
     scope,
     () => {
       brief.value = null;
-      refresh();
+      queueRefresh();
     },
     { immediate: true }
   );
-  watch(() => lastPublicMessage.value?.id, refresh);
+  watch(() => lastPublicMessage.value?.id, queueRefresh);
 
   const onUpdated = event => {
     if (
