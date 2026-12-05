@@ -168,9 +168,10 @@ describe('ConversationItem contract shortcut', () => {
 
     const action = findMenuAction(wrapper, 'issue-contract');
     expect(action.text()).toBe('Remover etiqueta Emitir Contrato');
-    expect(wrapper.findComponent(ConversationCard).classes()).toContain(
-      'ring-2'
-    );
+    const cardClasses = wrapper.findComponent(ConversationCard).classes();
+    expect(cardClasses).toContain('contract-outline');
+    expect(cardClasses).toContain('after:border');
+    expect(cardClasses).not.toContain('ring-2');
 
     await action.trigger('click');
     await flushPromises();

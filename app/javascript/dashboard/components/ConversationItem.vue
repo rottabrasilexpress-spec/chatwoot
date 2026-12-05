@@ -120,6 +120,10 @@ const contractLabelAssigned = computed(() =>
 const canIssueContract = computed(
   () => Boolean(contractLabel.value) || contractLabelAssigned.value
 );
+// Thin rounded outline drawn on an overlay, so it never merges with the card's
+// bottom divider or with the outline of a neighbouring contract card.
+const CONTRACT_OUTLINE_CLASS =
+  "contract-outline after:content-[''] after:pointer-events-none after:absolute after:inset-x-1 after:top-[3px] after:bottom-1 after:rounded-[10px] after:border after:border-solid after:border-violet-500";
 
 const chatMetadata = computed(() => props.source.meta || {});
 const assignee = computed(() => chatMetadata.value.assignee || {});
@@ -363,9 +367,7 @@ const onFinalizeConversation = async () => {
     :is-active-chat="isActiveChat"
     :show-assignee="showAssigneeForExpandedCard"
     :show-inbox-name="showInboxName"
-    :class="{
-      'ring-2 ring-inset ring-violet-500': contractLabelAssigned,
-    }"
+    :class="{ [CONTRACT_OUTLINE_CLASS]: contractLabelAssigned }"
     :is-inbox-view="isInboxView"
     @select-conversation="onExpandedSelect"
     @de-select-conversation="onExpandedSelect"
@@ -386,9 +388,7 @@ const onFinalizeConversation = async () => {
     :is-active-chat="isActiveChat"
     :show-assignee="showAssignee"
     :show-inbox-name="showInboxName"
-    :class="{
-      'ring-2 ring-inset ring-violet-500': contractLabelAssigned,
-    }"
+    :class="{ [CONTRACT_OUTLINE_CLASS]: contractLabelAssigned }"
     @click="onCardClick"
     @open-contact="onContactClick"
     @contextmenu="openContextMenu"
