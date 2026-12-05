@@ -177,7 +177,7 @@ export default {
       @set-reply-mode="setReplyMode"
       @open-conversation-ai="handleConversationAiClick"
     />
-    <div class="flex items-center mx-2 my-0 empty:hidden">
+    <div class="flex items-center mx-2 sm:mx-4 my-0 empty:hidden">
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
           {{ characterLengthWarning }}
