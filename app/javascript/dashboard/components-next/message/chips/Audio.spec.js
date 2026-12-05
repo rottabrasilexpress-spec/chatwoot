@@ -1,5 +1,5 @@
 import { defineComponent, ref } from 'vue';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import AudioChip from './Audio.vue';
 import { provideMessageContext } from '../provider.js';
 import { MESSAGE_TYPES } from '../constants.js';
@@ -83,12 +83,18 @@ describe('message audio chip', () => {
     );
   });
 
-  it('exposes playback speed controls and a WhatsApp-style duration', async () => {
+  it('shows the photo at rest and the speed pill while playing', async () => {
     const wrapper = mountAudio();
-    const speedButton = wrapper.get('[data-test="audio-speed"]');
+    const audio = wrapper.get('audio').element;
+    audio.play = vi.fn().mockResolvedValue();
 
-    expect(speedButton.text()).toBe('1x');
+    expect(wrapper.find('[data-test="audio-speed"]').exists()).toBe(false);
     expect(wrapper.find('.rotta-audio__duration').text()).toBe('0:00');
+
+    await wrapper.get('.rotta-audio__play').trigger('click');
+    await flushPromises();
+    const speedButton = wrapper.get('[data-test="audio-speed"]');
+    expect(speedButton.text()).toBe('1x');
 
     await speedButton.trigger('click');
 

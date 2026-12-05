@@ -230,6 +230,19 @@ const waveformProgress = computed(() => {
 
 const playbackSpeedLabel = computed(() => `${playbackSpeed.value}x`);
 
+// Playing or paused midway: the speed pill takes the photo's place.
+const isActive = computed(() => isPlaying.value || currentTime.value > 0);
+
+const transcribeLabel = computed(() =>
+  transcribeState.value === 'loading' ? 'Transcrevendo…' : 'Transcrever'
+);
+
+// Nothing below the player: the bubble's time sits on the duration line,
+// as on WhatsApp.
+const isCompact = computed(
+  () => !transcript.value && transcribeState.value !== 'error'
+);
+
 const audioActionLabel = computed(() =>
   isPlaying.value ? 'Pausar áudio' : 'Reproduzir áudio'
 );
@@ -317,14 +330,31 @@ const onEnd = () => {
   <div
     v-bind="$attrs"
     class="rotta-audio"
-    :class="{ 'rotta-audio--outgoing': isOutgoing }"
+    :class="{
+      'rotta-audio--outgoing': isOutgoing,
+      'rotta-audio--compact': isCompact,
+    }"
   >
     <div class="rotta-audio__row">
       <div class="rotta-audio__lead">
-        <Avatar :name="avatarName" :src="avatarSrc" :size="44" rounded-full />
-        <span class="rotta-audio__mic" aria-hidden="true">
-          <Icon icon="i-lucide-mic" class="size-3" />
-        </span>
+        <!-- As on WhatsApp: the photo at rest, the speed pill while playing. -->
+        <button
+          v-if="isActive"
+          data-test="audio-speed"
+          class="rotta-audio__speed"
+          type="button"
+          :aria-label="`Velocidade do áudio: ${playbackSpeedLabel}`"
+          :title="`Velocidade do áudio: ${playbackSpeedLabel}`"
+          @click="changePlaybackSpeed"
+        >
+          {{ playbackSpeedLabel }}
+        </button>
+        <template v-else>
+          <Avatar :name="avatarName" :src="avatarSrc" :size="52" rounded-full />
+          <span class="rotta-audio__mic" aria-hidden="true">
+            <Icon icon="i-ri-mic-fill" class="size-4" />
+          </span>
+        </template>
       </div>
       <button
         class="rotta-audio__play"
@@ -334,7 +364,7 @@ const onEnd = () => {
       >
         <Icon
           :icon="isPlaying ? 'i-ri-pause-fill' : 'i-ri-play-fill'"
-          class="size-6"
+          class="size-8"
         />
       </button>
       <div class="rotta-audio__track">
@@ -360,7 +390,7 @@ const onEnd = () => {
           />
           <span
             class="rotta-audio__thumb"
-            :style="{ left: `${waveformProgress}%` }"
+            :style="{ '--progress': waveformProgress / 100 }"
             aria-hidden="true"
           />
           <input
@@ -375,14 +405,24 @@ const onEnd = () => {
         <div class="rotta-audio__meta">
           <span class="rotta-audio__duration">{{ displayedTime }}</span>
           <button
-            data-test="audio-speed"
-            class="rotta-audio__speed"
+            v-if="showTranscribedText && !transcript"
             type="button"
-            :aria-label="`Velocidade do áudio: ${playbackSpeedLabel}`"
-            :title="`Velocidade do áudio: ${playbackSpeedLabel}`"
-            @click="changePlaybackSpeed"
+            data-test="audio-transcribe"
+            class="rotta-audio__transcribe"
+            :disabled="transcribeState === 'loading'"
+            :title="transcribeLabel"
+            @click="transcribe"
           >
-            {{ playbackSpeedLabel }}
+            <Icon
+              :icon="
+                transcribeState === 'loading'
+                  ? 'i-lucide-loader-circle'
+                  : 'i-lucide-text'
+              "
+              class="size-3"
+              :class="{ 'animate-spin': transcribeState === 'loading' }"
+            />
+            {{ transcribeLabel }}
           </button>
         </div>
       </div>
@@ -404,89 +444,77 @@ const onEnd = () => {
           }}
         </button>
       </div>
-      <template v-else>
-        <button
-          type="button"
-          data-test="audio-transcribe"
-          class="rotta-audio__transcribe"
-          :disabled="transcribeState === 'loading'"
-          @click="transcribe"
-        >
-          <Icon
-            :icon="
-              transcribeState === 'loading'
-                ? 'i-lucide-loader-circle'
-                : 'i-lucide-text'
-            "
-            class="size-3.5"
-            :class="{ 'animate-spin': transcribeState === 'loading' }"
-          />
-          {{
-            transcribeState === 'loading'
-              ? 'Transcrevendo…'
-              : 'Transcrever áudio'
-          }}
-        </button>
-        <p
-          v-if="transcribeState === 'error'"
-          role="alert"
-          class="rotta-audio__error"
-        >
-          {{ transcribeError }}
-        </p>
-      </template>
+      <p
+        v-else-if="transcribeState === 'error'"
+        role="alert"
+        class="rotta-audio__error"
+      >
+        {{ transcribeError }}
+      </p>
     </template>
   </div>
 </template>
 
 <style scoped>
 .rotta-audio {
+  --rotta-audio-dot: #53bdeb;
+  --rotta-audio-bar: rgb(84 101 111 / 0.32);
+  --rotta-audio-bar-played: rgb(84 101 111 / 0.82);
+  --rotta-audio-bubble: #fff;
+
   display: flex;
-  /* A fixed width: a percentage would follow the shrink-to-fit bubble and
-     squeeze the waveform out of it. */
-  width: 20rem;
-  max-width: calc(100vw - 7rem);
+  /* A fixed width like WhatsApp's voice note: a percentage would follow the
+     shrink-to-fit bubble and squeeze the waveform. */
+  width: 21.25rem;
+  max-width: calc(100vw - 6rem);
   flex-direction: column;
   gap: 0.25rem;
   color: inherit;
 }
 
+.rotta-audio--outgoing {
+  --rotta-audio-bar: rgb(17 27 33 / 0.26);
+  --rotta-audio-bar-played: rgb(17 27 33 / 0.66);
+  --rotta-audio-bubble: #d9fdd3;
+}
+
 .rotta-audio__row {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
   width: 100%;
+  padding-top: 0.125rem;
 }
 
 .rotta-audio__lead {
   position: relative;
+  display: grid;
   flex: 0 0 auto;
+  width: 3.25rem;
+  height: 3.25rem;
+  place-items: center;
 }
 
 .rotta-audio__mic {
   position: absolute;
-  bottom: -2px;
-  left: -2px;
+  right: -0.25rem;
+  bottom: -0.125rem;
   display: grid;
-  width: 1.15rem;
-  height: 1.15rem;
+  width: 1.25rem;
+  height: 1.25rem;
   place-items: center;
-  color: #fff;
-  background: #2781f6;
-  border: 2px solid #fff;
+  color: #00a884;
+  background: var(--rotta-audio-bubble);
   border-radius: 999px;
-}
-
-.rotta-audio--outgoing .rotta-audio__mic {
-  background: #25a35a;
-  border-color: #d9fdd3;
 }
 
 .rotta-audio__play {
   display: grid;
   flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem !important;
+  height: 2.25rem !important;
+  margin: 0 !important;
+  padding: 0 !important;
   place-items: center;
   color: #54656f;
   background: transparent;
@@ -497,7 +525,6 @@ const onEnd = () => {
 
 .rotta-audio__play:hover {
   color: #111b21;
-  background: rgb(11 20 26 / 0.06);
 }
 
 .rotta-audio__play:focus-visible,
@@ -518,37 +545,39 @@ const onEnd = () => {
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 2px;
   height: 1.75rem;
+  /* Same height as the duration line below, so the waveform lines up with
+     the play button. */
+  margin-top: 1.25rem;
   cursor: pointer;
 }
 
 .rotta-audio__bar {
-  flex: 1 1 0;
+  flex: 0 1 3px;
   min-width: 2px;
-  max-width: 3px;
-  background: #b4bec4;
+  min-height: 4px;
+  background: var(--rotta-audio-bar);
   border-radius: 99px;
 }
 
 .rotta-audio__bar--played {
-  background: #54656f;
+  background: var(--rotta-audio-bar-played);
 }
 
+/* The dot travels inside the waveform, never over the play button. */
 .rotta-audio__thumb {
   position: absolute;
   top: 50%;
+  left: calc(0.40625rem + (100% - 0.8125rem) * var(--progress, 0));
   z-index: 1;
-  width: 0.8rem;
-  height: 0.8rem;
-  background: #2781f6;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  background: var(--rotta-audio-dot);
   border-radius: 999px;
   transform: translate(-50%, -50%);
   pointer-events: none;
-}
-
-.rotta-audio--outgoing .rotta-audio__thumb {
-  background: #25a35a;
 }
 
 .rotta-audio__range {
@@ -565,54 +594,70 @@ const onEnd = () => {
 .rotta-audio__meta {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.5rem;
+  min-height: 1.125rem;
+  margin-top: 0.125rem;
+}
+
+/* Leaves room for the bubble's time and ticks, pulled onto this line. */
+.rotta-audio--compact .rotta-audio__meta {
+  padding-inline-end: 4.25rem;
 }
 
 .rotta-audio__duration {
   color: #667781;
   font-size: 0.6875rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .rotta-audio__speed {
-  padding: 0 0.35rem;
-  color: #54656f;
-  font-size: 0.6875rem;
+  display: grid;
+  min-width: 2.5rem;
+  height: 1.625rem;
+  margin: 0 !important;
+  padding: 0 0.5rem !important;
+  place-items: center;
+  color: #fff;
+  font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  background: rgb(11 20 26 / 0.06);
+  font-weight: 700;
+  background: #8696a0;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
 .rotta-audio__speed:hover {
-  background: rgb(11 20 26 / 0.1);
+  background: #667781;
 }
 
 .rotta-audio__transcribe {
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
-  gap: 0.3rem;
-  margin-top: 0.125rem;
-  padding: 0.2rem 0.55rem;
-  color: #2781f6;
-  font-size: 0.75rem;
+  gap: 0.25rem;
+  margin: 0 !important;
+  padding: 0.125rem 0.4rem !important;
+  color: #027eb5;
+  font-size: 0.6875rem;
   font-weight: 600;
-  background: rgb(39 129 246 / 0.08);
+  line-height: 1.2;
+  background: transparent;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
-.rotta-audio--outgoing .rotta-audio__transcribe {
-  color: #1d7a45;
-  background: rgb(37 163 90 / 0.12);
+.rotta-audio__transcribe:hover:not(:disabled) {
+  background: rgb(2 126 181 / 0.08);
 }
 
-.rotta-audio__transcribe:hover:not(:disabled) {
-  filter: brightness(0.95);
+.rotta-audio--outgoing .rotta-audio__transcribe {
+  color: #00785f;
+}
+
+.rotta-audio--outgoing .rotta-audio__transcribe:hover:not(:disabled) {
+  background: rgb(0 120 95 / 0.1);
 }
 
 .rotta-audio__transcribe:disabled {

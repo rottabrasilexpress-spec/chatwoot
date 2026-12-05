@@ -413,6 +413,18 @@ const getInReplyToMessage = parentMessage => {
   padding: 0 0.375rem 0.0625rem;
 }
 
+/* Voice notes: time and ticks on the duration line, bottom right, as on
+   WhatsApp (only when nothing is shown under the player). */
+.rotta-message-list
+  :deep(
+    [data-bubble-name='audio']:has(> .rotta-audio--compact)
+      > .text-xs:last-child
+  ) {
+  justify-content: flex-end;
+  margin-top: -1.125rem;
+  position: relative;
+}
+
 /* Photos: the time sits on the picture, white on a soft dark fade. */
 .rotta-message-list:not(.rotta-message-list--email)
   :deep([data-bubble-name='image'] > .text-xs:last-child) {
