@@ -22,6 +22,11 @@ const props = defineProps({
   conversationId: { type: [Number, String], required: true },
 });
 
+// Label changes, websocket reconnects and returning to the tab refresh the
+// card immediately; this timer only reconciles changes made by the external
+// worker that never reach the browser.
+const FALLBACK_REFRESH_MS = 60000;
+
 const jobs = ref([]);
 const isLoading = ref(false);
 const busyJobId = ref('');
@@ -155,7 +160,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', loadJobs);
   emitter.on(BUS_EVENTS.ROTTA_FOLLOW_UP_REFRESH, scheduleRefresh);
   emitter.on(BUS_EVENTS.WEBSOCKET_RECONNECT, scheduleRefresh);
-  refreshTimer = window.setInterval(loadJobs, 5000);
+  refreshTimer = window.setInterval(loadJobs, FALLBACK_REFRESH_MS);
 });
 onUnmounted(() => {
   disposed = true;

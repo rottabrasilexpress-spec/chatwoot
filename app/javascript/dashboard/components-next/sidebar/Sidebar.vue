@@ -280,9 +280,19 @@ const finalizedLabelTitle = computed(() =>
   getSidebarLabelTitle(finalizedLabelDefinition)
 );
 
+// Conversation events arrive in bursts (a message, its status, the label
+// change); coalesce them into a single counts request.
+const SIDEBAR_COUNTS_DEBOUNCE_MS = 1000;
+// Label changes arrive over the websocket; the timer only reconciles drift.
+const SIDEBAR_COUNTS_FALLBACK_MS = 60000;
+let sidebarCountsDebounceTimer;
 const refreshSidebarLabelCounts = () => {
   if (!accountId.value) return;
-  store.dispatch('labels/getSidebarCounts');
+  clearTimeout(sidebarCountsDebounceTimer);
+  sidebarCountsDebounceTimer = setTimeout(() => {
+    sidebarCountsDebounceTimer = null;
+    if (accountId.value) store.dispatch('labels/getSidebarCounts');
+  }, SIDEBAR_COUNTS_DEBOUNCE_MS);
 };
 
 useEmitter('fetch_conversation_stats', refreshSidebarLabelCounts);
@@ -303,7 +313,7 @@ onMounted(() => {
   store.dispatch('attributes/get');
   sidebarLabelCountsRefreshTimer = setInterval(
     refreshSidebarLabelCounts,
-    10000
+    SIDEBAR_COUNTS_FALLBACK_MS
   );
 });
 
@@ -311,6 +321,7 @@ onBeforeUnmount(() => {
   if (sidebarLabelCountsRefreshTimer) {
     clearInterval(sidebarLabelCountsRefreshTimer);
   }
+  clearTimeout(sidebarCountsDebounceTimer);
 });
 
 watch([accountId, hasConversationUnreadCounts], fetchConversationUnreadCounts, {

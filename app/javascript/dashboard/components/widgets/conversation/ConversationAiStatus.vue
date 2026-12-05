@@ -13,6 +13,10 @@ const props = defineProps({
   },
 });
 
+// New messages already refresh the status through the store plugin; the timer
+// is only a fallback for changes made outside the conversation.
+const FALLBACK_REFRESH_MS = 60000;
+
 const store = useStore();
 const { t } = useI18n();
 const record = computed(() =>
@@ -56,7 +60,7 @@ onMounted(() => {
   store.dispatch('conversationAiStatus/subscribe', props.conversationId);
   requestStatus();
   document.addEventListener('visibilitychange', requestStatus);
-  refreshInterval = setInterval(requestStatus, 20000);
+  refreshInterval = setInterval(requestStatus, FALLBACK_REFRESH_MS);
 });
 onUnmounted(() => {
   clearInterval(refreshInterval);

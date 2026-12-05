@@ -1,6 +1,8 @@
 import { flushPromises, shallowMount } from '@vue/test-utils';
 import RottaFollowUpProfile from '../RottaFollowUpProfile.vue';
 import api from 'dashboard/api/rottaFollowUp';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 
 vi.mock('dashboard/api/rottaFollowUp', () => ({
   default: { create: vi.fn() },
@@ -60,11 +62,26 @@ describe('RottaFollowUpProfile request pressure', () => {
     );
     api.create.mockResolvedValue({ data: { ok: true, jobs: [] } });
     mountProfile();
-    await vi.advanceTimersByTimeAsync(15000);
+    await vi.advanceTimersByTimeAsync(120000);
     expect(api.create).toHaveBeenCalledTimes(1);
     finish({ data: { ok: true, jobs: [] } });
     await flushPromises();
     expect(api.create).toHaveBeenCalledTimes(2);
+  });
+
+  it('relies on events instead of polling every few seconds', async () => {
+    api.create.mockResolvedValue({ data: { ok: true, jobs: [] } });
+    mountProfile();
+    await flushPromises();
+    await vi.advanceTimersByTimeAsync(59000);
+    expect(api.create).toHaveBeenCalledTimes(1);
+
+    emitter.emit(BUS_EVENTS.ROTTA_FOLLOW_UP_REFRESH, { id: 206 });
+    await vi.advanceTimersByTimeAsync(400);
+    expect(api.create).toHaveBeenCalledTimes(2);
+
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(api.create).toHaveBeenCalledTimes(3);
   });
 
   it('suspends hidden-tab reads and refreshes on return', async () => {
