@@ -82,15 +82,37 @@ export const conversationActivityTimestamp = conversation => {
   }, 0);
 };
 
+// Time-zone aware Intl formatters are expensive to build. Message lists call
+// these helpers several times per message on every render, so build them once.
+let brazilFormatters;
+const getBrazilFormatters = () => {
+  if (!brazilFormatters) {
+    brazilFormatters = {
+      dateParts: new Intl.DateTimeFormat('en-CA', {
+        timeZone: BRAZIL_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
+      weekday: new Intl.DateTimeFormat('pt-BR', {
+        timeZone: BRAZIL_TIME_ZONE,
+        weekday: 'long',
+      }),
+      time: new Intl.DateTimeFormat('pt-BR', {
+        timeZone: BRAZIL_TIME_ZONE,
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
+    };
+  }
+  return brazilFormatters;
+};
+
 const brazilDateParts = value =>
   Object.fromEntries(
-    new Intl.DateTimeFormat('en-CA', {
-      timeZone: BRAZIL_TIME_ZONE,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    })
-      .formatToParts(value)
+    getBrazilFormatters()
+      .dateParts.formatToParts(value)
       .filter(part => part.type !== 'literal')
       .map(part => [part.type, part.value])
   );
@@ -124,10 +146,7 @@ export const whatsappMessageDayLabel = time => {
   if (dayDifference === 0) return 'Hoje';
   if (dayDifference === 1) return 'Ontem';
 
-  const weekday = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: BRAZIL_TIME_ZONE,
-    weekday: 'long',
-  }).format(date);
+  const weekday = getBrazilFormatters().weekday.format(date);
   const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
   const parts = brazilDateParts(date);
 
@@ -147,12 +166,7 @@ export const whatsappMessageTimestamp = time => {
 
   const messageParts = brazilDateParts(date);
   const todayParts = brazilDateParts(new Date());
-  const timeText = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: BRAZIL_TIME_ZONE,
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  }).format(date);
+  const timeText = getBrazilFormatters().time.format(date);
 
   if (
     messageParts.year === todayParts.year &&
