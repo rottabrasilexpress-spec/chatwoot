@@ -27,6 +27,7 @@ class Api::V1::Accounts::RottaFollowUpController < Api::V1::Accounts::BaseContro
       return paginated_list(submitted_payload)
     end
     return legacy_list if action == 'list'
+    return render json: RottaFollowUp::Alerts.cached(Current.account.id) if action == 'alerts'
 
     unless ALLOWED_ACTIONS.include?(action)
       return render json: { ok: false, error: 'Ação de follow-up inválida.' }, status: :unprocessable_entity

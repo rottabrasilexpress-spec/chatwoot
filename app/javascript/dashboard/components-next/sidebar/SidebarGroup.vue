@@ -18,6 +18,7 @@ const props = defineProps({
   activeOn: { type: Array, default: () => [] },
   children: { type: Array, default: undefined },
   getterKeys: { type: Object, default: () => ({}) },
+  alertCount: { type: Number, default: 0 },
 });
 
 const {
@@ -272,6 +273,10 @@ watch(
           @click="hasChildren ? handleCollapsedClick() : undefined"
         >
           <Icon v-if="icon" :icon="icon" class="size-4" />
+          <span
+            v-if="alertCount > 0"
+            class="absolute top-1.5 ltr:right-1.5 rtl:left-1.5 size-2 rounded-full bg-n-ruby-9"
+          />
         </component>
         <SidebarCollapsedPopover
           v-if="hasChildren && isPopoverOpen"
@@ -294,6 +299,7 @@ watch(
         :label
         :to
         :getter-keys="getterKeys"
+        :alert-count="alertCount"
         :is-active="isActive"
         :has-active-child="hasActiveChild"
         :expandable="hasChildren"

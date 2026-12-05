@@ -12,6 +12,7 @@ const props = defineProps({
   isActive: { type: Boolean, default: false },
   hasActiveChild: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
+  alertCount: { type: Number, default: 0 },
 });
 
 const emit = defineEmits(['toggle']);
@@ -58,7 +59,14 @@ const count = computed(() =>
         {{ label }}
       </span>
       <span
-        v-if="dynamicCount && !expandable"
+        v-if="alertCount > 0 && !expandable"
+        class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-ruby-9 px-1 text-xxs font-medium leading-3 text-white flex-shrink-0"
+        data-test-id="sidebar-alert-count"
+      >
+        {{ alertCount > 99 ? '99+' : alertCount }}
+      </span>
+      <span
+        v-else-if="dynamicCount && !expandable"
         class="inline-grid h-5 min-w-5 place-items-center rounded-full bg-n-slate-4 px-1 text-xxs font-medium leading-3 text-n-slate-12 dark:bg-n-slate-5 flex-shrink-0"
       >
         {{ count }}

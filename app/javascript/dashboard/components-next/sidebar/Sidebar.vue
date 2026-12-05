@@ -28,6 +28,8 @@ import {
 } from '../../store/modules/labels';
 import { canViewCalculator } from 'dashboard/routes/dashboard/settings/calculator/calculatorVisibility';
 import { canViewGlobalAi } from 'dashboard/routes/dashboard/settings/globalAi/globalAiVisibility';
+import { useAdmin } from 'dashboard/composables/useAdmin';
+import { useRottaFollowUpAlerts } from 'dashboard/composables/useRottaFollowUpAlerts';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -98,6 +100,11 @@ const showCalculator = computed(() => {
     ownerId: settings.rotta_calculator_owner_id,
     currentUserId: currentUserId.value,
   });
+});
+
+const { isAdmin: isFollowUpAdmin } = useAdmin();
+const { alertCount: followUpAlertCount } = useRottaFollowUpAlerts({
+  enabled: isFollowUpAdmin,
 });
 
 const showGlobalAi = computed(() =>
@@ -459,6 +466,7 @@ const menuItems = computed(() => {
       icon: 'i-lucide-clock-3',
       to: accountScopedRoute('rotta_follow_up'),
       activeOn: ['rotta_follow_up'],
+      alertCount: followUpAlertCount.value,
     },
     {
       name: 'Labels',
