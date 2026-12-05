@@ -94,7 +94,7 @@ const selectMode = mode => {
   <div
     role="group"
     :aria-disabled="disabled || isReplyRestricted"
-    class="flex items-center w-auto h-8 p-1 transition-all border rounded-full bg-n-alpha-2 group relative duration-300 ease-in-out z-0 active:scale-[0.995] active:duration-75"
+    class="flex shrink items-center w-auto min-w-0 max-w-full h-8 p-1 overflow-x-auto [scrollbar-width:none] transition-all border rounded-full bg-n-alpha-2 group relative duration-300 ease-in-out z-0 active:scale-[0.995] active:duration-75"
     :class="{
       'cursor-not-allowed': disabled || isReplyRestricted,
     }"
@@ -103,7 +103,7 @@ const selectMode = mode => {
       ref="wootEditorReplyMode"
       type="button"
       data-reply-mode
-      class="flex items-center gap-1 px-2 z-20 border-0 bg-transparent"
+      class="flex items-center h-6 gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm border-0 bg-transparent"
       :class="{
         'bg-n-solid-1 shadow-sm ring-1 ring-n-brand/20 font-semibold text-n-slate-12':
           !isPrivate && !conversationAiActive,
@@ -119,7 +119,7 @@ const selectMode = mode => {
       ref="wootEditorPrivateMode"
       type="button"
       data-private-note-mode
-      class="flex items-center gap-1 px-2 z-20 border-0 bg-transparent"
+      class="flex items-center h-6 gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm border-0 bg-transparent"
       :class="{
         'bg-n-solid-1 shadow-sm ring-1 ring-n-brand/20 font-semibold text-n-slate-12':
           isPrivate && !conversationAiActive,
@@ -136,7 +136,7 @@ const selectMode = mode => {
       ref="wootEditorConversationAiMode"
       type="button"
       data-conversation-ai-toggle
-      class="flex items-center gap-1 px-2 z-20 text-n-violet-9 border-0 bg-transparent"
+      class="flex items-center h-6 gap-1 px-2 z-20 rounded-full whitespace-nowrap text-xs sm:text-sm text-n-violet-9 border-0 bg-transparent"
       :class="{
         'bg-n-violet-2 shadow-sm ring-1 ring-n-violet-7 font-semibold text-n-violet-11':
           conversationAiActive,

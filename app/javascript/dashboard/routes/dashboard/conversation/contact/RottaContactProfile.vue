@@ -521,7 +521,7 @@ const fillWithAi = async () => {
 .rotta-contact-profile__field input:focus,
 .rotta-contact-profile__field textarea:focus {
   @apply border-n-brand;
-  outline: 2px solid rgb(var(--brand-7) / 0.25);
+  outline: 2px solid rgb(var(--blue-7) / 0.25);
   outline-offset: 1px;
 }
 

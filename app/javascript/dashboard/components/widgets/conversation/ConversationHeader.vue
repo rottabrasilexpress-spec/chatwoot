@@ -142,7 +142,7 @@ const copyConversationId = async () => {
 <template>
   <div
     ref="conversationHeader"
-    class="flex flex-col gap-3 items-center justify-between flex-1 w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 min-h-24 xl:min-h-12"
+    class="flex flex-col flex-none gap-3 items-center justify-between w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 min-h-24 xl:min-h-12"
     :class="{ 'rotta-kelvin-header': hasKelvinCaioLabel }"
   >
     <div
@@ -239,7 +239,7 @@ const copyConversationId = async () => {
       </button>
     </div>
     <div
-      class="flex flex-row flex-wrap items-center justify-start xl:justify-end min-w-0 xl:flex-1 gap-2 w-full xl:w-auto header-actions-wrap"
+      class="flex flex-row flex-wrap items-center justify-start xl:[justify-content:safe_flex-end] min-w-0 xl:flex-1 gap-2 w-full xl:w-auto header-actions-wrap"
     >
       <SLACardLabel
         v-if="hasSlaPolicyId"
@@ -266,7 +266,7 @@ const copyConversationId = async () => {
 }
 
 .rotta-header-avatar-button:focus-visible {
-  outline: 2px solid var(--color-n-brand, #2563eb);
+  outline: 2px solid #2781f6;
   outline-offset: 3px;
 }
 

@@ -376,7 +376,7 @@ const selectedModel = computed({
 }
 
 .rotta-pinned-card {
-  background: color-mix(in srgb, var(--color-n-brand, #2563eb) 4%, transparent);
+  background: color-mix(in srgb, #2781f6 4%, transparent);
 }
 
 .rotta-incoming-card {
@@ -419,7 +419,7 @@ const selectedModel = computed({
 }
 
 .rotta-contact-avatar:focus-visible {
-  outline: 2px solid var(--color-n-brand, #2563eb);
+  outline: 2px solid #2781f6;
   outline-offset: 3px;
 }
 

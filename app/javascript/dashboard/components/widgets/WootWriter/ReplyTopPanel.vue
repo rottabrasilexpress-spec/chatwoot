@@ -177,14 +177,14 @@ export default {
       @set-reply-mode="setReplyMode"
       @open-conversation-ai="handleConversationAiClick"
     />
-    <div class="flex items-center mx-4 my-0">
+    <div class="flex items-center mx-2 my-0 empty:hidden">
       <div v-if="isMessageLengthReachingThreshold" class="text-xs">
         <span :class="charLengthClass">
           {{ characterLengthWarning }}
         </span>
       </div>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center flex-none gap-1 sm:gap-2">
       <div v-if="captainTasksEnabled" class="relative">
         <NextButton
           ref="copilotToggleRef"

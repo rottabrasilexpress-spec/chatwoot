@@ -1,5 +1,6 @@
 {
   "CONVERSATION": {
+    "CONTACT": "Cliente",
     "SELECT_A_CONVERSATION": "Por favor, selecione uma conversa no painel da esquerda",
     "LAST_REPLY_FROM_TEAM": "Nossa resposta",
     "CSAT_REPLY_MESSAGE": "Por favor, classifique a conversa",

@@ -665,7 +665,8 @@ const menuItems = computed(() => {
     class="bg-n-background flex flex-col text-sm pb-px fixed top-0 ltr:left-0 rtl:right-0 h-full z-40 w-[200px] md:w-auto md:relative md:flex-shrink-0 md:ltr:translate-x-0 md:rtl:translate-x-0 ltr:border-r rtl:border-l border-n-weak"
     :class="[
       {
-        'shadow-lg md:shadow-none': isMobileSidebarOpen,
+        'shadow-[0_0_0_100vmax_rgb(0_0_0/0.35)] md:shadow-none':
+          isMobileSidebarOpen,
         'ltr:-translate-x-full rtl:translate-x-full': !isMobileSidebarOpen,
         'transition-transform duration-200 ease-out md:transition-[width]':
           !isResizing,
@@ -843,7 +844,7 @@ const menuItems = computed(() => {
 }
 
 .rotta-sidebar-toggle:focus-visible {
-  outline: 2px solid rgb(var(--brand-9));
+  outline: 2px solid rgb(var(--blue-9));
   outline-offset: 2px;
 }
 

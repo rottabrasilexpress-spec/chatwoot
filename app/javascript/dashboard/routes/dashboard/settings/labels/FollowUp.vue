@@ -548,6 +548,28 @@ const columnCount = column =>
     0
   );
 
+// The queue is paginated across every stage, so most columns are empty on any
+// given page. Show only the columns with clients on this page and list the
+// others as shortcuts instead of rendering a row of empty columns.
+const boardColumns = computed(() => {
+  const columns = visibleColumns.value;
+  if (boardMode.value !== 'board' || !pagination.value) return columns;
+  const filled = columns.filter(column => jobsForColumn(column.key).length);
+  return filled.length ? filled : columns;
+});
+
+const collapsedBoardColumns = computed(() => {
+  const shown = new Set(boardColumns.value.map(column => column.key));
+  return visibleColumns.value.filter(
+    column => !shown.has(column.key) && columnCount(column) > 0
+  );
+});
+
+const openBoardColumn = column => {
+  const [stage] = column.stageKeys || [];
+  if (stage) selectStage(stage);
+};
+
 const todayCount = computed(
   () =>
     remoteSummary.value?.today ??
@@ -1475,12 +1497,30 @@ onUnmounted(() => {
 
         <div v-else class="rotta-queue">
           <div
+            v-if="boardMode !== 'compact' && collapsedBoardColumns.length"
+            class="rotta-board-others"
+          >
+            <span>Outras etapas, em outras páginas:</span>
+            <button
+              v-for="column in collapsedBoardColumns"
+              :key="column.key"
+              type="button"
+              class="rotta-board-others__chip"
+              :title="`Ver só ${column.title}`"
+              @click="openBoardColumn(column)"
+            >
+              <Icon :icon="column.icon" class="size-3.5" />
+              {{ column.title }}
+              <strong>{{ columnCount(column) }}</strong>
+            </button>
+          </div>
+          <div
             v-if="boardMode !== 'compact'"
             class="rotta-board rotta-board--trails"
             aria-label="Quadro de follow-ups"
           >
             <article
-              v-for="column in visibleColumns"
+              v-for="column in boardColumns"
               :key="column.key"
               class="rotta-board-column"
               :class="`rotta-board-column--${column.key}`"
@@ -2332,7 +2372,7 @@ onUnmounted(() => {
 }
 
 .rotta-layout-picker > span {
-  color: var(--color-n-slate-11);
+  color: rgb(var(--slate-11));
   font-size: 0.75rem;
   font-weight: 600;
 }
@@ -2344,11 +2384,11 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  border: 1px solid var(--color-n-weak);
+  border: 1px solid rgb(var(--border-weak));
   border-radius: 0.625rem;
   padding: 0.5rem 0.75rem;
-  color: var(--color-n-slate-11);
-  background: var(--color-n-alpha-2);
+  color: rgb(var(--slate-11));
+  background: rgba(var(--alpha-2));
   font-size: 0.75rem;
   font-weight: 600;
   transition:
@@ -2359,9 +2399,9 @@ onUnmounted(() => {
 
 .rotta-layout-picker button:hover,
 .rotta-layout-picker__button--active {
-  border-color: var(--color-n-brand);
-  color: var(--color-n-brand);
-  background: var(--color-n-brand-alpha-2);
+  border-color: #2781f6;
+  color: #2781f6;
+  background: rgb(39 129 246 / 0.08);
 }
 
 .rotta-stage-filter {
@@ -2377,12 +2417,12 @@ onUnmounted(() => {
   min-width: 1.25rem;
   border-radius: 999px;
   padding: 0.125rem 0.375rem;
-  background: var(--color-n-alpha-3);
+  background: rgba(var(--alpha-3));
 }
 
 .rotta-stage-filter__button--active {
   border-color: var(--stage-color) !important;
-  color: var(--color-n-slate-12) !important;
+  color: rgb(var(--slate-12)) !important;
   background: color-mix(
     in srgb,
     var(--stage-color) 10%,
@@ -2393,13 +2433,13 @@ onUnmounted(() => {
 .rotta-dispatch-confirmation {
   display: grid;
   gap: 0.75rem;
-  color: var(--color-n-slate-11);
+  color: rgb(var(--slate-11));
   font-size: 0.875rem;
   line-height: 1.5;
 }
 
 .rotta-dispatch-confirmation strong {
-  color: var(--color-n-slate-12);
+  color: rgb(var(--slate-12));
 }
 
 @media (max-width: 767px) {
@@ -2718,6 +2758,49 @@ button.rotta-summary-card:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
   gap: 0.75rem;
   align-items: start;
+}
+
+.rotta-board-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  color: rgb(var(--slate-11));
+  font-size: 0.75rem;
+}
+
+.rotta-board-others > span {
+  font-weight: 600;
+}
+
+.rotta-board-others__chip {
+  display: inline-flex;
+  min-height: 2rem;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid rgb(var(--border-weak));
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+  color: rgb(var(--slate-12));
+  background: rgb(var(--solid-1));
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.rotta-board-others__chip strong {
+  color: rgb(var(--slate-11));
+  font-weight: 600;
+}
+
+.rotta-board-others__chip:hover {
+  border-color: #2781f6;
+  color: #2781f6;
+}
+
+.rotta-board-others__chip:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
 }
 
 .rotta-board--trails {

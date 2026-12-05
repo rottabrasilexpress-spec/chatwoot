@@ -256,11 +256,11 @@ onUnmounted(() => {
   display: grid;
   gap: 0.75rem;
   margin: 0.75rem 0.5rem 0;
-  border: 1px solid var(--color-n-weak);
+  border: 1px solid rgb(var(--border-weak));
   border-radius: 0.75rem;
   padding: 0.875rem;
-  background: var(--color-n-alpha-2);
-  box-shadow: inset 0 2px 0 var(--color-n-brand);
+  background: rgba(var(--alpha-2));
+  box-shadow: inset 0 2px 0 #2781f6;
 }
 
 .rotta-profile-follow-up header,
@@ -283,20 +283,20 @@ onUnmounted(() => {
 
 .rotta-profile-follow-up header span,
 .rotta-profile-follow-up__stage strong {
-  color: var(--color-n-slate-12);
+  color: rgb(var(--slate-12));
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .rotta-profile-follow-up header small,
 .rotta-profile-follow-up__stage span {
-  color: var(--color-n-slate-10);
+  color: rgb(var(--slate-10));
   font-size: 0.75rem;
 }
 
 .rotta-profile-follow-up article {
   gap: 0.625rem;
-  border-top: 1px solid var(--color-n-weak);
+  border-top: 1px solid rgb(var(--border-weak));
   padding-top: 0.75rem;
 }
 
@@ -308,7 +308,7 @@ onUnmounted(() => {
 }
 
 .rotta-profile-follow-up__schedule {
-  color: var(--color-n-slate-11);
+  color: rgb(var(--slate-11));
   font-size: 0.75rem;
 }
 

@@ -466,7 +466,7 @@ export default {
 }
 
 .rotta-profile-avatar-button--clickable:focus-visible {
-  outline: 2px solid var(--color-n-brand, #2563eb);
+  outline: 2px solid #2781f6;
   outline-offset: 3px;
 }
 

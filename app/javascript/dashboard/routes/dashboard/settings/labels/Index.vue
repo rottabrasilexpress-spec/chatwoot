@@ -221,6 +221,10 @@ const loadAutomationSettings = async () => {
   }
 };
 
+const allAutomationsEnabled = computed(() =>
+  automationOptions.every(option => automationSettings.value[option.key])
+);
+
 const requestAutomationChange = option => {
   pendingAutomation.value = {
     ...option,
@@ -421,7 +425,10 @@ onBeforeMount(async () => {
               toda mudança exige confirmação.
             </p>
           </div>
-          <span class="rotta-automation-recommendation">
+          <span
+            v-if="!automationLoading && !allAutomationsEnabled"
+            class="rotta-automation-recommendation"
+          >
             Recomendado: ativar as três
           </span>
         </div>
@@ -1218,7 +1225,7 @@ onBeforeMount(async () => {
 }
 
 .rotta-config-toggle input {
-  accent-color: rgb(var(--brand-9));
+  accent-color: rgb(var(--blue-9));
 }
 
 .rotta-config-duration {

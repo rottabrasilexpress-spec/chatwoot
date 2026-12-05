@@ -129,6 +129,10 @@ const replyToPreview = computed(() => {
   return t('CONVERSATION.REPLY_MESSAGE_NOT_FOUND');
 });
 
+// Quoted messages we sent often have no sender (API or phone echoes).
+const isOutgoingReply = message =>
+  [1, 'outgoing'].includes(message?.message_type ?? message?.messageType);
+
 const replyToSenderName = computed(() => {
   const replyMessage = inReplyTo.value;
   const replySender = replyMessage?.sender || {};
@@ -137,7 +141,9 @@ const replyToSenderName = computed(() => {
     replySender.name ||
     replyMessage?.sender_name ||
     replyMessage?.senderName ||
-    t('CONVERSATION.CONTACT')
+    (isOutgoingReply(replyMessage)
+      ? t('CONVERSATION.LAST_REPLY_FROM_TEAM')
+      : t('CONVERSATION.CONTACT'))
   );
 });
 </script>

@@ -32,6 +32,14 @@ describe('Avatar', () => {
       ).toBe('JR');
     });
 
+    it('skips the tilde and punctuation WhatsApp adds before names', () => {
+      expect(createAvatar({ name: '~Leo' }).find(INITIALS).text()).toBe('L');
+      expect(
+        createAvatar({ name: '~Jonas Baptista' }).find(INITIALS).text()
+      ).toBe('JB');
+      expect(createAvatar({ name: '~' }).find(INITIALS).text()).toBe('~');
+    });
+
     it('ignores emoji in the name', () => {
       expect(createAvatar({ name: '😀 Jane Doe' }).find(INITIALS).text()).toBe(
         'JD'

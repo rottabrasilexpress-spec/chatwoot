@@ -311,7 +311,7 @@ export default {
 </script>
 
 <template>
-  <div class="flex justify-between p-3" :class="wrapClass">
+  <div class="flex flex-wrap justify-between gap-2 p-3" :class="wrapClass">
     <div class="left-wrap">
       <NextButton
         v-if="!isEditorDisabled"
@@ -472,7 +472,7 @@ export default {
 }
 
 .right-wrap {
-  @apply flex;
+  @apply flex ms-auto;
 }
 
 .left-wrap,

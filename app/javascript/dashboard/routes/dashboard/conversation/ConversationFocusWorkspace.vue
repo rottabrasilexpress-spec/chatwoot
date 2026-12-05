@@ -67,6 +67,12 @@ const previewText = conversation => {
   const latestMessage = getLastMessage(conversation);
   return latestMessage?.content || copy.noMessage;
 };
+// WhatsApp names often start with "~"; show the first letter instead.
+const avatarLetter = name => {
+  const clean = String(name || '').replace(/^[^\p{L}\p{N}]+/u, '');
+  return (clean || name || '~').slice(0, 1).toUpperCase();
+};
+
 const previewTime = conversation => {
   const raw =
     conversation.timestamp ||
@@ -233,7 +239,7 @@ onMounted(async () => {
               v-else
               class="conversation-avatar avatar-fallback"
               aria-hidden="true"
-              >{{ (conversation.meta?.sender?.name || '~').slice(0, 1) }}</span
+              >{{ avatarLetter(conversation.meta?.sender?.name) }}</span
             >
             <span class="conversation-card-body">
               <span class="conversation-card-title"
@@ -348,7 +354,7 @@ onMounted(async () => {
   width: 100%;
   height: 100%;
   min-width: 0;
-  background: rgb(var(--n-background));
+  background: rgb(var(--background-color));
 }
 .focus-toolbar {
   min-height: 3.75rem;
@@ -357,8 +363,8 @@ onMounted(async () => {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.55rem 0.85rem;
-  border-bottom: 1px solid rgb(var(--n-slate-3));
-  background: rgb(var(--n-background));
+  border-bottom: 1px solid rgb(var(--slate-3));
+  background: rgb(var(--background-color));
 }
 .focus-title {
   display: flex;
@@ -369,7 +375,7 @@ onMounted(async () => {
 .focus-title > span {
   width: 1.25rem;
   height: 1.25rem;
-  color: rgb(var(--n-brand));
+  color: rgb(var(--blue-9));
 }
 .focus-title h1 {
   margin: 0;
@@ -379,14 +385,14 @@ onMounted(async () => {
 .focus-title p {
   margin: 0.08rem 0 0;
   font-size: 0.72rem;
-  color: rgb(var(--n-slate-10));
+  color: rgb(var(--slate-10));
 }
 .layout-switcher {
   display: flex;
   gap: 0.2rem;
   padding: 0.18rem;
   border-radius: 0.75rem;
-  background: rgb(var(--n-alpha-2));
+  background: rgba(var(--alpha-2));
 }
 .layout-switcher button {
   min-width: 2.55rem;
@@ -397,14 +403,14 @@ onMounted(async () => {
   gap: 0.3rem;
   border-radius: 0.55rem;
   font-size: 0.72rem;
-  color: rgb(var(--n-slate-11));
+  color: rgb(var(--slate-11));
   transition:
     background-color 0.14s ease,
     color 0.14s ease,
     transform 0.14s ease;
 }
 .layout-switcher button:hover {
-  background: rgb(var(--n-alpha-3));
+  background: rgba(var(--alpha-3));
   transform: translateY(-1px);
 }
 .layout-icon {
@@ -439,8 +445,8 @@ onMounted(async () => {
   flex-direction: column;
   gap: 0.5rem;
   padding: 0.65rem 0.55rem;
-  border-right: 1px solid rgb(var(--n-slate-3));
-  background: rgb(var(--n-background));
+  border-right: 1px solid rgb(var(--slate-3));
+  background: rgb(var(--background-color));
 }
 .picker-heading {
   display: flex;
@@ -458,8 +464,8 @@ onMounted(async () => {
   border-radius: 999px;
   text-align: center;
   font-size: 0.65rem;
-  background: rgb(var(--n-alpha-2));
-  color: rgb(var(--n-slate-10));
+  background: rgba(var(--alpha-2));
+  color: rgb(var(--slate-10));
 }
 .search-field {
   position: relative;
@@ -471,21 +477,21 @@ onMounted(async () => {
   width: 0.95rem;
   height: 0.95rem;
   transform: translateY(-50%);
-  color: rgb(var(--n-slate-9));
+  color: rgb(var(--slate-9));
 }
 .search-field input {
   width: 100%;
   height: 2.25rem;
   padding: 0 0.65rem 0 2rem;
-  border: 1px solid rgb(var(--n-slate-4));
+  border: 1px solid rgb(var(--slate-4));
   border-radius: 0.65rem;
-  background: rgb(var(--n-alpha-1));
+  background: rgba(var(--alpha-1));
   outline: none;
   font-size: 0.78rem;
 }
 .search-field input:focus {
-  border-color: rgb(var(--n-brand));
-  box-shadow: 0 0 0 2px rgb(var(--n-brand) / 0.16);
+  border-color: rgb(var(--blue-9));
+  box-shadow: 0 0 0 2px rgb(var(--blue-9) / 0.16);
 }
 .conversation-results {
   display: flex;
@@ -501,7 +507,7 @@ onMounted(async () => {
   align-items: center;
   min-height: 4.6rem;
   padding: 0.55rem 0.45rem;
-  border-bottom: 1px solid rgb(var(--n-slate-3));
+  border-bottom: 1px solid rgb(var(--slate-3));
   text-align: left;
   transition:
     background-color 0.13s ease,
@@ -510,15 +516,15 @@ onMounted(async () => {
 }
 .conversation-card:hover {
   z-index: 1;
-  background: rgb(var(--n-alpha-2));
-  box-shadow: inset 3px 0 0 rgb(var(--n-brand));
+  background: rgba(var(--alpha-2));
+  box-shadow: inset 3px 0 0 rgb(var(--blue-9));
 }
 .conversation-card:active {
   transform: scale(0.992);
 }
 .conversation-card.selected {
-  background: rgb(var(--n-brand) / 0.07);
-  box-shadow: inset 3px 0 0 rgb(var(--n-brand));
+  background: rgb(var(--blue-9) / 0.07);
+  box-shadow: inset 3px 0 0 rgb(var(--blue-9));
 }
 .conversation-card.dragging {
   opacity: 0.48;
@@ -528,7 +534,7 @@ onMounted(async () => {
   height: 2.35rem;
   border-radius: 999px;
   object-fit: cover;
-  background: rgb(var(--n-alpha-2));
+  background: rgba(var(--alpha-2));
 }
 .avatar-fallback {
   display: flex;
@@ -559,14 +565,14 @@ onMounted(async () => {
 .conversation-card-title time {
   flex: none;
   font-size: 0.62rem;
-  color: rgb(var(--n-slate-9));
+  color: rgb(var(--slate-9));
 }
 .conversation-preview {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: 0.7rem;
-  color: rgb(var(--n-slate-10));
+  color: rgb(var(--slate-10));
 }
 .conversation-labels {
   display: flex;
@@ -579,11 +585,11 @@ onMounted(async () => {
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0.08rem 0.32rem;
-  border: 1px solid rgb(var(--n-slate-4));
+  border: 1px solid rgb(var(--slate-4));
   border-radius: 0.35rem;
   font-size: 0.58rem;
-  color: rgb(var(--n-slate-11));
-  background: rgb(var(--n-alpha-1));
+  color: rgb(var(--slate-11));
+  background: rgba(var(--alpha-1));
 }
 .unread-badge {
   min-width: 1.25rem;
@@ -593,7 +599,7 @@ onMounted(async () => {
   justify-content: center;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: rgb(var(--n-brand));
+  background: rgb(var(--blue-9));
   color: white;
   font-size: 0.62rem;
   font-weight: 600;
@@ -605,7 +611,7 @@ onMounted(async () => {
   width: 0.8rem;
   height: 0.8rem;
   opacity: 0;
-  color: rgb(var(--n-slate-8));
+  color: rgb(var(--slate-8));
 }
 .conversation-card:hover .drag-grip {
   opacity: 1;
@@ -618,7 +624,7 @@ onMounted(async () => {
   align-items: stretch;
   overflow-x: auto;
   overflow-y: hidden;
-  background: rgb(var(--n-slate-3));
+  background: rgb(var(--slate-3));
 }
 .conversation-panel {
   position: relative;
@@ -630,17 +636,17 @@ onMounted(async () => {
   min-height: 0;
   resize: horizontal;
   overflow: hidden;
-  border-right: 1px solid rgb(var(--n-slate-4));
-  background: rgb(var(--n-background));
+  border-right: 1px solid rgb(var(--slate-4));
+  background: rgb(var(--background-color));
 }
 .conversation-panel.active {
-  box-shadow: inset 0 3px 0 rgb(var(--n-brand));
+  box-shadow: inset 0 3px 0 rgb(var(--blue-9));
 }
 .conversation-panel.drop-target,
 .empty-panel.drop-target {
-  outline: 2px solid rgb(var(--n-brand));
+  outline: 2px solid rgb(var(--blue-9));
   outline-offset: -3px;
-  background: rgb(var(--n-brand) / 0.08);
+  background: rgb(var(--blue-9) / 0.08);
 }
 .panel-heading {
   height: 2.25rem;
@@ -649,8 +655,8 @@ onMounted(async () => {
   align-items: center;
   gap: 0.45rem;
   padding: 0 0.5rem;
-  border-bottom: 1px solid rgb(var(--n-slate-3));
-  background: rgb(var(--n-background));
+  border-bottom: 1px solid rgb(var(--slate-3));
+  background: rgb(var(--background-color));
 }
 .panel-number {
   width: 1.25rem;
@@ -661,8 +667,8 @@ onMounted(async () => {
   border-radius: 0.35rem;
   font-size: 0.62rem;
   font-weight: 600;
-  background: rgb(var(--n-alpha-2));
-  color: rgb(var(--n-slate-10));
+  background: rgba(var(--alpha-2));
+  color: rgb(var(--slate-10));
 }
 .panel-heading > strong {
   flex: 1;
@@ -679,7 +685,7 @@ onMounted(async () => {
 .resize-hint {
   width: 0.95rem;
   height: 0.95rem;
-  color: rgb(var(--n-slate-8));
+  color: rgb(var(--slate-8));
 }
 .panel-heading button {
   display: flex;
@@ -690,7 +696,7 @@ onMounted(async () => {
   border-radius: 0.45rem;
 }
 .panel-heading button:hover {
-  background: rgb(var(--n-alpha-2));
+  background: rgba(var(--alpha-2));
 }
 .panel-heading button span {
   width: 0.9rem;
@@ -701,7 +707,7 @@ onMounted(async () => {
   width: 100%;
   min-height: 0;
   border: 0;
-  background: rgb(var(--n-background));
+  background: rgb(var(--background-color));
 }
 .empty-panel {
   flex: 1 0 21.25rem;
@@ -711,22 +717,22 @@ onMounted(async () => {
   justify-content: center;
   gap: 0.35rem;
   min-height: 0;
-  border: 1px dashed rgb(var(--n-slate-5));
-  background: rgb(var(--n-background));
-  color: rgb(var(--n-slate-10));
+  border: 1px dashed rgb(var(--slate-5));
+  background: rgb(var(--background-color));
+  color: rgb(var(--slate-10));
   transition:
     background-color 0.14s ease,
     outline-color 0.14s ease;
 }
 .empty-panel:hover {
-  background: rgb(var(--n-alpha-2));
+  background: rgba(var(--alpha-2));
 }
 .empty-panel > span:first-child {
   width: 1.4rem;
   height: 1.4rem;
 }
 .empty-panel strong {
-  color: rgb(var(--n-slate-12));
+  color: rgb(var(--slate-12));
   font-size: 0.8rem;
 }
 .empty-panel span:last-child {

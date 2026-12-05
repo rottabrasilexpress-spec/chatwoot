@@ -337,7 +337,7 @@ onMounted(loadLabelOrder);
   align-items: center;
   padding: 0.2rem 0.5rem;
   overflow: hidden;
-  color: var(--color-n-slate-12, #0f172a);
+  color: rgb(var(--slate-12));
   font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1rem;
@@ -407,14 +407,14 @@ onMounted(loadLabelOrder);
   gap: 0.5rem;
   min-height: 2.75rem;
   padding: 0.5rem 0.45rem 0.5rem 0.55rem;
-  color: var(--color-n-slate-12);
+  color: rgb(var(--slate-12));
   text-align: start;
   cursor: pointer;
 }
 
 .rotta-label-option:focus-visible,
 .rotta-label-drag:focus-visible {
-  outline: 2px solid var(--color-n-brand, #2563eb);
+  outline: 2px solid #2781f6;
   outline-offset: -2px;
 }
 
@@ -440,8 +440,8 @@ onMounted(loadLabelOrder);
   min-width: 1.6rem;
   padding: 0 0.3rem;
   border-radius: 999px;
-  background: var(--color-n-slate-3, #e5e7eb);
-  color: var(--color-n-slate-11, #64748b);
+  background: rgb(var(--slate-3));
+  color: rgb(var(--slate-11));
   font-size: 0.6875rem;
   line-height: 1.15rem;
   text-align: center;
@@ -449,7 +449,7 @@ onMounted(loadLabelOrder);
 
 .rotta-label-check {
   flex: none;
-  color: var(--color-n-brand, #2563eb);
+  color: #2781f6;
 }
 
 .rotta-label-drag {
@@ -459,7 +459,7 @@ onMounted(loadLabelOrder);
   width: 2rem;
   min-height: 2.75rem;
   flex: none;
-  color: var(--color-n-slate-10, #94a3b8);
+  color: rgb(var(--slate-10));
   cursor: grab;
 }
 
@@ -470,7 +470,7 @@ onMounted(loadLabelOrder);
 .rotta-labels-empty {
   padding: 1rem 0.5rem;
   margin: 0;
-  color: var(--color-n-slate-11, #64748b);
+  color: rgb(var(--slate-11));
   font-size: 0.75rem;
   text-align: center;
 }

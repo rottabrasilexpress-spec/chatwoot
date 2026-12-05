@@ -92,7 +92,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <div class="relative flex items-center gap-2 actions--container">
+  <div
+    class="relative flex flex-wrap items-center min-w-0 gap-2 actions--container"
+  >
     <RottaLabelsShortcut />
     <PinConversationShortcut />
     <div

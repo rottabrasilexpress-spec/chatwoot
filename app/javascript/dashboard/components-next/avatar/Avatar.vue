@@ -85,7 +85,13 @@ const showDefaultAvatar = computed(() => !props.src && !props.name);
 
 const initials = computed(() => {
   if (!props.name) return '';
-  const words = removeEmoji(props.name).split(/\s+/);
+  // WhatsApp names often start with "~" or punctuation; skip them so the
+  // initials show letters ("~Leo" -> "L").
+  const words = removeEmoji(props.name)
+    .split(/\s+/)
+    .map(word => word.replace(/^[^\p{L}\p{N}]+/u, ''))
+    .filter(Boolean);
+  if (!words.length) return props.name.trim().charAt(0).toUpperCase();
   return words.length === 1
     ? words[0].charAt(0).toUpperCase()
     : words
@@ -250,7 +256,12 @@ watch(
 
       <template v-else>
         <!-- Custom Icon -->
-        <Icon v-if="iconName" :icon="iconName" :style="iconStyles" />
+        <Icon
+          v-if="iconName"
+          :icon="iconName"
+          :style="iconStyles"
+          :class="{ 'text-n-slate-11': showDefaultAvatar }"
+        />
 
         <!-- Initials -->
         <span

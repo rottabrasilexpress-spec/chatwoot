@@ -1358,7 +1358,7 @@ watch(conversationSearchQuery, searchQuery => {
 .rotta-chat-list-resizer:hover .rotta-chat-list-resizer__grip,
 .rotta-chat-list-resizer:focus-visible .rotta-chat-list-resizer__grip {
   height: 56px;
-  background: var(--color-n-brand, #2563eb);
+  background: #2781f6;
 }
 
 :global(body.rotta-is-resizing-conversations) {

@@ -289,7 +289,7 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
   }
 
   .rotta-chat-list-header > :first-child {
-    flex: 0 0 10rem;
+    flex: 1 1 100%;
     min-width: 0;
     overflow: hidden;
   }
