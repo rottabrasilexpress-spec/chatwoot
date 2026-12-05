@@ -5,7 +5,9 @@ module RottaCalculator
   class OpenRouterClient
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
     MODEL = 'deepseek/deepseek-v4-flash-0731'.freeze
-    MAX_TOKENS = 350
+    # With reasoning on, the model spent the whole budget thinking and returned
+    # an empty answer. Reasoning stays off; the JSON needs about 400 tokens.
+    MAX_TOKENS = 1500
 
     def initialize(http_client: HTTParty)
       @http_client = http_client
@@ -30,6 +32,8 @@ module RottaCalculator
           model: MODEL,
           temperature: 0.2,
           max_tokens: MAX_TOKENS,
+          reasoning: { enabled: false },
+          response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: system_prompt },
             { role: 'user', content: context.to_json }

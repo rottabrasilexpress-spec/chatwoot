@@ -151,13 +151,13 @@ onMounted(() => {
       @close="closeContactPanel"
     />
     <ContactInfo :contact="contact" :channel-type="channelType" />
-    <RottaContactProfile :contact="contact" :conversation-id="conversationId" />
     <RottaCaioAttentionCard
       :labels="currentChat.labels || []"
       :attributes="
         currentChat.additional_attributes || conversationAdditionalAttributes
       "
     />
+    <RottaContactProfile :contact="contact" :conversation-id="conversationId" />
     <RottaFollowUpProfile :conversation-id="conversationId" />
     <div class="px-2 pb-8 list-group">
       <Draggable

@@ -116,7 +116,8 @@ class ConversationAi::ProfileService
     GlobalAiAssistant::OpenRouterClient.new(
       api_key: api_key,
       api_base: GlobalAiAssistant::ProviderConfig.api_base,
-      timeout: PROVIDER_TIMEOUT_SECONDS
+      timeout: PROVIDER_TIMEOUT_SECONDS,
+      reasoning: { enabled: false }
     ).call([
       { role: 'system', content: system_prompt },
       { role: 'user', content: JSON.generate({

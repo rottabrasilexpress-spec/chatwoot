@@ -9,10 +9,13 @@ class GlobalAiAssistant::OpenRouterClient
 
   class TimeoutError < StandardError; end
 
-  def initialize(api_key:, api_base:, timeout: DEFAULT_TIMEOUT_SECONDS)
+  # reasoning: structured extractions pass { enabled: false }; with reasoning on,
+  # the model may spend the budget thinking and return no JSON.
+  def initialize(api_key:, api_base:, timeout: DEFAULT_TIMEOUT_SECONDS, reasoning: { effort: 'low' })
     @api_key = api_key.to_s.strip
     @endpoint = "#{api_base.to_s.chomp('/')}/chat/completions"
     @timeout = timeout
+    @reasoning = reasoning
   end
 
   def call(messages)
@@ -31,7 +34,7 @@ class GlobalAiAssistant::OpenRouterClient
         model: MODEL,
         temperature: 0.1,
         max_tokens: MAX_TOKENS,
-        reasoning: { effort: 'low' },
+        reasoning: @reasoning,
         messages: messages
       }.to_json,
       timeout: @timeout

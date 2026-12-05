@@ -318,12 +318,18 @@ class Rotta::AutomaticLabels::CaioDecision
   end
 
   def transcribe(attachment)
+    attachment.reload if attachment.persisted?
+    saved = attachment.meta&.[]('transcribed_text').presence
+    return saved if saved
     return unless attachment.file.attached?
     return if attachment.file.blob.byte_size.to_i > Rotta::OpenRouterTranscriber::BYTE_LIMIT
 
-    attachment.file.blob.open do |file|
+    text = attachment.file.blob.open do |file|
       Rotta::OpenRouterTranscriber.new.transcribe(file: file, filename: attachment.file.filename.to_s)
-    end
+    end.to_s.strip
+    # Saved like the automatic transcription, so the brief and search reuse it.
+    attachment.update_columns(meta: (attachment.meta || {}).merge('transcribed_text' => text)) if text.present?
+    text.presence
   rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
     @transcription_error = "Não foi possível transcrever o áudio: #{e.message}".first(240)
     nil
