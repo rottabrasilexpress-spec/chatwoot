@@ -465,8 +465,10 @@ const onEnd = () => {
   display: flex;
   /* A fixed width like WhatsApp's voice note: a percentage would follow the
      shrink-to-fit bubble and squeeze the waveform. */
-  width: 21.25rem;
-  max-width: calc(100vw - 6rem);
+  width: 336px;
+  /* The message list is a size container: keep clear of the outgoing
+     bubble's side margin when the chat column is narrow. */
+  max-width: min(calc(100vw - 6rem), calc(100cqw - 120px));
   flex-direction: column;
   gap: 0.25rem;
   color: inherit;
@@ -481,17 +483,18 @@ const onEnd = () => {
 .rotta-audio__row {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
+  gap: 12px;
   width: 100%;
   padding-top: 0.125rem;
 }
 
+/* Sized in px to match the 52px avatar whatever the root font size. */
 .rotta-audio__lead {
   position: relative;
   display: grid;
   flex: 0 0 auto;
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 52px;
+  height: 52px;
   place-items: center;
 }
 

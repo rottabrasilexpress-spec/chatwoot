@@ -358,8 +358,8 @@ const getInReplyToMessage = parentMessage => {
   :deep(
     .message-bubble-container:not(.group-with-next + .message-bubble-container)
       .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
-      > :is(.left-bubble, .right-bubble)
-  )::before {
+      > :is(.left-bubble, .right-bubble)::before
+  ) {
   position: absolute;
   top: 0;
   width: 8px;
@@ -372,8 +372,8 @@ const getInReplyToMessage = parentMessage => {
   :deep(
     .message-bubble-container:not(.group-with-next + .message-bubble-container)
       .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
-      > .left-bubble
-  )::before {
+      > .left-bubble::before
+  ) {
   left: -8px;
   clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
@@ -382,8 +382,8 @@ const getInReplyToMessage = parentMessage => {
   :deep(
     .message-bubble-container:not(.group-with-next + .message-bubble-container)
       .rotta-message-bubble-shell:not(.rotta-message-bubble-shell--label-border)
-      > .right-bubble
-  )::before {
+      > .right-bubble::before
+  ) {
   right: -8px;
   clip-path: polygon(0 0, 100% 0, 0 100%);
 }
@@ -411,6 +411,11 @@ const getInReplyToMessage = parentMessage => {
   justify-content: flex-end;
   margin-top: 0.1875rem;
   padding: 0 0.375rem 0.0625rem;
+}
+
+/* Lets wide bubbles (voice notes) size themselves to the chat column. */
+.rotta-message-list {
+  container-type: inline-size;
 }
 
 /* Voice notes: time and ticks on the duration line, bottom right, as on
