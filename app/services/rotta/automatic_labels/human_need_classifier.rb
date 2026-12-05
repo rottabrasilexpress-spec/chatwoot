@@ -1,28 +1,101 @@
 require 'json'
 require 'net/http'
 
+# Asks a model on OpenRouter whether the client's last message needs Caio, and
+# whether an image the client sent is a document or a payment receipt.
+#
+# DeepSeek V4.1 Flash (October 2026) is the cheapest capable model there
+# (about US$0.02 per million input tokens) and it reads images. OpenRouter
+# falls back to the next models when it is unavailable.
 class Rotta::AutomaticLabels::HumanNeedClassifier
   ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-  MODEL = 'deepseek/deepseek-v4-flash-0731'.freeze
-  MAX_TOKENS = 120
-  TIMEOUT_SECONDS = 6
-  MAX_MESSAGE_CHARS = 700
-  MAX_CONTEXT_MESSAGES = 7
+  MODEL = 'deepseek/deepseek-v4.1-flash-1017'.freeze
+  FALLBACK_MODELS = %w[deepseek/deepseek-v4-flash-0731 google/gemini-3.1-flash-lite].freeze
+  VISION_FALLBACK_MODELS = %w[google/gemini-3.1-flash-lite].freeze
+  MAX_TOKENS = 200
+  TIMEOUT_SECONDS = 20
+  MAX_MESSAGE_CHARS = 900
+  MAX_CONTEXT_MESSAGES = 10
+  MAX_IMAGE_BYTES = 6_000_000
+  PHASES = {
+    'pre_quote' => 'O cliente ainda não recebeu o orçamento final.',
+    'post_quote' => 'O cliente já recebeu um orçamento com valores (fase de fechamento).',
+    'closed' => 'O cliente já fechou ou o serviço já foi finalizado.',
+    'archived' => 'A conversa estava arquivada e o cliente voltou a escrever.'
+  }.freeze
+  IMAGE_PROMPT = <<~PROMPT.freeze
+    A imagem foi enviada no WhatsApp por um cliente da Rotta Brasil Express, empresa de mudanças.
+    Classifique a imagem em uma destas opções:
+    - "documento": documento pessoal ou da contratação (RG, CPF, CNH, comprovante de residência, contrato,
+      proposta ou orçamento assinado, procuração, nota fiscal).
+    - "comprovante": comprovante de pagamento (Pix, transferência, depósito, boleto pago, recibo).
+    - "outro": qualquer outra coisa (fotos de móveis, da casa, de caixas, prints de conversa, figurinhas,
+      listas de itens, mapas, endereços).
+    Retorne SOMENTE JSON válido: {"kind":"documento|comprovante|outro","confidence":0.0,"reason":"motivo curto"}
+  PROMPT
 
-  Decision = Struct.new(:needs_human, :confidence, :reason, keyword_init: true) do
+  Decision = Struct.new(:needs_human, :confidence, :reason, :category, keyword_init: true) do
     def needs_human?
       needs_human == true
     end
   end
 
+  ImageVerdict = Struct.new(:kind, :confidence, :reason, keyword_init: true) do
+    def document?
+      %w[documento comprovante].include?(kind)
+    end
+  end
+
   class Error < StandardError; end
+
+  def self.available?
+    ENV['OPENROUTER_API_KEY'].to_s.strip.present?
+  end
 
   def initialize(http_client: HTTParty, api_key: ENV['OPENROUTER_API_KEY'])
     @http_client = http_client
     @api_key = api_key.to_s.strip
   end
 
+  # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
   def call(context)
+    content = request(
+      [MODEL, *FALLBACK_MODELS],
+      [
+        { role: 'system', content: system_prompt(context[:phase].to_s) },
+        { role: 'user', content: JSON.generate(sanitize_context(context)) }
+      ]
+    )
+    parse_decision(content)
+  end
+
+  def classify_image(bytes:, content_type:, caption: nil)
+    raise Error, 'Imagem grande demais para análise' if bytes.bytesize > MAX_IMAGE_BYTES
+
+    data_url = "data:#{content_type.presence || 'image/jpeg'};base64,#{Base64.strict_encode64(bytes)}"
+    content = request(
+      [MODEL, *VISION_FALLBACK_MODELS],
+      [
+        { role: 'system', content: IMAGE_PROMPT },
+        {
+          role: 'user',
+          content: [
+            { type: 'text', text: "Legenda enviada pelo cliente: #{caption.to_s.first(300).presence || '(sem legenda)'}" },
+            { type: 'image_url', image_url: { url: data_url } }
+          ]
+        }
+      ]
+    )
+    parse_image(content)
+  end
+
+  private
+
+  def categories
+    Rotta::AutomaticLabels::CaioRules::CATEGORIES.keys
+  end
+
+  def request(models, messages)
     raise Error, 'OPENROUTER_API_KEY ausente' if @api_key.blank?
 
     response = @http_client.post(
@@ -32,77 +105,97 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
         'Content-Type' => 'application/json',
         'Authorization' => "Bearer #{@api_key}",
         'HTTP-Referer' => ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com'),
-        'X-Title' => 'Chatwoot Rotta Automatic Labels'
+        'X-Title' => 'Chatwoot Rotta Caio Atencao'
       },
       body: {
-        model: MODEL,
+        models: models,
         temperature: 0,
         max_tokens: MAX_TOKENS,
-        messages: [
-          { role: 'system', content: system_prompt },
-          { role: 'user', content: JSON.generate(sanitize_context(context)) }
-        ]
+        response_format: { type: 'json_object' },
+        messages: messages
       }.to_json,
       timeout: TIMEOUT_SECONDS
     )
 
     payload = response.parsed_response
-    raise Error, "OpenRouter respondeu HTTP #{response.code}" unless response.success? && payload.is_a?(Hash)
+    payload = JSON.parse(payload) if payload.is_a?(String)
+    unless response.success? && payload.is_a?(Hash)
+      detail = payload.is_a?(Hash) ? payload.dig('error', 'message') : nil
+      raise Error, "OpenRouter respondeu HTTP #{response.code} #{detail}".strip
+    end
 
-    parse_decision(payload.dig('choices', 0, 'message', 'content').to_s)
+    payload.dig('choices', 0, 'message', 'content').to_s
   rescue JSON::ParserError => e
-    raise Error, "Resposta inválida da DeepSeek: #{e.message}"
-  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Timeout::Error => e
-    raise Error, "Tempo limite da DeepSeek: #{e.message}"
+    raise Error, "Resposta inválida da OpenRouter: #{e.message}"
+  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Timeout::Error, Errno::ECONNRESET => e
+    raise Error, "Tempo limite da OpenRouter: #{e.class}"
   end
 
-  private
-
-  def system_prompt
+  def system_prompt(phase)
     <<~PROMPT
-      Você é um classificador interno da Rotta Brasil Express. Decida somente se a última mensagem do cliente exige atendimento humano do Caio.
-      Considere verdadeiro quando o cliente pede explicitamente um atendente, quer fechar/confirmar contratação, reclama de um problema,
-      pede negociação, pagamento, disponibilidade operacional ou outra ação que a IA não deve concluir sozinha.
-      Use as mensagens recentes para entender a intenção: se o cliente demonstrou interesse ou escolheu uma opção do orçamento e pergunta
-      sobre tamanho, capacidade ou adequação do caminhão/veículo, marque verdadeiro quando isso depender de confirmação operacional.
-      Também marque verdadeiro se a resposta segura já foi prometida pelo setor responsável e a última mensagem pede essa confirmação.
-      Na etapa de orçamento, dúvidas sobre valores, desconto, pagamento, datas, prazo de entrega ou serviços incluídos
-      demonstram interesse comercial e devem marcar verdadeiro, mesmo quando a IA consegue responder com segurança.
-      A etiqueta sinaliza atenção comercial; não obriga a transferir a conversa nem impede a IA de responder.
-      Marque se a dúvida atual sobre esta contratação continuou sem resposta, recebeu resposta superficial ou só promessa vaga de retorno.
-      Aceite curto, como "pode seguir" ou "fechado", só vale se responder a uma opção, contratação ou reserva concreta no contexto.
-      Documento só indica sinal comercial quando foi solicitado para o contrato. Pedido inicial, autorização de pré-orçamento, coleta, pergunta
-      genérica sem vínculo com a contratação, recusa sem contraproposta ou menção de algo dito por outra pessoa não justificam a etiqueta.
-      Considere falso para saudações, confirmação de recebimento e mensagens neutras sem dúvida ou intenção comercial.
-      Use somente o contexto recebido. Não crie fatos, não altere etiquetas e não responda ao cliente.
-      Retorne SOMENTE JSON válido neste formato: {"needs_human":true,"confidence":0.0,"reason":"motivo curto"}.
-      confidence deve estar entre 0 e 1. Se houver dúvida, use false e confiança baixa.
+      Você classifica conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+      Uma assistente de IA atende primeiro e envia os orçamentos. O Caio é o vendedor humano que fecha os negócios.
+      Decida se a ÚLTIMA mensagem do cliente exige que o Caio entre na conversa agora.
+      Fase da conversa: #{PHASES.fetch(phase, PHASES['post_quote'])}
+
+      Marque needs_human=true quando o cliente:
+      - quer fechar, contratar, reservar ou agendar, mesmo citando um empecilho (dinheiro, data, aprovação de alguém, preço);
+      - envia ou fala de documentos, contrato, assinatura, comprovante ou forma de pagamento (Pix, sinal, entrada, parcelas);
+      - negocia o valor, acha caro, pede desconto, compara com outra empresa ou pede para refazer ou ajustar o orçamento;
+      - pede para falar com uma pessoa, reclama, cobra uma resposta ou relata um problema;
+      - depois de receber o orçamento, faz uma pergunta concreta sobre ele (valor, data, prazo, serviços incluídos,
+        caminhão, seguro, ajudantes, pagamento) ou aceita uma opção;
+      - fez uma pergunta que continua sem resposta clara nas mensagens recentes.
+      Marque needs_human=false quando a mensagem for só saudação, agradecimento ou confirmação de recebimento; quando o
+      cliente apenas passa dados para montar o orçamento (endereços, lista de itens, fotos de móveis); pedido inicial de
+      orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar", "depois vejo"); ou resposta automática.
+      Use as mensagens recentes só como contexto. Não invente fatos.
+      category deve ser uma destas: #{categories.join(', ')}.
+      Retorne SOMENTE JSON válido:
+      {"needs_human":true,"confidence":0.0,"category":"quer_fechar","reason":"motivo curto em português, até 120 caracteres"}
     PROMPT
   end
 
   def sanitize_context(context)
     {
-      last_message: context[:last_message].to_s.first(MAX_MESSAGE_CHARS),
-      recent_messages: Array(context[:recent_messages]).last(MAX_CONTEXT_MESSAGES).map do |item|
-        {
-          role: item[:role].to_s,
-          content: item[:content].to_s.first(MAX_MESSAGE_CHARS)
-        }
-      end
-    }
+      fase: context[:phase].to_s,
+      sinal_das_regras: context[:hint].to_s.presence,
+      mensagens_recentes: Array(context[:recent_messages]).last(MAX_CONTEXT_MESSAGES).map do |item|
+        { de: item[:role].to_s, texto: item[:content].to_s.first(MAX_MESSAGE_CHARS) }
+      end,
+      ultima_mensagem_do_cliente: context[:last_message].to_s.first(MAX_MESSAGE_CHARS)
+    }.compact
+  end
+
+  def parse_json(content)
+    json_text = content[/\{.*\}/m]
+    raise Error, 'O modelo não retornou JSON.' if json_text.blank?
+
+    JSON.parse(json_text)
+  rescue JSON::ParserError => e
+    raise Error, "JSON inválido do modelo: #{e.message}"
   end
 
   def parse_decision(content)
-    json_text = content[/\{.*\}/m]
-    raise Error, 'A DeepSeek não retornou JSON de classificação.' if json_text.blank?
-
-    parsed = JSON.parse(json_text)
-    needs_human = parsed['needs_human'] == true
+    parsed = parse_json(content)
     confidence = Float(parsed['confidence'])
-    raise Error, 'Confiança retornada fora do intervalo permitido.' unless confidence.between?(0, 1)
+    raise Error, 'Confiança fora do intervalo permitido.' unless confidence.between?(0, 1)
 
-    Decision.new(needs_human:, confidence:, reason: parsed['reason'].to_s.strip.first(240))
-  rescue JSON::ParserError, TypeError, ArgumentError => e
-    raise Error, "Classificação inválida da DeepSeek: #{e.message}"
+    category = parsed['category'].to_s
+    category = 'ia' unless categories.include?(category)
+    Decision.new(needs_human: parsed['needs_human'] == true, confidence: confidence, category: category,
+                 reason: parsed['reason'].to_s.strip.first(240))
+  rescue TypeError, ArgumentError => e
+    raise Error, "Classificação inválida: #{e.message}"
+  end
+
+  def parse_image(content)
+    parsed = parse_json(content)
+    kind = parsed['kind'].to_s
+    kind = 'outro' unless %w[documento comprovante outro].include?(kind)
+    ImageVerdict.new(kind: kind, confidence: Float(parsed['confidence']).clamp(0, 1),
+                     reason: parsed['reason'].to_s.strip.first(240))
+  rescue TypeError, ArgumentError => e
+    raise Error, "Classificação de imagem inválida: #{e.message}"
   end
 end

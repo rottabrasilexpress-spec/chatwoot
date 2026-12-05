@@ -1,0 +1,256 @@
+# Text rules for the Caio Atenção label.
+#
+# Pure functions over what the client wrote: no database, no network. Each
+# signal has a category (why the client needs Caio) and a reach:
+#   any    applies in every phase of the conversation (closing, document,
+#          payment, contract, complaint, asking for a person);
+#   post   applies once a quote was sent (negotiation, revision, interest);
+#   check  applies once a quote was sent, after the AI confirms it
+#          (commercial doubts, which the assistant often answers by itself).
+class Rotta::AutomaticLabels::CaioRules
+  CATEGORIES = {
+    'quer_fechar' => 'Cliente quer fechar',
+    'quer_fechar_com_empecilho' => 'Cliente quer fechar, mas apontou um empecilho',
+    'documento' => 'Cliente enviou um documento',
+    'comprovante' => 'Cliente enviou um comprovante de pagamento',
+    'pediu_atendente' => 'Cliente pediu para falar com uma pessoa',
+    'pagamento' => 'Cliente falou de pagamento',
+    'contrato' => 'Cliente falou de contrato ou documentos',
+    'reclamacao' => 'Cliente fez uma reclamação ou cobrança',
+    'negociacao' => 'Cliente está negociando o valor',
+    'revisao_orcamento' => 'Cliente pediu para refazer ou ajustar o orçamento',
+    'interesse' => 'Cliente demonstrou interesse no orçamento',
+    'aceite' => 'Cliente aceitou a proposta',
+    'duvida_comercial' => 'Cliente tem dúvida sobre o orçamento',
+    'audio' => 'Cliente mandou áudio depois do orçamento',
+    'sem_resposta' => 'Cliente perguntou e ficou sem resposta',
+    'retorno_arquivado' => 'Cliente voltou depois de arquivado',
+    'ia' => 'A IA identificou que o cliente precisa do Caio'
+  }.freeze
+
+  ANY = 'any'.freeze
+  POST = 'post'.freeze
+  CHECK = 'check'.freeze
+
+  Analysis = Struct.new(:text, :signals, :ack, :greeting, :decline, :deferral, :auto_reply, :question,
+                        :acceptance, :hint, keyword_init: true) do
+    def categories(*reaches)
+      signals.select { |_, reach| reaches.empty? || reaches.include?(reach) }.map(&:first).uniq
+    end
+
+    def empty?
+      text.blank?
+    end
+
+    # Nothing in the text that a person needs to act on.
+    def idle?
+      empty? || ack || decline || (deferral && signals.empty?)
+    end
+  end
+
+  # Words that, alone, carry no request: thanks, confirmations of receipt.
+  ACK_TOKENS = %w[
+    ok okay okey okk ook blz beleza certo certinho perfeito otimo otima show combinado entendi entendido entendida
+    recebi recebido recebida obrigado obrigada obrigadao obg brigado brigada vlw valeu grato grata agradeco
+    agradecemos agradecida agradecido ta to tudo bem bom boa joia legal top tranquilo tranquila disponha amem
+    igualmente abraco abracos muito mt mto aguardo aguardando fico no na pelo pela pelos pelas o a os as e eu de nada
+    atencao contato orcamento retorno informacao informacoes mensagem resposta deus abencoe sucesso tenha um uma
+    dia tarde noite semana sim isso verdade claro ah ahh kk kkk kkkk haha rs rsrs
+  ].to_set.freeze
+  GREETING_TOKENS = %w[oi oii oiii oie ola opa bom boa dia tarde noite tudo bem e voce vc como vai].to_set.freeze
+
+  FECHAR = 'fech(?:ar|armos|amos|o|a|ou)(?!\s+(?:a|o|minha|meu|nossa|nosso)\s+(?:casa|ap\w*|imovel|loja|porta|janela|conta|mes|semana))'.freeze
+  # Used inside /x patterns, so spaces are written as \s.
+  CLOSE_VERB = "(?:#{FECHAR}|contrat(?:ar|armos|o|amos)|reserv(?:ar|armos|o|a)|agend(?:ar|armos|o|a)|" \
+               'seguir|prosseguir|dar\s+continuidade|dar\s+andamento|fazer\s+com\s+voces|' \
+               'garantir\s+(?:a|minha|nossa)\s+(?:data|vaga|reserva))'.freeze
+
+  CLOSING = /
+    \b(?:quero|queremos|vou|vamos|podemos|posso|gostaria\ de|gostariamos\ de|decidi|decidimos|bora|ja\ quero|
+         quero\ muito|queria|queriamos|da\ pra|da\ para|consigo|precisamos|preciso)\s+(?:\w+\s+){0,2}#{CLOSE_VERB}\b|
+    \b(?:pra|para|p)\s+(?:a\ gente\ |nos\ |eu\ )?(?:#{FECHAR}|contrat(?:ar|armos)|fazer\s+com\s+voces)\b|
+    \b(?:aceito|aceitamos|aprovo|aprovamos|aprovado|confirmo|confirmamos|negocio\ fechado|ta\ fechado|esta\ fechado|
+         pode\ fechar|pode\ seguir|pode\ prosseguir|pode\ agendar|pode\ reservar|pode\ marcar|pode\ confirmar|
+         vamos\ nessa|vamos\ fechar|fechado\ entao|entao\ fechado|fechamos)\b|
+    \b(?:fico|ficamos|vou\ ficar|vamos\ ficar|quero|escolhi|escolhemos|prefiro|preferimos|vou\ de|vamos\ de)\s+
+       (?:com\s+)?(?:a\ |o\ )?(?:opcao|proposta|orcamento|plano|primeira|segunda|terceira|op)\b
+  /x
+  INTEREST = /\b(?:tenho\ interesse|temos\ interesse|gostei\ (?:muito\ )?(?:do|da|dos)\ (?:orcamento|proposta|valor|valores|atendimento)|
+                  orcamento\ (?:ficou\ )?(?:dentro|bom|otimo|justo)|valor\ (?:ficou\ )?(?:bom|otimo|justo|dentro)|
+                  gostei|interessad[oa]s?|quero\ sim|vamos\ sim|faremos\ com\ voces|vou\ fazer\ com\ voces)\b/x
+  OBSTACLE = /
+    \b(?:mas|porem|so\ que|apenas|entretanto|contudo|infelizmente|todavia|
+         nao\ (?:consegui|consigo|conseguimos|tenho|temos|da|cabe|vai\ dar|deu|recebi|caiu)|
+         sem\ (?:condic\w*|dinheiro|grana)|ainda\ nao|car[oa]|acima|alto|apertad\w*|dificil|complicad\w*|
+         esperar|aguardar|depois\ d[aoe]|so\ (?:no|na|em|depois|a\ partir|quando)|(?:mes|semana|ano)\ que\ vem|
+         proxim[oa]\ (?:mes|semana|ano)|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|
+         novembro|dezembro|salario|receber|pagamento\ (?:cai|entra)|entrada|sinal|desconto|parcel\w*)\b
+  /x
+  HUMAN = /
+    \b(?:(?:falar|conversar|atendid[oa]|atendimento|contato)\s+(?:com|por|pelo|pela|do|da)\s+(?:(?:um|uma|o|a|algum|alguem)\s+)?
+         (?:pessoa|human[oa]|atendente|caio|responsavel|gerente|vendedor|dono|consultor|alguem|setor|telefone)|
+       (?:chama|chame|passa|passe|transfere|transfira)\s+(?:(?:o|a|para|pro|pra)\s+)?(?:o\ |a\ )?(?:caio|human[oa]|atendente|responsavel|gerente)|
+       (?:me|pode\ me|podem\ me|poderia\ me)\s+(?:liga|ligar|ligue|chama\ no\ telefone)|ligar\ (?:pra|para)\ mim|
+       e\ (?:um\ )?robo|voce\ e\ (?:um\ )?robo|tem\ alguem\ (?:ai|disponivel)|falar\ com\ alguem|atendente\ humano|
+       urgente|urgencia|com\ urgencia)\b
+  /x
+  PAYMENT = /
+    \b(?:chave\ (?:do\ |de\ )?pix|qual\ (?:e\ )?(?:o\ |a\ )?(?:pix|chave)|manda\ (?:o\ |a\ )?(?:pix|chave)|
+       (?:pix|conta|dados)\ (?:de\ voces|da\ empresa|da\ rotta|bancarios?)|dados\ (?:bancarios|para\ (?:pagamento|deposito|transferencia))|
+       como\ (?:\w+\ ){0,3}(?:pago|pagar|pagamos|pagamento|deposit\w*|transfer\w*)|
+       (?:fiz|fizemos|realizei|efetuei|mandei|enviei|segue|seguem|ja\ fiz|acabei\ de\ fazer)\s+(?:o\ |a\ )?(?:pix|pagamento|deposito|transferencia|comprovante|sinal)|
+       comprovante|paguei|pagamos|link\ (?:de|do|para|pra)\ pagamento|boleto)\b
+  /x
+  PAYMENT_CHOICE = /\A(?:(?:e|vai\ ser|sera|seria|prefiro|pode\ ser|vou\ pagar|pago|pagamento)\s+)*(?:no|via|pelo|por|em|de)?\s*
+                    (?:pix|cartao(?:\ de\ credito|\ de\ debito)?|credito|debito|a\ vista|boleto|dinheiro|parcelado|transferencia)\b/x
+  CONTRACT = /\b(?:contrato|contratacao|assinatura|assinar|assinad[oa]|termo\ de\ servico)\b/
+  DOCUMENTS = /\b(?:rg|cpf|cnh|cnpj|identidade|documentos?|comprovante\ de\ (?:residencia|endereco))\b/
+  DOCUMENT_ACTION = /\b(?:mand\w*|envi\w*|segue|seguem|anex\w*|precis\w*|quais|qual|onde|passo|passar|aqui\ esta|ta\ ai|esta\ ai)\b/
+  COMPLAINT = /
+    \b(?:reclama\w*|absurdo|descaso|pessimo|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui|
+       ninguem\ (?:me\ )?(?:responde|atende|retorna)|nao\ (?:me\ )?(?:responderam|retornaram|deram\ retorno)|
+       (?:estou|to|tou|estamos|fico|fiquei)\ (?:esperando|aguardando)\ (?:ha|faz|desde|ate\ agora|resposta|retorno)|
+       ja\ (?:mandei|perguntei|falei|pedi)\ (?:\w+\ ){0,3}(?:vezes|antes|ontem)|atrasad\w*|atraso|
+       quebr(?:ou|aram|ado|ada|ados|adas)|danific\w*|riscad\w*|amassad\w*|sumiu|sumiram|extravi\w*|
+       nao\ (?:chegou|chegaram|apareceu|apareceram|vieram|veio)|cade\ (?:o|a|os|as|meu|minha|meus|minhas)\b)
+  /x
+  NEGOTIATION = /
+    \b(?:(?:ta|esta|ficou|achei|acho|meio|muito|bem|um\ pouco|bastante)\s+(?:muito\ |bem\ |um\ pouco\ |meio\ )?car[oa]|
+       car[oa]\ demais|valor\ (?:ta\ |esta\ |ficou\ )?(?:alto|salgado|pesado|acima)|acima\ do\ (?:que|meu|nosso|esperado)|
+       fora\ do\ (?:meu|nosso)\ orcamento|nao\ (?:cabe|consigo\ pagar|tenho\ esse\ valor)|cabe\ n[ao]s?\ (?:meu|minhas|nosso)|
+       desconto|abatimento|abaixar|baixar\ (?:o|esse|um\ pouco)|consegue\ (?:baixar|melhorar|reduzir|fazer\ por|chegar|fazer\ mais\ barato)|
+       (?:faz|faria|fazem|fecha|fecham|fazer)\ (?:por|em)\ (?:r\$\ ?)?\d|melhor\ (?:valor|preco|condicao)|
+       outra\ empresa|mais\ barato|valor\ menor|orcamento\ menor|condicoes|condicao\ melhor|negociar|negociacao)\b
+  /x
+  REVISION_ACTION = /\b(?:atualiz|recalcul|retific|revis|reajust|alter|ajust|refaz|refac|corrig|corrij|mud|troc|inclu|adicion|acrescent|retir|tir|remov|coloc)\w*/
+  QUOTE_TOPIC = /\b(?:orcamentos?|cotacao|proposta|precos?|valor(?:es)?|frete|custos?|taxas?)\b/
+  SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|embalar|inventario|itens?|moveis|movel|caixas?|moto|carro|data|dia|origem|destino|endereco|rota|seguro|caminhao)\b/
+  NEW_QUOTE = /\b(?:novo\ orcamento|nova\ cotacao|nova\ proposta|outro\ orcamento|orcamento\ (?:novo|atualizado|revisado)|recalcul\w*)\b/x
+  DECLINED_REVISION = /\bnao\s+(?:precis[ao]|quero|gostaria|vamos|pode|e\ necessario|e\ para)\s+(?:de\s+)?(?:um\s+|uma\s+)?(?:#{REVISION_ACTION}|novo|nova)/x
+  COMMERCIAL = /
+    \b(?:valor(?:es)?|precos?|descontos?|pagamento|pix|boleto|cartao|sinal|entrada|parcel\w*|a\ vista|taxas?|juros|
+       ajudantes?|montagem|desmontagem|embalagem|servicos?|prazo|entrega|coleta|datas?|dia|disponibil\w*|vagas?|
+       reserva|agendamento|orcamentos?|proposta|contrato|contratacao|seguro|caminhao|bau|motorista|horario|
+       inclus[oa]s?|incluid[oa]s?|inclui)\b
+  /x
+  QUESTION = /
+    \?|\b(?:qual|quais|quanto|quantos|quantas|quando|como|onde|sera\ que|tem\ como|da\ pra|da\ para|consegue|conseguem|
+         conseguiria|podem|poderia|poderiam|inclui|incluso|inclusa|esta\ incluso|ta\ incluso|e\ com|vem\ com|seria\ possivel|
+         e\ possivel|gostaria\ de\ saber|queria\ saber|quero\ saber|preciso\ saber|tenho\ (?:uma\ )?duvida|
+         fiquei\ (?:com\ )?(?:uma\ )?duvida|nao\ entendi|me\ (?:explica|informa|passa|diz|diga|confirma))\b
+  /x
+  SHORT_COMMERCIAL = /\A(?:(?:e|o|a|no|na|e\ o|e\ a|e\ quanto\ ao?|sobre\ o|sobre\ a)\s+)*
+                      (?:valor(?:es)?|precos?|desconto|prazo|datas?|disponibilidade|em\ quantas\ (?:vezes|parcelas)|a\ vista|pix|
+                         pagamento|parcelamento|seguro|com\ (?:os\ )?ajudantes|sem\ (?:a\ )?montagem|com\ (?:a\ )?montagem)[\s?!.]*\z/x
+  DECLINE = /
+    \b(?:nao\ (?:tenho|temos)\ (?:mais\ )?interesse|sem\ interesse|desisti\w*|fech(?:ei|amos)\ com\ outr\w*|
+       (?:ja\ )?contratei\ outr\w*|ja\ (?:contratei|contratamos|fiz\ a\ mudanca|resolvi|resolvemos|consegui\ outr\w*)|
+       nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|fechar|contratar|seguir)|nao\ (?:preciso|precisamos)\ mais|
+       nao\ vai\ (?:mais\ )?(?:dar|rolar)|vou\ deixar\ (?:pra|para)\ (?:la|outra)|pode\ (?:cancelar|desconsiderar|encerrar)|
+       nao\ (?:quero|queremos)\ (?:mais|fechar|contratar|seguir)|ficou\ inviavel|inviavel|optamos\ por\ outr\w*)\b
+  /x
+  DEFERRAL = /
+    \b(?:vou|vamos|irei|iremos)\s+(?:pensar|ver|analisar|conversar|falar|verificar|consultar|decidir|avaliar|organizar|pesquisar)|
+    \b(?:preciso|precisamos)\s+(?:ver|conversar|falar|pensar|analisar|consultar|decidir|avaliar|organizar)|
+    \b(?:(?:te|lhe|vos|lhes)\s+)?(?:dou|darei|daremos|damos|trago)\s+(?:um\s+|o\s+)?retorno|
+    \b(?:te|lhe)\s+(?:retorno|aviso|falo|chamo|procuro)\b|
+    \b(?:qualquer\ coisa|quando\ (?:eu\ )?(?:precisar|tiver|decidir|definir))\b|
+    \bmais\ (?:pra|para)\ frente\b|\bpor\ enquanto\b|\bainda\ (?:estou|to|tou|estamos)\s+(?:vendo|pesquisando|cotando|decidindo|organizando)
+  /x
+  AUTO_REPLY = /
+    \b(?:mensagem\ automatica|resposta\ automatica|atendimento\ automatico|no\ momento\ (?:nao\ )?(?:estou|estamos|posso|podemos)|
+       fora\ do\ (?:nosso\ )?horario|estou\ ausente|estamos\ ausentes|horario\ de\ atendimento|
+       em\ breve\ (?:retornaremos|responderemos|retornarei|responderei)|agradecemos\ (?:o\ )?(?:seu\ )?contato|
+       obrigad[oa]\ por\ (?:entrar\ em\ contato|sua\ mensagem|aguardar))\b
+  /x
+  ACCEPTANCE = /\A(?:(?:sim|pode|pode\ sim|pode\ ser|fechado|bora|vamos|combinado|ok|okay|isso|isso\ mesmo|perfeito|claro|
+                       com\ certeza|quero|quero\ sim|aceito|confirmo|confirmado|beleza|certo|pode\ seguir|pode\ fazer|
+                       pode\ mandar|manda|top|show|otimo|a\ primeira|a\ segunda|a\ terceira|opcao\ \d|op\ \d|\d)[\s,.!]*)+\z/x
+  HINT = /\b(?:fech\w*|contrat\w*|reserv\w*|agend\w*|pagamento|pagar|pix|document\w*|desconto|car[oa]|cancel\w*|assin\w*|sinal|caio)\b/
+  QUOTED_MARKER = /\[\s*mensagem\s+n[aã]o\s+encontrada[^\]]*\]/i
+
+  def self.analyze(content)
+    new(content).analyze
+  end
+
+  # Strips what the client did not write: quoted replies ("> ...") and the
+  # marker of a reply to a message that was not found.
+  def self.clean(content)
+    content.to_s.lines.reject { |line| line.lstrip.start_with?('>') }.join("\n").gsub(QUOTED_MARKER, ' ').strip
+  end
+
+  # Emoji become spaces, never "?", so they cannot look like questions.
+  def self.normalize(content)
+    I18n.transliterate(clean(content), replacement: ' ').downcase.gsub(/[*_~]/, ' ').gsub(/\s+/, ' ').strip
+  end
+
+  def initialize(content)
+    @text = self.class.normalize(content)
+  end
+
+  def analyze
+    t = @text
+    signals = t.empty? ? [] : collect_signals(t)
+    decline = t.match?(DECLINE)
+    signals = [] if decline && signals.none? { |category, _| %w[reclamacao pediu_atendente].include?(category) }
+
+    Analysis.new(
+      text: t, signals: signals, decline: decline, deferral: t.match?(DEFERRAL), auto_reply: t.match?(AUTO_REPLY),
+      ack: ack_only?, greeting: greeting_only?, question: t.match?(QUESTION),
+      acceptance: t.length <= 40 && t.match?(ACCEPTANCE), hint: t.match?(HINT)
+    )
+  end
+
+  private
+
+  def collect_signals(text)
+    signals = []
+    closing = text.match?(CLOSING)
+    obstacle = text.match?(OBSTACLE)
+    interest = text.match?(INTEREST)
+    signals << ['quer_fechar_com_empecilho', ANY] if closing && obstacle
+    signals << ['quer_fechar', ANY] if closing && !obstacle
+    signals << ['pediu_atendente', ANY] if text.match?(HUMAN)
+    signals << ['reclamacao', ANY] if text.match?(COMPLAINT)
+    signals << ['pagamento', ANY] if text.match?(PAYMENT)
+    signals << ['contrato', ANY] if text.match?(CONTRACT) || (text.match?(DOCUMENTS) && text.match?(DOCUMENT_ACTION))
+    signals << ['negociacao', POST] if text.match?(NEGOTIATION)
+    signals << ['pagamento', POST] if text.match?(PAYMENT_CHOICE)
+    signals << ['revisao_orcamento', POST] if revision_requested?
+    signals << ['quer_fechar_com_empecilho', POST] if interest && obstacle && !closing
+    signals << ['interesse', POST] if interest && !obstacle && !closing
+    signals << ['duvida_comercial', CHECK] if commercial_question?
+    signals
+  end
+
+  def tokens
+    @tokens ||= @text.scan(/[a-z0-9]+/)
+  end
+
+  def ack_only?
+    tokens.any? && tokens.all? { |token| ACK_TOKENS.include?(token) } && !@text.include?('?')
+  end
+
+  def greeting_only?
+    tokens.any? && tokens.all? { |token| GREETING_TOKENS.include?(token) || ACK_TOKENS.include?(token) }
+  end
+
+  def commercial_question?
+    return true if @text.match?(SHORT_COMMERCIAL)
+
+    @text.match?(COMMERCIAL) && @text.match?(QUESTION)
+  end
+
+  def revision_requested?
+    @text.scan(/[^.!;?\n]+\??/).any? do |part|
+      next false if part.match?(DECLINED_REVISION)
+
+      topic = part.match?(QUOTE_TOPIC)
+      scope = part.match?(SCOPE_TOPIC)
+      part.match?(NEW_QUOTE) ||
+        (topic && part.match?(/\b(?:atualiz|recalcul|retific|revis|reajust|refaz|refac|corrig)\w*/)) ||
+        (part.match?(REVISION_ACTION) && topic && scope) ||
+        (topic && part.match?(/\bquanto\s+(?:fica|ficaria|sai|sairia|custa|custaria)\b/) && (scope || part.match?(/\b(?:com|sem|se|mais|tambem)\b/)))
+    end
+  end
+end

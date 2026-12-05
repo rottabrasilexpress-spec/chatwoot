@@ -1,0 +1,352 @@
+# Decides whether a client message puts the conversation in Caio Atenção, and
+# why. It only reads: the processor applies the outcome, and the audit runs it
+# over past messages without changing anything.
+#
+# Phases of a conversation:
+#   archived    archived, or a new conversation of a contact who was archived;
+#               any real return from the client (not a bare "ok") counts.
+#   closed      client already closed or the service was finished;
+#   post_quote  a quote with values was sent (budget labels or the message);
+#   pre_quote   everything else.
+# Closing intent, documents, payment, contract, complaints and asking for a
+# person count in every phase. The rest counts only after a quote.
+class Rotta::AutomaticLabels::CaioDecision
+  BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
+                     orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo emitir-contrato].freeze
+  CLOSED_STAGES = %w[clientes-fechados finalizados].freeze
+  ARCHIVED_LABELS = %w[arquivado arquivados].freeze
+  ARCHIVED_PATTERN = '(^|,)(\\[[0-9]+\\] |[0-9]+-)?arquivados?(,|$)'.freeze
+  LLM_MIN_CONFIDENCE = 0.75
+  IMAGE_MIN_CONFIDENCE = 0.7
+  RECOVERY_WINDOW_INCOMING = 3
+  QUOTE_VALUE = 'R[$][[:space:]]*[0-9]'.freeze
+  QUOTE_WORDS = '(or[çc]amento|proposta|valor|frete|op[çc][ãa]o|total|investimento|fica|ficou|sai |pre[çc]o)'.freeze
+  PRE_QUOTE_HEADER = 'pr[ée][[:space:]‐‑–—-]*or[çc]amento'.freeze
+  OFFER_TO_ADVANCE = /
+    \b(?:(?:podemos|posso|quer|deseja|vamos|gostaria\ de)\s+(?:\w+\s+){0,2}
+         (?:seguir|prosseguir|dar\ andamento|reservar|agendar|fechar|confirmar|garantir|montar\ o\ contrato|
+            gerar\ o\ contrato|preparar\ o\ contrato|emitir\ o\ contrato|enviar\ o\ contrato|mandar\ o\ contrato)|
+       qual\s+(?:\w+\s+){0,2}opc\w+|fechado\ entao|posso\ confirmar|
+       confirma\w*\s+(?:a\ data|a\ reserva|o\ agendamento|pra\ mim|para\ mim))\b
+  /x
+  DOCUMENT_REQUEST = /\b(?:document\w*|rg|cpf|cnh|identidade|comprovante|contrato\ assinado|assinatura|foto\ do\ documento)\b/x
+
+  Rules = Rotta::AutomaticLabels::CaioRules
+  Classifier = Rotta::AutomaticLabels::HumanNeedClassifier
+
+  Outcome = Struct.new(:apply, :category, :reason, :detail, :source, :confidence, :phase, :recovered,
+                       :archived_at, :archived_conversation_id, :skip_reason, :wait_for_reply, :excerpt,
+                       keyword_init: true) do
+    def apply?
+      apply == true
+    end
+
+    def to_attributes(message)
+      {
+        'category' => category,
+        'reason' => reason,
+        'detail' => detail.presence,
+        'source' => source,
+        'confidence' => confidence,
+        'phase' => phase,
+        'message_id' => message.id,
+        'excerpt' => excerpt.presence,
+        'applied_at' => Time.current.iso8601,
+        'recovered_from_archive' => recovered == true,
+        'archived_at' => archived_at.presence,
+        'archived_conversation_id' => archived_conversation_id
+      }.compact
+    end
+
+    def log_metadata
+      {
+        'category' => category,
+        'reason' => apply? ? reason : skip_reason,
+        'detail' => detail.to_s.first(240).presence,
+        'source' => source,
+        'confidence' => confidence,
+        'phase' => phase,
+        'recovered_from_archive' => (recovered == true ? true : nil)
+      }.compact
+    end
+  end
+
+  # labels: the labels to judge by (the audit passes the labels without
+  # Caio Atenção, as if it had not been applied yet).
+  def initialize(message, llm: true, classifier: nil, labels: nil)
+    @message = message
+    @conversation = message.conversation
+    @llm = llm && Classifier.available?
+    @classifier = classifier || Classifier.new
+    @labels = labels
+  end
+
+  def call
+    return skip('nao_e_mensagem_do_cliente') unless client_message?
+
+    @analysis = Rules.analyze(text)
+    return skip('resposta_automatica') if @analysis.auto_reply
+
+    phase = detect_phase
+    return archived_outcome if phase == 'archived'
+
+    sibling = archived_sibling
+    return recovery_outcome(sibling) if sibling
+
+    main_outcome(phase)
+  end
+
+  # The client asked something after the quote and nobody answered.
+  def unanswered_outcome(minutes)
+    text
+    Outcome.new(apply: true, category: 'sem_resposta', reason: Rules::CATEGORIES['sem_resposta'],
+                detail: "Sem resposta há #{minutes} minutos", source: 'tempo', confidence: 1.0,
+                phase: 'post_quote', excerpt: excerpt)
+  end
+
+  private
+
+  def main_outcome(phase)
+    strong = @analysis.categories(Rules::ANY).first
+    return applied(strong, phase) if strong
+
+    attachment = attachment_outcome(phase)
+    return attachment if attachment
+
+    post = phase == 'post_quote'
+    return applied('aceite', phase, source: 'contexto') if post && @analysis.acceptance && company_offered_to_advance?
+
+    direct = post ? @analysis.categories(Rules::POST).first : nil
+    return applied(direct, phase) if direct
+    return applied('audio', phase, detail: @transcription_error) if post && @audio_pending && @analysis.empty?
+    return skip('sem_pedido', phase) if @analysis.idle? || (@analysis.greeting && !@analysis.question)
+    return post_quote_check(phase) if post
+    return ask_llm(phase, hint: nil) if @analysis.hint && @llm
+
+    skip('sem_sinal_de_fechamento', phase)
+  end
+
+  def post_quote_check(phase)
+    hint = @analysis.categories(Rules::CHECK).first
+    unless @llm
+      return applied(hint, phase) if hint
+
+      return skip('sem_ia_para_confirmar', phase, wait: @analysis.question)
+    end
+
+    ask_llm(phase, hint: hint, fallback: hint)
+  end
+
+  def ask_llm(phase, hint:, fallback: nil)
+    decision = @classifier.call(llm_context(phase, hint))
+    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+      return applied(decision.category, phase, source: 'ia', confidence: decision.confidence, detail: decision.reason)
+    end
+
+    skip('ia_sem_necessidade', phase, wait: phase == 'post_quote' && @analysis.question,
+                                      detail: decision.reason, confidence: decision.confidence)
+  rescue Classifier::Error => e
+    return applied(fallback, phase, detail: 'IA indisponível; aplicado pela regra') if fallback
+
+    skip('ia_indisponivel', phase, wait: phase == 'post_quote' && @analysis.question, detail: e.message)
+  end
+
+  def archived_outcome
+    return skip('arquivado_sem_pedido', 'archived') if archived_idle?
+
+    applied(recovery_category, 'archived', recovered: true,
+                                           archived_at: @conversation.additional_attributes.to_h['rotta_archived_at'],
+                                           archived_conversation_id: @conversation.display_id)
+  end
+
+  def recovery_outcome(sibling)
+    return skip('arquivado_sem_pedido', 'archived') if archived_idle?
+
+    applied(recovery_category, 'archived', recovered: true,
+                                           archived_at: sibling.additional_attributes.to_h['rotta_archived_at'],
+                                           archived_conversation_id: sibling.display_id)
+  end
+
+  def recovery_category
+    @analysis.categories(Rules::ANY, Rules::POST).first ||
+      (attachments_of('file').any? ? 'documento' : 'retorno_arquivado')
+  end
+
+  # A bare "ok/obrigado", a refusal or a "vou pensar" is not a return.
+  def archived_idle?
+    return false if attachment_types.any?
+
+    @analysis.empty? || @analysis.ack || @analysis.decline || (@analysis.deferral && @analysis.signals.empty?)
+  end
+
+  # A new conversation of a contact whose earlier conversation is archived.
+  def archived_sibling
+    return if @conversation.contact_id.blank?
+    return if (canonical_labels & (BUDGET_STAGES + CLOSED_STAGES)).any?
+    return if prior_messages.where(message_type: :incoming).count >= RECOVERY_WINDOW_INCOMING
+
+    Conversation.where(account_id: @conversation.account_id, contact_id: @conversation.contact_id)
+                .where.not(id: @conversation.id)
+                .where('conversations.created_at < ?', @conversation.created_at)
+                .where('conversations.cached_label_list ~* ?', ARCHIVED_PATTERN)
+                .reorder(last_activity_at: :desc)
+                .first
+  end
+
+  def attachment_outcome(phase)
+    files = attachments_of('file')
+    return applied('documento', phase, detail: files.filter_map { |item| filename(item) }.join(', ').presence) if files.any?
+
+    image = attachments_of('image').first
+    return unless image
+
+    verdict = image_verdict(image)
+    if verdict
+      return unless verdict.document? && verdict.confidence >= IMAGE_MIN_CONFIDENCE
+
+      category = verdict.kind == 'comprovante' ? 'comprovante' : 'documento'
+      return applied(category, phase, source: 'ia', confidence: verdict.confidence, detail: verdict.reason)
+    end
+    return applied('documento', phase, source: 'contexto', detail: 'Imagem enviada depois de a empresa pedir documentos') if
+      company_requested_documents?
+
+    nil
+  end
+
+  def image_verdict(image)
+    return unless @llm && image.file.attached?
+
+    blob = image.file.blob
+    return if blob.byte_size.to_i > Classifier::MAX_IMAGE_BYTES
+
+    @classifier.classify_image(bytes: blob.download, content_type: blob.content_type, caption: @message.content)
+  rescue Classifier::Error, ActiveStorage::FileNotFoundError => e
+    @vision_error = e.message
+    nil
+  end
+
+  def detect_phase
+    labels = canonical_labels
+    return 'archived' if labels.intersect?(ARCHIVED_LABELS)
+    return 'closed' if labels.intersect?(CLOSED_STAGES)
+    return 'post_quote' if labels.intersect?(BUDGET_STAGES) || quote_sent_before?
+
+    'pre_quote'
+  end
+
+  def quote_sent_before?
+    company_messages.where('messages.content ~* ?', QUOTE_VALUE)
+                    .where('messages.content ~* ?', QUOTE_WORDS)
+                    .where('left(messages.content, 150) !~* ?', PRE_QUOTE_HEADER)
+                    .exists?
+  end
+
+  def company_offered_to_advance?
+    Rules.normalize(last_company_contents(1).first).match?(OFFER_TO_ADVANCE)
+  end
+
+  def company_requested_documents?
+    last_company_contents(3).any? { |content| Rules.normalize(content).match?(DOCUMENT_REQUEST) }
+  end
+
+  def last_company_contents(limit)
+    company_messages.reorder(created_at: :desc, id: :desc).limit(limit).pluck(:content)
+  end
+
+  def company_messages
+    prior_messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+  end
+
+  def prior_messages
+    @conversation.messages.where('(messages.created_at, messages.id) < (?, ?)', @message.created_at, @message.id)
+  end
+
+  def llm_context(phase, hint)
+    recent = prior_messages.where(private: false, message_type: [:incoming, :outgoing]).where.not(status: :failed)
+                           .reorder(created_at: :desc, id: :desc).limit(Classifier::MAX_CONTEXT_MESSAGES).to_a.reverse
+    {
+      phase: phase,
+      hint: hint && Rules::CATEGORIES[hint],
+      last_message: excerpt(900),
+      recent_messages: recent.map do |message|
+        { role: message.message_type == 'incoming' ? 'cliente' : 'empresa', content: describe(message) }
+      end
+    }
+  end
+
+  def describe(message)
+    content = Rules.clean(message.content).gsub(/\s+/, ' ').strip
+    types = message.attachments.map(&:file_type).map(&:to_s)
+    return content if types.empty?
+
+    [content.presence, "[anexo: #{types.join(', ')}]"].compact.join(' ')
+  end
+
+  def text
+    @text ||= [@message.content.to_s, transcript].compact_blank.join("\n")
+  end
+
+  def transcript
+    audio = attachments_of('audio').first
+    return unless audio
+
+    @audio_pending = true
+    return unless @llm
+
+    result = transcribe(audio)
+    @audio_pending = result.blank?
+    result
+  end
+
+  def transcribe(attachment)
+    return unless attachment.file.attached?
+    return if attachment.file.blob.byte_size.to_i > Rotta::OpenRouterTranscriber::BYTE_LIMIT
+
+    attachment.file.blob.open do |file|
+      Rotta::OpenRouterTranscriber.new.transcribe(file: file, filename: attachment.file.filename.to_s)
+    end
+  rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
+    @transcription_error = "Não foi possível transcrever o áudio: #{e.message}".first(240)
+    nil
+  end
+
+  def client_message?
+    @message.message_type == 'incoming' && !@message.private? && [nil, 'text'].include?(@message.content_type)
+  end
+
+  def attachments_of(type)
+    @message.attachments.select { |attachment| attachment.file_type.to_s == type }
+  end
+
+  def attachment_types
+    @attachment_types ||= @message.attachments.map { |attachment| attachment.file_type.to_s }
+  end
+
+  def filename(attachment)
+    attachment.file.attached? ? attachment.file.filename.to_s : nil
+  end
+
+  def excerpt(limit = 280)
+    cleaned = Rules.clean(text).gsub(/\s+/, ' ').strip
+    cleaned = "[#{attachment_types.uniq.join(', ')}]" if cleaned.blank? && attachment_types.any?
+    cleaned.first(limit)
+  end
+
+  def canonical_labels
+    @canonical_labels ||= Array(@labels || @conversation.label_list).map do |label|
+      I18n.transliterate(label.to_s).downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '').sub(/\A\d+-/, '')
+    end
+  end
+
+  def applied(category, phase, source: 'regra', confidence: 1.0, detail: nil, recovered: false, archived_at: nil,
+              archived_conversation_id: nil)
+    Outcome.new(apply: true, category: category, reason: Rules::CATEGORIES.fetch(category, Rules::CATEGORIES['ia']),
+                detail: detail, source: source, confidence: confidence, phase: phase, recovered: recovered,
+                archived_at: archived_at, archived_conversation_id: archived_conversation_id, excerpt: excerpt)
+  end
+
+  def skip(reason, phase = nil, wait: false, detail: nil, confidence: nil)
+    Outcome.new(apply: false, skip_reason: reason, phase: phase, wait_for_reply: wait == true, detail: detail,
+                confidence: confidence, excerpt: client_message? ? excerpt : nil)
+  end
+end
