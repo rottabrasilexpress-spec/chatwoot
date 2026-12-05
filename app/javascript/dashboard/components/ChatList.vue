@@ -1110,7 +1110,9 @@ const startResizingConversationList = event => {
   event.preventDefault();
   isResizingConversationList.value = true;
   resizeStartX.value = event.clientX;
-  resizeStartWidth.value = conversationListWidth.value;
+  // Start from the width on screen: CSS may cap a stored width.
+  const list = event.currentTarget?.closest?.('.rotta-conversations-list');
+  resizeStartWidth.value = list?.offsetWidth || conversationListWidth.value;
   window.addEventListener('pointermove', resizeConversationList);
   window.addEventListener('pointerup', stopResizingConversationList);
   document.body.classList.add('rotta-is-resizing-conversations');
@@ -1396,7 +1398,9 @@ watch(conversationSearchQuery, searchQuery => {
 .rotta-conversations-list {
   width: var(--rotta-conversation-list-width, 340px);
   min-width: 300px;
-  max-width: 640px;
+  /* A width saved on a large monitor must not squeeze the open chat: keep
+     ~420px for messages next to the sidebar and the AI panel. */
+  max-width: max(300px, min(640px, 100vw - 1011px));
 }
 
 .rotta-chat-list-resizer {
