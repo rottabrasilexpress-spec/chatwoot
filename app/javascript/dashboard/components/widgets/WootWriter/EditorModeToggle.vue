@@ -94,7 +94,7 @@ const selectMode = mode => {
   <div
     role="group"
     :aria-disabled="disabled || isReplyRestricted"
-    class="flex shrink items-center w-auto min-w-0 max-w-full h-8 p-1 overflow-x-auto [scrollbar-width:none] transition-all border rounded-full bg-n-alpha-2 group relative duration-300 ease-in-out z-0 active:scale-[0.995] active:duration-75"
+    class="flex shrink items-center w-auto min-w-0 max-w-full h-8 p-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-all border rounded-full bg-n-alpha-2 group relative duration-300 ease-in-out z-0 active:scale-[0.995] active:duration-75"
     :class="{
       'cursor-not-allowed': disabled || isReplyRestricted,
     }"

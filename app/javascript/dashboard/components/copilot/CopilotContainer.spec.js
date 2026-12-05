@@ -29,9 +29,11 @@ vi.mock('dashboard/composables/useUISettings', async () => {
     }),
   };
 });
-vi.mock('@vueuse/core', () => ({
-  useWindowSize: () => ({ width: ref(1024) }),
-}));
+vi.mock('@vueuse/core', async () => {
+  const { ref: createRef } = await import('vue');
+  testState.windowWidth = createRef(1024);
+  return { useWindowSize: () => ({ width: testState.windowWidth }) };
+});
 vi.mock('dashboard/composables/store', async () => {
   const { ref: createRef } = await import('vue');
   const refs = {
@@ -103,6 +105,19 @@ describe('CopilotContainer', () => {
     testState.messageRecords = {};
     testState.uiSettings.value = { is_copilot_panel_open: true };
     testState.refs.getSelectedChat.value = { id: 1 };
+    testState.windowWidth.value = 1024;
+  });
+
+  it('does not cover a phone screen with a panel another device left open', async () => {
+    testState.windowWidth.value = 390;
+    const wrapper = mountComponent();
+    expect(wrapper.findComponent({ name: 'Copilot' }).exists()).toBe(false);
+
+    testState.uiSettings.value = { is_copilot_panel_open: false };
+    await nextTick();
+    testState.uiSettings.value = { is_copilot_panel_open: true };
+    await nextTick();
+    expect(wrapper.findComponent({ name: 'Copilot' }).exists()).toBe(true);
   });
 
   it('clears the selected thread when the conversation changes', async () => {

@@ -2398,7 +2398,7 @@ onUnmounted(() => {
 }
 
 .rotta-layout-picker button:hover,
-.rotta-layout-picker__button--active {
+.rotta-layout-picker button.rotta-layout-picker__button--active {
   border-color: #2781f6;
   color: #2781f6;
   background: rgb(39 129 246 / 0.08);
@@ -2740,7 +2740,7 @@ button.rotta-summary-card:focus-visible {
   @apply text-n-blue-11 border-n-blue-7;
 }
 
-.rotta-view-tab--active {
+.rotta-view-tabs button.rotta-view-tab--active {
   @apply text-n-blue-11 bg-n-blue-2 border-n-blue-7;
 }
 

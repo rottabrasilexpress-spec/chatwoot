@@ -63,6 +63,18 @@ const isSmallScreen = computed(
   () => windowWidth.value < wootConstants.SMALL_SCREEN_BREAKPOINT
 );
 
+// The open flag is a server-side UI setting shared by every device. On a
+// phone the panel covers the whole page, so only show it there once the
+// agent opens it in this tab, not because a desktop session left it open.
+const openedInThisTab = ref(false);
+watch(
+  () => uiSettings.value?.is_copilot_panel_open,
+  (isOpen, wasOpen) => {
+    if (!isOpen) openedInThisTab.value = false;
+    else if (wasOpen === false) openedInThisTab.value = true;
+  }
+);
+
 const selectedCopilotThreadId = ref(null);
 const conversationAiRefreshPromises = new Map();
 const conversationAiRequests = reactive(new Map());
@@ -127,6 +139,7 @@ const { brief } = useConversationAiBrief({
   user: currentUser,
   lastPublicMessage,
   openPanel: () => {
+    if (isSmallScreen.value) return;
     if (uiSettings.value?.is_conversation_ai_open) return;
     updateUISettings({
       is_contact_sidebar_open: false,
@@ -195,7 +208,10 @@ const shouldShowCopilotPanel = computed(() => {
   const canUseCopilotPanel =
     isEnterprise || isCaptainEnabled || captainTasksEnabled.value;
   return (
-    canUseCopilotPanel && isCopilotPanelOpen && !uiFlags.value.fetchingList
+    canUseCopilotPanel &&
+    isCopilotPanelOpen &&
+    !uiFlags.value.fetchingList &&
+    (!isSmallScreen.value || openedInThisTab.value)
   );
 });
 
