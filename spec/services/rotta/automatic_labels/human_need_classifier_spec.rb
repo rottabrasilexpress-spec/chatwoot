@@ -1,39 +1,62 @@
 require 'rails_helper'
 
 RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
-  it 'sends the fixed DeepSeek model with a bounded context and token budget' do
-    response = double(success?: true, code: 200, parsed_response: {
-      'choices' => [{ 'message' => { 'content' => '{"needs_human":true,"confidence":0.91,"reason":"pedido claro"}' } }]
-    })
+  def response_with(content)
+    double(success?: true, code: 200, parsed_response: { 'choices' => [{ 'message' => { 'content' => content } }] })
+  end
+
+  it 'sends the model with fallbacks, JSON mode and a bounded context' do
     http_client = double
     request = nil
     allow(http_client).to receive(:post) do |*arguments|
       request = arguments
-      response
+      response_with('{"needs_human":true,"confidence":0.91,"category":"duvida_comercial","reason":"pergunta sobre o valor"}')
     end
 
     decision = described_class.new(http_client:, api_key: 'test-key').call(
-      last_message: 'x' * 900,
-      recent_messages: Array.new(6) { |index| { role: 'cliente', content: "mensagem #{index} #{'y' * 900}" } }
+      last_message: 'x' * 3000, phase: 'post_quote', hint: 'duvida_comercial',
+      recent_messages: Array.new(20) { |index| { role: 'cliente', content: "mensagem #{index} #{'y' * 900}" } }
     )
 
     body = JSON.parse(request[1][:body])
     expect(request[0]).to eq(described_class::ENDPOINT)
-    expect(body['model']).to eq('deepseek/deepseek-v4-flash-0731')
-    expect(body['max_tokens']).to eq(120)
-    expect(body['messages'][1]['content'].bytesize).to be < 4_000
-    expect(decision).to have_attributes(needs_human: true, confidence: 0.91)
+    expect(body['models']).to eq([described_class::MODEL, *described_class::FALLBACK_MODELS])
+    expect(body['max_tokens']).to eq(described_class::MAX_TOKENS)
+    expect(body['response_format']).to eq('type' => 'json_object')
+    context = JSON.parse(body['messages'][1]['content'])
+    expect(context['mensagens_recentes'].size).to eq(described_class::MAX_CONTEXT_MESSAGES)
+    expect(decision).to have_attributes(needs_human: true, confidence: 0.91, category: 'duvida_comercial')
+  end
+
+  it 'maps an unknown category to ia' do
+    http_client = double(post: response_with('{"needs_human":true,"confidence":0.8,"category":"outra","reason":"x"}'))
+
+    decision = described_class.new(http_client:, api_key: 'test-key').call(last_message: 'valor')
+
+    expect(decision.category).to eq('ia')
   end
 
   it 'fails closed when the model does not return valid JSON' do
-    response = double(success?: true, code: 200, parsed_response: {
-      'choices' => [{ 'message' => { 'content' => 'não sei' } }]
-    })
-    http_client = double
-    allow(http_client).to receive(:post).and_return(response)
+    http_client = double(post: response_with('não sei'))
 
-    expect {
+    expect do
       described_class.new(http_client:, api_key: 'test-key').call(last_message: 'valor')
-    }.to raise_error(Rotta::AutomaticLabels::HumanNeedClassifier::Error)
+    end.to raise_error(described_class::Error)
+  end
+
+  it 'fails without an API key' do
+    expect do
+      described_class.new(http_client: double, api_key: '').call(last_message: 'valor')
+    end.to raise_error(described_class::Error)
+  end
+
+  it 'classifies an image as a document' do
+    http_client = double(post: response_with('{"kind":"documento","confidence":0.93,"reason":"foto de RG"}'))
+
+    verdict = described_class.new(http_client:, api_key: 'test-key')
+                             .classify_image(bytes: 'abc', content_type: 'image/jpeg', caption: nil)
+
+    expect(verdict).to have_attributes(kind: 'documento', confidence: 0.93)
+    expect(verdict).to be_document
   end
 end

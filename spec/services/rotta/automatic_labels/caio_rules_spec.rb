@@ -1,0 +1,61 @@
+require 'rails_helper'
+
+RSpec.describe Rotta::AutomaticLabels::CaioRules do
+  def analysis(text)
+    described_class.analyze(text)
+  end
+
+  def categories(text)
+    analysis(text).categories
+  end
+
+  it 'flags closing intent in any phase' do
+    expect(analysis('Quero fechar').categories(described_class::ANY)).to eq(['quer_fechar'])
+    expect(analysis('pode fechar').categories(described_class::ANY)).to eq(['quer_fechar'])
+  end
+
+  it 'flags closing with an obstacle' do
+    expect(categories('quero fechar mas só consigo pagar mês que vem')).to include('quer_fechar_com_empecilho')
+  end
+
+  it 'counts bare acceptance words only after a quote' do
+    expect(analysis('Aceito').categories(described_class::ANY)).to be_empty
+    expect(analysis('Aceito').categories(described_class::POST)).to eq(['quer_fechar'])
+  end
+
+  it 'reads closing with another company as a refusal' do
+    ['ja fechamos o contrato com uma empresa do RS', 'Já está fechado com a Granero', 'Mas não vou prosseguir com vocês',
+     'consegui um frete mais em conta', 'Por enquanto não vamos fecha tá bom', 'Cancelar'].each do |text|
+      expect(analysis(text)).to be_idle, text
+    end
+  end
+
+  it 'keeps a price objection after a refusal' do
+    expect(categories('o valor nao deu pra mim ficou alto')).to include('negociacao')
+  end
+
+  it 'does not read "fechar o aluguel" as closing the move' do
+    expect(categories('preciso fechar o aluguel primeiro')).not_to include('quer_fechar')
+  end
+
+  it 'treats greetings, dots and deferrals as idle' do
+    expect(analysis('Bom dia tudo bem?').greeting).to be(true)
+    expect(categories('Bom dia tudo bem?')).to be_empty
+    expect(analysis('.')).to be_idle
+    expect(analysis('Daqui 1 ano')).to be_idle
+    expect(analysis('Gostei vou olhar direitinho e aviso em breve')).to be_idle
+  end
+
+  it 'marks spam and reactions as automatic replies' do
+    expect(analysis('Seu numero pode ser desabilitado, faça uma recarga').auto_reply).to be(true)
+    expect(analysis('❤️ [ reação ]').auto_reply).to be(true)
+  end
+
+  it 'ignores lines quoted from the company' do
+    expect(categories("> Quero fechar\nok")).to be_empty
+  end
+
+  it 'marks a commercial question for checking' do
+    expect(analysis('Qual o prazo de entrega?').categories(described_class::CHECK)).to eq(['duvida_comercial'])
+  end
+end

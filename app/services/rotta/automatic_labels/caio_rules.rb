@@ -130,7 +130,8 @@ class Rotta::AutomaticLabels::CaioRules
        desconto|abatimento|abaixar|baixar\ (?:o|esse|um\ pouco)|consegue\ (?:baixar|melhorar|reduzir|fazer\ por|chegar|fazer\ mais\ barato)|
        (?:faz|faria|fazem|fecha|fecham|fazer)\ (?:por|em)\ (?:r\$\ ?)?\d|melhor\ (?:valor|preco|condicao)|
        outra\ empresa\ (?:cobrou|fez|passou|faz|cobra|me\ passou)|mais\ barato|valor\ menor|orcamento\ menor|
-       condicoes|condicao\ melhor|negociar|negociacao|
+       condicoes|condicao\ melhor|negociar|negociacao|inacessivel|
+       (?:fora|acima)\ do\ (?:meu|nosso)\ (?:orcamento|bolso)|(?:so|ate)\ (?:consigo|posso|tenho)\ (?:pagar\ )?(?:ate\ )?r?\$?\s?\d|
        ficou\ (?:muito\ |bem\ |um\ pouco\ |meio\ )?(?:alto|salgado|pesado|puxado)|(?:ta|esta|muito|meio)\ (?:alto|salgado|puxado)|
        nao\ (?:deu|da|cabe)\ (?:pra|para)\ (?:mim|nos|gente|a\ gente)|
        saiu\ (?:um\ pouco\ |bem\ |muito\ )?(?:do|acima\ do|fora\ do)\ (?:que|meu|nosso))\b

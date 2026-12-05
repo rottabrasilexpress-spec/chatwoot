@@ -8,6 +8,7 @@ module Rotta
     TARGET_LABEL = 'caio-atencao'
     ACCOUNT_ENV = 'ROTTABRASIL_CHATWOOT_ACCOUNT_ID'
     USER_ENV = 'ROTTABRASIL_CAIO_USER_ID'
+    DEFAULT_MESSAGE = 'A etiqueta Caio Atenção foi adicionada a esta conversa.'
 
     class << self
       def call(conversation:, changed_attributes:, occurred_at:)
@@ -31,12 +32,25 @@ module Rotta
           label: TARGET_LABEL,
           occurred_at: occurred_at.to_f,
           title: 'Caio Atenção',
-          message: 'A etiqueta Caio Atenção foi adicionada a esta conversa.',
+          message: alert_message(conversation),
           contact: contact_data(conversation)
         }
       end
 
       private
+
+      # The reason the automation recorded; a person adding the label by hand
+      # leaves none, or an old one from an earlier time.
+      def alert_message(conversation)
+        info = conversation.additional_attributes.to_h['rotta_caio_attention'].to_h
+        applied_at = Time.zone.parse(info['applied_at'].to_s) if info['applied_at'].present?
+        return DEFAULT_MESSAGE if info['reason'].blank? || applied_at.nil? || applied_at < 2.minutes.ago
+
+        prefix = info['recovered_from_archive'] ? 'Recuperado dos arquivados. ' : ''
+        "#{prefix}#{info['reason']}"
+      rescue ArgumentError
+        DEFAULT_MESSAGE
+      end
 
       def rotta_account?(conversation)
         conversation.account_id.to_i == ENV.fetch(ACCOUNT_ENV, '1').to_i

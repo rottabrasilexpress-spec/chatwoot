@@ -123,7 +123,8 @@ class Rotta::AutomaticLabels::CaioDecision
     post = phase == 'post_quote'
     return applied('aceite', phase, source: 'contexto') if post && @analysis.acceptance && company_offered_to_advance?
 
-    direct = post ? @analysis.categories(Rules::POST).first : nil
+    # "Gostei, vou olhar e aviso" is polite interest, not a request yet.
+    direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
     return applied('audio', phase, detail: @transcription_error) if post && @audio_pending && @analysis.empty?
     return skip('sem_pedido', phase) if @analysis.idle? || (@analysis.greeting && !@analysis.question)
