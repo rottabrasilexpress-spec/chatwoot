@@ -5,6 +5,7 @@ import { useAlert } from 'dashboard/composables';
 import { formatBytes } from 'shared/helpers/FileHelper';
 import { dynamicTime, shortTimestamp } from 'shared/helpers/timeHelper';
 import { downloadFile } from '@chatwoot/utils';
+import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import {
   MEDIA_TYPES,
   NON_FILE_TYPES,
@@ -76,7 +77,7 @@ const onDownloadFile = async attachment => {
   const { id, file_type: type, data_url: url, extension } = attachment;
   try {
     downloadingId.value = id;
-    await downloadFile({ url, type, extension });
+    await downloadFile({ url: sameOriginStorageUrl(url), type, extension });
   } catch (error) {
     useAlert(t('CONVERSATION_SIDEBAR.SHARED_FILES.DOWNLOAD_ERROR'));
   } finally {

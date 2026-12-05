@@ -141,6 +141,21 @@ export const getHostNameFromURL = url => {
   }
 };
 
+// Attachment URLs carry the installation's public host, but the dashboard can
+// be opened on another host of the same app. Fetching from a different host is
+// blocked by CORS, so downloads and previews read stored files from the host
+// in use.
+export const sameOriginStorageUrl = rawUrl => {
+  if (!rawUrl || typeof window === 'undefined') return rawUrl;
+  try {
+    const url = new URL(rawUrl, window.location.origin);
+    if (!url.pathname.startsWith('/rails/active_storage/')) return rawUrl;
+    return `${window.location.origin}${url.pathname}${url.search}`;
+  } catch (error) {
+    return rawUrl;
+  }
+};
+
 // Shared with the mobile app via @chatwoot/utils.
 export { extractFilenameFromUrl } from '@chatwoot/utils';
 

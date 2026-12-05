@@ -1,6 +1,7 @@
 <script setup>
 import { computed, getCurrentInstance, ref, useTemplateRef } from 'vue';
 import { downloadFile } from '@chatwoot/utils';
+import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import { useEmitter } from 'dashboard/composables/emitter';
 import { emitter } from 'shared/helpers/mitt';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -89,7 +90,7 @@ const changePlaybackSpeed = () => {
 };
 
 const downloadRecording = () => {
-  downloadFile({ url: props.src, type: 'audio' });
+  downloadFile({ url: sameOriginStorageUrl(props.src), type: 'audio' });
 };
 </script>
 

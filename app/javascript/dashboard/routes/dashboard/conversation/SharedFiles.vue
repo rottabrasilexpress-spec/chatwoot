@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter } from 'dashboard/composables/store';
 import { downloadFile } from '@chatwoot/utils';
+import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import {
   MEDIA_TYPES,
   NON_FILE_TYPES,
@@ -69,7 +70,7 @@ const saveDroppedAttachment = async droppedAttachment => {
       file_type: type,
       extension,
     } = droppedAttachment.attachment;
-    await downloadFile({ url, type, extension });
+    await downloadFile({ url: sameOriginStorageUrl(url), type, extension });
   }
 };
 

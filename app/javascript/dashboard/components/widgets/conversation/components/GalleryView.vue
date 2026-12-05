@@ -8,6 +8,7 @@ import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
 import { useImageZoom } from 'dashboard/composables/useImageZoom';
 import { messageTimestamp } from 'shared/helpers/timeHelper';
 import { downloadFile } from '@chatwoot/utils';
+import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
@@ -135,7 +136,7 @@ const onClickDownload = async () => {
 
   try {
     isDownloading.value = true;
-    await downloadFile({ url, type, extension });
+    await downloadFile({ url: sameOriginStorageUrl(url), type, extension });
   } catch (error) {
     useAlert(t('GALLERY_VIEW.ERROR_DOWNLOADING'));
   } finally {
