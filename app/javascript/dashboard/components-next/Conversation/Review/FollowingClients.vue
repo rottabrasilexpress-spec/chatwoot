@@ -166,7 +166,7 @@ const time = message =>
                 </span>
               </span>
               <span
-                class="mt-1 block whitespace-pre-line break-words text-sm leading-relaxed line-clamp-2"
+                class="mt-1 break-words text-sm leading-relaxed line-clamp-2"
                 :class="
                   isOurs(item.last_message)
                     ? 'text-n-slate-11'
