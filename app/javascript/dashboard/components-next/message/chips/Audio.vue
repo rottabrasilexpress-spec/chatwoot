@@ -2,10 +2,12 @@
 import {
   computed,
   onMounted,
+  onBeforeUnmount,
   useTemplateRef,
   ref,
   getCurrentInstance,
 } from 'vue';
+import { cachedPeaks, loadPeaks, resamplePeaks } from './audioWaveform.js';
 import Icon from 'next/icon/Icon.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import { useMapGetter } from 'dashboard/composables/store';
@@ -148,11 +150,45 @@ const duration = ref(0);
 const PLAYBACK_SPEEDS = [1, 1.5, 2];
 const playbackSpeed = ref(1);
 const waveformLabel = 'Posição do áudio';
-const waveformBars = [
-  24, 42, 31, 58, 38, 72, 46, 88, 54, 36, 64, 80, 48, 30, 62, 44, 76, 52, 34,
-  68, 45, 84, 58, 38, 70, 48, 30, 56, 74, 42, 64, 36, 82, 50, 28, 60, 44, 72,
-  34, 54, 40, 66, 32, 48, 27,
-];
+
+// The bars follow the recording's real loudness, and only as many as fit
+// the bubble are drawn (3px bar + 2px gap), so narrow phones never overflow.
+const BAR_STEP = 5;
+const MIN_BARS = 8;
+const MAX_BARS = 60;
+const waveformEl = ref(null);
+const rootEl = ref(null);
+const barCount = ref(28);
+const peaks = ref(cachedPeaks(transcriptKey.value));
+// Until the file is read (or if it cannot be), a low, even line: no made-up
+// speech pattern.
+const RESTING_PEAKS = Array.from(
+  { length: 60 },
+  (_, i) => 0.22 + 0.08 * Math.sin(i * 1.7) * Math.sin(i * 0.45)
+);
+const waveformBars = computed(() =>
+  resamplePeaks(peaks.value || RESTING_PEAKS, barCount.value).map(level =>
+    Math.round(Math.max(0.12, level) * 100)
+  )
+);
+
+let resizeObserver = null;
+let visibilityObserver = null;
+
+const fitBars = () => {
+  const width = waveformEl.value?.clientWidth || 0;
+  if (!width) return;
+  barCount.value = Math.max(
+    MIN_BARS,
+    Math.min(MAX_BARS, Math.floor((width + 2) / BAR_STEP))
+  );
+};
+
+const readWaveform = async () => {
+  if (peaks.value || !playbackURL.value) return;
+  const result = await loadPeaks(transcriptKey.value, playbackURL.value);
+  if (result) peaks.value = result;
+};
 
 const { uid } = getCurrentInstance();
 
@@ -191,6 +227,29 @@ const onLoadedMetadata = () => {
 onMounted(() => {
   const d = audioPlayer.value?.duration;
   if (Number.isFinite(d)) duration.value = d;
+
+  fitBars();
+  if (typeof ResizeObserver !== 'undefined' && waveformEl.value) {
+    resizeObserver = new ResizeObserver(fitBars);
+    resizeObserver.observe(waveformEl.value);
+  }
+  // Read the file only when the note scrolls into view.
+  if (typeof IntersectionObserver !== 'undefined' && rootEl.value) {
+    visibilityObserver = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      visibilityObserver?.disconnect();
+      visibilityObserver = null;
+      readWaveform();
+    });
+    visibilityObserver.observe(rootEl.value);
+  } else {
+    readWaveform();
+  }
+});
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  visibilityObserver?.disconnect();
 });
 
 // Listen for global audio play events and pause if it's not this audio
@@ -329,6 +388,7 @@ const onEnd = () => {
   />
   <div
     v-bind="$attrs"
+    ref="rootEl"
     class="rotta-audio"
     :class="{
       'rotta-audio--outgoing': isOutgoing,
@@ -369,6 +429,7 @@ const onEnd = () => {
       </button>
       <div class="rotta-audio__track">
         <div
+          ref="waveformEl"
           class="rotta-audio__waveform"
           role="slider"
           tabindex="0"
@@ -384,7 +445,7 @@ const onEnd = () => {
             class="rotta-audio__bar"
             :class="{
               'rotta-audio__bar--played':
-                index / waveformBars.length < waveformProgress / 100,
+                (index + 0.5) / waveformBars.length <= waveformProgress / 100,
             }"
             :style="{ height: `${bar}%` }"
           />
@@ -557,13 +618,16 @@ const onEnd = () => {
   /* Same height as the duration line below, so the waveform lines up with
      the play button. */
   margin-top: 1.25rem;
+  /* The bar count follows the width; this only guards a resize in flight. */
+  overflow: hidden;
   cursor: pointer;
 }
 
 .rotta-audio__bar {
-  flex: 0 1 3px;
-  min-width: 2px;
-  min-height: 4px;
+  flex: 0 0 3px;
+  width: 3px;
+  min-height: 3px;
+  transition: height 0.2s ease;
   background: var(--rotta-audio-bar);
   border-radius: 99px;
 }
@@ -709,6 +773,10 @@ const onEnd = () => {
 @media (prefers-reduced-motion: reduce) {
   .rotta-audio__transcribe .animate-spin {
     animation: none;
+  }
+
+  .rotta-audio__bar {
+    transition: none;
   }
 }
 </style>
