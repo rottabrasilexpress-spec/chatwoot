@@ -1,0 +1,51 @@
+// Phones: comfortable touch targets where the team taps all day (list
+// header, conversation header, composer, message actions). Measured before:
+// header icons 21px, back 21px, shortcuts 24px, Transcrever 14px.
+// Sizes are in px because the root font is 14px.
+
+@media (max-width: 767px) {
+  .rotta-list-header button,
+  .rotta-conversation-header
+    button:not(.rotta-header-avatar-button):not(.rotta-back-button):not(
+      .truncate
+    ),
+  .reply-box > .justify-between button {
+    min-width: 36px;
+    min-height: 36px;
+    justify-content: center;
+  }
+
+  .rotta-shortcut {
+    height: 34px !important;
+  }
+
+  .rotta-mode-tab {
+    height: 36px !important;
+  }
+
+  .rotta-message-action-trigger {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  // Small controls inside the voice note keep their look and get a larger
+  // invisible touch area.
+  .rotta-audio__play,
+  .rotta-audio__transcribe {
+    position: relative;
+  }
+
+  .rotta-audio__play::after,
+  .rotta-audio__transcribe::after {
+    position: absolute;
+    inset: -8px;
+    content: '';
+  }
+
+  // No grey flash on tap; buttons show their own pressed state.
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

@@ -141,7 +141,7 @@ const copyConversationId = async () => {
 <template>
   <div
     ref="conversationHeader"
-    class="flex flex-col flex-none gap-3 items-center justify-between w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 min-h-24 xl:min-h-12"
+    class="rotta-conversation-header flex flex-col flex-none gap-3 items-center justify-between w-full min-w-0 xl:flex-row px-3 pt-3 pb-2 min-h-24 xl:min-h-12"
     :class="{ 'rotta-kelvin-header': hasKelvinCaioLabel }"
   >
     <div

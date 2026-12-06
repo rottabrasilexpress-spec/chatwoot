@@ -30,6 +30,7 @@ import { domPurifyConfig } from 'shared/helpers/HTMLSanitizer.js';
 
 import { vResizeObserver } from '@vueuse/components';
 import { directive as onClickaway } from 'vue3-click-away';
+import { installMobileTapGuard } from 'shared/helpers/mobileTapGuard';
 
 import 'floating-vue/dist/style.css';
 import '@chatwoot/viz/style.css';
@@ -107,6 +108,9 @@ app.component('fluent-icon', FluentIcon);
 
 app.directive('resize', vResizeObserver);
 app.directive('on-clickaway', onClickaway);
+
+// Phones: a tap outside an open menu only closes it.
+installMobileTapGuard();
 
 // load common helpers into js
 commonHelpers();

@@ -116,7 +116,7 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
 
 <template>
   <div
-    class="flex flex-col gap-2 px-3 py-2"
+    class="rotta-list-header flex flex-col gap-2 px-3 py-2"
     :class="{
       'border-b border-n-strong': hasAppliedFiltersOrActiveFolders,
     }"
