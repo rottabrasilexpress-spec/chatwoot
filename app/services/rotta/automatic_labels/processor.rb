@@ -6,6 +6,8 @@ class Rotta::AutomaticLabels::Processor
   CAIO_LABEL = 'caio-atencao'.freeze
   # How long a question asked after the quote may wait before Caio is called.
   UNANSWERED_MINUTES = 30
+  # The assistant may answer an audio in several messages: wait for all of them.
+  AUDIO_REVIEW_DELAY = 45.seconds
 
   def initialize(message)
     @message = message
@@ -21,6 +23,7 @@ class Rotta::AutomaticLabels::Processor
     apply_first_contact if @settings['first_contact'] && incoming? && !revised
     apply_kelvin if @settings['kelvin'] && outgoing? && pre_budget?(@message.content)
     apply_caio_attention if @settings['caio_attention'] && incoming? && !@message.private?
+    schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
     raise
@@ -39,6 +42,19 @@ class Rotta::AutomaticLabels::Processor
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message, llm: false).unanswered_outcome(UNANSWERED_MINUTES)
     apply_caio_outcome(outcome, 'caio_unanswered')
+  end
+
+  # Runs for a client audio once the assistant answered it: the answer tells
+  # what the client said, without transcribing the audio again.
+  def review_audio
+    return unless @conversation && @account && @settings['caio_attention']
+    return if caio_label_present?
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_audio")
+
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).audio_reply_outcome
+    return apply_caio_outcome(outcome, 'caio_audio') if outcome.apply?
+
+    record('caio_audio', 'skipped', nil, outcome.log_metadata)
   end
 
   private
@@ -114,6 +130,24 @@ class Rotta::AutomaticLabels::Processor
 
       record(key, 'applied', nil, outcome.log_metadata.merge('labels' => @conversation.label_list))
     end
+  end
+
+  # On the first company message after a client audio that waits for it.
+  def schedule_audio_review
+    pending = @account.rotta_automatic_label_logs
+                      .where(conversation_id: @conversation.id, automation_key: 'caio_attention', status: 'skipped')
+                      .where("metadata->>'reason' = ?", Rotta::AutomaticLabels::CaioDecision::AUDIO_PENDING)
+                      .where('created_at > ?', Rotta::AutomaticLabels::CaioDecision::AUDIO_REPLY_WINDOW.ago)
+                      .order(created_at: :desc).first
+    return unless pending&.message
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{pending.message_id}:caio_audio")
+
+    earlier_reply = @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                                 .where('messages.created_at > ?', pending.message.created_at)
+                                 .where('(messages.created_at, messages.id) < (?, ?)', @message.created_at, @message.id)
+    return if earlier_reply.exists?
+
+    Rotta::CaioAudioReviewJob.set(wait: AUDIO_REVIEW_DELAY).perform_later(pending.message_id)
   end
 
   def schedule_unanswered_check

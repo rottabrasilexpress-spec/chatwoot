@@ -155,6 +155,11 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       Marque needs_human=false quando a mensagem for só saudação, agradecimento ou confirmação de recebimento; quando o
       cliente apenas passa dados para montar o orçamento (endereços, lista de itens, fotos de móveis); pedido inicial de
       orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar", "depois vejo"); ou resposta automática.
+      Se a última mensagem do cliente for um áudio sem transcrição, deduza o que ele disse pela
+      resposta_da_assistente_ao_audio e aplique os mesmos critérios. Exemplos: a assistente agradece a
+      confirmação de fechamento, explica forma de pagamento ou sinal, fala em registrar o pedido para o setor
+      responsável, responde a pedido de desconto ou a uma reclamação. Se a resposta só pede ou confirma dados
+      para o orçamento, ou só cumprimenta, marque needs_human=false.
       Use as mensagens recentes só como contexto. Não invente fatos.
       category deve ser uma destas: #{categories.join(', ')}.
       Retorne SOMENTE JSON válido:
@@ -169,7 +174,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       mensagens_recentes: Array(context[:recent_messages]).last(MAX_CONTEXT_MESSAGES).map do |item|
         { de: item[:role].to_s, texto: item[:content].to_s.first(MAX_MESSAGE_CHARS) }
       end,
-      ultima_mensagem_do_cliente: context[:last_message].to_s.first(MAX_MESSAGE_CHARS)
+      ultima_mensagem_do_cliente: context[:last_message].to_s.first(MAX_MESSAGE_CHARS),
+      resposta_da_assistente_ao_audio: context[:assistant_reply].to_s.first(MAX_MESSAGE_CHARS).presence
     }.compact
   end
 

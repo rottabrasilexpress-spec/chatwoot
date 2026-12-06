@@ -22,6 +22,7 @@ class Rotta::AutomaticLabels::CaioRules
     'interesse' => 'Cliente demonstrou interesse no orçamento',
     'aceite' => 'Cliente aceitou a proposta',
     'duvida_comercial' => 'Cliente tem dúvida sobre o orçamento',
+    'remarcacao' => 'Cliente quer remarcar ou mudar a data',
     'audio' => 'Cliente mandou áudio depois do orçamento',
     'sem_resposta' => 'Cliente perguntou e ficou sem resposta',
     'retorno_arquivado' => 'Cliente voltou depois de arquivado',
@@ -75,13 +76,15 @@ class Rotta::AutomaticLabels::CaioRules
     \b(?:quero|queremos|vou|vamos|podemos|posso|gostaria\ de|gostariamos\ de|decidi|decidimos|bora|ja\ quero|
          quero\ muito|queria|queriamos|da\ pra|da\ para|consigo|precisamos|preciso)\s+(?:\w+\s+){0,2}#{CLOSE_VERB}\b|
     \b(?:pra|para|p)\s+(?:a\ gente\ |nos\ |eu\ )?(?:#{FECHAR}|contrat(?:ar|armos)|fazer\s+com\s+voces)\b|
-    \b(?:pode\ fechar|pode\ agendar|pode\ reservar|pode\ marcar|vamos\ fechar|bora\ fechar)\b|
-    \b(?:fico|ficamos|vou\ ficar|vamos\ ficar|quero|escolhi|escolhemos|prefiro|preferimos|vou\ de|vamos\ de)\s+
+    \b(?:pode\ fechar|pode\ agendar|pode\ reservar|pode\ marcar|vamos\ fechar|bora\ fechar|negocio\ fechado)\b|
+    \b(?:fico|ficamos|vou\ ficar|vamos\ ficar|quero|queremos|vou\ querer|vamos\ querer|escolho|escolhi|escolhemos|
+         prefiro|preferimos|vou\ de|vamos\ de)\s+
        (?:com\s+)?(?:a\ |o\ )?(?:opcao|proposta|orcamento|plano|primeira|segunda|terceira|op)\b
   /x
   # Acceptance words only mean closing once there is a quote to accept.
   ACCEPT_WORDS = /
-    \b(?:aceito|aceitamos|aprovo|aprovamos|aprovado|confirmo|confirmamos|negocio\ fechado|ta\ fechado|esta\ fechado|
+    \A(?:ta\ |esta\ )?fechad[oa](?!\ com)\b|\A(?:eu\ )?topo(?:\ sim)?[\s!.]*\z|\btopamos\b|
+    \b(?:aceito|aceitamos|aprovo|aprovamos|aprovado|confirmo|confirmamos|ta\ fechado|esta\ fechado|
          pode\ seguir|pode\ prosseguir|pode\ confirmar|vamos\ nessa|fechado\ entao|entao\ fechado|fechamos|fechou)\b
   /x
   INTEREST = /\b(?:tenho\ interesse|temos\ interesse|gostei\ (?:muito\ )?(?:do|da|dos)\ (?:orcamento|proposta|valor|valores|atendimento)|
@@ -100,24 +103,35 @@ class Rotta::AutomaticLabels::CaioRules
          (?:pessoa|human[oa]|atendente|caio|responsavel|gerente|vendedor|dono|consultor|especialista|alguem|setor|telefone)|
        (?:chama|chame|passa|passe|transfere|transfira)\s+(?:(?:o|a|para|pro|pra)\s+)?(?:o\ |a\ )?(?:caio|human[oa]|atendente|responsavel|gerente)|
        (?:me|pode\ me|podem\ me|poderia\ me)\s+(?:liga|ligar|ligue|chama\ no\ telefone)|ligar\ (?:pra|para)\ mim|
-       e\ (?:um\ )?robo|voce\ e\ (?:um\ )?robo|tem\ alguem\ (?:ai|disponivel)|falar\ com\ alguem|atendente\ humano|
+       e\ (?:um\ )?robo|voce\ e\ (?:um\ )?robo|tem\ alguem\ (?:humano\ |de\ verdade\ )?(?:ai|ae|disponivel)|falar\ com\ alguem|
+       atendente\ humano|alguem\ humano|pessoa\ (?:de\ verdade|real)|(?:liga|ligar|ligue|liguem)\ (?:pra|para|p)\ mim|
        urgente|urgencia|com\ urgencia)\b
   /x
   PAYMENT = /
     \b(?:chave\ (?:do\ |de\ )?pix|qual\ (?:e\ )?(?:o\ |a\ )?(?:pix|chave)|manda\ (?:o\ |a\ )?(?:pix|chave)|
-       (?:pix|conta|dados)\ (?:de\ voces|da\ empresa|da\ rotta|bancarios?)|dados\ (?:bancarios|para\ (?:pagamento|deposito|transferencia))|
+       (?:pix|conta|dados)\ (?:de\ voces|da\ empresa|da\ rotta|bancarios?)|dados\ (?:bancarios|(?:para|pra|p)\ (?:o\ |a\ )?(?:pagamento|deposito|transferencia|pix))|
+       (?:pix|pagamento|pagar|deposito)\ (?:do|da|de)\ (?:sinal|entrada|reserva)|(?:sinal|entrada)\ (?:via|no|por|pelo)\ pix|
        como\ (?:\w+\ ){0,3}(?:pago|pagar|pagamos|pagamento|deposit\w*|transfer\w*)|
        (?:fiz|fizemos|realizei|efetuei|mandei|enviei|segue|seguem|ja\ fiz|acabei\ de\ fazer)\s+(?:o\ |a\ )?(?:pix|pagamento|deposito|transferencia|comprovante|sinal)|
        comprovante|paguei|pagamos|link\ (?:de|do|para|pra)\ pagamento|boleto)\b
   /x
   PAYMENT_CHOICE = /\A(?:(?:e|vai\ ser|sera|seria|prefiro|pode\ ser|vou\ pagar|pago|pagamento)\s+)*(?:no|via|pelo|por|em|de)?\s*
                     (?:pix|cartao(?:\ de\ credito|\ de\ debito)?|credito|debito|a\ vista|boleto|dinheiro|parcelado|transferencia)\b/x
-  CONTRACT = /\b(?:contrato|contratacao|assinatura|assinar|assinad[oa]|termo\ de\ servico)\b/
+  # "Nota fiscal" alone is often the invoice of a vehicle being shipped: only
+  # asking for the service's invoice counts.
+  CONTRACT = /\b(?:contrato|contratacao|assinatura|assinar|assinad[oa]|termo\ de\ servico|
+                  (?:emitir|emite|emissao\ d[ae]|mandar|manda|enviar|envia)\ (?:a\ )?(?:nota|nf|nfe)(?!\ d[aoe]\ (?:moto|carro|veiculo)))\b/x
+  RESCHEDULE = /\b(?:remarc\w*|reagend\w*|(?:mudar|trocar|alterar)\ (?:a\ )?data|adiar\ a\ (?:mudanca|data|coleta)|
+                    antecipar\ a\ (?:mudanca|data|coleta))\b/x
   DOCUMENTS = /\b(?:rg|cpf|cnh|cnpj|identidade|documentos?|comprovante\ de\ (?:residencia|endereco))\b/
   DOCUMENT_ACTION = /\b(?:mand\w*|envi\w*|segue|seguem|anex\w*|precis\w*|quais|qual|onde|passo|passar|aqui\ esta|ta\ ai|esta\ ai)\b/
   COMPLAINT = /
     \b(?:reclama\w*|absurdo|descaso|pessimo|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui|
-       ninguem\ (?:me\ )?(?:responde|atende|retorna)|nao\ (?:me\ )?(?:responderam|retornaram|deram\ retorno)|
+       ninguem\ (?:me\ )?(?:responde|atende|retorna)|
+       (?:voces|vcs|vc|voce)\ nao\ (?:me\ )?(?:respondem|responde|atendem|atende|retornam|retorna)|
+       ate\ agora\ nada[\s!.?]*\z|nada\ ate\ agora|
+       ainda\ (?:estou|to|tou|estamos)\ (?:esperando|aguardando)\ (?:o\ |a\ |seu\ |sua\ |pelo\ |pela\ )?
+         (?:valor|orcamento|retorno|resposta|proposta|cotacao|contato)(?!\ d[aoe]s?\ (?!voces|vcs|vc|rotta|empresa))|nao\ (?:me\ )?(?:responderam|retornaram|deram\ retorno)|
        (?:estou|to|tou|estamos|fico|fiquei)\ (?:esperando|aguardando)\ (?:ha|faz|desde|ate\ agora|(?:resposta|retorno)
          (?!\ d[aoe]s?\ (?!voces|vcs|vc|rotta|empresa)))|
        ja\ (?:mandei|perguntei|falei|pedi)\ (?:\w+\ ){0,3}(?:vezes|antes|ontem)|atrasad\w*|atraso|
@@ -141,7 +155,9 @@ class Rotta::AutomaticLabels::CaioRules
       (?:\ (?:do|da)\ \w+)?[\s?!.]*\z|
     \b(?:valor\ do\ (?:meu\ |nosso\ )?orcamento\ (?:solicitado|pedido|que\ (?:pedi|solicitei))|
        (?:me\ )?passa\ (?:ai\ |pra\ mim\ )?(?:o\ |a\ )(?:valor|orcamento|preco|cotacao)|
-       (?:conseguiu|conseguiram|conseguem|consegue)\ (?:ver|fazer|calcular|montar|me\ passar|passar)\ (?:o\ |a\ )?(?:valor|orcamento|cotacao))
+       (?:conseguiu|conseguiram|conseguem|consegue)\ (?:ver|fazer|calcular|montar|me\ passar|passar)\ (?:o\ |a\ )?(?:valor|orcamento|cotacao)|
+       (?:estou|to|tou|fico|ficamos|sigo|seguimos)\ no\ aguardo\ d[oa]\ (?:valor|orcamento|preco|cotacao|proposta)|
+       (?:vao|vai|voces\ vao|vcs\ vao|vc\ vai)\ (?:me\ )?(?:mandar|passar|enviar)\ (?:o\ |a\ )?(?:valor|orcamento|preco|cotacao|proposta))
   /x
   NEGOTIATION = /
     \b(?:(?:ta|esta|ficou|achei|acho|meio|muito|bem|um\ pouco|bastante)\s+(?:muito\ |bem\ |um\ pouco\ |meio\ )?car[oa]|
@@ -149,7 +165,8 @@ class Rotta::AutomaticLabels::CaioRules
        fora\ do\ (?:meu|nosso)\ orcamento|nao\ (?:cabe|consigo\ pagar|tenho\ esse\ valor)|cabe\ n[ao]s?\ (?:meu|minhas|nosso)|
        desconto|abatimento|abaixar|baixar\ (?:o|esse|um\ pouco)|consegue\ (?:baixar|melhorar|reduzir|fazer\ por|chegar|fazer\ mais\ barato)|
        (?:faz|faria|fazem|fecha|fecham|fazer)\ (?:por|em)\ (?:r\$\ ?)?\d|melhor\ (?:valor|preco|condicao)|
-       outra\ empresa\ (?:cobrou|fez|passou|faz|cobra|me\ passou)|mais\ barato|valor\ menor|orcamento\ menor|
+       outra\ (?:empresa|transportadora)\ (?:me\ )?(?:cobrou|fez|passou|faz|cobra|ofereceu|orcou)|
+       (?:tem\ como|da\ pra|da\ para|pode|podem|poderia|consegue|conseguem)\ (?:melhorar|baixar|reduzir|diminuir)|mais\ barato|valor\ menor|orcamento\ menor|
        condicoes|condicao\ melhor|negociar|negociacao|inacessivel|
        (?:fora|acima)\ do\ (?:meu|nosso)\ (?:orcamento|bolso)|(?:so|ate)\ (?:consigo|posso|tenho)\ (?:pagar\ )?(?:ate\ )?r?\$?\s?\d|
        ficou\ (?:muito\ |bem\ |um\ pouco\ |meio\ )?(?:alto|salgado|pesado|puxado)|(?:ta|esta|muito|meio)\ (?:alto|salgado|puxado)|
@@ -264,6 +281,7 @@ class Rotta::AutomaticLabels::CaioRules
     signals << ['reclamacao', ANY] if text.match?(COMPLAINT)
     signals << ['pagamento', ANY] if text.match?(PAYMENT)
     signals << ['contrato', ANY] if text.match?(CONTRACT) || (text.match?(DOCUMENTS) && text.match?(DOCUMENT_ACTION))
+    signals << ['remarcacao', POST] if text.match?(RESCHEDULE)
     signals << ['quer_fechar', POST] if !closing && text.match?(ACCEPT_WORDS)
     signals << ['negociacao', POST] if text.match?(NEGOTIATION)
     signals << ['pagamento', POST] if text.match?(PAYMENT_CHOICE)

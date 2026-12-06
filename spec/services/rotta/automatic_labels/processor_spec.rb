@@ -201,6 +201,37 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
 
       expect(conversation.reload.label_list).not_to include('caio-atencao')
     end
+
+    it 'judges a client audio by the assistant answer instead of transcribing it' do
+      create_prior_inbound_message
+      create_received_quote
+      audio = incoming('[audio]')
+      audio.attachments.create!(account_id: account.id, file_type: :audio,
+                                file: { io: StringIO.new('ogg'), filename: 'audio.ogg', content_type: 'audio/ogg' })
+      expect(Rotta::OpenRouterTranscriber).not_to receive(:new)
+
+      described_class.new(audio.reload).perform
+      expect(account.rotta_automatic_label_logs.find_by(event_key: "#{audio.id}:caio_attention").metadata)
+        .to include('reason' => Rotta::AutomaticLabels::CaioDecision::AUDIO_PENDING)
+
+      reply = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                               content_type: :text, status: :sent, created_at: audio.created_at + 1.minute,
+                               content: 'Que ótimo que quer fechar! Vou te passar os dados do sinal.')
+      expect { described_class.new(reply).perform }.to have_enqueued_job(Rotta::CaioAudioReviewJob).with(audio.id)
+
+      classifier = instance_double(Rotta::AutomaticLabels::HumanNeedClassifier)
+      allow(Rotta::AutomaticLabels::HumanNeedClassifier).to receive(:available?).and_return(true)
+      allow(Rotta::AutomaticLabels::HumanNeedClassifier).to receive(:new).and_return(classifier)
+      decision = Rotta::AutomaticLabels::HumanNeedClassifier::Decision.new(needs_human: true, confidence: 0.9,
+                                                                         category: 'quer_fechar', reason: 'Quer fechar')
+      allow(classifier).to receive(:call).with(hash_including(assistant_reply: include('quer fechar'))).and_return(decision)
+
+      described_class.new(audio).review_audio
+
+      expect(conversation.reload.label_list).to include('caio-atencao')
+      expect(conversation.additional_attributes['rotta_caio_attention']).to include('category' => 'quer_fechar',
+                                                                                    'source' => 'ia')
+    end
   end
 
   it 'does nothing while every automation is disabled' do

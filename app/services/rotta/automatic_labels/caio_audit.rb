@@ -52,6 +52,9 @@ class Rotta::AutomaticLabels::CaioAudit
     last = nil
     messages.each do |message|
       last = Rotta::AutomaticLabels::CaioDecision.new(message, llm: @llm, labels: judged_labels).call
+      if last.skip_reason == Rotta::AutomaticLabels::CaioDecision::AUDIO_PENDING
+        last = Rotta::AutomaticLabels::CaioDecision.new(message, llm: @llm, labels: judged_labels).audio_reply_outcome
+      end
       next unless last.apply?
 
       hit = [message, last]

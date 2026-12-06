@@ -76,6 +76,30 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     expect(analysis('E valor exato é 3750').chase).to be(false)
   end
 
+  it 'covers other ways of closing, paying, asking for a person and chasing' do
+    {
+      'tem alguém humano ai?' => 'pediu_atendente', 'liga pra mim por favor' => 'pediu_atendente',
+      'negócio fechado' => 'quer_fechar', 'vou querer a opção 1' => 'quer_fechar',
+      'como faço o pix do sinal?' => 'pagamento', 'me passa os dados pra transferência' => 'pagamento',
+      'ainda estou esperando o valor' => 'reclamacao', 'até agora nada' => 'reclamacao',
+      'desisto, vcs não respondem' => 'reclamacao', 'pode emitir a nota?' => 'contrato'
+    }.each do |text, category|
+      expect(analysis(text).categories(described_class::ANY)).to include(category), text
+    end
+    %w[fechado! topo].each { |text| expect(analysis(text).categories(described_class::POST)).to eq(['quer_fechar']), text }
+    expect(analysis('outra empresa me cobrou 2500').categories(described_class::POST)).to eq(['negociacao'])
+    expect(analysis('vou precisar remarcar a data').categories(described_class::POST)).to eq(['remarcacao'])
+    expect(analysis('estou no aguardo do orçamento').chase).to be(true)
+    expect(analysis('vcs vão me mandar o valor?').chase).to be(true)
+  end
+
+  it 'does not read a vehicle invoice or a passing word as a signal' do
+    ['Ela é uma moto elétrica só precisa da nota fiscal.', 'Vcs emitem nota fiscal?', 'topo de linha a geladeira',
+     'fechado com a granero', 'ainda estou aguardando retorno do RH'].each do |text|
+      expect(analysis(text).categories(described_class::ANY, described_class::POST)).to be_empty, text
+    end
+  end
+
   it 'does not read waiting on someone else as a complaint' do
     ['Estou aguardando retorno de aprovação', 'Sim tô esperando a resposta do RH'].each do |text|
       expect(analysis(text).categories(described_class::ANY)).to be_empty, text

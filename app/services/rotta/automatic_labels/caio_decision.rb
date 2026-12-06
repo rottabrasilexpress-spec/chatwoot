@@ -25,6 +25,14 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_MARKERS = '(or[çc]amento final|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
                   'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
   CANCEL = /\bcancel\w*/
+  # A voice note arrives as "[audio]". The assistant already transcribes it to
+  # answer, so the decision waits for that answer instead of paying for a
+  # second transcription.
+  AUDIO_PLACEHOLDER = /\A\s*\[(?:audio|áudio)\]\s*\z/i
+  AUDIO_PENDING = 'audio_aguardando_resposta_da_ia'.freeze
+  AUDIO_NOTE = '[O cliente mandou um áudio. Não há transcrição: entenda o que ele disse pela resposta da assistente.]'.freeze
+  AUDIO_REPLY_WINDOW = 15.minutes
+  AUDIO_REPLY_MESSAGES = 5
   LONG_TEXT = 280
   LONG_TEXT_CHECKED = %w[contrato reclamacao].freeze
   OFFER_TO_ADVANCE = /
@@ -109,12 +117,52 @@ class Rotta::AutomaticLabels::CaioDecision
                 phase: detect_phase, excerpt: excerpt)
   end
 
+  # Judges a voice note by how the assistant answered it.
+  # replies: the company messages sent after the audio.
+  def audio_reply_outcome(replies = audio_replies)
+    @analysis = Rules.analyze(text)
+    phase = detect_phase
+    # An audio sent back by an attendant says nothing about what the client said.
+    reply = Array(replies).filter_map { |item| Rules.clean(item.content).sub(/\A\s*\[(?:audio|áudio)\]/i, '').gsub(/\s+/, ' ').strip.presence }
+                          .join(' ').first(Classifier::MAX_MESSAGE_CHARS)
+    return skip('audio_sem_resposta_da_ia', phase) if reply.blank?
+    return audio_fallback(phase, 'IA indisponível') unless @llm
+
+    decision = @classifier.call(llm_context(phase, nil).merge(last_message: AUDIO_NOTE, assistant_reply: reply))
+    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+      return applied(decision.category, phase, source: 'ia', confidence: decision.confidence,
+                                               detail: "Pelo áudio: #{decision.reason}".first(240))
+    end
+
+    skip('ia_sem_necessidade', phase, detail: decision.reason, confidence: decision.confidence)
+  rescue Classifier::Error => e
+    audio_fallback(phase, e.message)
+  end
+
+  def audio_replies
+    company_messages_after.where('messages.created_at <= ?', @message.created_at + AUDIO_REPLY_WINDOW)
+                          .reorder(:created_at, :id).limit(AUDIO_REPLY_MESSAGES).to_a
+  end
+
   private
+
+  # Without the AI, an audio after the quote still goes to Caio, as before.
+  def audio_fallback(phase, reason)
+    return applied('audio', phase, detail: "#{reason}; áudio depois do orçamento".first(240)) if phase == 'post_quote'
+
+    skip('ia_indisponivel', phase, detail: reason)
+  end
+
+  def company_messages_after
+    @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                 .where('(messages.created_at, messages.id) > (?, ?)', @message.created_at, @message.id)
+  end
 
   def main_outcome(phase)
     if phase == 'closed' && @analysis.text.match?(CANCEL)
       return applied('reclamacao', phase, detail: 'Cliente fechado falou em cancelar')
     end
+    return applied('remarcacao', phase) if phase == 'closed' && @analysis.text.match?(Rules::RESCHEDULE)
 
     strong = @analysis.categories(Rules::ANY).first
     # A long message describing the move ("espelho quebrado", "assinatura da
@@ -133,7 +181,8 @@ class Rotta::AutomaticLabels::CaioDecision
     # "Gostei, vou olhar e aviso" is polite interest, not a request yet.
     direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
-    return applied('audio', phase, detail: @transcription_error) if post && @audio_pending && @analysis.empty?
+    # The processor judges it again once the assistant answers the audio.
+    return skip(AUDIO_PENDING, phase, wait: post) if @audio_pending && @analysis.empty?
     if @analysis.idle? || (@analysis.greeting && !@analysis.question)
       return skip('sem_pedido', phase, wait: @analysis.chase && !@analysis.decline)
     end
@@ -318,32 +367,14 @@ class Rotta::AutomaticLabels::CaioDecision
     [content.presence, "[anexo: #{types.join(', ')}]"].compact.join(' ')
   end
 
+  # A voice note is never transcribed here: see AUDIO_PLACEHOLDER.
   def text
-    @text ||= [@message.content.to_s, transcript].compact_blank.join("\n")
-  end
-
-  def transcript
-    audio = attachments_of('audio').first
-    return unless audio
-
-    @audio_pending = true
-    return unless @llm
-
-    result = transcribe(audio)
-    @audio_pending = result.blank?
-    result
-  end
-
-  def transcribe(attachment)
-    return unless attachment.file.attached?
-    return if attachment.file.blob.byte_size.to_i > Rotta::OpenRouterTranscriber::BYTE_LIMIT
-
-    attachment.file.blob.open do |file|
-      Rotta::OpenRouterTranscriber.new.transcribe(file: file, filename: attachment.file.filename.to_s)
+    @text ||= begin
+      content = @message.content.to_s
+      @audio_pending = attachments_of('audio').any?
+      content = '' if @audio_pending && content.match?(AUDIO_PLACEHOLDER)
+      content
     end
-  rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
-    @transcription_error = "Não foi possível transcrever o áudio: #{e.message}".first(240)
-    nil
   end
 
   def client_message?
