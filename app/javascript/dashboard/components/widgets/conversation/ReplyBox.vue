@@ -19,6 +19,7 @@ import ReplyBoxBanner from './ReplyBoxBanner.vue';
 import QuotedEmailPreview from './QuotedEmailPreview.vue';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import WootMessageEditor from 'dashboard/components/widgets/WootWriter/Editor.vue';
+import { isTouchScreen } from 'shared/helpers/touchScreen';
 import AudioRecorder from 'dashboard/components/widgets/WootWriter/AudioRecorder.vue';
 import DictationRecorder from 'dashboard/components/widgets/WootWriter/DictationRecorder.vue';
 import AudioTranscriptionApi from 'dashboard/api/inbox/audioTranscription';
@@ -130,9 +131,7 @@ export default {
   data() {
     return {
       // Touch screens have no Enter/Cmd shortcut to advertise on Send.
-      isTouchDevice: !!window.matchMedia?.(
-        '(hover: none) and (pointer: coarse)'
-      )?.matches,
+      isTouchDevice: isTouchScreen(),
       message: '',
       inReplyTo: {},
       isFocused: false,

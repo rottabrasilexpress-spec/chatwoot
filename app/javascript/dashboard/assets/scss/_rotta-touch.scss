@@ -60,9 +60,51 @@
   // The chat thread only scrolls up and down. The message action buttons
   // sit just outside each bubble and made the list a few px wider than the
   // screen, so a sideways drag moved every bubble with the finger.
+  // touch-action also stops the iPhone from rubber-banding the thread
+  // sideways; wide content with its own scroll (tables, code) still pans.
   .rotta-message-list {
     overflow-x: hidden !important;
     overscroll-behavior-x: none;
+    touch-action: pan-y pinch-zoom;
+  }
+
+  // Conversation header actions on one line: Etiquetas and Fixar become
+  // icon buttons (their names stay for screen readers) and the label chips
+  // give up space first, so the "⋮" menu no longer drops to a line of its own.
+  .rotta-conversation-header .actions--container {
+    flex-wrap: nowrap !important;
+    width: 100%;
+  }
+
+  .rotta-conversation-header .rotta-labels-shortcut {
+    flex: 1 1 auto;
+  }
+
+  .rotta-conversation-header .rotta-labels-visible {
+    flex: 0 1 auto;
+    max-width: none !important;
+    overflow: hidden;
+  }
+
+  .rotta-conversation-header .rotta-labels-shortcut > button,
+  .rotta-conversation-header .rotta-pin-shortcut {
+    flex: 0 0 36px;
+    width: 36px;
+    padding-inline: 0 !important;
+    justify-content: center;
+  }
+
+  .rotta-conversation-header
+    .rotta-labels-shortcut
+    > button
+    > span:not([class*='i-']),
+  .rotta-conversation-header .rotta-pin-shortcut > span:not([class*='i-']) {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   // Messages stay fully readable while scrolling: no fade over the last

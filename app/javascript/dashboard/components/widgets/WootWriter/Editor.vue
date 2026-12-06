@@ -74,6 +74,7 @@ import { createTypingIndicator } from '@chatwoot/utils';
 import { checkFileSizeLimit } from 'shared/helpers/FileHelper';
 import { uploadFile } from 'dashboard/helper/uploadHelper';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
+import { isTouchScreen } from 'shared/helpers/touchScreen';
 
 const props = defineProps({
   modelValue: { type: String, default: '' },
@@ -443,7 +444,7 @@ function isBodyEmpty(content) {
   return bodyWithoutSignature.trim().length === 0;
 }
 
-function handleEmptyBodyWithSignature() {
+function handleEmptyBodyWithSignature({ focus = true } = {}) {
   const { schema, tr, doc } = state;
 
   const isEmptyParagraph = node =>
@@ -451,7 +452,7 @@ function handleEmptyBodyWithSignature() {
 
   // Check if empty paragraph already exists to prevent duplicates when toggling signatures
   if (isEmptyParagraph(doc.firstChild)) {
-    focusEditorInputField('start');
+    if (focus) focusEditorInputField('start');
     return;
   }
 
@@ -462,19 +463,22 @@ function handleEmptyBodyWithSignature() {
   editorView.dispatch(paragraphTransaction);
 
   // Set the focus at the start of the input field
-  focusEditorInputField('start');
+  if (focus) focusEditorInputField('start');
 }
 
 function focusEditor(content) {
   if (props.disabled) return;
 
+  // On a touch screen, focusing on its own pops the keyboard up over the
+  // conversation the agent just opened. They tap the reply box to type.
+  const autoFocus = !isTouchScreen();
   const unrefContent = unref(content);
   if (isBodyEmpty(unrefContent) && sendWithSignature.value) {
     // reload state can be called when switching between conversations, or when drafts is loaded
     // these drafts can also have a signature, so we need to check if the body is empty
     // and handle things accordingly
-    handleEmptyBodyWithSignature();
-  } else if (props.focusOnMount) {
+    handleEmptyBodyWithSignature({ focus: autoFocus });
+  } else if (props.focusOnMount && autoFocus) {
     // this is in the else block, handleEmptyBodyWithSignature also has a call to the focus method
     // the position is set to start, because the signature is added at the end of the body
     focusEditorInputField('end');
@@ -925,7 +929,7 @@ onMounted(() => {
 
   createEditorView();
   editorView.updateState(state);
-  if (props.focusOnMount) {
+  if (props.focusOnMount && !isTouchScreen()) {
     focusEditorInputField();
   }
 });
