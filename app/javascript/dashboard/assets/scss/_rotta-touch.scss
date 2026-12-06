@@ -31,7 +31,8 @@
   // Small controls inside the voice note keep their look and get a larger
   // invisible touch area.
   .rotta-audio__play,
-  .rotta-audio__transcribe {
+  .rotta-audio__transcribe,
+  .rotta-sidepanel-switch button {
     position: relative;
   }
 
@@ -39,6 +40,14 @@
   .rotta-audio__transcribe::after {
     position: absolute;
     inset: -8px;
+    content: '';
+  }
+
+  // Contact / Copilot switch on the conversation edge: 28px buttons, stacked
+  // close together, so the extra area grows sideways more than vertically.
+  .rotta-sidepanel-switch button::after {
+    position: absolute;
+    inset: -3px -8px;
     content: '';
   }
 
