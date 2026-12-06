@@ -23,9 +23,15 @@
     height: 36px !important;
   }
 
+  // Sized to fit the 2rem gap beside a full-width bubble, so the buttons
+  // never stick out past the screen edge.
+  .rotta-message-actions {
+    padding-inline: 2px !important;
+  }
+
   .rotta-message-action-trigger {
-    width: 34px !important;
-    height: 34px !important;
+    width: 32px !important;
+    height: 32px !important;
   }
 
   // Small controls inside the voice note keep their look and get a larger
@@ -49,6 +55,28 @@
     position: absolute;
     inset: -3px -8px;
     content: '';
+  }
+
+  // The chat thread only scrolls up and down. The message action buttons
+  // sit just outside each bubble and made the list a few px wider than the
+  // screen, so a sideways drag moved every bubble with the finger.
+  .rotta-message-list {
+    overflow-x: hidden !important;
+    overscroll-behavior-x: none;
+  }
+
+  // Messages stay fully readable while scrolling: no fade over the last
+  // lines above the reply box.
+  .rotta-editor-resize-handle {
+    background: transparent !important;
+    backdrop-filter: none !important;
+  }
+
+  // The contact button floated over the bubbles and covered the text as it
+  // scrolled by. On phones the contact avatar in the header opens the same
+  // panel.
+  .rotta-sidepanel-switch--contact-only {
+    display: none !important;
   }
 
   // No grey flash on tap; buttons show their own pressed state.
