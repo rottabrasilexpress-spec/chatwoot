@@ -806,7 +806,9 @@ export default {
           },
           allowOnFocusedInput: true,
         },
-        '$mod+KeyK': {
+        // Ctrl/⌘ K focuses "Buscar cliente" (RottaGlobalSearch); the
+        // command bar moved to Ctrl/⌘ Shift K.
+        '$mod+Shift+KeyK': {
           action: e => {
             e.preventDefault();
             const ninja = document.querySelector('ninja-keys');

@@ -426,8 +426,20 @@ const getInReplyToMessage = parentMessage => {
       > .text-xs:last-child
   ) {
   justify-content: flex-end;
-  margin-top: -1.125rem;
+  margin-top: -1.375rem;
   position: relative;
+  /* The row spans the whole bubble: only its time and ticks take clicks, so
+     it never covers the Transcrever button under it. */
+  pointer-events: none;
+}
+
+.rotta-message-list
+  :deep(
+    [data-bubble-name='audio']:has(> .rotta-audio--compact)
+      > .text-xs:last-child
+      > *
+  ) {
+  pointer-events: auto;
 }
 
 /* Photos: the time sits on the picture, white on a soft dark fade. */

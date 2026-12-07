@@ -67,7 +67,12 @@ const shortcutsDisabled = computed(
   () => props.responsePending || props.historyLoading || props.historyError
 );
 
+// The automatic review is open when a conversation opens and folds away as
+// soon as the agent asks something, so the answer has the room.
+const briefOpen = ref(true);
+
 const sendMessage = message => {
+  briefOpen.value = false;
   emit(
     'sendMessage',
     props.conversationAiMode && deepMode.value
@@ -78,6 +83,7 @@ const sendMessage = message => {
 };
 
 const useShortcut = mode => {
+  briefOpen.value = false;
   const key = `CONVERSATION.COPILOT.SHORTCUTS.${mode.toUpperCase()}`;
   emit('sendMessage', { message: t(`${key}.PROMPT`), mode });
   useTrack(COPILOT_EVENTS.SEND_MESSAGE);
@@ -87,6 +93,7 @@ watch(
   () => props.conversationId,
   () => {
     deepMode.value = false;
+    briefOpen.value = true;
   }
 );
 const chatContainer = ref(null);
@@ -201,44 +208,69 @@ const showOlderHistory = async () => {
       @click="handleSidebarAction"
       @close="closeCopilotPanel"
     />
-    <p
-      v-if="conversationAiMode"
-      class="px-4 py-2 text-xs leading-5 text-n-slate-10 border-b border-n-weak"
-    >
-      {{ $t('CONVERSATION.COPILOT.CONVERSATION_AI_DESCRIPTION') }}
-    </p>
     <div
       v-if="conversationAiMode && conversationId"
-      class="flex flex-wrap gap-2 px-4 py-3 border-b border-n-weak"
+      class="rotta-ai-shortcuts"
+      role="group"
+      :aria-label="$t('CONVERSATION.COPILOT.CONVERSATION_AI_TITLE')"
     >
       <button
         v-for="shortcut in shortcuts"
         :key="shortcut.mode"
         type="button"
         :disabled="shortcutsDisabled"
-        class="inline-flex items-center gap-1.5 rounded-md border border-n-weak px-2.5 py-1.5 text-xs font-medium text-n-slate-12 hover:bg-n-alpha-2 disabled:opacity-50"
+        class="rotta-ai-shortcut"
         @click="useShortcut(shortcut.mode)"
       >
-        <i :class="shortcut.icon" aria-hidden="true" />
-        {{
+        <i :class="shortcut.icon" class="size-4" aria-hidden="true" />
+        <span>{{
           t(
             `CONVERSATION.COPILOT.SHORTCUTS.${shortcut.mode.toUpperCase()}.LABEL`
           )
-        }}
+        }}</span>
       </button>
     </div>
-    <div
+    <section
       v-if="$slots['automatic-brief']"
-      role="region"
-      :aria-label="t('CONVERSATION.AUTOMATIC_BRIEF.TITLE')"
-      tabindex="0"
-      class="max-h-[52%] shrink-0 overflow-y-auto border-b border-n-weak px-4 py-3"
+      class="rotta-ai-brief"
+      :class="{ 'rotta-ai-brief--open': briefOpen }"
     >
-      <slot name="automatic-brief" />
-    </div>
+      <button
+        type="button"
+        class="rotta-ai-brief__toggle"
+        :aria-expanded="briefOpen"
+        aria-controls="rotta-ai-brief-body"
+        @click="briefOpen = !briefOpen"
+      >
+        <span
+          class="i-lucide-sparkles size-4 rotta-ai-brief__spark"
+          aria-hidden="true"
+        />
+        <span class="rotta-ai-brief__title">
+          {{ t('CONVERSATION.AUTOMATIC_BRIEF.TITLE') }}
+        </span>
+        <span class="rotta-ai-brief__hint">
+          {{ briefOpen ? 'Recolher' : 'Ver análise' }}
+        </span>
+        <span
+          class="i-lucide-chevron-down size-4 rotta-ai-brief__chevron"
+          aria-hidden="true"
+        />
+      </button>
+      <div
+        v-show="briefOpen"
+        id="rotta-ai-brief-body"
+        role="region"
+        :aria-label="t('CONVERSATION.AUTOMATIC_BRIEF.TITLE')"
+        tabindex="0"
+        class="rotta-ai-brief__body"
+      >
+        <slot name="automatic-brief" />
+      </div>
+    </section>
     <div
       ref="chatContainer"
-      class="flex-1 flex px-4 py-4 overflow-y-auto items-start"
+      class="flex-1 min-h-0 flex px-4 py-4 overflow-y-auto items-start"
     >
       <div
         v-if="historyError"
@@ -322,40 +354,263 @@ const showOlderHistory = async () => {
       />
     </div>
 
-    <div class="mx-3 mt-px mb-2">
-      <div class="flex items-center gap-2 justify-between w-full mb-1">
+    <div class="rotta-ai-composer">
+      <CopilotInput
+        v-if="canUseConversationAiInput"
+        :key="conversationAiMode ? conversationId : 'copilot'"
+        class="w-full"
+        :placeholder="
+          conversationAiMode ? 'Pergunte sobre esta conversa…' : undefined
+        "
+        :disabled="conversationAiMode && (shortcutsDisabled || !conversationId)"
+        :dictation-conversation-id="conversationAiMode ? conversationId : null"
+        @send="sendMessage"
+      />
+      <div
+        v-if="conversationAiMode || assistants.length > 1"
+        class="rotta-ai-composer__bar"
+      >
         <ToggleCopilotAssistant
           v-if="assistants.length > 1"
           :assistants="assistants"
           :active-assistant="activeAssistant"
           @set-assistant="$event => emit('setAssistant', $event)"
         />
-        <div v-else />
         <button
           v-if="conversationAiMode"
           type="button"
-          :aria-pressed="deepMode"
+          role="switch"
+          :aria-checked="deepMode"
           :title="t('CONVERSATION.COPILOT.DEEP_HINT')"
-          class="inline-flex items-center gap-1.5 rounded-md border border-n-weak px-2.5 py-1 text-xs font-medium"
-          :class="
-            deepMode
-              ? 'bg-n-blue-3 text-n-blue-11'
-              : 'text-n-slate-11 hover:bg-n-alpha-2'
-          "
+          class="rotta-ai-deep"
+          :class="{ 'rotta-ai-deep--on': deepMode }"
           @click="deepMode = !deepMode"
         >
-          <i class="i-lucide-brain" aria-hidden="true" />
+          <span class="rotta-ai-deep__track" aria-hidden="true">
+            <span class="rotta-ai-deep__thumb" />
+          </span>
           {{ t('CONVERSATION.COPILOT.DEEP') }}
         </button>
+        <span v-if="conversationAiMode" class="rotta-ai-composer__note">
+          {{ $t('CONVERSATION.COPILOT.CONVERSATION_AI_DESCRIPTION') }}
+        </span>
       </div>
-      <CopilotInput
-        v-if="canUseConversationAiInput"
-        :key="conversationAiMode ? conversationId : 'copilot'"
-        class="mb-1 w-full"
-        :disabled="conversationAiMode && (shortcutsDisabled || !conversationId)"
-        :dictation-conversation-id="conversationAiMode ? conversationId : null"
-        @send="sendMessage"
-      />
     </div>
   </div>
 </template>
+
+<style scoped>
+.rotta-ai-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  @apply border-b border-n-weak;
+}
+
+.rotta-ai-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2.125rem;
+  padding: 0 0.85rem;
+  @apply text-n-slate-12 bg-n-solid-1 border border-n-weak;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.rotta-ai-shortcut i {
+  color: #2781f6;
+}
+
+.rotta-ai-shortcut:hover:not(:disabled) {
+  border-color: rgb(39 129 246 / 0.45);
+  background: rgb(39 129 246 / 0.06);
+}
+
+.rotta-ai-shortcut:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rotta-ai-shortcut:disabled {
+  cursor: progress;
+  opacity: 0.5;
+}
+
+.rotta-ai-brief {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+  @apply border-b border-n-weak;
+}
+
+.rotta-ai-brief--open {
+  max-height: 46%;
+}
+
+.rotta-ai-brief__toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+
+.rotta-ai-brief__toggle:hover {
+  @apply bg-n-alpha-1;
+}
+
+.rotta-ai-brief__toggle:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: -2px;
+}
+
+.rotta-ai-brief__spark {
+  flex-shrink: 0;
+  color: #7c5cf5;
+}
+
+.rotta-ai-brief__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rotta-ai-brief__hint {
+  flex-shrink: 0;
+  color: #2781f6;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.rotta-ai-brief__chevron {
+  flex-shrink: 0;
+  @apply text-n-slate-10;
+  transition: transform 0.2s ease;
+}
+
+.rotta-ai-brief--open .rotta-ai-brief__chevron {
+  transform: rotate(180deg);
+}
+
+.rotta-ai-brief__body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 1rem 0.875rem;
+}
+
+.rotta-ai-brief__body:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: -2px;
+}
+
+.rotta-ai-composer {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem 0.75rem;
+  @apply border-t border-n-weak;
+}
+
+.rotta-ai-composer__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0 0.25rem;
+}
+
+.rotta-ai-composer__note {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  @apply text-n-slate-10;
+  font-size: 0.6875rem;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rotta-ai-deep {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.125rem 0;
+  @apply text-n-slate-11;
+  background: transparent;
+  border: 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rotta-ai-deep__track {
+  position: relative;
+  display: inline-block;
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 999px;
+  @apply bg-n-alpha-3;
+  transition: background-color 0.2s ease;
+}
+
+.rotta-ai-deep__thumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+  transition: transform 0.2s ease;
+}
+
+.rotta-ai-deep--on {
+  @apply text-n-slate-12;
+}
+
+.rotta-ai-deep--on .rotta-ai-deep__track {
+  background: #34c759;
+}
+
+.rotta-ai-deep--on .rotta-ai-deep__thumb {
+  transform: translateX(0.75rem);
+}
+
+.rotta-ai-deep:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-ai-shortcut,
+  .rotta-ai-brief__chevron,
+  .rotta-ai-deep__track,
+  .rotta-ai-deep__thumb {
+    transition: none;
+  }
+}
+</style>

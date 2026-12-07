@@ -1072,8 +1072,25 @@ function toggleSelectAll(check) {
   selectAllConversations(check, conversationList);
 }
 
-const clampConversationListWidth = width =>
-  Math.min(640, Math.max(300, Math.round(width)));
+// The list may grow while the open chat keeps room to read and reply.
+const MIN_CONVERSATION_LIST_WIDTH = 300;
+const MIN_CHAT_WIDTH = 480;
+const resizeMaxWidth = ref(Infinity);
+
+// Room on screen for the list: everything right of where it starts, minus
+// the panels beside the chat (contact, AI) and a readable chat column.
+const availableConversationListWidth = list => {
+  if (!list) return Infinity;
+  const { left } = list.getBoundingClientRect();
+  const messages = document.querySelector('.rotta-message-list');
+  const panels = messages
+    ? Math.max(0, window.innerWidth - messages.getBoundingClientRect().right)
+    : 0;
+  return window.innerWidth - left - panels - MIN_CHAT_WIDTH;
+};
+
+const clampConversationListWidth = (width, max = Infinity) =>
+  Math.max(MIN_CONVERSATION_LIST_WIDTH, Math.min(max, Math.round(width)));
 
 const loadConversationListWidth = () => {
   const defaultWidth = window.innerWidth >= 1536 ? 412 : 340;
@@ -1089,7 +1106,8 @@ const resizeConversationList = event => {
   if (!isResizingConversationList.value) return;
 
   conversationListWidth.value = clampConversationListWidth(
-    resizeStartWidth.value + event.clientX - resizeStartX.value
+    resizeStartWidth.value + event.clientX - resizeStartX.value,
+    resizeMaxWidth.value
   );
 };
 
@@ -1113,6 +1131,10 @@ const startResizingConversationList = event => {
   // Start from the width on screen: CSS may cap a stored width.
   const list = event.currentTarget?.closest?.('.rotta-conversations-list');
   resizeStartWidth.value = list?.offsetWidth || conversationListWidth.value;
+  resizeMaxWidth.value = Math.max(
+    resizeStartWidth.value,
+    availableConversationListWidth(list)
+  );
   window.addEventListener('pointermove', resizeConversationList);
   window.addEventListener('pointerup', stopResizingConversationList);
   document.body.classList.add('rotta-is-resizing-conversations');
@@ -1398,9 +1420,10 @@ watch(conversationSearchQuery, searchQuery => {
 .rotta-conversations-list {
   width: var(--rotta-conversation-list-width, 340px);
   min-width: 300px;
-  /* A width saved on a large monitor must not squeeze the open chat: keep
-     ~420px for messages next to the sidebar and the AI panel. */
-  max-width: max(300px, min(640px, 100vw - 1011px));
+  /* The drag stops where the open chat would get too narrow (ChatList's
+     availableConversationListWidth); this only catches a width saved on a
+     larger screen: sidebar plus a readable chat stay on screen. */
+  max-width: max(300px, 100vw - 760px);
 }
 
 .rotta-chat-list-resizer {

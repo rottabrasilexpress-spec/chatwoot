@@ -406,11 +406,13 @@ const fillWithAi = async () => {
 </template>
 
 <style scoped>
+/* Inset grouped form: soft filled fields, hairline sections, one accent. */
 .rotta-contact-profile {
-  margin: 0 0.5rem 1rem;
+  margin: 0 1rem 1rem;
   overflow: hidden;
-  @apply bg-n-solid-2 border border-n-weak;
-  border-radius: 1rem;
+  @apply bg-n-solid-1 border border-n-weak;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
 .rotta-contact-profile__header,
@@ -424,52 +426,62 @@ const fillWithAi = async () => {
 }
 
 .rotta-contact-profile__header {
-  padding: 0.9rem 1rem 0.75rem;
-  @apply border-b border-n-weak;
+  padding: 0.875rem 0.875rem 0.75rem 1rem;
 }
 
 .rotta-contact-profile__ai {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.35rem;
-  padding: 0.42rem 0.55rem;
-  @apply text-n-brand bg-n-solid-1 border border-n-brand;
-  border-radius: 0.5rem;
-  font-size: 0.66rem;
-  font-weight: 700;
+  height: 2rem;
+  padding: 0 0.8rem;
+  @apply text-n-brand;
+  background: rgb(39 129 246 / 0.1);
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
 }
 
-.rotta-contact-profile__ai:hover:not(:disabled),
-.rotta-contact-profile__ai:focus-visible {
-  @apply bg-n-brand text-white;
+.rotta-contact-profile__ai:hover:not(:disabled) {
+  background: rgb(39 129 246 / 0.18);
+}
+
+.rotta-contact-profile__ai:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .rotta-contact-profile__ai:disabled {
-  cursor: wait;
-  opacity: 0.55;
+  cursor: progress;
+  opacity: 0.6;
 }
 
 .rotta-contact-profile__header h3,
 .rotta-contact-profile__section-heading h4 {
   margin: 0;
   @apply text-n-slate-12;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .rotta-contact-profile__header h3 {
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .rotta-contact-profile__section-heading h4 {
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
 }
 
 .rotta-contact-profile__header p,
 .rotta-contact-profile__section-heading p {
-  margin: 0.25rem 0 0;
-  @apply text-n-slate-11;
-  font-size: 0.68rem;
+  margin: 0.125rem 0 0;
+  @apply text-n-slate-10;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -477,14 +489,14 @@ const fillWithAi = async () => {
 .rotta-contact-profile__activity {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
+  gap: 0.875rem;
+  padding: 0.25rem 1rem 1rem;
 }
 
 .rotta-contact-profile__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem;
+  gap: 0.75rem;
 }
 
 .rotta-contact-profile__field {
@@ -498,31 +510,52 @@ const fillWithAi = async () => {
 .rotta-contact-profile__helper > span,
 .rotta-contact-profile__metadata dt {
   @apply text-n-slate-11;
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 .rotta-contact-profile__field input,
 .rotta-contact-profile__field textarea {
   width: 100%;
   min-width: 0;
-  padding: 0.55rem 0.65rem;
-  @apply text-n-slate-12 bg-n-solid-1 border border-n-strong;
-  border-radius: 0.55rem;
-  font-size: 0.75rem;
-  line-height: 1.35;
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  @apply text-n-slate-12 bg-n-alpha-1;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.rotta-contact-profile__field input {
+  height: 2.375rem;
+}
+
+.rotta-contact-profile__field input::placeholder,
+.rotta-contact-profile__field textarea::placeholder {
+  @apply text-n-slate-9;
+}
+
+.rotta-contact-profile__field input:hover,
+.rotta-contact-profile__field textarea:hover {
+  @apply bg-n-alpha-2;
 }
 
 .rotta-contact-profile__field textarea {
-  min-height: 4.2rem;
+  min-height: 4.5rem;
   resize: vertical;
 }
 
 .rotta-contact-profile__field input:focus,
 .rotta-contact-profile__field textarea:focus {
-  @apply border-n-brand;
-  outline: 2px solid rgb(var(--blue-7) / 0.25);
-  outline-offset: 1px;
+  @apply bg-n-solid-1;
+  border-color: #2781f6;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
 }
 
 .rotta-contact-profile__services,
@@ -533,100 +566,156 @@ const fillWithAi = async () => {
 .rotta-contact-profile__services {
   display: flex;
   flex-direction: column;
-  gap: 0.7rem;
-  padding-top: 0.75rem;
+  gap: 0.75rem;
+  padding-top: 0.875rem;
 }
 
 .rotta-contact-profile__helpers {
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  overflow: hidden;
+  @apply bg-n-alpha-1;
+  border-radius: 0.625rem;
 }
 
 .rotta-contact-profile__helper {
-  align-items: center;
-  padding: 0.35rem 0;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem 0.375rem 0.75rem;
 }
 
+.rotta-contact-profile__helper + .rotta-contact-profile__helper {
+  @apply border-t border-n-weak;
+}
+
+.rotta-contact-profile__helper > span {
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+/* One capsule, like a system stepper: − | count | + */
 .rotta-contact-profile__stepper {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  overflow: hidden;
+  @apply bg-n-solid-1 border border-n-weak;
+  border-radius: 999px;
 }
 
 .rotta-contact-profile__stepper button {
   display: grid;
   place-items: center;
-  width: 1.8rem;
-  height: 1.8rem;
-  @apply text-n-slate-12 bg-n-solid-1 border border-n-strong;
-  border-radius: 0.5rem;
+  width: 2rem;
+  height: 1.875rem;
+  @apply text-n-slate-12;
+  background: transparent;
+  border: 0;
   cursor: pointer;
+  transition: background-color 0.12s ease;
 }
 
-.rotta-contact-profile__stepper button:hover:not(:disabled),
+.rotta-contact-profile__stepper button:hover:not(:disabled) {
+  @apply bg-n-alpha-2;
+}
+
+.rotta-contact-profile__stepper button:active:not(:disabled) {
+  @apply bg-n-alpha-3;
+}
+
 .rotta-contact-profile__stepper button:focus-visible {
-  @apply border-n-brand text-n-brand;
+  outline: 2px solid #2781f6;
+  outline-offset: -2px;
 }
 
 .rotta-contact-profile__stepper button:disabled {
   cursor: not-allowed;
-  opacity: 0.45;
+  opacity: 0.35;
 }
 
 .rotta-contact-profile__stepper output {
   display: grid;
-  min-width: 1.7rem;
+  min-width: 1.75rem;
   place-items: center;
-  @apply text-n-slate-12;
-  font-size: 0.78rem;
-  font-weight: 700;
+  @apply text-n-slate-12 border-x border-n-weak;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.875rem;
 }
 
 .rotta-contact-profile__footer {
-  align-items: center;
-  padding-top: 0.2rem;
+  padding-top: 0.125rem;
 }
 
 .rotta-contact-profile__dirty,
 .rotta-contact-profile__saved {
-  @apply text-n-slate-11;
-  font-size: 0.66rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  @apply text-n-slate-10;
+  font-size: 0.75rem;
+}
+
+.rotta-contact-profile__dirty::before,
+.rotta-contact-profile__saved::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: #22a06b;
 }
 
 .rotta-contact-profile__dirty {
-  color: #c2410c;
+  color: #b45309;
+}
+
+.rotta-contact-profile__dirty::before {
+  background: #f59e0b;
 }
 
 .rotta-contact-profile__save {
-  padding: 0.5rem 0.75rem;
-  @apply text-white bg-n-brand;
+  height: 2.125rem;
+  padding: 0 1rem;
+  color: #fff;
+  background: #2781f6;
   border: 0;
-  border-radius: 0.55rem;
-  font-size: 0.72rem;
-  font-weight: 700;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
 }
 
-.rotta-contact-profile__save:hover:not(:disabled),
-.rotta-contact-profile__save:focus-visible {
-  filter: brightness(0.95);
+.rotta-contact-profile__save:hover:not(:disabled) {
+  background: #1a6fe0;
+}
+
+.rotta-contact-profile__save:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .rotta-contact-profile__save:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  @apply text-n-slate-10 bg-n-alpha-2;
+}
+
+.rotta-contact-profile__ai:focus-visible,
+.rotta-contact-profile__save:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 2px;
 }
 
 .rotta-contact-profile__activity {
-  gap: 0.65rem;
-  padding-top: 0.8rem;
+  gap: 0.625rem;
+  padding-top: 0.875rem;
 }
 
 .rotta-contact-profile__metadata {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.55rem;
+  gap: 0.5rem;
   margin: 0;
 }
 
@@ -637,10 +726,16 @@ const fillWithAi = async () => {
   gap: 0.75rem;
 }
 
+.rotta-contact-profile__metadata dt {
+  @apply text-n-slate-10;
+  font-weight: 400;
+}
+
 .rotta-contact-profile__metadata dd {
   margin: 0;
   @apply text-n-slate-12;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
@@ -657,6 +752,16 @@ const fillWithAi = async () => {
 
   .rotta-contact-profile__metadata dd {
     text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-contact-profile__ai,
+  .rotta-contact-profile__save,
+  .rotta-contact-profile__stepper button,
+  .rotta-contact-profile__field input,
+  .rotta-contact-profile__field textarea {
+    transition: none;
   }
 }
 </style>

@@ -255,7 +255,7 @@ onUnmounted(() => {
 .rotta-profile-follow-up {
   display: grid;
   gap: 0.75rem;
-  margin: 0.75rem 0.5rem 0;
+  margin: 0.75rem 1rem 0;
   border: 1px solid rgb(var(--border-weak));
   border-radius: 0.75rem;
   padding: 0.875rem;

@@ -81,7 +81,12 @@ const conversationAiRequests = reactive(new Map());
 const historyLoading = ref(false);
 const historyError = ref(false);
 const hasOlderHistory = ref(false);
-const panelWidth = ref(360);
+// Wide enough to read a pre-quote without wrapping every line; the agent's
+// own width is kept between visits.
+const PANEL_WIDTH_KEY = 'rotta-conversation-ai-width';
+const panelWidth = ref(
+  Number(window.localStorage.getItem(PANEL_WIDTH_KEY)) || 440
+);
 let historyRevision = 0;
 let dragStart;
 const isSending = ref(false);
@@ -220,12 +225,12 @@ const handleReset = () => {
 };
 
 const maxPanelWidth = computed(() =>
-  Math.max(320, Math.min(720, windowWidth.value - 430))
+  Math.max(320, Math.min(960, windowWidth.value - 430))
 );
 const resize = width => {
   panelWidth.value = Math.min(maxPanelWidth.value, Math.max(320, width));
 };
-watch(maxPanelWidth, () => resize(panelWidth.value));
+watch(maxPanelWidth, () => resize(panelWidth.value), { immediate: true });
 
 const startResize = event => {
   if (event.button !== 0) return;
@@ -239,6 +244,7 @@ const resizeOnMove = event => {
 
 const finishResize = () => {
   dragStart = undefined;
+  window.localStorage.setItem(PANEL_WIDTH_KEY, String(panelWidth.value));
 };
 
 const wait = timeout =>
@@ -537,12 +543,13 @@ onMounted(() => {
       :aria-valuemin="320"
       :aria-valuemax="maxPanelWidth"
       :aria-valuenow="panelWidth"
-      class="absolute inset-y-0 left-0 z-10 hidden w-2 touch-none cursor-col-resize border-l-2 border-transparent hover:border-n-blue-9 focus-visible:border-n-blue-9 md:block"
+      class="absolute inset-y-0 -left-1 z-10 hidden w-3 touch-none cursor-col-resize border-l-2 border-transparent transition-colors hover:border-[#2781f6] focus-visible:border-[#2781f6] md:block"
       @pointerdown="startResize"
       @pointermove="resizeOnMove"
       @lostpointercapture="finishResize"
       @keydown.left.prevent="resize(panelWidth + 24)"
       @keydown.right.prevent="resize(panelWidth - 24)"
+      @keyup="finishResize"
     />
     <Copilot
       :messages="messages"

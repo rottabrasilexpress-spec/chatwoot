@@ -22,6 +22,7 @@ import PickupContactName from 'dashboard/components-next/Conversation/Pickups/Pi
 import PickupContactActions from 'dashboard/components-next/Conversation/Pickups/PickupContactActions.vue';
 import PickupScheduleDates from 'dashboard/components-next/Conversation/Pickups/PickupScheduleDates.vue';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
+import { isWhatsappJid, localPhone } from 'dashboard/helper/rottaPhone';
 
 export default {
   components: {
@@ -104,6 +105,12 @@ export default {
         twitter,
         telegram,
       };
+    },
+    phoneForTeam() {
+      return localPhone(this.contact.phone_number);
+    },
+    identifierIsWhatsapp() {
+      return isWhatsappJid(this.contact.identifier);
     },
     avatarUrl() {
       return getOriginalAvatarUrl(
@@ -218,7 +225,7 @@ export default {
             :src="avatarUrl"
             :name="contact.name"
             :status="contact.availability_status"
-            :size="48"
+            :size="56"
             hide-offline-status
           />
         </button>
@@ -239,7 +246,7 @@ export default {
             />
             <h3
               v-else
-              class="flex-shrink max-w-full min-w-0 my-0 text-base capitalize break-words text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
+              class="flex-shrink max-w-full min-w-0 my-0 text-[1.0625rem] font-semibold tracking-[-0.01em] capitalize break-words text-n-slate-12 cursor-pointer hover:text-n-slate-12/80"
               :title="$t('CONTACT_PANEL.CLICK_TO_EDIT')"
               @click="startEditingName"
             >
@@ -312,7 +319,18 @@ export default {
         <p v-if="additionalAttributes.description" class="break-words mb-0.5">
           {{ additionalAttributes.description }}
         </p>
-        <div class="flex flex-col items-start w-full gap-2">
+        <div class="rotta-contact-card">
+          <ContactInfoRow
+            :href="contact.phone_number ? `tel:${contact.phone_number}` : ''"
+            :value="contact.phone_number"
+            :display-value="phoneForTeam"
+            icon="call"
+            emoji="📞"
+            :title="$t('CONTACT_PANEL.PHONE_NUMBER')"
+            show-copy
+            editable
+            @update="value => onFieldUpdate('phone_number', value)"
+          />
           <ContactInfoRow
             :href="contact.email ? `mailto:${contact.email}` : ''"
             :value="contact.email"
@@ -324,23 +342,14 @@ export default {
             @update="value => onFieldUpdate('email', value)"
           />
           <ContactInfoRow
-            :href="contact.phone_number ? `tel:${contact.phone_number}` : ''"
-            :value="contact.phone_number"
-            icon="call"
-            emoji="📞"
-            :title="$t('CONTACT_PANEL.PHONE_NUMBER')"
-            show-copy
-            editable
-            @update="value => onFieldUpdate('phone_number', value)"
-          />
-          <ContactInfoRow
-            v-if="contact.identifier"
+            v-if="contact.identifier && !identifierIsWhatsapp"
             :value="contact.identifier"
             icon="contact-identify"
             emoji="🪪"
             :title="$t('CONTACT_PANEL.IDENTIFIER')"
           />
           <ContactInfoRow
+            v-if="additionalAttributes.company_name"
             :value="additionalAttributes.company_name"
             icon="building-bank"
             emoji="🏢"
@@ -362,9 +371,10 @@ export default {
             icon="map"
             emoji="🌍"
             :title="$t('CONTACT_PANEL.LOCATION')"
+            html
           />
-          <SocialIcons :social-profiles="socialProfiles" />
         </div>
+        <SocialIcons :social-profiles="socialProfiles" />
       </div>
       <div class="flex items-center w-full mt-0.5 gap-2">
         <ComposeConversation :contact-id="String(contact.id)">
@@ -454,6 +464,15 @@ export default {
 </template>
 
 <style scoped>
+.rotta-contact-card {
+  width: 100%;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  @apply bg-n-solid-1 border border-n-weak;
+  border-radius: 0.875rem;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+
 .rotta-profile-avatar-button {
   padding: 0;
   background: transparent;

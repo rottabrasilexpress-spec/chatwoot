@@ -481,7 +481,7 @@ const onEnd = () => {
                   ? 'i-lucide-loader-circle'
                   : 'i-lucide-text'
               "
-              class="size-3"
+              class="size-3.5"
               :class="{ 'animate-spin': transcribeState === 'loading' }"
             />
             <span class="rotta-audio__transcribe-text">
@@ -665,7 +665,7 @@ const onEnd = () => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  min-height: 1.125rem;
+  min-height: 1.75rem;
   margin-top: 0.125rem;
 }
 
@@ -702,36 +702,50 @@ const onEnd = () => {
   background: #667781;
 }
 
+/* A visible pill, so the whole clickable area shows before the pointer
+   gets there; the bubble's time row lets clicks through (MessageList). */
 .rotta-audio__transcribe {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.3rem;
+  min-height: 1.625rem;
   margin: 0 !important;
-  padding: 0.125rem 0.4rem !important;
+  padding: 0 0.65rem !important;
   color: #027eb5;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  line-height: 1.2;
-  background: transparent;
+  line-height: 1;
+  white-space: nowrap;
+  background: rgb(2 126 181 / 0.09);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
 }
 
 .rotta-audio__transcribe:hover:not(:disabled) {
-  background: rgb(2 126 181 / 0.08);
+  background: rgb(2 126 181 / 0.17);
+}
+
+.rotta-audio__transcribe:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .rotta-audio--outgoing .rotta-audio__transcribe {
   color: #00785f;
-}
-
-.rotta-audio--outgoing .rotta-audio__transcribe:hover:not(:disabled) {
   background: rgb(0 120 95 / 0.1);
 }
 
+.rotta-audio--outgoing .rotta-audio__transcribe:hover:not(:disabled) {
+  background: rgb(0 120 95 / 0.18);
+}
+
 /* Narrow chats (phones): icon only, so it never runs into the time. */
-@container (max-width: 480px) {
+@container (max-width: 400px) {
   .rotta-audio__transcribe-text {
     display: none;
   }
@@ -775,7 +789,8 @@ const onEnd = () => {
     animation: none;
   }
 
-  .rotta-audio__bar {
+  .rotta-audio__bar,
+  .rotta-audio__transcribe {
     transition: none;
   }
 }

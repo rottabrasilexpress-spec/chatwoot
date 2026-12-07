@@ -243,6 +243,7 @@ onMounted(() => {
     ref="ninjakeys"
     noAutoLoadMdIcons
     hideBreadcrumbs
+    openHotkey="cmd+shift+k,ctrl+shift+k"
     :placeholder="placeholder"
     @change="onCommandBarChange"
     @selected="onSelected"

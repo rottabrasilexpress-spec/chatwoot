@@ -3,7 +3,6 @@ import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
-import { useKbd } from 'dashboard/composables/utils/useKbd';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
@@ -13,7 +12,6 @@ import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { vOnClickOutside } from '@vueuse/components';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
 import { useWindowSize, useEventListener } from '@vueuse/core';
-import { useRouter } from 'vue-router';
 
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
@@ -22,6 +20,7 @@ import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
 import Logo from 'next/icon/Logo.vue';
+import RottaGlobalSearch from './RottaGlobalSearch.vue';
 import ComposeConversation from 'dashboard/components-next/NewConversation/ComposeConversation.vue';
 import {
   SIDEBAR_LABEL_DEFINITIONS,
@@ -55,24 +54,6 @@ const store = useStore();
 const isCallsAvailable = computed(
   () => isOnChatwootCloud.value || isEnterprise
 );
-const searchShortcut = useKbd([`$mod`, 'k']);
-const router = useRouter();
-const globalSearchTerm = ref('');
-const globalSearchInput = ref(null);
-const globalSearchCopy = {
-  placeholder: 'Buscar cliente',
-  label: 'Buscar em todas as conversas por cliente, telefone ou mensagem',
-  hint: 'Busca em todas as conversas: nome, telefone, e-mail ou texto da mensagem. Enter para pesquisar.',
-};
-
-// Sidebar search runs the global search directly: Enter opens the results
-// for what was typed (clients, phone numbers, messages), not an empty page.
-const submitGlobalSearch = () => {
-  const q = globalSearchTerm.value.trim();
-  router.push({ name: 'search', query: q ? { q } : {} });
-  globalSearchTerm.value = '';
-  globalSearchInput.value?.blur();
-};
 const { t } = useI18n();
 
 const isACustomBrandedInstance = useMapGetter(
@@ -745,31 +726,10 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
         class="flex gap-2"
         :class="isEffectivelyCollapsed ? 'flex-col items-center' : 'px-2'"
       >
-        <form
+        <RottaGlobalSearch
           v-if="!isEffectivelyCollapsed"
-          class="rotta-sidebar-search"
-          role="search"
-          @submit.prevent="submitGlobalSearch"
-        >
-          <span
-            class="flex-shrink-0 i-lucide-search size-4 text-n-slate-10"
-            aria-hidden="true"
-          />
-          <input
-            ref="globalSearchInput"
-            v-model="globalSearchTerm"
-            type="search"
-            autocomplete="off"
-            class="rotta-sidebar-search__input"
-            :placeholder="globalSearchCopy.placeholder"
-            :aria-label="globalSearchCopy.label"
-            :title="globalSearchCopy.hint"
-            @keydown.esc="globalSearchTerm = ''"
-          />
-          <kbd class="rotta-sidebar-search__kbd" aria-hidden="true">
-            {{ searchShortcut }}
-          </kbd>
-        </form>
+          :account-id="accountId"
+        />
         <RouterLink
           v-else
           :to="{ name: 'search' }"
@@ -869,65 +829,6 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
 </template>
 
 <style scoped>
-.rotta-sidebar-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-  height: 2.25rem;
-  padding: 0 0.5rem 0 0.75rem;
-  border-radius: 12px;
-  border: 1px solid rgb(var(--slate-5));
-  @apply bg-n-solid-1;
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease;
-}
-
-.rotta-sidebar-search:hover {
-  border-color: rgb(var(--slate-7));
-}
-
-.rotta-sidebar-search:focus-within {
-  border-color: #2781f6;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
-}
-
-.rotta-sidebar-search__input {
-  flex: 1;
-  min-width: 0;
-  height: 100% !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  outline: none;
-  box-shadow: none !important;
-  background: transparent !important;
-  font-size: 0.8125rem;
-  @apply text-n-slate-12 placeholder:text-n-slate-10;
-}
-
-.rotta-sidebar-search__input::-webkit-search-cancel-button {
-  display: none;
-}
-
-.rotta-sidebar-search__kbd {
-  flex-shrink: 0;
-  padding: 0.0625rem 0.375rem;
-  border-radius: 6px;
-  font-family: inherit;
-  font-size: 0.625rem;
-  line-height: 1rem;
-  white-space: nowrap;
-  border: 1px solid rgb(var(--slate-5));
-  @apply text-n-slate-10 bg-n-slate-2;
-}
-
-.rotta-sidebar-search:focus-within .rotta-sidebar-search__kbd {
-  display: none;
-}
-
 .rotta-sidebar-toggle {
   position: absolute;
   inset-block-start: 4.35rem;

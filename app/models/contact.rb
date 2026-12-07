@@ -229,8 +229,18 @@ class Contact < ApplicationRecord
   end
 
   def prepare_contact_attributes
+    prepare_name_attribute
     prepare_email_attribute
     prepare_jsonb_attributes
+  end
+
+  # WhatsApp marks a name the phone has not saved with a leading "~"
+  # ("~Isabelle Sena"): the name is the rest.
+  def prepare_name_attribute
+    return unless name.is_a?(String) && name.start_with?('~')
+
+    clean = name.sub(/\A[~\s]+/, '')
+    self.name = clean if clean.present?
   end
 
   def prepare_email_attribute

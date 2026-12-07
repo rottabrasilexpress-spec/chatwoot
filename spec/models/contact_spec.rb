@@ -26,6 +26,13 @@ RSpec.describe Contact do
   end
 
   context 'when prepare contact attributes before validation' do
+    it 'drops the "~" WhatsApp puts before a name the phone has not saved' do
+      expect(create(:contact, name: '~Isabelle Sena').name).to eq('Isabelle Sena')
+      expect(create(:contact, name: '~ Vinicius').name).to eq('Vinicius')
+      expect(create(:contact, name: 'Ana ~ Maria').name).to eq('Ana ~ Maria')
+      expect(create(:contact, name: '~').name).to eq('~')
+    end
+
     it 'sets email to lowercase' do
       contact = create(:contact, email: 'Test@test.com')
       expect(contact.email).to eq('test@test.com')

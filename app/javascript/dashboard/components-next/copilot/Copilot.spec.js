@@ -26,6 +26,30 @@ describe('conversation AI response state', () => {
     ).toBe(false);
   });
 
+  it('folds the automatic review away once the agent asks, and reopens it on demand', async () => {
+    const wrapper = shallowMount(Copilot, {
+      props: {
+        conversationInboxType: 'Channel::Api',
+        conversationAiMode: true,
+        conversationId: 7,
+      },
+      slots: { 'automatic-brief': '<div data-test-brief>Reajuste</div>' },
+    });
+    const toggle = wrapper.get('[aria-controls="rotta-ai-brief-body"]');
+    const body = () => wrapper.get('#rotta-ai-brief-body').element;
+
+    expect(toggle.attributes('aria-expanded')).toBe('true');
+    wrapper
+      .findComponent({ name: 'CopilotInput' })
+      .vm.$emit('send', 'Pendências?');
+    await wrapper.vm.$nextTick();
+    expect(body().style.display).toBe('none');
+    expect(wrapper.emitted('sendMessage')).toHaveLength(1);
+
+    await toggle.trigger('click');
+    expect(body().style.display).toBe('');
+  });
+
   it('shows a recoverable error instead of thinking forever after a response timeout', () => {
     const wrapper = shallowMount(Copilot, {
       props: {

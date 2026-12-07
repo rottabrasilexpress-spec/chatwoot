@@ -8,6 +8,7 @@ import DictationRecorder from 'dashboard/components/widgets/WootWriter/Dictation
 const props = defineProps({
   disabled: { type: Boolean, default: false },
   dictationConversationId: { type: [Number, String], default: null },
+  placeholder: { type: String, default: undefined },
 });
 const emit = defineEmits(['send']);
 const { t } = useI18n();
@@ -113,17 +114,17 @@ const addDictation = async file => {
     <textarea
       ref="textareaRef"
       v-model="message"
-      :placeholder="$t('CAPTAIN.COPILOT.SEND_MESSAGE')"
-      class="w-full reset-base bg-n-alpha-3 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 text-sm border border-n-weak rounded-lg focus:outline-0 focus:outline-none focus:ring-2 focus:ring-n-blue-11 focus:border-n-blue-11 resize-none overflow-hidden max-h-[200px] mb-0 text-n-slate-12"
+      :placeholder="placeholder || $t('CAPTAIN.COPILOT.SEND_MESSAGE')"
+      class="w-full reset-base bg-n-solid-1 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 min-h-[2.875rem] text-[0.8125rem] leading-5 border border-n-strong rounded-2xl shadow-sm transition-[border-color,box-shadow] duration-150 placeholder:text-n-slate-10 focus:outline-none focus:border-[#2781f6] focus:shadow-[0_0_0_3px_rgb(39_129_246/0.16)] resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12"
       rows="1"
-      :class="{ 'ltr:pr-20 rtl:pl-20': dictationConversationId }"
+      :class="{ 'ltr:pr-[5.25rem] rtl:pl-[5.25rem]': dictationConversationId }"
       @input="handleInput"
       @keydown.enter.exact="handleEnterKey"
     />
     <button
       v-if="dictationConversationId"
       type="button"
-      class="absolute ltr:right-11 rtl:left-11 top-1/2 -translate-y-1/2 h-8 w-8 rounded-md flex items-center justify-center text-n-slate-11 hover:bg-n-alpha-2"
+      class="absolute ltr:right-11 rtl:left-11 bottom-[0.4375rem] h-8 w-8 rounded-full flex items-center justify-center text-n-slate-11 hover:bg-n-alpha-2 disabled:opacity-50"
       :class="{ 'text-n-ruby-11 bg-n-ruby-3': recording }"
       :aria-label="
         t(
@@ -148,12 +149,17 @@ const addDictation = async file => {
       />
     </button>
     <button
-      class="absolute ltr:right-1 rtl:left-1 top-1/2 -translate-y-1/2 h-9 w-10 flex items-center justify-center text-n-slate-11 hover:text-n-blue-11"
+      class="absolute ltr:right-[0.4375rem] rtl:left-[0.4375rem] bottom-[0.4375rem] h-8 w-8 rounded-full flex items-center justify-center transition-colors duration-150"
+      :class="
+        message.trim() && !disabled
+          ? 'bg-[#2781f6] text-white hover:bg-[#1a6fe0]'
+          : 'bg-n-alpha-2 text-n-slate-10'
+      "
       type="submit"
-      :disabled="disabled || recording || transcribing"
+      :disabled="disabled || recording || transcribing || !message.trim()"
       :aria-label="$t('CAPTAIN.COPILOT.SEND_MESSAGE')"
     >
-      <i class="i-ph-arrow-up" />
+      <i class="i-lucide-arrow-up size-4" aria-hidden="true" />
     </button>
   </form>
   <DictationRecorder
