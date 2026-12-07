@@ -205,19 +205,9 @@ class Rotta::AutomaticLabels::Processor
     I18n.transliterate(value.to_s).downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '').sub(/\A\d+-/, '')
   end
 
+  # Same rule as the n8n "KELVIN automático" workflow: see PreBudgetDetector.
   def pre_budget?(content)
-    text = I18n.transliterate(content.to_s).upcase.tr('–—−', '-').gsub(/[*_~]/, ' ')
-    return false unless text.match?(/PRE\s*[- ]?\s*ORCAMENTO|PREORCAMENTO/)
-
-    required_fields = [
-      /ORIGEM(?: DA MUDANCA)?\s*[:\-]\s*.+?DESTINO/m,
-      /DESTINO(?: DA MUDANCA)?\s*[:\-]\s*.+?(?:INVENTARIO|ITENS|LISTA DE ITENS)/m,
-      /(?:INVENTARIO|ITENS|LISTA DE ITENS)\s*[:\-]?\s*.+?(?:EQUIPE|AJUDANTES?|SERVICOS?|PAGAMENTO)/m
-    ]
-    team_signals = %w[EQUIPE AJUDANTE CARGA DESCARGA].count { |term| text.include?(term) }
-    service_signal = %w[SERVICO DESMONTAGEM MONTAGEM].any? { |term| text.include?(term) }
-    required_fields.all? { |pattern| text.match?(pattern) } && team_signals >= 2 && service_signal &&
-      text.include?('PAGAMENTO') && text.scan(/\b\d{1,3}\s*%/).length >= 2
+    Rotta::AutomaticLabels::PreBudgetDetector.match?(content)
   end
 
   def record(key, status, error = nil, metadata = {})
