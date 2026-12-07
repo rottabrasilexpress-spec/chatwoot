@@ -191,6 +191,8 @@ const approveDraft = () => {
 
 .rotta-brief__draft textarea {
   width: 100%;
+  /* _base.scss fixes every textarea at h-16; the draft sizes to its text. */
+  height: auto;
   min-height: 4.5rem;
   margin: 0;
   padding: 0.625rem 0.75rem;
