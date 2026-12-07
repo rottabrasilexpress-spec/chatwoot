@@ -8,16 +8,34 @@ RSpec.describe RottaFollowUp::Alerts do
       'stuck' => 0, 'last_activity_at' => (now - 1.minute).iso8601 }
   end
 
+  let(:store) { ActiveSupport::Cache::MemoryStore.new }
+
   def alerts_for(health:, whatsapp: 'connected', at: now)
-    described_class.new(1, now: at, health_fetcher: -> { health }, whatsapp_fetcher: -> { whatsapp }).call['alerts']
+    described_class.new(1, now: at, health_fetcher: -> { health }, whatsapp_fetcher: -> { whatsapp }, state_store: store)
+                   .call['alerts']
   end
 
   it 'reports nothing when the queue moves and WhatsApp is connected' do
     expect(alerts_for(health: healthy)).to eq([])
   end
 
-  it 'alerts when WhatsApp is disconnected' do
-    expect(alerts_for(health: healthy, whatsapp: 'disconnected').map { |a| a['key'] }).to eq(['whatsapp_disconnected'])
+  it 'alerts when WhatsApp stays disconnected across reads' do
+    expect(alerts_for(health: healthy, whatsapp: 'disconnected')).to eq([])
+    alert = alerts_for(health: healthy, whatsapp: 'disconnected', at: now + 2.minutes).sole
+    expect(alert).to include('key' => 'whatsapp_disconnected', 'severity' => 'critical')
+    expect(alert['message']).to include('há 2 minutos')
+  end
+
+  it 'ignores a reconnect blip: one "connecting" read between connected ones' do
+    expect(alerts_for(health: healthy, whatsapp: 'connected')).to eq([])
+    expect(alerts_for(health: healthy, whatsapp: 'connecting', at: now + 1.minute)).to eq([])
+    expect(alerts_for(health: healthy, whatsapp: 'connected', at: now + 2.minutes)).to eq([])
+    expect(alerts_for(health: healthy, whatsapp: 'connecting', at: now + 3.minutes)).to eq([])
+  end
+
+  it 'does not join two blips hours apart into one disconnection' do
+    expect(alerts_for(health: healthy, whatsapp: 'connecting')).to eq([])
+    expect(alerts_for(health: healthy, whatsapp: 'connecting', at: now + 3.hours)).to eq([])
   end
 
   it 'does not raise a false disconnection when the status is unknown' do

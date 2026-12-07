@@ -7,6 +7,8 @@ module RottaFollowUp
     CACHE_TTL = 60.seconds
     STALL_AFTER = 10.minutes
     STUCK_AFTER_MINUTES = 10
+    WHATSAPP_GRACE = 90.seconds
+    WHATSAPP_STREAK_GAP = 6.minutes
     TIME_ZONE = 'America/Sao_Paulo'.freeze
     # The worker only dispatches between 07:00 and 21:00. Right after the window
     # opens, the last activity is naturally from the previous evening.
@@ -20,11 +22,12 @@ module RottaFollowUp
       end
     end
 
-    def initialize(account_id, now: Time.current, health_fetcher: nil, whatsapp_fetcher: nil)
+    def initialize(account_id, now: Time.current, health_fetcher: nil, whatsapp_fetcher: nil, state_store: Rails.cache)
       @account_id = account_id
       @now = now
       @health_fetcher = health_fetcher || method(:fetch_health)
       @whatsapp_fetcher = whatsapp_fetcher || method(:fetch_whatsapp_status)
+      @state_store = state_store
     end
 
     def call
@@ -34,12 +37,41 @@ module RottaFollowUp
 
     private
 
+    # Uazapi reports "connecting" for a few seconds whenever the socket
+    # reconnects, and a single read during that window used to raise a critical
+    # banner while messages kept flowing. Only a disconnection seen on reads that
+    # span WHATSAPP_GRACE becomes an alert; one connected read clears it.
     def whatsapp_alerts
       status = @whatsapp_fetcher.call
-      return [] if status.nil? || status == 'connected'
+      return [] if status.nil?
 
+      if status == 'connected'
+        @state_store.delete(whatsapp_down_key)
+        return []
+      end
+
+      down_since = whatsapp_down_since
+      return [] if @now - down_since < WHATSAPP_GRACE
+
+      minutes = ((@now - down_since) / 60).floor
       [alert('whatsapp_disconnected', 'critical',
-             'O WhatsApp da Rotta está desconectado. Os follow-ups e as mensagens não serão enviados até reconectar.')]
+             "O WhatsApp da Rotta está desconectado há #{minutes} #{minutes == 1 ? 'minuto' : 'minutos'}. " \
+             'Os follow-ups e as mensagens não serão enviados até reconectar.')]
+    end
+
+    # Start of the current run of disconnected reads. A run with no read for
+    # WHATSAPP_STREAK_GAP is over, so an old blip never counts toward a new one.
+    def whatsapp_down_since
+      state = @state_store.read(whatsapp_down_key)
+      since = parse_time(state['since']) if state.is_a?(Hash)
+      seen = parse_time(state['seen']) if state.is_a?(Hash)
+      since = @now if since.nil? || seen.nil? || seen < @now - WHATSAPP_STREAK_GAP || since > @now
+      @state_store.write(whatsapp_down_key, { 'since' => since.iso8601, 'seen' => @now.iso8601 }, expires_in: 1.day)
+      since
+    end
+
+    def whatsapp_down_key
+      "rotta_follow_up:whatsapp_down:v1:#{@account_id}"
     end
 
     def queue_alerts
@@ -131,7 +163,11 @@ module RottaFollowUp
       return unless response.code.to_i == 200
 
       body = response.parsed_response
-      body.is_a?(Hash) ? body.dig('instance', 'status').presence : nil
+      return unless body.is_a?(Hash)
+      # The live socket state wins over the instance record, which lags behind.
+      return 'connected' if body.dig('status', 'connected') == true
+
+      body.dig('instance', 'status').presence
     rescue StandardError => e
       Rails.logger.warn("[RottaFollowUp::Alerts] whatsapp status unavailable: #{e.class}")
       nil
