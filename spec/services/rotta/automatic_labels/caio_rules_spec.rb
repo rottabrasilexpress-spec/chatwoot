@@ -30,6 +30,18 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     end
   end
 
+  it 'reads a plain "não quero" or "não há mais necessidade" and a warm goodbye as idle' do
+    ['Não quero', 'não quero, obrigada', 'Bom dia. Não há mais necessidade. Obrigada', 'Não é mais necessário',
+     'Obrigada pessoal. Forte abraço.', 'Obrigado por tudo, boa sorte pra vocês'].each do |text|
+      expect(analysis(text)).to be_idle, text
+    end
+  end
+
+  it 'still reads a revision or a question as a request' do
+    expect(analysis('Não quero o armário, pode refazer?')).not_to be_idle
+    expect(analysis('Obrigada pessoal, qual o valor com montagem?')).not_to be_idle
+  end
+
   it 'keeps a price objection after a refusal' do
     expect(categories('o valor nao deu pra mim ficou alto')).to include('negociacao')
   end

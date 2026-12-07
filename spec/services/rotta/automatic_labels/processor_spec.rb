@@ -213,20 +213,52 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
           .to have_attributes(status: 'skipped')
       end
 
-      it 'calls Caio, not the assistant, when the client wants to close' do
+      it 'calls Caio and turns the assistant back on when the client wants to close' do
         archive_from('terceiro-contato')
+        message = incoming('Quero fechar a mudança, como faço o pagamento?')
 
-        described_class.new(incoming('Quero fechar a mudança, como faço o pagamento?')).perform
+        expect { described_class.new(message).perform }
+          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
 
         expect(conversation.reload.label_list).to include('caio-atencao')
         expect(conversation.label_list).not_to include('primeiro-contato')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_ai_on"))
+          .to have_attributes(status: 'applied')
       end
 
-      it 'leaves a client with the quote who shows what he wants to Caio' do
+      it 'asks n8n to answer a client who left the archive through Caio' do
+        archive_from('terceiro-contato')
+        conversation.contact.update!(phone_number: '+5511991234567')
+        message = incoming('Quero fechar a mudança, como faço o pagamento?')
+        described_class.new(message).perform
+        client = instance_double(RottaAiStatus::ResumeClient)
+        allow(RottaAiStatus::ResumeClient).to receive(:new).and_return(client)
+        allow(RottaAiStatus::RemoteJid).to receive(:for).and_return('5511991234567@s.whatsapp.net')
+
+        expect(client).to receive(:resume).once.and_return('ok' => true, 'status' => 'resumed')
+        2.times { described_class.new(message).dispatch_archive_resume }
+
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_resume_dispatch"))
+          .to have_attributes(status: 'applied')
+      end
+
+      it 'keeps the assistant off for a closed client who goes to Caio' do
+        archive_from('clientes-fechados')
+        message = incoming('Bom dia, o caminhão chega que horas?')
+
+        expect { described_class.new(message).perform }.not_to have_enqueued_job(Rotta::ArchiveResumeJob)
+
+        expect(conversation.reload.label_list).to include('caio-atencao')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_ai_on")).to be_nil
+      end
+
+      it 'leaves a client with the quote who shows what he wants to Caio, with the assistant on' do
         create_received_quote
         archive_from('orcamento-feito')
+        message = incoming('Bom dia, ainda tenho interesse')
 
-        described_class.new(incoming('Bom dia, ainda tenho interesse')).perform
+        expect { described_class.new(message).perform }
+          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
 
         expect(conversation.reload.label_list).to include('caio-atencao')
         expect(conversation.additional_attributes['rotta_archive_resume']).to be_nil

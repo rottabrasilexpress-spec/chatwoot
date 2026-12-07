@@ -27,7 +27,10 @@ class Rotta::AutomaticLabels::Processor
     apply_kelvin if @settings['kelvin'] && outgoing? && pre_budget?(@message.content)
     client = incoming? && !@message.private?
     resumed = @settings['caio_attention'] && client && apply_archive_resume
-    apply_caio_attention if @settings['caio_attention'] && client && !resumed
+    if @settings['caio_attention'] && client && !resumed
+      apply_caio_attention
+      apply_archive_ai_on
+    end
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
@@ -67,7 +70,8 @@ class Rotta::AutomaticLabels::Processor
   # client wrote since.
   def dispatch_archive_resume
     return unless @conversation && @account
-    return unless @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_resume", status: 'applied')
+    return unless @account.rotta_automatic_label_logs.exists?(event_key: ["#{@message.id}:archive_resume", "#{@message.id}:archive_ai_on"],
+                                                              status: 'applied')
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_resume_dispatch")
 
     @conversation.reload
@@ -137,6 +141,7 @@ class Rotta::AutomaticLabels::Processor
     result = Rotta::AutomaticLabels::ArchiveResume.new(@message).call
     return false unless result
 
+    @archive_result = result
     unless result.resume?
       record('archive_resume', 'skipped', nil, result.log_metadata)
       return false
@@ -146,6 +151,22 @@ class Rotta::AutomaticLabels::Processor
 
     Rotta::ArchiveResumeJob.set(wait: ARCHIVE_RESUME_DELAY).perform_later(@message.id)
     true
+  end
+
+  # An archived client in the contact or quote trail who left the archive
+  # through Caio (closing, negotiation, a new quote, media) gets the assistant
+  # back too, even if a person paused it with "att, rotta". Thanks or a
+  # refusal keep the archive, so the assistant stays off. A closed client
+  # stays with the people.
+  def apply_archive_ai_on
+    return unless @archive_result && Rotta::AutomaticLabels::ArchiveResume::STAGE_FOR_TRAIL.key?(@archive_result.trail)
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_ai_on")
+
+    caio = @account.rotta_automatic_label_logs.find_by(event_key: "#{@message.id}:caio_attention", status: 'applied')
+    return unless caio && caio.metadata.to_h['recovered_from_archive'] == true
+
+    record('archive_ai_on', 'applied', nil, @archive_result.log_metadata.merge('reason' => 'saiu_do_arquivado_pelo_caio'))
+    Rotta::ArchiveResumeJob.set(wait: ARCHIVE_RESUME_DELAY).perform_later(@message.id)
   end
 
   def apply_archive_resume_labels(result)

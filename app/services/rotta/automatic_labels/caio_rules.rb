@@ -59,6 +59,7 @@ class Rotta::AutomaticLabels::CaioRules
     igualmente abraco abracos muito mt mto aguardo aguardando fico no na pelo pela pelos pelas o a os as e eu de nada
     atencao contato orcamento retorno informacao informacoes mensagem resposta deus abencoe sucesso tenha um uma
     dia tarde noite semana sim isso verdade claro ah ahh kk kkk kkkk haha rs rsrs
+    pessoal gente galera forte beijo beijos bj bjs sorte tchau ate logo por pra voces vcs
   ].to_set.freeze
   GREETING_TOKENS = %w[
     oi oii oiii oie oiee ola opa bom boa dia tarde noite tudo bem e voce vc vcs voces como vai com td tb tbm sr sra
@@ -206,8 +207,13 @@ class Rotta::AutomaticLabels::CaioRules
        (?:consegui|conseguimos|achei|achamos|encontrei|encontramos|arrumei|arrumamos)\ (?:um\ |uma\ |outro\ |outra\ )?
          (?:frete|empresa|mudanca|transportadora|orcamento|preco|valor|opcao|carreto|caminhao)|
        (?:ja|ate)\ (?:me\ )?mudei|mudei\ ja|ja\ (?:nos\ )?mudamos|ja\ fiz\ a\ mudanca|
+       nao\ (?:ha|tem|existe)\ mais\ necessidade|sem\ necessidade|nao\ (?:e|eh|sera)\ mais\ necessari[oa]|
        cancel\w*)\b
   /x
+  # "Não quero" alone (with a greeting or a thanks at most). Inside a longer
+  # message it may refuse an item of the quote, which is a revision.
+  PLAIN_DECLINE = /\A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi|ola|obrigad[oa])[\s,.!]*)?nao,?\ (?:quero|queremos)(?:\ mais)?
+                   [\s,.!]*(?:(?:obrigad[oa]|valeu|vlw|agradeco)[\s,.!]*)?\z/x
   DEFERRAL = /
     \baviso\s+(?:em\s+breve|depois|amanha|assim\s+que)|
     \b(?:vou|vamos|irei|iremos)\s+(?:pensar|ver|olhar|analisar|conversar|falar|verificar|consultar|decidir|avaliar|organizar|pesquisar)|
@@ -255,7 +261,7 @@ class Rotta::AutomaticLabels::CaioRules
   def analyze
     t = @text
     signals = t.empty? ? [] : collect_signals(t)
-    decline = t.match?(DECLINE)
+    decline = t.match?(DECLINE) || t.match?(PLAIN_DECLINE)
     # A refusal keeps only what a person should still answer: a complaint, a
     # request for a person, or a price objection Caio can still counter.
     signals = signals.select { |category, _| %w[reclamacao pediu_atendente negociacao].include?(category) } if decline
