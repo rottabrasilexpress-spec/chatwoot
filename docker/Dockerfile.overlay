@@ -36,6 +36,7 @@ COPY \
   db/migrate/20261120130000_create_rotta_pickups.rb \
   db/migrate/20261120140000_add_delivery_on_to_rotta_pickups.rb \
   db/migrate/20261006150000_create_conversation_followings.rb \
+  db/migrate/20261207190000_remove_whatsapp_tilde_from_contact_names.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb

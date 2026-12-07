@@ -44,7 +44,7 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
 
   it 'leaves a revision of the quote to the assistant, never to a Caio rule' do
     ['Pode refazer o orçamento sem os ajudantes?', 'Refaz o orçamento sem ajudante, pra ficar mais barato',
-     'Ainda tenho interesse, pode refazer o orçamento?'].each do |text|
+     'Ainda tenho interesse, pode refazer o orçamento?', 'Coloca pra mim sem ajudante', 'Tira a montagem'].each do |text|
       expect(analysis(text)).to be_revision, text
       expect(analysis(text).categories(described_class::ANY, described_class::POST)).to be_empty, text
     end

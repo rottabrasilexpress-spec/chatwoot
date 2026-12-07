@@ -188,6 +188,10 @@ class Rotta::AutomaticLabels::CaioRules
   REVISION_ACTION = /\b(?:atualiz|recalcul|retific|revis|reajust|alter|ajust|refaz|refac|corrig|corrij|mud|troc|inclu|adicion|acrescent|retir|tir|remov|coloc)\w*/
   QUOTE_TOPIC = /\b(?:orcamentos?|cotacao|proposta|precos?|valor(?:es)?|frete|custos?|taxas?)\b/
   SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|embalar|inventario|itens?|moveis|movel|caixas?|moto|carro|data|datas|origem|destino|endereco|rota|seguro|caminhao)\b/
+  # "Coloca pra mim sem ajudante", "tira a montagem": a change to the service
+  # quoted, even without the word "orçamento".
+  SERVICE_CHANGE = /\b(?:sem|com|mais|menos|tir\w*|retir\w*|inclu\w*|acrescent\w*|adicion\w*|coloc\w*|bot\w*|poe|ponha)\s+
+                    (?:(?:o|os|a|as|um|uma|dois|duas|tres|quatro|\d+)\s+)?(?:ajudantes?|montagem|desmontagem|embalagem|seguro)\b/x
   NEW_QUOTE = /\b(?:novo\ orcamento|nova\ cotacao|nova\ proposta|outro\ orcamento|orcamento\ (?:novo|atualizado|revisado)|recalcul\w*)\b/x
   DECLINED_REVISION = /\bnao\s+(?:precis[ao]|quero|gostaria|vamos|pode|e\ necessario|e\ para)\s+(?:de\s+)?(?:um\s+|uma\s+)?(?:#{REVISION_ACTION}|novo|nova)/x
   COMMERCIAL = /
@@ -337,7 +341,7 @@ class Rotta::AutomaticLabels::CaioRules
 
       topic = part.match?(QUOTE_TOPIC)
       scope = part.match?(SCOPE_TOPIC)
-      part.match?(NEW_QUOTE) ||
+      part.match?(NEW_QUOTE) || part.match?(SERVICE_CHANGE) ||
         (topic && part.match?(/\b(?:atualiz|recalcul|retific|revis|reajust|refaz|refac|corrig)\w*/)) ||
         (part.match?(REVISION_ACTION) && topic && scope) ||
         (topic && part.match?(/\bquanto\s+(?:fica|ficaria|sai|sairia|custa|custaria)\b/) && (scope || part.match?(/\b(?:com|sem|se|mais|tambem)\b/)))
