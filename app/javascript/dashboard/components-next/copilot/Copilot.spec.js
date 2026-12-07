@@ -26,28 +26,56 @@ describe('conversation AI response state', () => {
     ).toBe(false);
   });
 
-  it('folds the automatic review away once the agent asks, and reopens it on demand', async () => {
+  it('shows the review and the questions as two tabs, never two scrolls at once', async () => {
+    const wrapper = shallowMount(Copilot, {
+      props: {
+        conversationInboxType: 'Channel::Api',
+        conversationAiMode: true,
+        conversationId: 7,
+        briefVersion: 'v1',
+      },
+      slots: { 'automatic-brief': '<div data-test-brief>Reajuste</div>' },
+    });
+    const analysisTab = wrapper.get('#rotta-ai-tab-analysis');
+    const analysis = () => wrapper.get('#rotta-ai-analysis').element;
+    const questions = () => wrapper.get('#rotta-ai-questions').element;
+
+    expect(analysisTab.attributes('aria-selected')).toBe('true');
+    expect(analysis().style.display).toBe('');
+    expect(questions().style.display).toBe('none');
+
+    wrapper
+      .findComponent({ name: 'CopilotInput' })
+      .vm.$emit('send', 'Pendências?');
+    await wrapper.vm.$nextTick();
+    expect(wrapper.emitted('sendMessage')).toHaveLength(1);
+    expect(analysis().style.display).toBe('none');
+    expect(questions().style.display).toBe('');
+
+    await wrapper.setProps({ briefVersion: 'v2' });
+    expect(wrapper.find('.rotta-ai-tab__dot').exists()).toBe(true);
+
+    await analysisTab.trigger('click');
+    expect(analysis().style.display).toBe('');
+    expect(wrapper.find('.rotta-ai-tab__dot').exists()).toBe(false);
+  });
+
+  it('starts the questions with the shortcuts when there is no review', async () => {
     const wrapper = shallowMount(Copilot, {
       props: {
         conversationInboxType: 'Channel::Api',
         conversationAiMode: true,
         conversationId: 7,
       },
-      slots: { 'automatic-brief': '<div data-test-brief>Reajuste</div>' },
     });
-    const toggle = wrapper.get('[aria-controls="rotta-ai-brief-body"]');
-    const body = () => wrapper.get('#rotta-ai-brief-body').element;
 
-    expect(toggle.attributes('aria-expanded')).toBe('true');
-    wrapper
-      .findComponent({ name: 'CopilotInput' })
-      .vm.$emit('send', 'Pendências?');
-    await wrapper.vm.$nextTick();
-    expect(body().style.display).toBe('none');
-    expect(wrapper.emitted('sendMessage')).toHaveLength(1);
-
-    await toggle.trigger('click');
-    expect(body().style.display).toBe('');
+    expect(wrapper.find('[role="tablist"]').exists()).toBe(false);
+    const items = wrapper.findAll('.rotta-ai-start__item');
+    expect(items).toHaveLength(3);
+    await items[0].trigger('click');
+    expect(wrapper.emitted('sendMessage')[0][0]).toMatchObject({
+      mode: 'pending',
+    });
   });
 
   it('shows a recoverable error instead of thinking forever after a response timeout', () => {

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { emitter } from 'shared/helpers/mitt';
@@ -11,14 +11,27 @@ const props = defineProps({
 
 const draft = ref('');
 const used = ref(false);
+const draftField = ref(null);
+
+// The draft grows with its text: no scroll inside the panel's scroll.
+// Browsers without field-sizing get the height from the content.
+const fitDraft = () => {
+  const field = draftField.value;
+  if (!field || window.CSS?.supports?.('field-sizing', 'content')) return;
+  field.style.height = 'auto';
+  if (field.scrollHeight) field.style.height = `${field.scrollHeight + 2}px`;
+};
+
 watch(
   () => props.brief.version,
   () => {
     draft.value = props.brief.result?.draft || '';
     used.value = false;
+    nextTick(fitDraft);
   },
   { immediate: true }
 );
+onMounted(fitDraft);
 
 const hasPlaceholders = computed(() => /\[[^\]\n]+\]/.test(draft.value));
 
@@ -42,7 +55,7 @@ const approveDraft = () => {
     <template v-else>
       <ol class="rotta-brief__topics">
         <li
-          v-for="(topic, index) in brief.result.topics"
+          v-for="(topic, index) in brief.result?.topics || []"
           :key="index"
           class="rotta-brief__topic"
         >
@@ -56,23 +69,37 @@ const approveDraft = () => {
           <p class="rotta-brief__answer">{{ topic.answer }}</p>
         </li>
       </ol>
-      <label class="rotta-brief__draft">
-        <span>{{ $t('CONVERSATION.COPILOT.SUGGESTED_REPLY') }}</span>
-        <textarea v-model="draft" rows="4" @input="used = false" />
-      </label>
-      <p v-if="hasPlaceholders" class="rotta-brief__warn">
-        {{ $t('CONVERSATION.AUTOMATIC_BRIEF.FILL_PLACEHOLDERS') }}
-      </p>
-      <div class="rotta-brief__actions">
-        <Button
-          :label="$t('CONVERSATION.AUTOMATIC_BRIEF.APPROVE')"
-          :disabled="hasPlaceholders || !draft.trim() || used"
-          sm
-          @click="approveDraft"
+      <div class="rotta-brief__draft">
+        <label class="rotta-brief__draft-label" for="rotta-brief-draft">
+          <i class="i-lucide-message-square-text size-3.5" aria-hidden="true" />
+          {{ $t('CONVERSATION.COPILOT.SUGGESTED_REPLY') }}
+        </label>
+        <textarea
+          id="rotta-brief-draft"
+          ref="draftField"
+          v-model="draft"
+          rows="3"
+          @input="
+            used = false;
+            fitDraft();
+          "
         />
-        <span v-if="used" role="status" class="rotta-brief__done">
-          {{ $t('CONVERSATION.AUTOMATIC_BRIEF.INSERTED') }}
-        </span>
+        <p v-if="hasPlaceholders" class="rotta-brief__warn">
+          <i class="i-lucide-triangle-alert size-3.5" aria-hidden="true" />
+          {{ $t('CONVERSATION.AUTOMATIC_BRIEF.FILL_PLACEHOLDERS') }}
+        </p>
+        <div class="rotta-brief__actions">
+          <span v-if="used" role="status" class="rotta-brief__done">
+            <i class="i-lucide-check size-3.5" aria-hidden="true" />
+            {{ $t('CONVERSATION.AUTOMATIC_BRIEF.INSERTED') }}
+          </span>
+          <Button
+            :label="$t('CONVERSATION.AUTOMATIC_BRIEF.APPROVE')"
+            :disabled="hasPlaceholders || !draft.trim() || used"
+            sm
+            @click="approveDraft"
+          />
+        </div>
       </div>
     </template>
   </section>
@@ -82,7 +109,7 @@ const approveDraft = () => {
 .rotta-brief {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
   @apply text-n-slate-12;
 }
 
@@ -103,11 +130,11 @@ const approveDraft = () => {
   overflow: hidden;
   list-style: none;
   @apply bg-n-solid-1 border border-n-weak;
-  border-radius: 0.75rem;
+  border-radius: 0.875rem;
 }
 
 .rotta-brief__topic {
-  padding: 0.75rem 0.875rem;
+  padding: 0.8125rem 0.9375rem;
 }
 
 .rotta-brief__topic + .rotta-brief__topic {
@@ -134,7 +161,7 @@ const approveDraft = () => {
 }
 
 .rotta-brief__request {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .rotta-brief__answer {
@@ -146,24 +173,34 @@ const approveDraft = () => {
 .rotta-brief__draft {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 0.875rem;
+  background: rgb(39 129 246 / 0.06);
+  border: 1px solid rgb(39 129 246 / 0.18);
 }
 
-.rotta-brief__draft span {
-  @apply text-n-slate-11;
+.rotta-brief__draft-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #1f6fd6;
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .rotta-brief__draft textarea {
   width: 100%;
+  min-height: 4.5rem;
   margin: 0;
-  padding: 0.6rem 0.75rem;
-  @apply text-n-slate-12 bg-n-solid-1 border border-n-strong;
-  border-radius: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  @apply text-n-slate-12 bg-n-solid-1 border border-n-weak;
+  border-radius: 0.625rem;
   font-size: 0.8125rem;
-  line-height: 1.45;
-  resize: vertical;
+  line-height: 1.5;
+  overflow: hidden;
+  resize: none;
+  field-sizing: content;
 }
 
 .rotta-brief__draft textarea:focus {
@@ -173,19 +210,30 @@ const approveDraft = () => {
 }
 
 .rotta-brief__warn {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 0.35rem;
   color: #b45309;
   font-size: 0.75rem;
+  line-height: 1.35;
 }
 
 .rotta-brief__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.5rem;
 }
 
 .rotta-brief__done {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
   color: #0f8a5f;
   font-size: 0.75rem;
+  line-height: 1.35;
 }
 </style>

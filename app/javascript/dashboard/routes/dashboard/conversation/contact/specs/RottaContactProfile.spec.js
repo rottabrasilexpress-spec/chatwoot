@@ -48,14 +48,14 @@ describe('RottaContactProfile', () => {
 
     expect(wrapper.text()).toContain('Perfil da mudança');
     expect(
-      wrapper.find('input[placeholder="Cidade/UF de origem"]').element.value
+      wrapper.find('input[autocomplete="address-level2"]').element.value
     ).toBe('Brasília');
     expect(
-      wrapper.find('input[placeholder="Cidade/UF de destino"]').element.value
+      wrapper.findAll('input[autocomplete="address-level2"]')[1].element.value
     ).toBe('Salvador-Bahia');
-    expect(wrapper.find('input[placeholder*="20 a 30"]').element.value).toBe(
-      'Entre 20 e 30 dias'
-    );
+    expect(
+      wrapper.find('input[placeholder="Ex.: 25/10/2026"]').element.value
+    ).toBe('Entre 20 e 30 dias');
     expect(wrapper.text()).not.toContain('Anexos');
   });
 
@@ -93,10 +93,10 @@ describe('RottaContactProfile', () => {
 
     expect(ConversationAiAPI.profile).toHaveBeenCalledWith(2165);
     expect(
-      wrapper.find('input[placeholder="Cidade/UF de origem"]').element.value
+      wrapper.find('input[autocomplete="address-level2"]').element.value
     ).toBe('Brasília');
     expect(
-      wrapper.find('input[placeholder="Cidade/UF de destino"]').element.value
+      wrapper.findAll('input[autocomplete="address-level2"]')[1].element.value
     ).toBe('Salvador');
   });
 });

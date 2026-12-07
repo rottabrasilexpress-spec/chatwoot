@@ -8,12 +8,17 @@ defineProps({
 </script>
 
 <template>
-  <div class="space-y-1 text-n-slate-12">
-    <div class="font-medium" :title="message.author_email">
-      {{ message.author_name || $t('CAPTAIN.COPILOT.YOU') }}
-    </div>
-    <div class="break-words">
+  <div class="flex flex-col items-end gap-1 pl-8">
+    <div
+      class="max-w-full rounded-[1.125rem] rounded-br-md bg-[#2781f6] px-3.5 py-2 text-[0.8125rem] leading-5 text-white break-words whitespace-pre-wrap"
+    >
       {{ message.content }}
     </div>
+    <span
+      class="px-1 text-[0.6875rem] leading-4 text-n-slate-10"
+      :title="message.author_email"
+    >
+      {{ message.author_name || $t('CAPTAIN.COPILOT.YOU') }}
+    </span>
   </div>
 </template>

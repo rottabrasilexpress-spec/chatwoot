@@ -58,33 +58,53 @@ const useCopilotResponse = () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1 text-n-slate-12">
-    <div class="font-medium">{{ message.assistant || $t('CAPTAIN.NAME') }}</div>
+  <div class="flex flex-col gap-1.5 text-n-slate-12 min-w-0">
+    <div
+      class="flex items-center gap-1.5 text-[0.6875rem] font-semibold leading-4 text-n-slate-10"
+    >
+      <span
+        class="i-lucide-sparkles size-3.5 text-[#7c5cf5]"
+        aria-hidden="true"
+      />
+      {{ message.assistant || $t('CAPTAIN.NAME') }}
+    </div>
     <span v-if="hasEmptyMessageContent" class="text-n-ruby-11">
       {{ $t('CAPTAIN.COPILOT.EMPTY_MESSAGE') }}
     </span>
     <div
       v-else
       v-dompurify-html="messageContent"
-      class="prose-sm break-words"
+      class="prose-sm break-words text-[0.8125rem] leading-[1.55]"
     />
     <div
       v-if="suggestedReply"
-      class="mt-1 rounded-lg border border-n-weak bg-n-alpha-2 px-3 py-2 text-sm text-n-slate-11"
+      class="mt-1 flex flex-col gap-2 rounded-[0.875rem] border border-[rgb(39_129_246/0.18)] bg-[rgb(39_129_246/0.06)] p-3"
     >
-      <div class="mb-1 text-xs font-medium">
+      <div
+        class="flex items-center gap-1.5 text-xs font-semibold text-[#1f6fd6]"
+      >
+        <span
+          class="i-lucide-message-square-text size-3.5"
+          aria-hidden="true"
+        />
         {{ $t('CONVERSATION.COPILOT.SUGGESTED_REPLY') }}
       </div>
-      <p class="m-0 whitespace-pre-wrap break-words">{{ suggestedReply }}</p>
+      <p
+        class="m-0 whitespace-pre-wrap break-words rounded-[0.625rem] border border-n-weak bg-n-solid-1 px-3 py-2 text-[0.8125rem] leading-[1.5] text-n-slate-12"
+      >
+        {{ suggestedReply }}
+      </p>
+      <div class="flex justify-end">
+        <Button
+          :label="$t('CONVERSATION.COPILOT.USE_DRAFT')"
+          sm
+          @click="useCopilotResponse"
+        />
+      </div>
     </div>
-    <div class="flex flex-row mt-1">
+    <div v-else-if="showUseButton" class="flex flex-row mt-1">
       <Button
-        v-if="showUseButton"
-        :label="
-          suggestedReply
-            ? $t('CONVERSATION.COPILOT.USE_DRAFT')
-            : $t('CAPTAIN.COPILOT.USE')
-        "
+        :label="$t('CAPTAIN.COPILOT.USE')"
         faded
         sm
         slate

@@ -1,5 +1,5 @@
 <script setup>
-import { nextTick, ref, watch, computed } from 'vue';
+import { nextTick, ref, watch, computed, useSlots } from 'vue';
 import { useTrack } from 'dashboard/composables';
 import { COPILOT_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -45,6 +45,8 @@ const props = defineProps({
   historyError: { type: Boolean, default: false },
   hasOlderHistory: { type: Boolean, default: false },
   conversationId: { type: [Number, String], default: null },
+  // Changes when a new automatic review arrives for this conversation.
+  briefVersion: { type: [Number, String], default: null },
 });
 
 const emit = defineEmits([
@@ -63,16 +65,46 @@ const shortcuts = [
   { mode: 'prequote', icon: 'i-lucide-clipboard-list' },
   { mode: 'pricing', icon: 'i-lucide-calculator' },
 ];
+const shortcutKey = (mode, part) =>
+  `CONVERSATION.COPILOT.SHORTCUTS.${mode.toUpperCase()}.${part}`;
 const shortcutsDisabled = computed(
   () => props.responsePending || props.historyLoading || props.historyError
 );
 
-// The automatic review is open when a conversation opens and folds away as
-// soon as the agent asks something, so the answer has the room.
-const briefOpen = ref(true);
+// Two views, each with the whole height and one scroll: the automatic review
+// of the conversation and the agent's own questions. Asking something moves
+// to the questions; a new review while there lights a dot on its tab.
+const slots = useSlots();
+const tab = ref('analysis');
+const briefUnseen = ref(false);
+const hasBrief = () =>
+  Boolean(props.conversationAiMode && slots['automatic-brief']);
+const showsAnalysis = () => hasBrief() && tab.value === 'analysis';
+
+const chatContainer = ref(null);
+const scrollToBottom = async () => {
+  await nextTick();
+  if (chatContainer.value) {
+    chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
+  }
+};
+
+const openTab = name => {
+  tab.value = name;
+  if (name === 'analysis') briefUnseen.value = false;
+  else scrollToBottom();
+};
+
+const onTabKeydown = event => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  const next = tab.value === 'analysis' ? 'questions' : 'analysis';
+  openTab(next);
+  nextTick(() => document.getElementById(`rotta-ai-tab-${next}`)?.focus());
+};
 
 const sendMessage = message => {
-  briefOpen.value = false;
+  openTab('questions');
   emit(
     'sendMessage',
     props.conversationAiMode && deepMode.value
@@ -83,27 +115,28 @@ const sendMessage = message => {
 };
 
 const useShortcut = mode => {
-  briefOpen.value = false;
-  const key = `CONVERSATION.COPILOT.SHORTCUTS.${mode.toUpperCase()}`;
-  emit('sendMessage', { message: t(`${key}.PROMPT`), mode });
+  if (shortcutsDisabled.value) return;
+  openTab('questions');
+  emit('sendMessage', { message: t(shortcutKey(mode, 'PROMPT')), mode });
   useTrack(COPILOT_EVENTS.SEND_MESSAGE);
 };
+
+watch(
+  () => props.briefVersion,
+  (version, previous) => {
+    if (version && previous && version !== previous && tab.value !== 'analysis')
+      briefUnseen.value = true;
+  }
+);
 
 watch(
   () => props.conversationId,
   () => {
     deepMode.value = false;
-    briefOpen.value = true;
+    briefUnseen.value = false;
+    tab.value = 'analysis';
   }
 );
-const chatContainer = ref(null);
-
-const scrollToBottom = async () => {
-  await nextTick();
-  if (chatContainer.value) {
-    chatContainer.value.scrollTop = chatContainer.value.scrollHeight;
-  }
-};
 
 const groupedMessages = computed(() => {
   const result = [];
@@ -197,7 +230,7 @@ const showOlderHistory = async () => {
 </script>
 
 <template>
-  <div class="flex flex-col h-full text-sm leading-6 tracking-tight w-full">
+  <div class="rotta-ai flex flex-col h-full text-sm leading-6 w-full">
     <SidebarActionsHeader
       :title="
         conversationAiMode
@@ -209,68 +242,61 @@ const showOlderHistory = async () => {
       @close="closeCopilotPanel"
     />
     <div
-      v-if="conversationAiMode && conversationId"
-      class="rotta-ai-shortcuts"
-      role="group"
+      v-if="hasBrief()"
+      class="rotta-ai-tabs"
+      role="tablist"
       :aria-label="$t('CONVERSATION.COPILOT.CONVERSATION_AI_TITLE')"
     >
       <button
-        v-for="shortcut in shortcuts"
-        :key="shortcut.mode"
+        id="rotta-ai-tab-analysis"
         type="button"
-        :disabled="shortcutsDisabled"
-        class="rotta-ai-shortcut"
-        @click="useShortcut(shortcut.mode)"
+        role="tab"
+        class="rotta-ai-tab"
+        aria-controls="rotta-ai-analysis"
+        :aria-selected="showsAnalysis()"
+        :tabindex="showsAnalysis() ? 0 : -1"
+        @click="openTab('analysis')"
+        @keydown="onTabKeydown"
       >
-        <i :class="shortcut.icon" class="size-4" aria-hidden="true" />
-        <span>{{
-          t(
-            `CONVERSATION.COPILOT.SHORTCUTS.${shortcut.mode.toUpperCase()}.LABEL`
-          )
-        }}</span>
+        {{ t('CONVERSATION.COPILOT.TABS.ANALYSIS') }}
+        <span
+          v-if="briefUnseen"
+          class="rotta-ai-tab__dot"
+          :title="t('CONVERSATION.COPILOT.TABS.NEW_ANALYSIS')"
+        />
+      </button>
+      <button
+        id="rotta-ai-tab-questions"
+        type="button"
+        role="tab"
+        class="rotta-ai-tab"
+        aria-controls="rotta-ai-questions"
+        :aria-selected="!showsAnalysis()"
+        :tabindex="showsAnalysis() ? -1 : 0"
+        @click="openTab('questions')"
+        @keydown="onTabKeydown"
+      >
+        {{ t('CONVERSATION.COPILOT.TABS.QUESTIONS') }}
       </button>
     </div>
     <section
-      v-if="$slots['automatic-brief']"
-      class="rotta-ai-brief"
-      :class="{ 'rotta-ai-brief--open': briefOpen }"
+      v-if="hasBrief()"
+      v-show="showsAnalysis()"
+      id="rotta-ai-analysis"
+      role="tabpanel"
+      aria-labelledby="rotta-ai-tab-analysis"
+      tabindex="0"
+      class="rotta-ai-analysis"
     >
-      <button
-        type="button"
-        class="rotta-ai-brief__toggle"
-        :aria-expanded="briefOpen"
-        aria-controls="rotta-ai-brief-body"
-        @click="briefOpen = !briefOpen"
-      >
-        <span
-          class="i-lucide-sparkles size-4 rotta-ai-brief__spark"
-          aria-hidden="true"
-        />
-        <span class="rotta-ai-brief__title">
-          {{ t('CONVERSATION.AUTOMATIC_BRIEF.TITLE') }}
-        </span>
-        <span class="rotta-ai-brief__hint">
-          {{ briefOpen ? 'Recolher' : 'Ver análise' }}
-        </span>
-        <span
-          class="i-lucide-chevron-down size-4 rotta-ai-brief__chevron"
-          aria-hidden="true"
-        />
-      </button>
-      <div
-        v-show="briefOpen"
-        id="rotta-ai-brief-body"
-        role="region"
-        :aria-label="t('CONVERSATION.AUTOMATIC_BRIEF.TITLE')"
-        tabindex="0"
-        class="rotta-ai-brief__body"
-      >
-        <slot name="automatic-brief" />
-      </div>
+      <slot name="automatic-brief" />
     </section>
     <div
+      v-show="!showsAnalysis()"
+      id="rotta-ai-questions"
       ref="chatContainer"
-      class="flex-1 min-h-0 flex px-4 py-4 overflow-y-auto items-start"
+      :role="hasBrief() ? 'tabpanel' : undefined"
+      :aria-labelledby="hasBrief() ? 'rotta-ai-tab-questions' : undefined"
+      class="rotta-ai-questions"
     >
       <div
         v-if="historyError"
@@ -288,12 +314,12 @@ const showOlderHistory = async () => {
       </div>
       <div
         v-else-if="hasMessages"
-        class="space-y-6 flex-1 flex flex-col w-full min-w-0"
+        class="flex flex-col gap-5 flex-1 w-full min-w-0"
       >
         <button
           v-if="hasOlderHistory"
           type="button"
-          class="self-center rounded-md border border-n-weak px-3 py-1.5 text-xs text-n-blue-11"
+          class="rotta-ai-older"
           :disabled="historyLoading"
           @click="showOlderHistory"
         >
@@ -327,13 +353,13 @@ const showOlderHistory = async () => {
             conversationAiMode && responseError && !isLastMessageFromAssistant
           "
           role="alert"
-          class="rounded-lg border border-n-weak bg-n-alpha-2 p-3 text-n-slate-12"
+          class="rounded-xl border border-n-weak bg-n-alpha-1 p-3 text-n-slate-12"
         >
-          <p>{{ responseError }}</p>
+          <p class="m-0">{{ responseError }}</p>
           <button
             type="button"
             data-conversation-ai-refresh
-            class="mt-2 text-n-blue-11 underline"
+            class="mt-2 text-n-blue-11 font-medium"
             @click="emit('refreshResponse')"
           >
             {{ $t('CONVERSATION.COPILOT.CHECK_RESPONSE') }}
@@ -343,9 +369,40 @@ const showOlderHistory = async () => {
       <CopilotLoader
         v-else-if="historyLoading || (conversationAiMode && responsePending)"
       />
-      <p v-else-if="conversationAiMode" class="text-n-slate-11">
-        {{ t('CONVERSATION.COPILOT.PERSONAL_EMPTY') }}
-      </p>
+      <div v-else-if="conversationAiMode" class="rotta-ai-start">
+        <p class="rotta-ai-start__title">
+          {{ t('CONVERSATION.COPILOT.START_TITLE') }}
+        </p>
+        <p class="rotta-ai-start__text">
+          {{ t('CONVERSATION.COPILOT.PERSONAL_EMPTY') }}
+        </p>
+        <ul v-if="conversationId" class="rotta-ai-start__list">
+          <li v-for="shortcut in shortcuts" :key="shortcut.mode">
+            <button
+              type="button"
+              class="rotta-ai-start__item"
+              :disabled="shortcutsDisabled"
+              @click="useShortcut(shortcut.mode)"
+            >
+              <span class="rotta-ai-start__icon" aria-hidden="true">
+                <i :class="shortcut.icon" class="size-4" />
+              </span>
+              <span class="rotta-ai-start__copy">
+                <span class="rotta-ai-start__label">
+                  {{ t(shortcutKey(shortcut.mode, 'LABEL')) }}
+                </span>
+                <span class="rotta-ai-start__hint">
+                  {{ t(shortcutKey(shortcut.mode, 'HINT')) }}
+                </span>
+              </span>
+              <i
+                class="i-lucide-chevron-right size-4 rotta-ai-start__go"
+                aria-hidden="true"
+              />
+            </button>
+          </li>
+        </ul>
+      </div>
       <CopilotEmptyState
         v-else
         :has-assistants="canUseConversationAiInput"
@@ -355,12 +412,36 @@ const showOlderHistory = async () => {
     </div>
 
     <div class="rotta-ai-composer">
+      <div
+        v-if="
+          conversationAiMode &&
+          conversationId &&
+          (hasMessages || showsAnalysis())
+        "
+        class="rotta-ai-chips"
+        role="group"
+        :aria-label="t('CONVERSATION.COPILOT.TABS.SHORTCUTS')"
+      >
+        <button
+          v-for="shortcut in shortcuts"
+          :key="shortcut.mode"
+          type="button"
+          :disabled="shortcutsDisabled"
+          class="rotta-ai-chip"
+          @click="useShortcut(shortcut.mode)"
+        >
+          <i :class="shortcut.icon" class="size-3.5" aria-hidden="true" />
+          {{ t(shortcutKey(shortcut.mode, 'LABEL')) }}
+        </button>
+      </div>
       <CopilotInput
         v-if="canUseConversationAiInput"
         :key="conversationAiMode ? conversationId : 'copilot'"
         class="w-full"
         :placeholder="
-          conversationAiMode ? 'Pergunte sobre esta conversa…' : undefined
+          conversationAiMode
+            ? t('CONVERSATION.COPILOT.ASK_PLACEHOLDER')
+            : undefined
         "
         :disabled="conversationAiMode && (shortcutsDisabled || !conversationId)"
         :dictation-conversation-id="conversationAiMode ? conversationId : null"
@@ -391,8 +472,13 @@ const showOlderHistory = async () => {
           </span>
           {{ t('CONVERSATION.COPILOT.DEEP') }}
         </button>
-        <span v-if="conversationAiMode" class="rotta-ai-composer__note">
-          {{ $t('CONVERSATION.COPILOT.CONVERSATION_AI_DESCRIPTION') }}
+        <span
+          v-if="conversationAiMode"
+          class="rotta-ai-composer__note"
+          :title="$t('CONVERSATION.COPILOT.CONVERSATION_AI_DESCRIPTION')"
+        >
+          <i class="i-lucide-lock size-3" aria-hidden="true" />
+          {{ t('CONVERSATION.COPILOT.PRIVATE') }}
         </span>
       </div>
     </div>
@@ -400,127 +486,185 @@ const showOlderHistory = async () => {
 </template>
 
 <style scoped>
-.rotta-ai-shortcuts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  @apply border-b border-n-weak;
+.rotta-ai {
+  letter-spacing: -0.006em;
 }
 
-.rotta-ai-shortcut {
+/* Segmented control, as in iOS: one sliding choice, never two scrolls. */
+.rotta-ai-tabs {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.125rem;
+  margin: 0.25rem 1rem 0.5rem;
+  padding: 0.1875rem;
+  border-radius: 0.625rem;
+  background: rgb(118 118 128 / 0.12);
+}
+
+.rotta-ai-tab {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 2.125rem;
-  padding: 0 0.85rem;
-  @apply text-n-slate-12 bg-n-solid-1 border border-n-weak;
-  border-radius: 999px;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 1.875rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  @apply text-n-slate-11;
+  background: transparent;
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.1s ease;
+    background-color 0.18s ease,
+    color 0.18s ease,
+    box-shadow 0.18s ease;
 }
 
-.rotta-ai-shortcut i {
-  color: #2781f6;
+.rotta-ai-tab[aria-selected='true'] {
+  @apply text-n-slate-12 bg-n-solid-1;
+  font-weight: 600;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.08),
+    0 1px 1px rgb(0 0 0 / 0.04);
 }
 
-.rotta-ai-shortcut:hover:not(:disabled) {
-  border-color: rgb(39 129 246 / 0.45);
-  background: rgb(39 129 246 / 0.06);
+.rotta-ai-tab:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
 }
 
-.rotta-ai-shortcut:active:not(:disabled) {
-  transform: scale(0.97);
+.rotta-ai-tab__dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 999px;
+  background: #2781f6;
 }
 
-.rotta-ai-shortcut:disabled {
-  cursor: progress;
-  opacity: 0.5;
+.rotta-ai-analysis,
+.rotta-ai-questions {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.rotta-ai-brief {
+.rotta-ai-analysis {
+  padding: 0.25rem 1rem 1.25rem;
+}
+
+.rotta-ai-analysis:focus-visible {
+  outline: none;
+}
+
+.rotta-ai-questions {
+  display: flex;
+  align-items: flex-start;
+  padding: 0.75rem 1rem 1rem;
+}
+
+.rotta-ai-older {
+  align-self: center;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  @apply bg-n-alpha-2 text-n-slate-11;
+  font-size: 0.75rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.rotta-ai-start {
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  min-height: 0;
-  @apply border-b border-n-weak;
-}
-
-.rotta-ai-brief--open {
-  max-height: 46%;
-}
-
-.rotta-ai-brief__toggle {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
-  gap: 0.5rem;
   width: 100%;
-  min-height: 2.75rem;
-  padding: 0 1rem;
+  margin-top: auto;
+}
+
+.rotta-ai-start__title {
+  margin: 0;
+  @apply text-n-slate-12;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.rotta-ai-start__text {
+  margin: 0.25rem 0 0.875rem;
+  @apply text-n-slate-11;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.rotta-ai-start__list {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  @apply bg-n-solid-1 border border-n-weak;
+  border-radius: 0.875rem;
+}
+
+.rotta-ai-start__list li + li {
+  @apply border-t border-n-weak;
+}
+
+.rotta-ai-start__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.6875rem 0.875rem;
   border: 0;
   background: transparent;
   text-align: start;
   cursor: pointer;
 }
 
-.rotta-ai-brief__toggle:hover {
+.rotta-ai-start__item:hover:not(:disabled) {
   @apply bg-n-alpha-1;
 }
 
-.rotta-ai-brief__toggle:focus-visible {
-  outline: 2px solid #2781f6;
-  outline-offset: -2px;
+.rotta-ai-start__item:disabled {
+  cursor: default;
+  opacity: 0.55;
 }
 
-.rotta-ai-brief__spark {
+.rotta-ai-start__icon {
+  display: grid;
   flex-shrink: 0;
-  color: #7c5cf5;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.5625rem;
+  color: #2781f6;
+  background: rgb(39 129 246 / 0.1);
 }
 
-.rotta-ai-brief__title {
+.rotta-ai-start__copy {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
-  overflow: hidden;
+}
+
+.rotta-ai-start__label {
   @apply text-n-slate-12;
   font-size: 0.8125rem;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.25rem;
 }
 
-.rotta-ai-brief__hint {
-  flex-shrink: 0;
-  color: #2781f6;
-  font-size: 0.75rem;
-  font-weight: 500;
-}
-
-.rotta-ai-brief__chevron {
-  flex-shrink: 0;
+.rotta-ai-start__hint {
   @apply text-n-slate-10;
-  transition: transform 0.2s ease;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
 }
 
-.rotta-ai-brief--open .rotta-ai-brief__chevron {
-  transform: rotate(180deg);
-}
-
-.rotta-ai-brief__body {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0 1rem 0.875rem;
-}
-
-.rotta-ai-brief__body:focus-visible {
-  outline: 2px solid #2781f6;
-  outline-offset: -2px;
+.rotta-ai-start__go {
+  flex-shrink: 0;
+  @apply text-n-slate-9;
 }
 
 .rotta-ai-composer {
@@ -532,6 +676,62 @@ const showOlderHistory = async () => {
   @apply border-t border-n-weak;
 }
 
+/* One line of shortcuts that scrolls sideways instead of taking rows. */
+.rotta-ai-chips {
+  display: flex;
+  gap: 0.375rem;
+  margin: 0 -0.75rem;
+  padding: 0 0.75rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rotta-ai-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.rotta-ai-chip {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.75rem;
+  padding: 0 0.7rem;
+  border: 0;
+  border-radius: 999px;
+  @apply text-n-slate-12;
+  background: rgb(118 118 128 / 0.12);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.rotta-ai-chip i {
+  color: #2781f6;
+}
+
+.rotta-ai-chip:hover:not(:disabled) {
+  background: rgb(39 129 246 / 0.14);
+}
+
+.rotta-ai-chip:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rotta-ai-chip:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.rotta-ai-chip:focus-visible {
+  outline: 2px solid #2781f6;
+  outline-offset: 1px;
+}
+
 .rotta-ai-composer__bar {
   display: flex;
   align-items: center;
@@ -541,13 +741,15 @@ const showOlderHistory = async () => {
 }
 
 .rotta-ai-composer__note {
+  display: inline-flex;
   flex: 1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
   min-width: 0;
   overflow: hidden;
   @apply text-n-slate-10;
   font-size: 0.6875rem;
-  text-align: end;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -565,13 +767,15 @@ const showOlderHistory = async () => {
   cursor: pointer;
 }
 
+/* iOS switch: a visible grey track when off, green when on. */
 .rotta-ai-deep__track {
   position: relative;
   display: inline-block;
-  width: 1.75rem;
-  height: 1rem;
+  flex-shrink: 0;
+  width: 1.875rem;
+  height: 1.125rem;
   border-radius: 999px;
-  @apply bg-n-alpha-3;
+  background: rgb(120 120 128 / 0.32);
   transition: background-color 0.2s ease;
 }
 
@@ -579,11 +783,13 @@ const showOlderHistory = async () => {
   position: absolute;
   top: 0.125rem;
   left: 0.125rem;
-  width: 0.75rem;
-  height: 0.75rem;
+  width: 0.875rem;
+  height: 0.875rem;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(15 23 42 / 0.25);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.18),
+    0 0 1px rgb(0 0 0 / 0.12);
   transition: transform 0.2s ease;
 }
 
@@ -606,8 +812,8 @@ const showOlderHistory = async () => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rotta-ai-shortcut,
-  .rotta-ai-brief__chevron,
+  .rotta-ai-tab,
+  .rotta-ai-chip,
   .rotta-ai-deep__track,
   .rotta-ai-deep__thumb {
     transition: none;

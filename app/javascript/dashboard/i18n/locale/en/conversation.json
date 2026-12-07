@@ -332,7 +332,7 @@
       "HISTORY_ERROR": "Não foi possível carregar seu histórico.",
       "RETRY_HISTORY": "Tentar novamente",
       "OLDER_HISTORY": "Ver consultas anteriores",
-      "PERSONAL_EMPTY": "Faça uma pergunta ou use um dos atalhos acima. Suas consultas ficam salvas aqui.",
+      "PERSONAL_EMPTY": "Pergunte o que quiser sobre o cliente, a mudança ou o orçamento. Suas consultas ficam salvas aqui.",
       "DEEP": "Análise profunda",
       "DEEP_HINT": "Cruza as evidências da conversa e revisa a resposta antes de apresentar.",
       "SUGGESTED_REPLY": "Sugestão de resposta",
@@ -343,19 +343,31 @@
       "SHORTCUTS": {
         "PENDING": {
           "LABEL": "Pendências",
-          "PROMPT": "O que ainda está pendente nesta conversa? Cite as evidências e sugira uma resposta para o cliente, quando fizer sentido."
+          "PROMPT": "O que ainda está pendente nesta conversa? Cite as evidências e sugira uma resposta para o cliente, quando fizer sentido.",
+          "HINT": "O que falta responder ou confirmar"
         },
         "PREQUOTE": {
           "LABEL": "Pré-orçamento atualizado",
-          "PROMPT": "Gere o pré-orçamento atualizado no modelo da Rotta. Leia o histórico e incorpore as mudanças mais recentes."
+          "PROMPT": "Gere o pré-orçamento atualizado no modelo da Rotta. Leia o histórico e incorpore as mudanças mais recentes.",
+          "HINT": "No modelo da Rotta, com as últimas mudanças"
         },
         "PRICING": {
           "LABEL": "Simular reajuste",
-          "PROMPT": "Compare o orçamento original com o inventário atualizado. Sugira um reajuste interno com base verificável e mostre o que precisa de conferência."
+          "PROMPT": "Compare o orçamento original com o inventário atualizado. Sugira um reajuste interno com base verificável e mostre o que precisa de conferência.",
+          "HINT": "Orçamento original contra o inventário atual"
         }
       },
       "RESPONSE_DELAYED": "A resposta demorou mais que o esperado. Você pode consultar novamente sem reenviar a pergunta.",
-      "CHECK_RESPONSE": "Verificar resposta"
+      "CHECK_RESPONSE": "Verificar resposta",
+      "START_TITLE": "O que você quer saber?",
+      "ASK_PLACEHOLDER": "Pergunte sobre esta conversa…",
+      "PRIVATE": "Privado",
+      "TABS": {
+        "ANALYSIS": "Análise",
+        "QUESTIONS": "Perguntas",
+        "NEW_ANALYSIS": "Nova análise",
+        "SHORTCUTS": "Atalhos"
+      }
     },
     "REPLYBOX": {
       "REPLY": "Reply",

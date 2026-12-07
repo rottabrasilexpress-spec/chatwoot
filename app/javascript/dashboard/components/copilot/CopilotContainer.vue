@@ -562,6 +562,7 @@ onMounted(() => {
       :response-pending="responsePending"
       :response-error="responseError"
       :conversation-id="currentConversationId"
+      :brief-version="brief?.version"
       :history-loading="historyLoading"
       :history-error="historyError"
       :has-older-history="hasOlderHistory"

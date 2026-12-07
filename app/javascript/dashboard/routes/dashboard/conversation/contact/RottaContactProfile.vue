@@ -232,7 +232,7 @@ const fillWithAi = async () => {
           <input
             v-model="form.origin"
             type="text"
-            placeholder="Cidade/UF de origem"
+            placeholder="Cidade/UF"
             autocomplete="address-level2"
           />
         </label>
@@ -241,7 +241,7 @@ const fillWithAi = async () => {
           <input
             v-model="form.destination"
             type="text"
-            placeholder="Cidade/UF de destino"
+            placeholder="Cidade/UF"
             autocomplete="address-level2"
           />
         </label>
@@ -250,7 +250,7 @@ const fillWithAi = async () => {
           <input
             v-model="form.move_date"
             type="text"
-            placeholder="Ex.: 20 a 30 dias / 25/10/2026"
+            placeholder="Ex.: 25/10/2026"
           />
         </label>
         <label class="rotta-contact-profile__field">
@@ -259,7 +259,7 @@ const fillWithAi = async () => {
             v-model="form.budget_value"
             type="text"
             inputmode="decimal"
-            placeholder="Ex.: R$ 2.500,00"
+            placeholder="R$ 2.500,00"
           />
         </label>
       </div>
@@ -336,7 +336,7 @@ const fillWithAi = async () => {
             <textarea
               v-model="form.assembly_items"
               rows="3"
-              placeholder="Quais itens serão montados?"
+              placeholder="Quais itens?"
             />
           </label>
           <label class="rotta-contact-profile__field">
@@ -344,7 +344,7 @@ const fillWithAi = async () => {
             <textarea
               v-model="form.disassembly_items"
               rows="3"
-              placeholder="Quais itens serão desmontados?"
+              placeholder="Quais itens?"
             />
           </label>
         </div>
@@ -410,6 +410,7 @@ const fillWithAi = async () => {
 .rotta-contact-profile {
   margin: 0 1rem 1rem;
   overflow: hidden;
+  container-type: inline-size;
   @apply bg-n-solid-1 border border-n-weak;
   border-radius: 0.875rem;
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
@@ -737,6 +738,14 @@ const fillWithAi = async () => {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* The side panel is narrow on most screens: the pairs stack before the
+   placeholders get cut. */
+@container (max-width: 24rem) {
+  .rotta-contact-profile__grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 24rem) {
