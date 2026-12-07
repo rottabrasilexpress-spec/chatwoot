@@ -110,8 +110,10 @@ class Rotta::AutomaticLabels::Processor
     mutate_labels('kelvin', add: 'kelvin', remove: 'primeiro-contato')
   end
 
-  # A revision request after a quote sends the conversation back to the
-  # assistant (Kelvin). Caio Atenção is decided separately.
+  # A revision request after a quote goes back to the assistant, which
+  # collects the changes and sends a new pre-quote. KELVIN comes with that
+  # pre-quote (apply_kelvin), never with the request itself. Returns true
+  # so the request is not taken for a first contact.
   def apply_budget_revision
     analysis = Rotta::AutomaticLabels::CaioRules.analyze(@message.content)
     return false unless analysis.categories.include?('revisao_orcamento')
@@ -126,7 +128,7 @@ class Rotta::AutomaticLabels::Processor
       next true if final_quote && (final_quote <=> [@message.created_at, @message.id]).positive?
       next true if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:budget_revision")
 
-      mutate_labels_locked('budget_revision', add: 'kelvin')
+      record('budget_revision', 'skipped', nil, 'reason' => 'aguarda_pre_orcamento', 'labels' => @conversation.label_list.to_a)
       true
     end
   end

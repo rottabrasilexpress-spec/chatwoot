@@ -4,9 +4,12 @@
 # signal has a category (why the client needs Caio) and a reach:
 #   any    applies in every phase of the conversation (closing, document,
 #          payment, contract, complaint, asking for a person);
-#   post   applies once a quote was sent (negotiation, revision, interest);
+#   post   applies once a quote was sent (negotiation, interest);
 #   check  applies once a quote was sent, after the AI confirms it
 #          (commercial doubts, which the assistant often answers by itself).
+# A revision of the quote (other items, helpers, dates, addresses) is not for
+# Caio: the assistant collects the changes and sends a new pre-quote, and
+# KELVIN comes with it. It has its own reach, so no Caio rule picks it up.
 class Rotta::AutomaticLabels::CaioRules
   CATEGORIES = {
     'quer_fechar' => 'Cliente quer fechar',
@@ -32,6 +35,7 @@ class Rotta::AutomaticLabels::CaioRules
   ANY = 'any'.freeze
   POST = 'post'.freeze
   CHECK = 'check'.freeze
+  ASSISTANT = 'assistant'.freeze
 
   Analysis = Struct.new(:text, :signals, :ack, :greeting, :decline, :deferral, :auto_reply, :question,
                         :acceptance, :hint, :chase, keyword_init: true) do
@@ -44,10 +48,15 @@ class Rotta::AutomaticLabels::CaioRules
       !text.to_s.match?(/[a-z0-9]/)
     end
 
+    # The client asked to redo or adjust the quote: the assistant does it.
+    def revision?
+      categories(ASSISTANT).include?('revisao_orcamento')
+    end
+
     # Nothing in the text that a person needs to act on. A "vou pensar"
     # outweighs a passing question or a polite "gostei".
     def idle?
-      empty? || ack || decline || (deferral && (categories(ANY, POST) - ['interesse']).empty?)
+      empty? || ack || decline || (deferral && (categories(ANY, POST, ASSISTANT) - ['interesse']).empty?)
     end
   end
 
@@ -174,6 +183,8 @@ class Rotta::AutomaticLabels::CaioRules
        nao\ (?:deu|da|cabe)\ (?:pra|para)\ (?:mim|nos|gente|a\ gente)|
        saiu\ (?:um\ pouco\ |bem\ |muito\ )?(?:do|acima\ do|fora\ do)\ (?:que|meu|nosso))\b
   /x
+  # Asking for a lower price is a negotiation even inside a revision request.
+  DISCOUNT = /\b(?:desconto|abatimento|negoci\w*|contraproposta)\b/
   REVISION_ACTION = /\b(?:atualiz|recalcul|retific|revis|reajust|alter|ajust|refaz|refac|corrig|corrij|mud|troc|inclu|adicion|acrescent|retir|tir|remov|coloc)\w*/
   QUOTE_TOPIC = /\b(?:orcamentos?|cotacao|proposta|precos?|valor(?:es)?|frete|custos?|taxas?)\b/
   SCOPE_TOPIC = /\b(?:ajudantes?|montagem|desmontagem|embalagem|embalar|inventario|itens?|moveis|movel|caixas?|moto|carro|data|datas|origem|destino|endereco|rota|seguro|caminhao)\b/
@@ -289,11 +300,15 @@ class Rotta::AutomaticLabels::CaioRules
     signals << ['contrato', ANY] if text.match?(CONTRACT) || (text.match?(DOCUMENTS) && text.match?(DOCUMENT_ACTION))
     signals << ['remarcacao', POST] if text.match?(RESCHEDULE)
     signals << ['quer_fechar', POST] if !closing && text.match?(ACCEPT_WORDS)
-    signals << ['negociacao', POST] if text.match?(NEGOTIATION)
+    # "Refaz sem ajudante, pra ficar mais barato" changes the service: a
+    # revision. "Refaz mais barato" only asks for a lower price: a haggle.
+    haggle = text.match?(DISCOUNT) || (text.match?(NEGOTIATION) && !text.match?(SCOPE_TOPIC))
+    revision = revision_requested? && !haggle
+    signals << ['negociacao', POST] if text.match?(NEGOTIATION) && !revision
     signals << ['pagamento', POST] if text.match?(PAYMENT_CHOICE)
-    signals << ['revisao_orcamento', POST] if revision_requested?
+    signals << ['revisao_orcamento', ASSISTANT] if revision
     signals << ['quer_fechar_com_empecilho', POST] if interest && obstacle && !closing
-    signals << ['interesse', POST] if interest && !obstacle && !closing
+    signals << ['interesse', POST] if interest && !obstacle && !closing && !revision
     signals << ['duvida_comercial', CHECK] if commercial_question?
     signals
   end

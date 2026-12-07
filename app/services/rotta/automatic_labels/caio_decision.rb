@@ -30,6 +30,7 @@ class Rotta::AutomaticLabels::CaioDecision
   # second transcription.
   AUDIO_PLACEHOLDER = /\A\s*\[(?:audio|áudio)\]\s*\z/i
   AUDIO_PENDING = 'audio_aguardando_resposta_da_ia'.freeze
+  REVISION = 'reajuste_com_a_ia'.freeze
   AUDIO_NOTE = '[O cliente mandou um áudio. Não há transcrição: entenda o que ele disse pela resposta da assistente.]'.freeze
   AUDIO_REPLY_WINDOW = 15.minutes
   AUDIO_REPLY_MESSAGES = 5
@@ -129,7 +130,7 @@ class Rotta::AutomaticLabels::CaioDecision
     return audio_fallback(phase, 'IA indisponível') unless @llm
 
     decision = @classifier.call(llm_context(phase, nil).merge(last_message: AUDIO_NOTE, assistant_reply: reply))
-    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE && decision.category != 'revisao_orcamento'
       return applied(decision.category, phase, source: 'ia', confidence: decision.confidence,
                                                detail: "Pelo áudio: #{decision.reason}".first(240))
     end
@@ -181,6 +182,9 @@ class Rotta::AutomaticLabels::CaioDecision
     # "Gostei, vou olhar e aviso" is polite interest, not a request yet.
     direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
+    # A new or adjusted quote is the assistant's job: KELVIN comes with the
+    # pre-quote it sends. Caio is called only if nobody answers.
+    return skip(REVISION, phase, wait: waits_for_reply?(phase)) if @analysis.revision?
     # The processor judges it again once the assistant answers the audio.
     return skip(AUDIO_PENDING, phase, wait: post) if @audio_pending && @analysis.empty?
     if @analysis.idle? || (@analysis.greeting && !@analysis.question)
@@ -205,7 +209,7 @@ class Rotta::AutomaticLabels::CaioDecision
 
   def ask_llm(phase, hint:, fallback: nil)
     decision = @classifier.call(llm_context(phase, hint))
-    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE && decision.category != 'revisao_orcamento'
       return applied(decision.category, phase, source: 'ia', confidence: decision.confidence, detail: decision.reason)
     end
 

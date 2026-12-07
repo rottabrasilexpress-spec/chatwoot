@@ -76,7 +76,8 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
       expect(classifier).not_to receive(:resume_decision)
 
       expect(judge(incoming('Bom dia, quero fechar'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
-      expect(judge(incoming('Pode refazer o orçamento sem o armário?'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+      expect(judge(incoming('Pode refazer o orçamento sem o armário?')))
+        .to have_attributes(resume: true, reason: 'reajuste_com_a_ia', stage: 'orcamento-feito')
     end
 
     it 'resumes only a plain greeting when the AI fails' do

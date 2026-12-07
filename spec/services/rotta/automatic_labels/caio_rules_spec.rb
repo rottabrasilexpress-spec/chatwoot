@@ -42,6 +42,21 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     expect(analysis('Obrigada pessoal, qual o valor com montagem?')).not_to be_idle
   end
 
+  it 'leaves a revision of the quote to the assistant, never to a Caio rule' do
+    ['Pode refazer o orçamento sem os ajudantes?', 'Refaz o orçamento sem ajudante, pra ficar mais barato',
+     'Ainda tenho interesse, pode refazer o orçamento?'].each do |text|
+      expect(analysis(text)).to be_revision, text
+      expect(analysis(text).categories(described_class::ANY, described_class::POST)).to be_empty, text
+    end
+  end
+
+  it 'keeps asking for a lower price as a negotiation, even with "refazer"' do
+    ['Refaz o orçamento com desconto?', 'Pode refazer o orçamento mais barato?'].each do |text|
+      expect(analysis(text)).not_to be_revision, text
+      expect(analysis(text).categories(described_class::POST)).to include('negociacao'), text
+    end
+  end
+
   it 'keeps a price objection after a refusal' do
     expect(categories('o valor nao deu pra mim ficou alto')).to include('negociacao')
   end

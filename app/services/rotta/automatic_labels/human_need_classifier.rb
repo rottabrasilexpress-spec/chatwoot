@@ -65,10 +65,12 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - só cumprimenta ou puxa conversa ("bom dia", "oi", "tudo bem?", "boa tarde, Rotta");
     - volta a falar sem dizer o que quer ("voltei", "desculpa a demora", "ainda estão aí?", "lembra de mim?");
     - qualquer outra interação vaga, em que ainda não dá para saber se ele quer fechar, mudar o orçamento ou
-      tirar uma dúvida.
+      tirar uma dúvida;
+    - quer refazer, ajustar ou atualizar o orçamento, incluir ou tirar itens, ajudantes, montagem ou embalagem,
+      ou mudar datas ou endereços: a assistente coleta as mudanças e manda um novo pré-orçamento.
     Marque resume=false quando a mensagem mostra uma intenção clara, que o Caio atende:
     - quer fechar, aceitar, agendar, reservar a data, mandar documentos ou pagar;
-    - quer refazer, ajustar ou atualizar o orçamento, mudar itens, datas ou endereços, ou negociar o valor;
+    - negocia o valor, pede desconto ou compara com outra empresa;
     - faz uma pergunta concreta sobre o orçamento ou o serviço (valor, o que inclui, seguro, prazo, pagamento,
       contrato, endereço da empresa);
     - reclama, cobra algo ou pede para falar com uma pessoa.
@@ -270,7 +272,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       Marque needs_human=true quando o cliente:
       - quer fechar, contratar, reservar ou agendar, mesmo citando um empecilho (dinheiro, data, aprovação de alguém, preço);
       - envia ou fala de documentos, contrato, assinatura, comprovante ou forma de pagamento (Pix, sinal, entrada, parcelas);
-      - negocia o valor, acha caro, pede desconto, compara com outra empresa ou pede para refazer ou ajustar o orçamento;
+      - negocia o valor, acha caro, pede desconto ou compara com outra empresa;
       - pede para falar com uma pessoa, reclama, cobra uma resposta ou relata um problema;
       - cobra o valor ou o retorno de um orçamento já pedido ("algum retorno?", "e o valor?", "não me passaram o valor"),
         ou pergunta como acompanhar uma mudança já agendada;
@@ -279,7 +281,10 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       - fez uma pergunta que continua sem resposta clara nas mensagens recentes.
       Marque needs_human=false quando a mensagem for só saudação, agradecimento ou confirmação de recebimento; quando o
       cliente apenas passa dados para montar o orçamento (endereços, lista de itens, fotos de móveis); pedido inicial de
-      orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar", "depois vejo"); ou resposta automática.
+      orçamento; pedido para refazer, ajustar ou atualizar o orçamento (incluir ou tirar itens, ajudantes, montagem ou
+      embalagem, mudar datas ou endereços), inclusive "quanto fica sem ajudante?", porque a assistente coleta as
+      mudanças e manda um novo pré-orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar",
+      "depois vejo"); ou resposta automática.
       Se a última mensagem do cliente for um áudio sem transcrição, deduza o que ele disse pela
       resposta_da_assistente_ao_audio e aplique os mesmos critérios. Exemplos: a assistente agradece a
       confirmação de fechamento, explica forma de pagamento ou sinal, fala em registrar o pedido para o setor

@@ -12,7 +12,7 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
     end
   end
 
-  it 'routes a requested revision from Orçamento 15 dias to both labels without changing the stage' do
+  it 'leaves a requested revision to the assistant and adds KELVIN only with the new pre-quote' do
     conversation.update_labels(['orcamento-15-dias'])
     create_received_quote
     message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: conversation.contact,
@@ -22,12 +22,34 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
 
     Rotta::AutomaticLabelsJob.new.perform(message.id)
 
-    expect(conversation.reload.label_list).to match_array(%w[orcamento-15-dias kelvin caio-atencao])
-    expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:budget_revision")).to have_attributes(status: 'applied')
-
-    conversation.update_labels(['orcamento-15-dias'])
-    Rotta::AutomaticLabelsJob.new.perform(message.id)
     expect(conversation.reload.label_list).to match_array(['orcamento-15-dias'])
+    expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:budget_revision"))
+      .to have_attributes(status: 'skipped', metadata: include('reason' => 'aguarda_pre_orcamento'))
+    expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention"))
+      .to have_attributes(status: 'skipped', metadata: include('reason' => 'reajuste_com_a_ia'))
+
+    pre_quote = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                                 content_type: :text,
+                                 content: "PRÉ-ORÇAMENTO
+Origem: São Paulo
+Destino: Curitiba
+Inventário: cama
+Equipe: 2 ajudantes")
+    described_class.new(pre_quote).perform
+
+    expect(conversation.reload.label_list).to match_array(%w[orcamento-15-dias kelvin])
+  end
+
+  it 'still calls Caio when the client haggles over the quote' do
+    conversation.update_labels(['orcamento-15-dias'])
+    create_prior_inbound_message
+    create_received_quote
+    message = create(:message, account: account, inbox: inbox, conversation: conversation, sender: conversation.contact,
+                               message_type: :incoming, content_type: :text, content: 'Refaz o orçamento com desconto?')
+
+    Rotta::AutomaticLabelsJob.new.perform(message.id)
+
+    expect(conversation.reload.label_list).to match_array(%w[orcamento-15-dias caio-atencao])
   end
 
   it 'does not treat an initial pricing question as a revision' do
@@ -143,7 +165,7 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
       create_received_quote
       conversation.update_labels(['arquivado'])
       conversation.reload
-      message = incoming('Oi, ainda tenho interesse, pode refazer o orçamento?')
+      message = incoming('Oi, voltei, quero fechar a mudança')
 
       described_class.new(message).perform
 

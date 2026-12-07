@@ -8,9 +8,10 @@
 #   the assistant, which still has to collect the data and quote.
 # - quote received: back to Orçamento feito, but only when the message shows
 #   no evident intent yet ("bom dia", "oi", "tudo bem?"). The assistant
-#   answers until the client says what he wants. Closing, a new quote, a
-#   negotiation, a specific question, a payment or asking for a person stay
-#   on the Caio path, and so do a voice note and a document.
+#   answers until the client says what he wants. Closing, a negotiation, a
+#   specific question, a payment or asking for a person stay on the Caio
+#   path, and so do a voice note and a document. A new or adjusted quote
+#   goes back to the assistant, which quotes again.
 # - closed: never resumes.
 # Thanks, a refusal or an auto reply never resume.
 # It only reads: the processor applies the result.
@@ -86,6 +87,8 @@ class Rotta::AutomaticLabels::ArchiveResume
 
     caio = analysis.categories(*caio_reaches).first
     return result(false, 'pedido_para_o_caio', detail: Rules::CATEGORIES[caio]) if caio
+    # A new or adjusted quote: the assistant collects the changes and quotes again.
+    return result(true, Decision::REVISION, detail: Rules::CATEGORIES['revisao_orcamento']) if analysis.revision?
     return quote_outcome(analysis) if quote_trail?
 
     # A voice note or a photo alone: the assistant reads it when it answers.
@@ -100,7 +103,7 @@ class Rotta::AutomaticLabels::ArchiveResume
     @trail == 'orcamento'
   end
 
-  # After a quote, a negotiation, a revision or an acceptance is an intent too.
+  # After a quote, a negotiation or an acceptance is an intent too.
   def caio_reaches
     quote_trail? ? [Rules::ANY, Rules::POST] : [Rules::ANY]
   end
