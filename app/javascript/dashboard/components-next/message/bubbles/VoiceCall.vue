@@ -90,6 +90,11 @@ const isFailed = computed(() =>
 );
 const isMissedInbound = computed(() => isFailed.value && !isOutbound.value);
 const endReason = computed(() => call.value?.endReason);
+// Uazapi calls carry no audio: they ring here but are answered on the phone.
+const answerOnPhone = computed(() => !!call.value?.answerOnPhone);
+const outcomeUnknown = computed(
+  () => endReason.value === VOICE_CALL_END_REASON.OUTCOME_UNKNOWN
+);
 const wasDeclinedByAgent = computed(
   () =>
     isMissedInbound.value &&
@@ -156,16 +161,25 @@ const labelKey = computed(() => {
 });
 
 const subtext = computed(() => {
+  if (outcomeUnknown.value) {
+    return t('CONVERSATION.VOICE_CALL.OUTCOME_UNKNOWN');
+  }
   // Completed: "Handled by {agent} · 0:42" (drops either part when absent).
   if (status.value === VOICE_CALL_STATUS.COMPLETED) {
-    return [handledBy.value, formattedDuration.value]
-      .filter(Boolean)
-      .join(' · ');
+    const handler = answerOnPhone.value
+      ? t('CONVERSATION.VOICE_CALL.ANSWERED_ON_PHONE')
+      : handledBy.value;
+    return [handler, formattedDuration.value].filter(Boolean).join(' · ');
   }
   if (status.value === VOICE_CALL_STATUS.IN_PROGRESS) {
-    return handledBy.value;
+    return answerOnPhone.value
+      ? t('CONVERSATION.VOICE_CALL.ANSWERED_ON_PHONE')
+      : handledBy.value;
   }
   if (isFailed.value) {
+    if (answerOnPhone.value && status.value === VOICE_CALL_STATUS.REJECTED) {
+      return t('CONVERSATION.VOICE_CALL.REJECTED');
+    }
     // Missed/failed calls have no handler, so keep the reason rather than "Handled by".
     if (isOutbound.value) {
       return t('CONVERSATION.VOICE_CALL.NO_ANSWER_OUTBOUND_SUBTEXT');
@@ -180,6 +194,9 @@ const subtext = computed(() => {
   // RINGING or an as-yet-unknown/initial status.
   if (isOutbound.value) {
     return handledBy.value || t('CONVERSATION.VOICE_CALL.CALLING');
+  }
+  if (answerOnPhone.value) {
+    return t('CONVERSATION.VOICE_CALL.ANSWER_ON_PHONE');
   }
   return t('CONVERSATION.VOICE_CALL.NOT_ANSWERED_YET');
 });
@@ -209,6 +226,7 @@ const iconContainerClass = computed(() => {
 const callSid = computed(() => call.value?.providerCallId);
 
 const canJoinCall = computed(() => {
+  if (answerOnPhone.value) return false;
   if (status.value !== VOICE_CALL_STATUS.RINGING) return false;
   if (isOutbound.value) return false;
   if (acceptedByAgentId.value) return false;
@@ -253,6 +271,7 @@ const handleJoinCall = async () => {
 const canCallBack = computed(
   () =>
     isMissedInbound.value &&
+    !answerOnPhone.value &&
     !!inboxId.value &&
     !!conversationId.value &&
     !hasActiveCall.value &&

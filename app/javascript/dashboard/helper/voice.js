@@ -115,6 +115,8 @@ function extractCallData(message) {
     assigneeId: extractAssigneeId(message?.conversation),
     senderId: message?.sender?.id,
     caller: extractCallerSnapshot(message),
+    // Uazapi calls carry no audio: they ring here but are answered on the phone.
+    answerOnPhone: !!call.answer_on_phone,
   };
 }
 
@@ -135,9 +137,12 @@ export function handleVoiceCallCreated(
     inboxId,
     assigneeId,
     senderId,
+    answerOnPhone,
   } = extractCallData(message);
 
   if (callSid && dismissedCallSids.has(callSid)) return;
+  // A call placed from the Rotta phone has nothing to do in the dashboard.
+  if (answerOnPhone && callDirection === 'outbound') return;
 
   // A voice_call message can be created already terminal when the caller hangs
   // up before connect. Only ring while the call is actually ringing; mirrors the
@@ -167,6 +172,7 @@ export function handleVoiceCallCreated(
     callDirection,
     senderId,
     caller: extractCallerSnapshot(message),
+    answerOnPhone,
   });
 }
 
@@ -188,9 +194,17 @@ export function handleVoiceCallUpdated(
     inboxId,
     assigneeId,
     senderId,
+    answerOnPhone,
   } = extractCallData(message);
 
   const callsStore = useCallsStore();
+
+  // Answered on the Rotta phone (or ended): stop ringing here right away. The
+  // live call never becomes an active browser call, so nothing else drops it.
+  if (answerOnPhone && status !== VOICE_CALL_STATUS.RINGING) {
+    markCallDismissed(callSid);
+    callsStore.dismissCall(callSid);
+  }
 
   // Guard against a still-queued ringing message.created arriving after this
   // terminal update, same as the accepted/ended broadcast handlers.
@@ -218,6 +232,7 @@ export function handleVoiceCallUpdated(
 
   if (status === 'ringing') {
     if (!shouldRingInbound(callDirection, currentUserAvailability)) return;
+    if (answerOnPhone && callDirection === 'outbound') return;
 
     callsStore.addCall({
       callSid,
@@ -228,6 +243,7 @@ export function handleVoiceCallUpdated(
       callDirection,
       senderId,
       caller: extractCallerSnapshot(message),
+      answerOnPhone,
     });
   }
 }

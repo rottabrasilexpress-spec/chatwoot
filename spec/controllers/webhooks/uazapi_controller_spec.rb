@@ -742,6 +742,57 @@ RSpec.describe 'Webhooks::UazapiController', type: :request do
       expect(response.parsed_body).to include('ok' => true, 'provider_call_ids' => ['uazapi-call-2'])
     end
 
+    context 'with the documented Uazapi call webhook (type Call / CallLog)' do
+      let(:jid) { '5511999999999@s.whatsapp.net' }
+      let!(:conversation) do
+        api_inbox = create(:inbox, channel: create(:channel_api, account: account), account: account)
+        contact_inbox = create(:contact_inbox, inbox: api_inbox, contact: contact, source_id: jid)
+        create(:conversation, account: account, inbox: api_inbox, contact: contact, contact_inbox: contact_inbox)
+      end
+
+      def live(tag, state, extra = {})
+        { EventType: 'call', type: 'Call', callState: state, fromMe: false, chatid: jid, sender_pn: jid,
+          event: { CallID: 'uazapi-live-1', From: '123@lid', Timestamp: Time.current.iso8601, Data: { Tag: tag } }.merge(extra) }
+      end
+
+      def call_log(result, duration, incoming: true)
+        { EventType: 'call', type: 'CallLog', chatid: jid,
+          event: { callID: 'uazapi-live-1', callResult: result, duration: duration, isIncoming: incoming,
+                   startTime: Time.current.to_i, callCreatorJID: jid } }
+      end
+
+      it 'rings, then records a call answered on the Rotta phone with its duration' do
+        post_uazapi(live('offer', 'offered'))
+        call = Call.find_by!(provider_call_id: 'uazapi-live-1')
+        expect(call).to have_attributes(status: 'ringing', direction: 'incoming', conversation_id: conversation.id)
+        expect(call.answer_on_phone?).to be(true)
+
+        post_uazapi(live('terminate', 'terminated', Reason: 'accepted_elsewhere'))
+        expect(call.reload.status).to eq('in_progress')
+
+        post_uazapi(call_log(3, 42))
+        expect(call.reload).to have_attributes(status: 'completed', duration_seconds: 42)
+        expect(call.message.content_attributes.dig('data', 'status')).to eq('completed')
+      end
+
+      it 'marks an unanswered call as missed' do
+        post_uazapi(live('offer', 'offered'))
+        post_uazapi(live('terminate', 'terminated'))
+
+        expect(Call.find_by!(provider_call_id: 'uazapi-live-1').status).to eq('no_answer')
+      end
+
+      it 'keeps the direction of a call placed from the Rotta phone' do
+        post_uazapi(call_log(0, 12, incoming: false))
+
+        expect(Call.find_by!(provider_call_id: 'uazapi-live-1')).to have_attributes(direction: 'outgoing', status: 'completed')
+      end
+
+      it 'ignores signalling notices instead of reading them as a ringing call' do
+        expect { post_uazapi(live('relaylatency', '')) }.not_to change(Call, :count)
+      end
+    end
+
     it 'accepts the event in the dynamic Uazapi webhook URL' do
       api_channel = create(:channel_api, account: account)
       api_inbox = create(:inbox, channel: api_channel, account: account)

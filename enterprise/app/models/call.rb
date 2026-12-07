@@ -148,8 +148,15 @@ class Call < ApplicationRecord
       from_number: from_number,
       to_number: to_number,
       recording_url: recording_url,
-      transcript: transcript
+      transcript: transcript,
+      answer_on_phone: answer_on_phone?
     }
+  end
+
+  # WhatsApp calls that reach Chatwoot through Uazapi (an API inbox) carry no
+  # media: Uazapi can only ring or reject, so they are answered on the phone.
+  def answer_on_phone?
+    whatsapp? && inbox&.channel_type == 'Channel::Api'
   end
 
   private

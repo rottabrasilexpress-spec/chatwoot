@@ -140,7 +140,11 @@
       "JOIN_CALL": "Entrar na chamada",
       "CALL_BACK": "Retornar chamada",
       "TRANSCRIPT_SHOW_MORE": "Ver mais",
-      "TRANSCRIPT_SHOW_LESS": "Mostrar menos"
+      "TRANSCRIPT_SHOW_LESS": "Mostrar menos",
+      "ANSWER_ON_PHONE": "Atenda no celular da Rotta",
+      "ANSWERED_ON_PHONE": "Atendida no celular",
+      "REJECTED": "Chamada recusada",
+      "OUTCOME_UNKNOWN": "Resultado não registrado"
     },
     "HEADER": {
       "RESOLVE_ACTION": "Resolver",
@@ -432,13 +436,15 @@
       "NOT_ANSWERED_YET": "Ainda não respondido",
       "HANDLED_IN_ANOTHER_TAB": "Sendo atendida em outra aba",
       "REJECT_CALL": "Recusar",
-      "DISMISS_CALL": "Recusar",
+      "DISMISS_CALL": "Dispensar",
       "JOIN_CALL": "Entrar na chamada",
       "END_CALL": "Encerrar chamada",
       "MUTE": "Silenciar microfone",
       "UNMUTE": "Desilenciar microfone",
       "VIEW_CHAT_HISTORY": "Ver histórico da conversa",
-      "GO_TO_CONVERSATION": "Ir para a conversa"
+      "GO_TO_CONVERSATION": "Ir para a conversa",
+      "ANSWER_ON_PHONE": "Atenda no celular da Rotta",
+      "REJECT_ON_WHATSAPP": "Recusar no WhatsApp"
     }
   },
   "EMAIL_TRANSCRIPT": {

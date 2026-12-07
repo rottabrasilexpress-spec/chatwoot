@@ -53,6 +53,10 @@ const isIncoming = computed(
 const isOutgoing = computed(
   () => props.state === VOICE_CALL_DIRECTION.OUTGOING
 );
+// Uazapi calls carry no audio: they ring here but are answered on the phone.
+const answerOnPhone = computed(
+  () => isIncoming.value && !!props.call?.answerOnPhone
+);
 
 const statusIcon = computed(() => {
   if (isOngoing.value) return 'i-ph-phone-call-bold';
@@ -159,6 +163,15 @@ const channelIcon = computed(() => {
           >
             {{ callInfo.phoneNumber }}
           </p>
+          <p
+            v-if="answerOnPhone"
+            class="flex items-center gap-1 mt-1 mb-0 text-xs font-medium text-n-teal-11 tracking-tight leading-tight"
+          >
+            <Icon icon="i-ph-device-mobile-bold" class="size-3.5 shrink-0" />
+            <span class="truncate">
+              {{ $t('CONVERSATION.VOICE_WIDGET.ANSWER_ON_PHONE') }}
+            </span>
+          </p>
         </div>
 
         <!-- Actions -->
@@ -182,7 +195,7 @@ const channelIcon = computed(() => {
 
           <!-- Accept call (incoming only) -->
           <NextButton
-            v-if="isIncoming"
+            v-if="isIncoming && !answerOnPhone"
             v-tooltip.top="$t('CONVERSATION.VOICE_WIDGET.JOIN_CALL')"
             icon="i-ph-phone-bold"
             teal
@@ -195,7 +208,9 @@ const channelIcon = computed(() => {
             v-tooltip.top="
               isOngoing
                 ? $t('CONVERSATION.VOICE_WIDGET.END_CALL')
-                : $t('CONVERSATION.VOICE_WIDGET.REJECT_CALL')
+                : answerOnPhone
+                  ? $t('CONVERSATION.VOICE_WIDGET.REJECT_ON_WHATSAPP')
+                  : $t('CONVERSATION.VOICE_WIDGET.REJECT_CALL')
             "
             icon="i-ph-phone-bold"
             ruby

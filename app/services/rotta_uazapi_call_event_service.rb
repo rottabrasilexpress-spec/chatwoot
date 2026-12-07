@@ -78,7 +78,9 @@ class RottaUazapiCallEventService
     direction = call_direction(event)
     duration = call_duration(event)
     incoming_status = normalize_status(raw_status(event), duration: duration, call: call)
-    next_status = promote_status(call.status, incoming_status)
+    # The CallLog is Uazapi's final word on the call (answered, missed...): it
+    # may correct a terminal status guessed from the live events.
+    next_status = event['uazapi_final'] ? incoming_status : promote_status(call.status, incoming_status)
     event_time = call_time(event)
     attributes = {}
 
@@ -143,7 +145,102 @@ class RottaUazapiCallEventService
     )
   end
 
+  # Uazapi documents two shapes for the "call" webhook (docs.uazapi.com/webhook/call):
+  #   type "Call"    live signalling: event.CallID, event.Data.Tag / root callState
+  #                  (offer, accept, terminate, reject) and event.Reason;
+  #   type "CallLog" the final record a few seconds after the call: event.callID,
+  #                  callResult, duration, isIncoming, startTime.
+  # Both are turned into one flat event the generic pipeline below understands;
+  # without this, every call stayed "ringing" because status and the CallLog
+  # never matched the generic keys.
+  UAZAPI_CALL_LOG_RESULTS = {
+    0 => 'completed', 1 => 'rejected', 2 => 'no-answer', 3 => 'completed', 4 => 'no-answer',
+    5 => 'failed', 6 => 'no-answer', 8 => 'failed', 9 => 'no-answer'
+  }.freeze
+  UAZAPI_LIVE_STATES = {
+    'offer' => 'offer', 'offered' => 'offer', 'accept' => 'accepted', 'accepted' => 'accepted',
+    'terminate' => 'terminate', 'terminated' => 'terminate', 'reject' => 'rejected', 'rejected' => 'rejected'
+  }.freeze
+  UAZAPI_PHONE_KEYS = %w[chatid sender from participant phone number].freeze
+
+  def uazapi_call_root
+    root = payload.respond_to?(:to_unsafe_h) ? payload.to_unsafe_h : payload
+    return unless root.is_a?(Hash) && (root['event'] || root[:event]).is_a?(Hash)
+
+    root if %w[call calllog].include?(value_for_keys(root, %w[type]).to_s.downcase)
+  end
+
+  def uazapi_call_event(root)
+    event = root['event'] || root[:event]
+    return uazapi_call_log(root, event) if value_for_keys(root, %w[type]).to_s.casecmp?('calllog')
+
+    uazapi_live_call(root, event)
+  end
+
+  def uazapi_live_call(root, event)
+    data = event['Data'] || event['data'] || {}
+    tag = value_for_keys(data, %w[Tag tag]).to_s.downcase
+    state = value_for_keys(root, %w[callState call_state]).to_s.downcase
+    reason = value_for_keys(event, %w[Reason reason]).to_s
+    # Answered on the Rotta phone: the live flow ends here and the CallLog
+    # brings the duration. Notices (preaccept, relay latency...) are ignored.
+    status = reason.casecmp?('accepted_elsewhere') ? 'accepted' : UAZAPI_LIVE_STATES[tag] || UAZAPI_LIVE_STATES[state]
+    return if status.nil?
+
+    from_me = ActiveModel::Type::Boolean.new.cast(value_for_keys(root, %w[fromMe from_me]))
+
+    uazapi_flat_event(root, value_for_keys(event, %w[CallID callID call_id]),
+                      status: status, outgoing: from_me, reason: reason,
+                      time: uazapi_epoch(value_for_keys(event, %w[Timestamp timestamp])),
+                      extra_phones: values_for_keys(event, %w[From CallCreator CallCreatorAlt]))
+  end
+
+  def uazapi_call_log(root, event)
+    result = value_for_keys(event, %w[callResult call_result])
+    incoming = value_for_keys(event, %w[isIncoming is_incoming])
+    outgoing = incoming.nil? ? nil : !ActiveModel::Type::Boolean.new.cast(incoming)
+
+    uazapi_flat_event(root, value_for_keys(event, %w[callID CallID call_id]),
+                      status: UAZAPI_CALL_LOG_RESULTS.fetch(result.to_i, 'completed'), outgoing: outgoing,
+                      duration: value_for_keys(event, %w[duration]), final: true,
+                      time: uazapi_epoch(value_for_keys(event, %w[startTime start_time])),
+                      extra_phones: values_for_keys(event, %w[callCreatorJID]))
+  end
+
+  def uazapi_flat_event(root, call_id, status:, outgoing:, time:, extra_phones:, reason: nil, duration: nil, final: false)
+    return if call_id.blank?
+
+    phones = ([value_for_keys(root, %w[chatid chatId]), value_for_keys(root, %w[sender_pn])] + extra_phones)
+             .compact_blank.map(&:to_s).reject { |phone| phone.include?('@lid') || phone.include?('@g.us') }.uniq
+    {
+      'id' => call_id.to_s,
+      'status' => status,
+      'direction' => outgoing.nil? ? nil : (outgoing ? 'outgoing' : 'incoming'),
+      'duration' => duration,
+      'timestamp' => time,
+      'uazapi_reason' => reason.presence,
+      'uazapi_final' => final
+    }.merge(UAZAPI_PHONE_KEYS.zip(phones).to_h.compact).compact
+  end
+
+  def uazapi_epoch(value)
+    return if value.blank?
+    return value.to_f if value.to_s.match?(/\A\d+(\.\d+)?\z/)
+
+    Time.zone.parse(value.to_s)&.to_f
+  rescue ArgumentError
+    nil
+  end
+
   def extract_call_events
+    # A Uazapi call webhook never falls back to the generic parser: its notices
+    # (preaccept, relay latency...) are ignored instead of read as "ringing".
+    uazapi_root = uazapi_call_root
+    if uazapi_root
+      uazapi_event = uazapi_call_event(uazapi_root)
+      return uazapi_event ? [uazapi_event] : []
+    end
+
     explicit = payload_hashes(payload).flat_map do |node|
       node.filter_map do |key, value|
         next unless %w[calls call].include?(key.to_s.downcase)
@@ -271,11 +368,12 @@ class RottaUazapiCallEventService
 
   def values_for_keys(hash, keys)
     normalized_keys = keys.map(&:downcase)
-    hash.filter_map do |key, value|
+    # `false` is a real answer (fromMe, isIncoming): only nil and nested values are skipped.
+    hash.each_with_object([]) do |(key, value), values|
       next unless normalized_keys.include?(key.to_s.downcase)
-      next if value.is_a?(Hash) || value.is_a?(Array)
+      next if value.nil? || value.is_a?(Hash) || value.is_a?(Array)
 
-      value
+      values << value
     end
   end
 end

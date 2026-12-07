@@ -158,7 +158,11 @@
       "JOIN_CALL": "Join call",
       "CALL_BACK": "Call back",
       "TRANSCRIPT_SHOW_MORE": "Show more",
-      "TRANSCRIPT_SHOW_LESS": "Show less"
+      "TRANSCRIPT_SHOW_LESS": "Show less",
+      "ANSWER_ON_PHONE": "Answer on the Rotta phone",
+      "ANSWERED_ON_PHONE": "Answered on the phone",
+      "REJECTED": "Call declined",
+      "OUTCOME_UNKNOWN": "Outcome not recorded"
     },
     "HEADER": {
       "RESOLVE_ACTION": "Resolve",
@@ -529,7 +533,9 @@
       "MUTE": "Mute mic",
       "UNMUTE": "Unmute mic",
       "VIEW_CHAT_HISTORY": "View chat history",
-      "GO_TO_CONVERSATION": "Go to conversation thread"
+      "GO_TO_CONVERSATION": "Go to conversation thread",
+      "ANSWER_ON_PHONE": "Answer on the Rotta phone",
+      "REJECT_ON_WHATSAPP": "Decline on WhatsApp"
     }
   },
   "EMAIL_TRANSCRIPT": {

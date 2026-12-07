@@ -1,5 +1,6 @@
 class Api::V1::Accounts::WhatsappCallsController < Api::V1::Accounts::BaseController
   before_action :set_call, only: %i[show accept reject terminate upload_recording]
+  before_action :ensure_browser_call, only: %i[accept terminate]
   before_action :set_call_context, only: :initiate
   before_action :ensure_calling_enabled, only: :initiate
   before_action :ensure_sdp_offer, only: :initiate
@@ -21,6 +22,8 @@ class Api::V1::Accounts::WhatsappCallsController < Api::V1::Accounts::BaseContro
   end
 
   def reject
+    return reject_on_phone if @call.answer_on_phone?
+
     call_service.reject
   end
 
@@ -45,6 +48,20 @@ class Api::V1::Accounts::WhatsappCallsController < Api::V1::Accounts::BaseContro
   end
 
   private
+
+  # Uazapi calls ring on the Rotta phone: they can be declined from here, but
+  # never answered or hung up in the browser (Uazapi carries no call audio).
+  def reject_on_phone
+    RottaUazapiCallRejectService.new(call: @call).perform
+  rescue RottaUazapiCallRejectService::ProviderError => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  def ensure_browser_call
+    return unless @call.answer_on_phone?
+
+    render json: { error: 'Atenda esta ligação no celular da Rotta.' }, status: :unprocessable_entity
+  end
 
   def call_service
     @call_service ||= Whatsapp::CallService.new(call: @call, agent: Current.user, sdp_answer: params[:sdp_answer])
