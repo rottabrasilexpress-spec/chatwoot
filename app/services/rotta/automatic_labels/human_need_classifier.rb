@@ -82,6 +82,48 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
 
+  REJECTION_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    Decida se a ÚLTIMA mensagem do cliente é uma RECUSA DEFINITIVA: o cliente deixa claro que não vai fechar
+    com a Rotta, seja qual for o motivo. Se for, a empresa manda uma despedida educada e arquiva a conversa,
+    o que encerra todas as mensagens automáticas para esse cliente. Arquivar por engano faz a empresa perder
+    um cliente que ainda queria ser atendido: só marque rejection=true quando a recusa estiver clara.
+
+    Marque rejection=true quando o cliente:
+    - já fechou ou vai fechar com outra empresa, pessoa ou parente, já conseguiu outro frete ou já fez a mudança;
+    - diz que não precisa mais do serviço, que a mudança ou a viagem foi cancelada, ou que desistiu da mudança;
+    - diz que não quer, não vai querer, não tem interesse ou não vai seguir com a proposta, mesmo com
+      "no momento" ou "por enquanto" ("no momento não vamos seguir com a proposta");
+    - recusa por causa do preço e diz que não vai fechar ("está caro, não vou querer");
+    - pede para não receber mais mensagens ou para encerrar a cotação.
+    Marque rejection=false quando:
+    - a mensagem recusa só um item ou serviço do orçamento (ajudante, montagem, desmontagem, embalagem, seguro,
+      um móvel) ou responde a uma pergunta da empresa sobre isso. Leia a última mensagem da empresa: "Não vou
+      precisar" logo depois de a empresa perguntar sobre ajudantes é uma resposta sobre ajudantes;
+    - o cliente só reclama do preço ou compara valores, sem dizer que não vai fechar ("achei caro", "ficou fora
+      do meu orçamento", "outra empresa cobrou menos"): o vendedor ainda pode negociar;
+    - o cliente adia com data ou com intenção de voltar ("adiamos para janeiro", "vou deixar para dezembro",
+      "quando tiver a data eu chamo", "vou pensar"), mesmo depois de dizer que desistiu ("desisti da mudança,
+      vamos aguardar mais um pouco");
+    - há uma condição ("se não baixar...", "se vocês não responderem hoje...", "caso não dê certo");
+    - o cliente pergunta, pede algo, quer negociar ou reclama do atendimento e espera uma resposta;
+    - o cliente nega a recusa ("não vamos desistir", "não cancela", "ainda não fechei com ninguém") ou diz que
+      fechou com a própria Rotta;
+    - o cliente já fechou com a Rotta (contrato, sinal, mudança agendada) e fala em cancelar: isso é com uma pessoa;
+    - é resposta automática, propaganda ou mensagem que não é para a empresa.
+    Use as mensagens recentes para entender a que a última mensagem responde. Não invente fatos.
+    Na dúvida, marque rejection=false.
+    kind deve ser um destes: #{Rotta::AutomaticLabels::RejectionRules::KINDS.keys.join(', ')}.
+    Retorne SOMENTE JSON válido:
+    {"rejection":true,"confidence":0.0,"kind":"fechou_com_outra","reason":"motivo curto em português, até 120 caracteres"}
+  PROMPT
+
+  RejectionDecision = Struct.new(:rejection, :confidence, :kind, :reason, keyword_init: true) do
+    def rejection?
+      rejection == true
+    end
+  end
+
   Decision = Struct.new(:needs_human, :confidence, :reason, :category, keyword_init: true) do
     def needs_human?
       needs_human == true
@@ -138,6 +180,21 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     raise unless e.message.include?('JSON')
 
     parse_resume(request(FALLBACK_MODELS, messages))
+  end
+
+  # Whether the client's last message is a final refusal, to archive the
+  # conversation with a farewell (see RejectionArchive).
+  # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
+  def rejection_decision(context)
+    messages = [
+      { role: 'system', content: REJECTION_PROMPT },
+      { role: 'user', content: JSON.generate(sanitize_context(context)) }
+    ]
+    parse_rejection(request([MODEL, *FALLBACK_MODELS], messages))
+  rescue Error => e
+    raise unless e.message.include?('JSON')
+
+    parse_rejection(request(FALLBACK_MODELS, messages))
   end
 
   def classify_image(bytes:, content_type:, caption: nil)
@@ -278,6 +335,19 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
                        reason: parsed['reason'].to_s.strip.first(240))
   rescue TypeError, ArgumentError => e
     raise Error, "Decisão de retomada inválida: #{e.message}"
+  end
+
+  def parse_rejection(content)
+    parsed = parse_json(content)
+    confidence = Float(parsed['confidence'])
+    raise Error, 'Confiança fora do intervalo permitido.' unless confidence.between?(0, 1)
+
+    kind = parsed['kind'].to_s
+    kind = 'sem_interesse' unless Rotta::AutomaticLabels::RejectionRules::KINDS.key?(kind)
+    RejectionDecision.new(rejection: parsed['rejection'] == true, confidence: confidence, kind: kind,
+                          reason: parsed['reason'].to_s.strip.first(240))
+  rescue TypeError, ArgumentError => e
+    raise Error, "Decisão de recusa inválida: #{e.message}"
   end
 
   def parse_image(content)

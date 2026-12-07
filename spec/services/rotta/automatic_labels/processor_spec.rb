@@ -399,6 +399,33 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
     end
   end
 
+  describe 'refusal archive' do
+    before { allow(Rotta::AutomaticLabels::HumanNeedClassifier).to receive(:available?).and_return(false) }
+
+    def refusal(content = 'Já fechei com outra empresa, obrigado')
+      create(:message, account: account, inbox: inbox, conversation: conversation, sender: conversation.contact,
+                       message_type: :incoming, content_type: :text, content: content)
+    end
+
+    it 'has a refusal read again a little later' do
+      message = refusal
+
+      expect { described_class.new(message).perform }
+        .to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+    end
+
+    it 'does not schedule anything for a message that is not a refusal' do
+      expect { described_class.new(refusal('Não vou precisar de ajudante')).perform }
+        .not_to have_enqueued_job(Rotta::RejectionArchiveJob)
+    end
+
+    it 'stays off when the automation is disabled' do
+      account.update!(rotta_automatic_labels: settings.merge(rejection_archive: false))
+
+      expect { described_class.new(refusal).perform }.not_to have_enqueued_job(Rotta::RejectionArchiveJob)
+    end
+  end
+
   it 'does nothing while every automation is disabled' do
     account.update!(rotta_automatic_labels: {})
     message = create(:message, account: account, inbox: inbox, conversation: conversation,

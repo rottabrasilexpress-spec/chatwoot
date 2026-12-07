@@ -48,6 +48,7 @@ const automationSettings = ref({
   first_contact: false,
   kelvin: false,
   caio_attention: false,
+  rejection_archive: false,
 });
 const automationLogs = ref([]);
 const pendingAutomation = ref(null);
@@ -70,6 +71,12 @@ const automationOptions = [
     title: 'Caio Atenção',
     description:
       'Na trilha de orçamento, sinaliza pedidos que precisam de atendimento humano.',
+  },
+  {
+    key: 'rejection_archive',
+    title: 'Arquivar recusas',
+    description:
+      'Quando o cliente recusa de forma clara, envia uma despedida e arquiva a conversa.',
   },
 ];
 const followUpConfigUnavailable = ref(false);

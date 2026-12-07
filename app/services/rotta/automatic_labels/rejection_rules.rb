@@ -1,0 +1,224 @@
+# First gate of the automatic archive of a client who refuses for good (see
+# Rotta::AutomaticLabels::RejectionArchive). It finds the messages that look
+# like a final refusal; the AI then confirms each one with the conversation.
+#
+# Built from the refusals clients actually wrote (December 2026): they closed
+# with another company, no longer need the move, gave up, have no interest or
+# ask not to receive messages. Pure functions: no database, no network.
+#
+# It is strict on purpose. An archived conversation stops every follow-up and
+# is deleted later, so a doubt always keeps the conversation as it is:
+#   - "não vou precisar de ajudante", "desisti de levar o rack", "cancelar o
+#     sofá" change an item of the quote;
+#   - "não vamos desistir não", "não cancela", "ainda não fechei com ninguém"
+#     deny the refusal;
+#   - "se vocês não derem retorno hoje vamos fechar com outra" is a condition;
+#   - "achei caro", "fora do meu orçamento" alone are a price objection that
+#     Caio can still counter;
+#   - a question still waits for an answer.
+class Rotta::AutomaticLabels::RejectionRules
+  KINDS = {
+    'fechou_com_outra' => 'Cliente fechou com outra empresa ou já resolveu a mudança',
+    'nao_precisa_mais' => 'Cliente não precisa mais do serviço',
+    'desistiu' => 'Cliente desistiu da mudança',
+    'sem_interesse' => 'Cliente recusou a proposta',
+    'pediu_para_parar' => 'Cliente pediu para não receber mais mensagens',
+    'preco' => 'Cliente recusou por causa do valor'
+  }.freeze
+
+  # Longer messages mix a refusal with other subjects: a person reads them.
+  MAX_CHARS = 320
+
+  OTHERS = '(?:outr[ao]s?|uma?\ (?:empresa|transportadora|pessoa|prestador|rapaz|transportador|frete|carreto|motorista|caminhao)|' \
+           'a\ (?:empresa|transportadora)|o\ (?:rapaz|motorista)|empresa|transportadora|prestador|transportador|' \
+           'parente|conhecido|amigo|vizinho|frete\ retorno)'.freeze
+  # "Já resolvi", "já consegui, obrigada", "já consegui o frete": not "já
+  # consegui liberar a documentação" or "já arrumei a lista".
+  SETTLED = '(?=[\s,.!]*(?:\z|obrigad|obg|brigad|valeu|agradeco|mesmo|muito|aqui|ja\b|por\ aqui|um\b|uma\b|outr|alguem|alguns|' \
+            'com\ outr|e\ fechei|resolver|fechar|mudar|(?:o|meu|um)\ (?:frete|transporte|carreto|caminhao|problema)|' \
+            'a\ (?:questao|mudanca)))'.freeze
+
+  CLOSED_ELSEWHERE = /
+    \b(?:fechei|fechamos|fechou|fechar|fechando|contratei|contratamos|contratou|contratar|contratando|alinhamos|optei|optamos|
+         optando|seguir|segui|seguimos|seguindo|finalizei|realizei|resolvi|avancar|avancamos|fiz\ (?:o\ )?contrato)
+      \ (?:a\ mudanca\ |o\ frete\ |o\ processo\ |o\ contrato\ |o\ transporte\ |o\ servico\ |tudo\ |ja\ )?
+      (?:com|por|pela|pelo)\ #{OTHERS}|
+    \b(?:fechei|fechamos|contratei|contratamos)\ (?:um|uma)\ (?:frete|transportadora|empresa|prestador|carreto|caminhao)|
+    \b(?:ja|acabei|acabamos)\ (?:fechei|fechamos|fechando|contratei|contratamos|contratando)\b|
+    \bja\ (?:fechei|fechamos|contratei|contratamos)\b|
+    \bja\ (?:resolvi|resolvemos|consegui|conseguimos|arrumei|arrumamos|encontrei)\b#{SETTLED}|
+    \b(?:achei|achamos)\ (?:outr[oa]\b|(?:um|uma)\ (?:frete|transporte|empresa|transportadora|carreto|caminhao|pessoa|opcao|
+                                                 (?:[a-z]+\ )?mais\ (?:barat\w*|em\ conta)))|
+    \b(?:consegui|conseguimos|encontrei|encontramos|arrumei|arrumamos)\ (?:um|uma|outr[oa])\w*\b
+      (?:\ [a-z]+){0,4}?\ (?:mais\ (?:barat\w*|em\ conta|acessivel|favoravel)|melhor|frete|transporte|empresa|transportadora|
+                          carreto|caminhao|carro|valor|preco|orcamento|opcao|pessoa|retorno|precinho|operadora)\b|
+    \b(?:consegui|conseguimos)\ (?:um|uma)\b[\s,.!]*(?:obrigad\w*|obg|valeu|agradeco|aqui|ja|\z)|
+    \bja\ (?:fiz|realizei|finalizei|fizemos)\ (?:a\ |o\ |minha\ |meu\ |nossa\ |nosso\ )?(?:mudanca|frete|transporte|viagem|contratacao)\b|
+    \bja\ fiz\b[\s,.!]*(?:obrigad\w*|obg|\z)|
+    \b(?:ja|ate)\ (?:me\ |nos\ )?mud(?:ei|amos)\b|\bmudamos\ ontem\b|
+    \bja\ (?:resolvi|resolvemos|consegui|conseguimos)\ (?:a\ questao|o\ problema|o\ transporte|a\ mudanca|o\ frete)\b|
+    \boutra\ (?:empresa|transportadora|pessoa)\ (?:vai|ira)\ (?:levar|fazer)\b|
+    \b(?:vou|vamos|iremos|irei)\ (?:fechar|seguir|ficar)\ com\ #{OTHERS}
+  /x
+
+  NOT_NEEDED = /
+    \bnao\ (?:vou|vamos|irei|iremos|vai)\ mais\ precisar\b|
+    \bnao\ (?:vou|vamos|irei|iremos)\ precisar\ mais\b|
+    \bnao\ (?:preciso|precisamos|precisa|precisarei|precisaremos|precisara)\ mais\b|
+    \bnao\ (?:e|eh|sera|vai\ ser)\ mais\ (?:necessari[oa]|preciso)\b|
+    \bnao\ (?:ha|tem|existe)\ mais\ necessidade\b|
+    \bnao\ (?:vou|vamos|irei|iremos)\ precisar\b(?!\ (?:de|do|da|dos|das|que|pra|para|montar|desmontar|incluir|levar|trazer|
+                                                      embalar|carregar|descarregar|ajudante|montagem|ajuda|nada|disso))|
+    \bnao\ (?:precisarei|precisaremos)\b(?!\ (?:de|do|da|dos|das|que|pra|para|incluir|levar|nada|disso))|
+    \bnao\ (?:vou|vamos|irei|iremos)\ mais\ (?:fazer|viajar|mudar|me\ mudar|realizar)\b|
+    \b(?:a\ )?(?:mudanca|viagem)\ (?:foi\ )?cancelad[ao]\b|\bcancelamos\ a\ (?:mudanca|viagem|compra)\b|
+    \bnao\ vai\ ser\ mais\ necessari[oa]\b
+  /x
+
+  GAVE_UP = /\b(?:desisti|desistimos|desistindo|desistiu|desistencia)\b|\b(?:vou|vamos|resolvi|resolvemos)\ desistir\b/
+
+  # "Desisti de levar o rack", "desistimos de levar o filtro": an item.
+  GAVE_UP_ITEM = /\bdesist\w*\ (?:de|do|da|dos|das)\ (?!(?:fazer|a\ mudanca|mudanca|mudar|me\ mudar|viagem|frete|orcamento|
+                                                         transporte|servico|contratar|cotacao)\b|
+                                                         levar\b(?!\ (?:o|a|os|as|um|uma|meu|minha|esse|essa)\b))/x
+
+  REFUSED = /
+    \bnao\ (?:tenho|temos)\ (?:mais\ )?interesse\b|\bsem\ interesse\b|\bperdi\ o\ interesse\b|
+    \bnao\ (?:quero|queremos)\ mais\b|
+    \bnao\ (?:vou|vamos|irei|iremos)\ (?:mais\ )?(?:querer|fechar|contratar|seguir|prosseguir|continuar|
+                                                  fazer\ (?:a\ mudanca|o\ frete|o\ orcamento)|
+                                                  dar\ (?:prosseguimento|seguimento|continuidade|sequencia))\b|
+    \bnao\ (?:quero|queremos)\ (?:fechar|contratar|seguir|prosseguir|o\ servico|seu\ servico|o\ frete|a\ mudanca|o\ orcamento)\b|
+    \bnao\ irei\ contratar\b|
+    \bpode\ (?:cancelar|desconsiderar|encerrar)\b|
+    \b(?:cancela|cancele|cancelar|cancelem)\ (?:o|a|essa|esse|minha|meu)\ (?:frete|cotacao|orcamento|mudanca|pedido|servico|solicitacao)\b|
+    \bdesconsider\w*\ (?:o\ |a\ |meu\ |minha\ |sua\ |essa\ |esse\ )?(?:orcamento|cotacao|pedido|solicitacao|mudanca|frete|empresa)\b|
+    \A(?:pode\ |por\ favor\ |favor\ )?desconsider\w*[\s,.!]*(?:obrigad\w*[\s,.!]*)?\z|
+    \bdeixa\ (?:pra|para)\ la\b|\bdeixa\ quieto\b|
+    \b(?:vou|vamos)\ (?:procurar|buscar)\ outra\ (?:empresa|transportadora)\b|
+    \bmelhor\ nao\b|
+    \A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi+|ola)[\s,.!]*)?(?:infelizmente\ )?nao\ deu\ (?:certo|negocio)[\s,.!]*(?:obrigad\w*[\s,.!]*)?\z|
+    \bnao\ quero\ (?:mais\ )?(?:saber|fazer\ (?:a\ )?cotacao)\b
+  /x
+
+  # The whole message is only a "no": "Não quero", "Não vou querer, obrigada".
+  PLAIN_REFUSAL = /\A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi+|ola|obrigad[oa]|obg|sim|nao)[\s,.!]*)*
+                   (?:eu\ |nos\ |mas\ |mais\ |entao\ )?nao,?\ (?:quero|queremos|vou\ querer|vamos\ querer|irei\ querer)
+                   (?:\ mais)?(?:\ nao)?(?:\ agora)?(?:\ seu\ servico)?
+                   [\s,.!]*(?:(?:obrigad[oa]|obg|valeu|vlw|agradeco|muito\ obrigad[oa])[\s,.!]*)*\z/x
+
+  STOP = /
+    \bpode\ (?:tirar|remover|excluir|apagar)\ (?:o\ )?meu\ (?:numero|contato|telefone)\b|
+    \b(?:pare|parem|para)\ de\ (?:me\ )?(?:mandar|enviar|chamar|incomodar)\b|
+    \bnao\ (?:me\ )?(?:mande|mandem|envie|enviem|chame|chamem)\ mais\b|
+    \bnao\ quero\ (?:mais\ )?(?:receber|mensage\w*)\b|
+    \b(?:pode\ )?encerrar\ (?:os\ )?(?:lembretes|mensagens)\b|
+    \bremov\w*\ (?:da\ lista|meu\ (?:numero|contato))\b
+  /x
+
+  PRICE = /\b(?:car[oa]|carissim\w*|salgad[oa]|valor|preco|orcamento\ (?:ficou|esta|ta)|fora\ do|acima\ do|nao\ cabe|bolso|condic\w*)\b/
+
+  # Services and items of the quote: "não vou precisar de ajudante".
+  QUOTE_ITEM = /\b(?:ajudant\w*|montag\w*|desmont\w*|montad\w*|montar|embal\w*|segur[oa]|carga|descarg\w*|carreg\w*|caix\w*|
+                    sofa|geladeir\w*|armari\w*|guarda[\s-]roupa\w*|cama|rack|mesa|moto|fogao|colch\w*|maquina|tv|bau|itens|item|
+                    elevador|escada|andar|parcel\w*|pix|sinal)\b/x
+  ELSEWHERE = /\b(?:outr[ao]s?|empresa|transportadora|prestador|transportador|frete|carreto|opcao|transporte|mudanca)\b/
+
+  DENIAL = /
+    \b(?:nao|no|nem)\ (?:vou|vamos|iremos|irei|quero|queremos)\ (?:desistir|cancelar)\b|\bdesistir\ nao\b|
+    \bnao\ cancel\w*|\bsem\ cancelar\b|\bainda\ nao\ (?:fechei|fechamos|contratei|contratamos|decidi|decidimos|me\ mudei)\b|
+    \bnao\ (?:fechei|fechamos|contratei)\ com\ ninguem\b|\bnao\ fechamos\ ainda\b|
+    \bquem\ sabe\b|\bainda\ (?:estou|to|estamos|tou)\ (?:vendo|pesquisando|cotando|decidindo|avaliando)\b|
+    \bespero\ que\ (?:ainda\ )?nao\b|\bquase\ desist\w*|\b(?:fechar|contratar|decidir)\ ainda\b|
+    \bnao\ (?:consegui|conseguimos|encontrei|encontramos|achei|arrumei)\b|\btalvez\b|\bnao\ estou\ descartando\b|
+    \bquero\ (?:fazer|ver|receber)\ (?:primeiro\ )?(?:um\ |o\ )?orcamento\b
+  /x
+
+  # "Desisti, vamos aguardar mais um pouco", "mais pra frente eu chamo": later, not never.
+  DEFERRAL = /
+    \b(?:aguard|esper)\w*\ (?:mais\ )?(?:um\ pouco|uns\ dias|um\ tempo|mais\ um\ pouco)\b|\bmais\ (?:pra|para)\ frente\b|
+    \b(?:adiar|adiamos|adiei|adiou|adiada|adiado|remarcar)\b|\bano\ que\ vem\b|\bproximo\ (?:mes|ano)\b|
+    \b(?:depois|futuramente|quando\ (?:tiver|for|precisar|decidir))\ (?:eu\ |a\ gente\ )?(?:volto|retorno|chamo|aviso|falo|entro)\b
+  /x
+
+  # "Se vocês cancelarem...", "se não fechar com eles volto", "caso der certo".
+  CONDITION = /\b(?:se|caso|senao)\ (?:nao\ )?(?:voces|vcs|vc|voce|cancel\w*|der|derem|conseguir\w*|fizer\w*|fecharem|fechar|
+                                              baixar\w*|fazer\w*|o\ valor|ficar|for|tiver|puder\w*|melhorar\w*|cobrir\w*)\b|\bsem\ (?:saber|ter\ certeza)\b/x
+
+  # A positive close with the company: "meu esposo já fechou com vocês".
+  CLOSED_WITH_US = /\b(?:fech\w*|contrat\w*|seguir|seguimos|ficar|ficamos)\ (?:tudo\ )?com\ (?:voces|vcs|vc|voce|a\ rotta|rotta|o\ senhor|a\ senhora)\b/
+  NEGATION_NEAR = /\bnao\b[^.!,;]{0,25}\z/
+
+  Result = Struct.new(:kind, :pattern, :text, keyword_init: true) do
+    def candidate?
+      kind.present?
+    end
+  end
+
+  def self.call(content)
+    new(content).call
+  end
+
+  def initialize(content)
+    @text = Rotta::AutomaticLabels::CaioRules.normalize(content)
+    @raw = Rotta::AutomaticLabels::CaioRules.clean(content)
+  end
+
+  def call
+    reason = blocked
+    return Result.new(text: @text, kind: nil, pattern: reason) if reason
+
+    kind, pattern = detected
+    return Result.new(text: @text, kind: nil, pattern: nil) unless kind
+    return Result.new(text: @text, kind: nil, pattern: 'item_do_orcamento') if about_an_item?(kind)
+
+    kind = 'preco' if %w[sem_interesse nao_precisa_mais].include?(kind) && @text.match?(PRICE)
+    Result.new(text: @text, kind: kind, pattern: pattern)
+  end
+
+  private
+
+  def detected
+    return %w[pediu_para_parar stop] if @text.match?(STOP)
+    return %w[fechou_com_outra closed_elsewhere] if @text.match?(CLOSED_ELSEWHERE)
+    return %w[nao_precisa_mais not_needed] if @text.match?(NOT_NEEDED)
+    return %w[desistiu gave_up] if @text.match?(GAVE_UP) && !@text.match?(GAVE_UP_ITEM)
+    return %w[sem_interesse plain_refusal] if @text.match?(PLAIN_REFUSAL)
+    return %w[sem_interesse refused] if @text.match?(REFUSED)
+
+    nil
+  end
+
+  def blocked
+    return 'vazia' unless @text.match?(/[a-z]/)
+    return 'longa' if @text.length > MAX_CHARS
+    return 'pergunta' if @raw.include?('?')
+    return 'automatica' if @text.match?(Rotta::AutomaticLabels::CaioRules::AUTO_REPLY)
+    return 'negacao' if @text.match?(DENIAL)
+    return 'condicao' if @text.match?(CONDITION)
+    return 'adiamento' if @text.match?(DEFERRAL)
+    return 'fechou_com_a_empresa' if closed_with_us?
+
+    nil
+  end
+
+  # A refusal is about an item when it names a service or item of the quote:
+  # "não vou precisar de ajudante", "já contratamos desmontador". Closing
+  # with another company stays a refusal when it names one ("fechei com uma
+  # transportadora com ajudantes"); a request to stop always does.
+  def about_an_item?(kind)
+    return false if kind == 'pediu_para_parar' || !@text.match?(QUOTE_ITEM)
+
+    kind != 'fechou_com_outra' || !@text.match?(ELSEWHERE)
+  end
+
+  def closed_with_us?
+    position = 0
+    while (found = CLOSED_WITH_US.match(@text, position))
+      return true unless @text[0...found.begin(0)].match?(NEGATION_NEAR)
+
+      position = found.end(0)
+    end
+    false
+  end
+end

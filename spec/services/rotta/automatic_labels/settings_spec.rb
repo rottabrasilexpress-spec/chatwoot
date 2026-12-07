@@ -7,8 +7,17 @@ RSpec.describe Rotta::AutomaticLabels::Settings do
     expect(described_class.for(account)).to eq(
       'first_contact' => false,
       'kelvin' => false,
-      'caio_attention' => false
+      'caio_attention' => false,
+      'rejection_archive' => false
     )
+  end
+
+  it 'has the refusal archive follow Caio Atenção until it is saved' do
+    account.update!(rotta_automatic_labels: { 'caio_attention' => true })
+    expect(described_class.for(account)['rejection_archive']).to be(true)
+
+    expect(described_class.update(account, rejection_archive: false)['rejection_archive']).to be(false)
+    expect(described_class.for(account)['caio_attention']).to be(true)
   end
 
   it 'updates only known keys' do

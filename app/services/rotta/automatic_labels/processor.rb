@@ -31,6 +31,7 @@ class Rotta::AutomaticLabels::Processor
       apply_caio_attention
       apply_archive_ai_on
     end
+    schedule_rejection_archive if @settings['rejection_archive'] && client && !resumed
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
@@ -258,6 +259,14 @@ class Rotta::AutomaticLabels::Processor
     return if earlier_reply.exists?
 
     Rotta::CaioAudioReviewJob.set(wait: AUDIO_REVIEW_DELAY).perform_later(pending.message_id)
+  end
+
+  # A message that reads as a final refusal: RejectionArchive reads the whole
+  # conversation a little later and decides (it is never decided here).
+  def schedule_rejection_archive
+    return unless Rotta::AutomaticLabels::RejectionArchive.candidate?(@message)
+
+    Rotta::RejectionArchiveJob.set(wait: Rotta::AutomaticLabels::RejectionArchive::DELAY).perform_later(@message.id)
   end
 
   def schedule_unanswered_check

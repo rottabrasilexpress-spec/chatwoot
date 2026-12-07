@@ -1,0 +1,57 @@
+require 'rails_helper'
+
+# Built from refusals clients actually wrote (December 2026).
+RSpec.describe Rotta::AutomaticLabels::RejectionRules do
+  def kind(text)
+    described_class.call(text).kind
+  end
+
+  it 'reads the refusals clients write' do
+    {
+      'Já fechei com outra empresa, obrigado' => 'fechou_com_outra',
+      'Boa tarde, já fechamos o frete' => 'fechou_com_outra',
+      'Já contratei outra transportadora' => 'fechou_com_outra',
+      'Bom dia, já resolvi, obrigada' => 'fechou_com_outra',
+      'Não preciso mais, obrigado' => 'nao_precisa_mais',
+      'Não vou precisar mais do serviço' => 'nao_precisa_mais',
+      'Desisti da mudança' => 'desistiu',
+      'A mudança foi cancelada' => 'nao_precisa_mais',
+      'Não tenho interesse' => 'sem_interesse',
+      'No momento não vamos seguir com a proposta' => 'sem_interesse',
+      'Pode desconsiderar o orçamento' => 'sem_interesse',
+      'Não quero' => 'sem_interesse',
+      'Para de me mandar mensagem' => 'pediu_para_parar',
+      'Muito caro, não tenho interesse' => 'preco'
+    }.each do |text, expected|
+      expect(kind(text)).to eq(expected), text
+    end
+  end
+
+  it 'keeps what is not a final refusal' do
+    [
+      'Não vou precisar de ajudante',
+      'Desisti de levar o rack',
+      'Não vamos desistir não',
+      'Ainda não fechei com ninguém',
+      'Se vocês não responderem hoje vou fechar com outra',
+      'Achei caro',
+      'Achei um pouco alto o valor',
+      'Já fechei com outra empresa?',
+      'Vou pensar e te aviso',
+      'Não consegui outro frete ainda',
+      'Talvez eu não precise mais',
+      'Quero fazer um orçamento primeiro',
+      'Bom dia. Desisti da mudança! Aguardaremos mais um pouco',
+      'Não vamos mais fazer agora, mais pra frente eu chamo',
+      '',
+      'a' * 400
+    ].each do |text|
+      expect(described_class.call(text)).not_to be_candidate, text
+    end
+  end
+
+  it 'says why a message was kept' do
+    expect(described_class.call('Ainda não fechei com ninguém').pattern).to eq('negacao')
+    expect(described_class.call('Já fechei?').pattern).to eq('pergunta')
+  end
+end
