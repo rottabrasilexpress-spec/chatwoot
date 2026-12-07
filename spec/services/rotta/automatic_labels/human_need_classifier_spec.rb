@@ -68,6 +68,19 @@ RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
     expect(decision).to be_resume
   end
 
+  it 'uses the quote prompt for a client who already got the quote' do
+    request = nil
+    http_client = double
+    allow(http_client).to receive(:post) do |*arguments|
+      request = arguments
+      response_with('{"resume":true,"confidence":0.9,"reason":"só cumprimentou"}')
+    end
+
+    described_class.new(http_client:, api_key: 'test-key').resume_decision({ last_message: 'Bom dia' }, trail: 'orcamento')
+
+    expect(JSON.parse(request[1][:body])['messages'][0]['content']).to eq(described_class::RESUME_QUOTE_PROMPT)
+  end
+
   it 'refuses a resume decision without a valid confidence' do
     http_client = double(post: response_with('{"resume":true,"confidence":"alta"}'))
 

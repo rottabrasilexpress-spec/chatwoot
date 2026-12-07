@@ -54,6 +54,33 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     Retorne SOMENTE JSON válido:
     {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
+  RESUME_QUOTE_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    Uma assistente de IA atende os clientes e prepara os orçamentos. O Caio, da equipe, atende quem já tem o
+    orçamento e decidiu algo sobre ele. Esta conversa foi ARQUIVADA depois que o cliente RECEBEU o orçamento com
+    valores e parou de responder. Agora o cliente escreveu de novo. Decida se a assistente deve retomar a conversa
+    para descobrir o que ele quer, ou se o pedido já é claro e vai para o Caio.
+
+    Marque resume=true quando a mensagem ainda NÃO mostra uma intenção clara:
+    - só cumprimenta ou puxa conversa ("bom dia", "oi", "tudo bem?", "boa tarde, Rotta");
+    - volta a falar sem dizer o que quer ("voltei", "desculpa a demora", "ainda estão aí?", "lembra de mim?");
+    - qualquer outra interação vaga, em que ainda não dá para saber se ele quer fechar, mudar o orçamento ou
+      tirar uma dúvida.
+    Marque resume=false quando a mensagem mostra uma intenção clara, que o Caio atende:
+    - quer fechar, aceitar, agendar, reservar a data, mandar documentos ou pagar;
+    - quer refazer, ajustar ou atualizar o orçamento, mudar itens, datas ou endereços, ou negociar o valor;
+    - faz uma pergunta concreta sobre o orçamento ou o serviço (valor, o que inclui, seguro, prazo, pagamento,
+      contrato, endereço da empresa);
+    - reclama, cobra algo ou pede para falar com uma pessoa.
+    Marque resume=false também quando a mensagem:
+    - só agradece ou confirma ("obrigado", "ok", "valeu") sem pedir nada;
+    - diz que não precisa mais, desistiu, vai pensar, já contratou outra empresa ou pede para não receber mensagens;
+    - é resposta automática, propaganda, corrente ou claramente não é para a empresa.
+    Se a intenção não está explícita na mensagem, marque resume=true. Use as mensagens recentes só como contexto:
+    uma dúvida antiga que a empresa já respondeu não é a intenção da mensagem nova. Não invente fatos.
+    Retorne SOMENTE JSON válido:
+    {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
+  PROMPT
 
   Decision = Struct.new(:needs_human, :confidence, :reason, :category, keyword_init: true) do
     def needs_human?
@@ -98,11 +125,12 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     parse_decision(request(FALLBACK_MODELS, messages))
   end
 
-  # Whether an archived client who never got a quote goes back to the
-  # assistant. context: { last_message:, recent_messages: [{ role:, content: }] }
-  def resume_decision(context)
+  # Whether an archived client goes back to the assistant. trail: 'orcamento'
+  # when he already got the quote, otherwise the contact trail.
+  # context: { last_message:, recent_messages: [{ role:, content: }] }
+  def resume_decision(context, trail: 'contato')
     messages = [
-      { role: 'system', content: RESUME_PROMPT },
+      { role: 'system', content: trail == 'orcamento' ? RESUME_QUOTE_PROMPT : RESUME_PROMPT },
       { role: 'user', content: JSON.generate(sanitize_context(context.merge(phase: 'archived'))) }
     ]
     parse_resume(request([MODEL, *FALLBACK_MODELS], messages))

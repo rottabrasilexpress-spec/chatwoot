@@ -222,7 +222,7 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
         expect(conversation.label_list).not_to include('primeiro-contato')
       end
 
-      it 'leaves a client who already got the quote to Caio' do
+      it 'leaves a client with the quote who shows what he wants to Caio' do
         create_received_quote
         archive_from('orcamento-feito')
 
@@ -230,6 +230,21 @@ RSpec.describe Rotta::AutomaticLabels::Processor do
 
         expect(conversation.reload.label_list).to include('caio-atencao')
         expect(conversation.additional_attributes['rotta_archive_resume']).to be_nil
+      end
+
+      it 'sends a client with the quote who only greets back to Orçamento feito and the assistant' do
+        create_received_quote(created_at: 2.days.ago)
+        archive_from('orcamento-tentativa-2')
+        message = incoming('Bom dia !')
+
+        expect { described_class.new(message).perform }
+          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
+
+        conversation.reload
+        expect(conversation.label_list).to contain_exactly('orcamento-feito')
+        expect(conversation.additional_attributes['rotta_archive_resume']).to include('stage' => 'orcamento-feito',
+                                                                                      'trail' => 'orcamento')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention")).to be_nil
       end
 
       it 'reads the stage from the label activity of older archives' do

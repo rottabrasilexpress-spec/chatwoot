@@ -1,26 +1,30 @@
 # Decides whether a client who writes while archived goes back to the
 # assistant instead of Caio Atenção.
 #
-# Only a client who never got a quote with values qualifies: one archived from
-# the contact trail (Primeiro, Segundo, Terceiro, Último contato), or from
-# KELVIN while the quote was still being made. The data collection and the
-# quote are the assistant's job, so the conversation goes back to Primeiro
-# contato (or KELVIN) and the assistant answers. A client who already got the
-# quote and wants to close or ask something stays on the Caio path.
-#
-# The AI reads the message: a return, a greeting, data for the quote or a
-# question resume the assistant; thanks, a refusal or an auto reply do not.
+# The trail the client was in when archived says where he goes back to:
+# - contact trail (Primeiro, Segundo, Terceiro, Último contato) or KELVIN,
+#   while the quote was still being made: back to Primeiro contato (or
+#   KELVIN). A return, a greeting, data for the quote or a question resume
+#   the assistant, which still has to collect the data and quote.
+# - quote received: back to Orçamento feito, but only when the message shows
+#   no evident intent yet ("bom dia", "oi", "tudo bem?"). The assistant
+#   answers until the client says what he wants. Closing, a new quote, a
+#   negotiation, a specific question, a payment or asking for a person stay
+#   on the Caio path, and so do a voice note and a document.
+# - closed: never resumes.
+# Thanks, a refusal or an auto reply never resume.
 # It only reads: the processor applies the result.
 class Rotta::AutomaticLabels::ArchiveResume
   CONTACT_STAGES = %w[contato-instantaneo primeiro-contato segundo-contato terceiro-contato ultimo-contato].freeze
   QUOTE_STAGES = %w[orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4 orcamento-5-dias
                     orcamento-10-dias orcamento-15-dias orcamento-instantaneo emitir-contrato].freeze
-  # Where each trail goes back to. Trails missing here (orcamento, fechado)
-  # never resume.
-  STAGE_FOR_TRAIL = { 'contato' => 'primeiro-contato', 'kelvin' => 'kelvin' }.freeze
+  # Where each trail goes back to. Trails missing here (fechado) never resume.
+  STAGE_FOR_TRAIL = { 'contato' => 'primeiro-contato', 'kelvin' => 'kelvin', 'orcamento' => 'orcamento-feito' }.freeze
   MIN_CONFIDENCE = 0.6
   CONTEXT_MESSAGES = 10
   LABEL_ADDED = /\b(?:added|adicionou)\s+(.+)\z/m
+  # Without the AI, only a plain greeting counts as "no evident intent".
+  GREETING = /\b(?:oi+e*|ola|opa|bom\s+dia|boa\s+(?:tarde|noite)|tudo\s+bem|td\s+bem|e\s+ai|eai)\b/
 
   Decision = Rotta::AutomaticLabels::CaioDecision
   Rules = Rotta::AutomaticLabels::CaioRules
@@ -74,14 +78,16 @@ class Rotta::AutomaticLabels::ArchiveResume
     return unless @archived
 
     @trail = detect_trail
-    return result(false, 'ja_recebeu_orcamento') unless STAGE_FOR_TRAIL.key?(@trail)
+    return result(false, 'cliente_fechado') unless STAGE_FOR_TRAIL.key?(@trail)
 
     analysis = Rules.analyze(text)
     return result(false, 'resposta_automatica') if analysis.auto_reply
     return result(false, 'documento') if attachment_types.include?('file')
 
-    caio = analysis.categories(Rules::ANY).first
+    caio = analysis.categories(*caio_reaches).first
     return result(false, 'pedido_para_o_caio', detail: Rules::CATEGORIES[caio]) if caio
+    return quote_outcome(analysis) if quote_trail?
+
     # A voice note or a photo alone: the assistant reads it when it answers.
     return result(true, 'midia', detail: attachment_types.uniq.join(', ')) if analysis.empty? && attachment_types.any?
 
@@ -90,8 +96,26 @@ class Rotta::AutomaticLabels::ArchiveResume
 
   private
 
+  def quote_trail?
+    @trail == 'orcamento'
+  end
+
+  # After a quote, a negotiation, a revision or an acceptance is an intent too.
+  def caio_reaches
+    quote_trail? ? [Rules::ANY, Rules::POST] : [Rules::ANY]
+  end
+
+  # A client who got the quote. Media may carry a decision nobody read yet
+  # (voice notes are transcribed only on request): Caio looks at it.
+  def quote_outcome(analysis)
+    return result(false, 'midia_apos_orcamento', detail: attachment_types.uniq.join(', ')) if attachment_types.any?
+    return result(false, 'sem_retomada') if analysis.decline || analysis.deferral
+
+    @llm ? ask_llm(analysis) : by_rules(analysis)
+  end
+
   def ask_llm(analysis)
-    decision = @classifier.resume_decision(llm_context)
+    decision = @classifier.resume_decision(llm_context, trail: @trail)
     if decision.resume? && decision.confidence >= MIN_CONFIDENCE
       return result(true, 'ia_retomar', source: 'ia', confidence: decision.confidence, detail: decision.reason)
     end
@@ -101,8 +125,13 @@ class Rotta::AutomaticLabels::ArchiveResume
     by_rules(analysis, detail: "IA indisponível: #{e.message}")
   end
 
-  # Without the AI: anything but thanks, a refusal or a "vou pensar".
+  # Without the AI. Before the quote: anything but thanks, a refusal or a
+  # "vou pensar". After it: only a plain greeting.
   def by_rules(analysis, detail: nil)
+    if quote_trail?
+      greeting = analysis.greeting && analysis.text.match?(GREETING)
+      return result(greeting, greeting ? 'regra_retomar' : 'sem_retomada', detail: detail)
+    end
     return result(false, 'sem_retomada', detail: detail) if analysis.idle?
 
     result(true, 'regra_retomar', detail: detail)

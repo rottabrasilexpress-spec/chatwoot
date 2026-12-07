@@ -48,16 +48,43 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
     expect(judge(incoming('Não preciso mais, obrigado'))).not_to be_resume
   end
 
-  it 'never asks the AI about a client who got the quote' do
-    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
-                     content_type: :text, status: :delivered, created_at: 1.day.ago,
-                     content: "ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")
-    expect(classifier).not_to receive(:resume_decision)
+  describe 'a client who got the quote' do
+    before do
+      create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                       content_type: :text, status: :delivered, created_at: 1.day.ago,
+                       content: "ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")
+    end
 
-    result = judge(incoming('Bom dia'))
+    it 'goes back to Orçamento feito when he only greets' do
+      expect(classifier).to receive(:resume_decision).with(anything, trail: 'orcamento')
+                                                     .and_return(decision_class.new(resume: true, confidence: 0.9, reason: 'só cumprimentou'))
 
-    expect(result).not_to be_resume
-    expect(result).to have_attributes(reason: 'ja_recebeu_orcamento', trail: 'orcamento')
+      result = judge(incoming('Bom dia !'))
+
+      expect(result).to be_resume
+      expect(result).to have_attributes(stage: 'orcamento-feito', trail: 'orcamento', source: 'ia')
+    end
+
+    it 'stays with Caio when the AI sees an evident intent' do
+      allow(classifier).to receive(:resume_decision)
+        .and_return(decision_class.new(resume: false, confidence: 0.9, reason: 'dúvida sobre o seguro'))
+
+      expect(judge(incoming('O seguro cobre o sofá?'))).to have_attributes(resume: false, reason: 'ia_nao_retomar')
+    end
+
+    it 'never asks the AI when he wants to close or redo the quote' do
+      expect(classifier).not_to receive(:resume_decision)
+
+      expect(judge(incoming('Bom dia, quero fechar'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+      expect(judge(incoming('Pode refazer o orçamento sem o armário?'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+    end
+
+    it 'resumes only a plain greeting when the AI fails' do
+      allow(classifier).to receive(:resume_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'timeout')
+
+      expect(judge(incoming('Boa tarde, tudo bem?'))).to have_attributes(resume: true, stage: 'orcamento-feito')
+      expect(judge(incoming('Ok, obrigado'))).not_to be_resume
+    end
   end
 
   it 'leaves a request for Caio to Caio' do
