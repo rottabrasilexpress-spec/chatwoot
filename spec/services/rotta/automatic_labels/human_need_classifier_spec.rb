@@ -50,6 +50,32 @@ RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
     end.to raise_error(described_class::Error)
   end
 
+  it 'decides whether an archived client goes back to the assistant' do
+    http_client = double
+    request = nil
+    allow(http_client).to receive(:post) do |*arguments|
+      request = arguments
+      response_with('{"resume":true,"confidence":0.88,"reason":"cliente voltou a pedir o orçamento"}')
+    end
+
+    decision = described_class.new(http_client:, api_key: 'test-key')
+                              .resume_decision(last_message: 'Bom dia', recent_messages: [{ role: 'empresa', content: 'Qual o destino?' }])
+
+    body = JSON.parse(request[1][:body])
+    expect(body['messages'][0]['content']).to eq(described_class::RESUME_PROMPT)
+    expect(JSON.parse(body['messages'][1]['content'])).to include('ultima_mensagem_do_cliente' => 'Bom dia', 'fase' => 'archived')
+    expect(decision).to have_attributes(resume: true, confidence: 0.88)
+    expect(decision).to be_resume
+  end
+
+  it 'refuses a resume decision without a valid confidence' do
+    http_client = double(post: response_with('{"resume":true,"confidence":"alta"}'))
+
+    expect do
+      described_class.new(http_client:, api_key: 'test-key').resume_decision(last_message: 'Oi')
+    end.to raise_error(described_class::Error)
+  end
+
   it 'classifies an image as a document' do
     http_client = double(post: response_with('{"kind":"documento","confidence":0.93,"reason":"foto de RG"}'))
 

@@ -362,8 +362,12 @@ class Conversation < ApplicationRecord
     if current_archived
       attributes['rotta_archived_at'] = Time.current.iso8601
       attributes['rotta_archived_previous_status'] = status
+      # The stage the client was in: a client archived before the quote goes
+      # back to the assistant when they return (Rotta::AutomaticLabels::ArchiveResume).
+      attributes['rotta_archived_previous_labels'] = previous_labels.reject { |label| rotta_archived_label_present?([label]) }
     else
       attributes.delete('rotta_archived_at')
+      attributes.delete('rotta_archived_previous_labels')
     end
     self.additional_attributes = attributes
   end

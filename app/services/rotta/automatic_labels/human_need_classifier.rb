@@ -34,10 +34,36 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       listas de itens, mapas, endereços).
     Retorne SOMENTE JSON válido: {"kind":"documento|comprovante|outro","confidence":0.0,"reason":"motivo curto"}
   PROMPT
+  RESUME_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    Uma assistente de IA atende primeiro: coleta os dados da mudança (origem, destino, itens, data) e prepara o
+    orçamento. Esta conversa foi ARQUIVADA porque o cliente parou de responder ANTES de receber o orçamento com
+    valores. Agora o cliente escreveu de novo. Decida se a assistente deve retomar o atendimento deste cliente.
+
+    Marque resume=true quando o cliente:
+    - cumprimenta ou volta a falar ("bom dia", "oi", "voltei", "desculpa a demora");
+    - quer continuar, pede, retoma ou pergunta pelo orçamento;
+    - manda dados da mudança (endereços, itens, datas, fotos, áudio, lista) ou corrige algo que já tinha mandado;
+    - faz uma pergunta sobre o serviço, prazos, como funciona ou o que falta.
+    Marque resume=false quando a mensagem:
+    - só agradece ou encerra ("obrigado", "ok", "valeu") sem pedir nada;
+    - diz que não precisa mais, desistiu, já contratou outra empresa ou pede para não receber mensagens;
+    - é resposta automática, propaganda, corrente ou claramente não é para a empresa.
+    Na dúvida entre retomar e não retomar, prefira retomar: um cliente que volta a escrever quer ser atendido.
+    Use as mensagens recentes só como contexto. Não invente fatos.
+    Retorne SOMENTE JSON válido:
+    {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
+  PROMPT
 
   Decision = Struct.new(:needs_human, :confidence, :reason, :category, keyword_init: true) do
     def needs_human?
       needs_human == true
+    end
+  end
+
+  ResumeDecision = Struct.new(:resume, :confidence, :reason, keyword_init: true) do
+    def resume?
+      resume == true
     end
   end
 
@@ -70,6 +96,20 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
 
     # The main model sometimes answers without JSON: ask the next one once.
     parse_decision(request(FALLBACK_MODELS, messages))
+  end
+
+  # Whether an archived client who never got a quote goes back to the
+  # assistant. context: { last_message:, recent_messages: [{ role:, content: }] }
+  def resume_decision(context)
+    messages = [
+      { role: 'system', content: RESUME_PROMPT },
+      { role: 'user', content: JSON.generate(sanitize_context(context.merge(phase: 'archived'))) }
+    ]
+    parse_resume(request([MODEL, *FALLBACK_MODELS], messages))
+  rescue Error => e
+    raise unless e.message.include?('JSON')
+
+    parse_resume(request(FALLBACK_MODELS, messages))
   end
 
   def classify_image(bytes:, content_type:, caption: nil)
@@ -199,6 +239,17 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
                  reason: parsed['reason'].to_s.strip.first(240))
   rescue TypeError, ArgumentError => e
     raise Error, "Classificação inválida: #{e.message}"
+  end
+
+  def parse_resume(content)
+    parsed = parse_json(content)
+    confidence = Float(parsed['confidence'])
+    raise Error, 'Confiança fora do intervalo permitido.' unless confidence.between?(0, 1)
+
+    ResumeDecision.new(resume: parsed['resume'] == true, confidence: confidence,
+                       reason: parsed['reason'].to_s.strip.first(240))
+  rescue TypeError, ArgumentError => e
+    raise Error, "Decisão de retomada inválida: #{e.message}"
   end
 
   def parse_image(content)
