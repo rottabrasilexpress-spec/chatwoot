@@ -15,7 +15,18 @@ class Captain::ReplySuggestionService < Captain::BaseTaskService
 
   def system_prompt
     template = prompt_from_file('reply')
-    render_liquid_template(template, prompt_variables)
+    <<~PROMPT
+      #{rotta_context}
+
+      #{render_liquid_template(template, prompt_variables)}
+
+      REGRAS DA ROTTA PARA ESTA SUGESTÃO
+      - Escreva a próxima mensagem que #{user.name} vai mandar ao cliente, em português do Brasil, na voz da Rotta.
+      - Leia a conversa inteira antes: responda à última mensagem do cliente sem perguntar de novo o que ele já informou.
+      - "Bot" é a Isabela. "Support Agent" é a equipe. Siga o que a equipe já combinou.
+      - Se a resposta depende de um valor, data ou confirmação que ainda não está na conversa, diga que vai verificar com o setor responsável, sem inventar.
+      - Saída: somente o texto da mensagem, pronto para o agente revisar, sem aspas nem explicação.
+    PROMPT
   end
 
   def prompt_variables
@@ -31,7 +42,10 @@ class Captain::ReplySuggestionService < Captain::BaseTaskService
   end
 
   def formatted_conversation
-    LlmFormatter::ConversationLlmFormatter.new(conversation).format(token_limit: TOKEN_LIMIT)
+    labels = conversation.label_list.join(', ').presence || 'nenhuma'
+    "Etiquetas da conversa (etapa interna, não citar ao cliente): #{labels}
+
+"       "#{LlmFormatter::ConversationLlmFormatter.new(conversation).format(token_limit: TOKEN_LIMIT)}"
   end
 
   def event_name

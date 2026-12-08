@@ -229,6 +229,11 @@ class Captain::BaseTaskService
     Rails.root.join('lib/integrations/openai/openai_prompts', "#{file_name}.liquid").read
   end
 
+  # Rotta: what the Copilot knows about the company, its stages and its voice.
+  def rotta_context
+    prompt_from_file('rotta_context')
+  end
+
   # Follow-up context for client-side refinement
   def build_follow_up_context?
     # FollowUpService should return its own updated context

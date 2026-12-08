@@ -132,6 +132,10 @@ COPY lib/events/types.rb /app/lib/events/types.rb
 COPY lib/redis/alfred.rb /app/lib/redis/alfred.rb
 COPY lib/captain/base_task_service.rb /app/lib/captain/base_task_service.rb
 COPY lib/captain/rewrite_service.rb /app/lib/captain/rewrite_service.rb
+COPY lib/captain/reply_suggestion_service.rb /app/lib/captain/reply_suggestion_service.rb
+COPY lib/captain/summary_service.rb /app/lib/captain/summary_service.rb
+COPY lib/captain/follow_up_service.rb /app/lib/captain/follow_up_service.rb
+COPY lib/integrations/openai/openai_prompts/rotta_context.liquid /app/lib/integrations/openai/openai_prompts/rotta_context.liquid
 COPY enterprise/app/models/enterprise/audit/conversation.rb /app/enterprise/app/models/enterprise/audit/conversation.rb
 COPY enterprise/app/models/copilot_thread.rb /app/enterprise/app/models/copilot_thread.rb
 COPY enterprise/app/controllers/api/v1/accounts/captain/copilot_threads_controller.rb /app/enterprise/app/controllers/api/v1/accounts/captain/copilot_threads_controller.rb

@@ -70,6 +70,9 @@ const EmojiIconPicker = defineAsyncComponent(
     import('dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue')
 );
 
+// Rotta: right after a Copilot suggestion is accepted, a key press does not send it.
+const COPILOT_SEND_GUARD_MS = 1500;
+
 export default {
   components: {
     ArticleSearchPopover,
@@ -186,6 +189,7 @@ export default {
       showArticleSearchPopover: false,
       hasRecordedAudio: false,
       copilotAcceptedMessages: {},
+      copilotAcceptedAt: 0,
     };
   },
   computed: {
@@ -834,7 +838,7 @@ export default {
         },
         Enter: {
           action: e => {
-            if (this.isAValidEvent('enter')) {
+            if (this.isAValidEvent('enter') && this.canSendFromKeyboard(e)) {
               this.onSendReply();
               e.preventDefault();
             }
@@ -842,10 +846,13 @@ export default {
           allowOnFocusedInput: true,
         },
         '$mod+Enter': {
-          action: () => {
+          action: e => {
             if (this.copilot.isActive.value && this.isFocused) {
               this.onSubmitCopilotReply();
-            } else if (this.isAValidEvent('cmd_enter')) {
+            } else if (
+              this.isAValidEvent('cmd_enter') &&
+              this.canSendFromKeyboard(e)
+            ) {
               this.onSendReply();
             }
           },
@@ -1088,8 +1095,21 @@ export default {
             hasReplyTo: !!this.inReplyTo?.id,
           });
     },
+    // Rotta: a key press sends to the client only from the reply editor itself.
+    // Enter in the Copilot box or in the side panels never sends the draft.
+    canSendFromKeyboard(event) {
+      if (this.copilot?.isActive?.value) return false;
+      if (Date.now() - this.copilotAcceptedAt < COPILOT_SEND_GUARD_MS) {
+        return false;
+      }
+      const editor = this.$refs.messageEditor?.$el;
+      if (!editor || !event?.target) return true;
+      return editor.contains(event.target);
+    },
     async onSendReply() {
       if (this.isFinalizingAudioForSend) return;
+      // While the Copilot is open, the draft behind it is never sent.
+      if (this.copilot?.isActive?.value) return;
 
       if (this.isRecordingAudio) {
         const audioReady = await this.finishAudioRecordingForSend();
@@ -1618,6 +1638,7 @@ export default {
     },
     onSubmitCopilotReply() {
       const acceptedMessage = this.copilot.accept();
+      this.copilotAcceptedAt = Date.now();
       this.message = acceptedMessage;
       this.setCopilotAcceptedMessage(acceptedMessage);
     },

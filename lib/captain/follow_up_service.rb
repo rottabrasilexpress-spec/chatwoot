@@ -45,10 +45,15 @@ class Captain::FollowUpService < Captain::BaseTaskService
     action_context = describe_previous_action(session_data['event_name'])
 
     <<~PROMPT
+      #{rotta_context}
+
       You just performed a #{action_context} action for a customer support agent.
       Your job now is to help them refine the result based on their feedback.
       Be concise and focused on their specific request.
       Output only the reply, no preamble, tags, or explanation.
+
+      As instruções do agente são para você ajustar o texto, não para o cliente. Aplique o que ele pediu,
+      mantenha os fatos da conversa e as regras da Rotta, e devolva somente o texto final em português do Brasil.
     PROMPT
   end
 

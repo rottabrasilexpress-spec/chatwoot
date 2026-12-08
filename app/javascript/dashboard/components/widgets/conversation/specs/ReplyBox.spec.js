@@ -740,4 +740,63 @@ describe('ReplyBox', () => {
 
     expect(sendMessage).toHaveBeenCalledTimes(2);
   });
+
+  describe('Copilot never sends to the client by itself', () => {
+    const editorWith = inside => {
+      const editorEl = document.createElement('div');
+      const target = document.createElement('p');
+      if (inside) editorEl.appendChild(target);
+      return { editorEl, target };
+    };
+    const keyContext = ({ copilotActive = false, acceptedAt = 0 } = {}) => {
+      const { editorEl, target } = editorWith(true);
+      return {
+        context: {
+          copilot: { isActive: { value: copilotActive } },
+          copilotAcceptedAt: acceptedAt,
+          $refs: { messageEditor: { $el: editorEl } },
+        },
+        target,
+      };
+    };
+
+    it('sends with Enter only from the reply editor', () => {
+      const { context, target } = keyContext();
+      const outside = document.createElement('input');
+      const check = ReplyBox.methods.canSendFromKeyboard;
+
+      expect(check.call(context, { target })).toBe(true);
+      expect(check.call(context, { target: outside })).toBe(false);
+    });
+
+    it('ignores Enter while the Copilot is open', () => {
+      const { context, target } = keyContext({ copilotActive: true });
+
+      expect(
+        ReplyBox.methods.canSendFromKeyboard.call(context, { target })
+      ).toBe(false);
+    });
+
+    it('ignores Enter right after a suggestion is accepted', () => {
+      const { context, target } = keyContext({ acceptedAt: Date.now() });
+
+      expect(
+        ReplyBox.methods.canSendFromKeyboard.call(context, { target })
+      ).toBe(false);
+    });
+
+    it('does not send the draft behind an open Copilot', async () => {
+      const confirmOnSendReply = vi.fn();
+      const context = {
+        copilot: { isActive: { value: true } },
+        message: 'rascunho para o cliente',
+        messageVariables: [],
+        confirmOnSendReply,
+      };
+
+      await ReplyBox.methods.onSendReply.call(context);
+
+      expect(confirmOnSendReply).not.toHaveBeenCalled();
+    });
+  });
 });

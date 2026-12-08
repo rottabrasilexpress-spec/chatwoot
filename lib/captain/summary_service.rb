@@ -15,9 +15,18 @@ class Captain::SummaryService < Captain::BaseTaskService
 
   def system_prompt
     <<~PROMPT
+      #{rotta_context}
+
       #{prompt_from_file('summary')}
 
-      Reply in #{account.locale_english_name}.
+      FORMATO DA ROTTA (vale acima do formato acima)
+      Responda em português do Brasil, em markdown, com estes títulos e só os que tiverem conteúdo:
+      **Etapa**: coleta, pré-orçamento, orçamento enviado, negociação, fechamento ou pós-sinal, numa linha.
+      **Intenção do cliente**
+      **Dados da mudança**: rota, data, itens principais, ajudantes, acessos, montagem e desmontagem, valor e condição de pagamento já enviados pela equipe. Só o que constar na conversa.
+      **Resumo da conversa**
+      **Pendências e próximo passo**: o que falta e quem precisa agir (cliente ou equipe).
+      Destaque em negrito valores, datas e decisões. Não invente dados que não estão na conversa.
     PROMPT
   end
 

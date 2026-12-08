@@ -62,10 +62,21 @@ class Captain::RewriteService < Captain::BaseTaskService
     make_api_call(
       feature: 'editor',
       messages: [
-        { role: 'system', content: system_content },
+        { role: 'system', content: with_rotta_voice(system_content) },
         { role: 'user', content: user_content }
       ]
     )
+  end
+
+  # Rotta: rewrites keep the company's voice; the spelling fix stays literal.
+  def with_rotta_voice(system_content)
+    return system_content if operation.to_s == 'fix_spelling_pt_br'
+
+    "#{rotta_context}
+
+#{system_content}
+
+Escreva em português do Brasil, na voz da Rotta."
   end
 
   def render_liquid_template(template_content, variables = {})
