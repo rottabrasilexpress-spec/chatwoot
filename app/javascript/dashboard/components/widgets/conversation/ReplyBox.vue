@@ -1,5 +1,5 @@
 <script>
-import { defineAsyncComponent, useTemplateRef } from 'vue';
+import { defineAsyncComponent, getCurrentInstance, useTemplateRef } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useUISettings } from 'dashboard/composables/useUISettings';
@@ -55,6 +55,7 @@ import {
   getContactVariables,
 } from 'dashboard/helper/editorHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
+import { useRottaAutoSpelling } from 'dashboard/composables/useRottaAutoSpelling';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
@@ -105,6 +106,19 @@ export default {
     const replyEditor = useTemplateRef('replyEditor');
     const messageEditor = useTemplateRef('messageEditor');
     const copilot = useCopilotReply();
+    const instance = getCurrentInstance();
+    // Rotta: fixes Portuguese spelling of a reply after the agent stops typing.
+    const autoSpelling = useRottaAutoSpelling({
+      getMessage: () => instance.proxy.message,
+      setMessage: text => {
+        instance.proxy.message = text;
+      },
+      isEnabled: () =>
+        !instance.proxy.isPrivate &&
+        !instance.proxy.isEditorDisabled &&
+        !copilot.isActive.value,
+      getConversationId: () => instance.proxy.conversationIdByRoute,
+    });
     const macroExecution = useMacroExecution();
     const shortcutKey = useKbd(['$mod', '+', 'enter']);
 
@@ -117,6 +131,7 @@ export default {
       replyEditor,
       messageEditor,
       copilot,
+      autoSpelling,
       shortcutKey,
       macroExecution,
       updateUISettings,
@@ -586,6 +601,7 @@ export default {
     message() {
       // Autosave the current message draft.
       this.doAutoSaveDraft();
+      this.autoSpelling.schedule();
     },
     showWhatsappTemplates(isAvailable) {
       if (!isAvailable) this.hideWhatsappTemplatesModal();

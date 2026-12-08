@@ -32,6 +32,8 @@ class Captain::BaseTaskService
   end
 
   def api_base
+    return GlobalAiAssistant::ProviderConfig.api_base if open_router_credential?
+
     endpoint = InstallationConfig.find_by(name: 'CAPTAIN_OPEN_AI_ENDPOINT')&.value.presence || 'https://api.openai.com/'
     endpoint = endpoint.chomp('/')
     "#{endpoint}/v1"
@@ -57,6 +59,7 @@ class Captain::BaseTaskService
   end
 
   def resolved_model(model:, feature:)
+    return GlobalAiAssistant::ProviderConfig::MODEL if open_router_credential?
     return model if feature.blank?
 
     route = Llm::FeatureRouter.resolve(feature: feature, account: account)
@@ -83,7 +86,12 @@ class Captain::BaseTaskService
   end
 
   def build_chat(context, model:, messages:, schema: nil, tools: [])
-    chat = context.chat(model: model)
+    # The OpenRouter model id is not in the local model registry.
+    chat = if open_router_credential?
+             context.chat(model: model, provider: :openai, assume_model_exists: true)
+           else
+             context.chat(model: model)
+           end
     system_msg = messages.find { |m| m[:role] == 'system' }
     chat.with_instructions(system_msg[:content]) if system_msg
     chat.with_schema(schema) if schema
@@ -193,8 +201,16 @@ class Captain::BaseTaskService
     { api_key: key, source: :hook } if key
   end
 
+  # Rotta: without a Captain key, use the OpenRouter key of "Pergunte para IA".
   def system_llm_credential
-    { api_key: system_api_key, source: :system } if system_api_key.present?
+    return { api_key: system_api_key, source: :system } if system_api_key.present?
+
+    open_router_key = GlobalAiAssistant::ProviderConfig.api_key
+    { api_key: open_router_key, source: :open_router } if open_router_key.present?
+  end
+
+  def open_router_credential?
+    llm_credential&.dig(:source) == :open_router
   end
 
   def openai_hook
