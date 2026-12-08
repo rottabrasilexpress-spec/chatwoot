@@ -245,6 +245,9 @@ class Rotta::AutomaticLabels::CaioRules
        em\ breve\ (?:retornaremos|responderemos|retornarei|responderei)|agradecemos\ (?:o\ )?(?:seu\ )?contato|
        obrigad[oa]\ por\ (?:entrar\ em\ contato|sua\ mensagem|aguardar))\b|
     \[\s*reacao\s*\]|\[ordermessage\]|
+    # A reaction arrives as "**Reply:** ❤️ Reagiu a uma mensagem", even one the
+    # company sent from Chatwoot: it never says anything.
+    \breagiu\ a\ uma\ mensagem\b|
     \b(?:seu\ numero\ pode\ ser|realizar\ uma\ recarga|recarga|oferecemos|nossos\ pacotes|clique\ no\ link|cupom|
        fazemos\ passeios|conheca\ (?:nossos|nossa|nosso))\b
   /x

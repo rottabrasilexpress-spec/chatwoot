@@ -256,8 +256,12 @@ class Rotta::AutomaticLabels::ArchiveResume
     end
   end
 
+  # A voice note whose file is not synced yet is still an audio.
   def attachment_types
-    @attachment_types ||= @message.attachments.map { |attachment| attachment.file_type.to_s }
+    @attachment_types ||= begin
+      types = @message.attachments.map { |attachment| attachment.file_type.to_s }
+      types.empty? && @message.content.to_s.match?(Decision::AUDIO_PLACEHOLDER) ? ['audio'] : types
+    end
   end
 
   def client_message?

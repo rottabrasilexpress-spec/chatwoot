@@ -136,8 +136,9 @@ Equipe: 2 ajudantes")
       create(:label, account: account, title: 'arquivado')
     end
 
-    it 'applies the label in any phase when the client wants to close and records why' do
+    it 'applies the label when the client wants to close after the quote and records why' do
       create_prior_inbound_message
+      create_received_quote
       message = incoming('Quero fechar a mudança com vocês')
 
       2.times { described_class.new(message).perform }
@@ -149,6 +150,41 @@ Equipe: 2 ajudantes")
                               'recovered_from_archive' => false)
       expect(info['reason']).to be_present
       expect(account.rotta_automatic_label_logs.where(event_key: "#{message.id}:caio_attention").count).to eq(1)
+    end
+
+    it 'leaves a client before the quote to Kelvin' do
+      create_prior_inbound_message
+      message = incoming('Quero fechar a mudança com vocês, como pago o sinal?')
+
+      described_class.new(message).perform
+
+      expect(conversation.reload.label_list).not_to include('caio-atencao')
+      expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention").metadata)
+        .to include('reason' => Rotta::AutomaticLabels::CaioDecision::KELVIN_TRACK)
+    end
+
+    it 'keeps Caio for a client at a quote stage, even when the quote is not among the messages' do
+      conversation.update_labels(['orcamento-15-dias'])
+      create_prior_inbound_message
+      message = incoming('me manda o contrato pra mim pagar já os 20porcento')
+
+      described_class.new(message).perform
+
+      expect(conversation.reload.label_list).to include('caio-atencao')
+    end
+
+    it 'leaves a recalculation with KELVIN to Kelvin, even when nobody answers' do
+      conversation.update_labels(%w[orcamento-15-dias kelvin])
+      create_prior_inbound_message
+      create_received_quote
+      message = incoming('Fechado, e aquilo que falamos ontem?')
+
+      expect { described_class.new(message).perform }.not_to have_enqueued_job(Rotta::CaioAttentionReplyCheckJob)
+      described_class.new(message).check_unanswered
+
+      expect(conversation.reload.label_list).not_to include('caio-atencao')
+      expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_unanswered").metadata)
+        .to include('reason' => Rotta::AutomaticLabels::CaioDecision::KELVIN_TRACK)
     end
 
     it 'does not apply for a refusal after the quote' do
@@ -431,6 +467,13 @@ Equipe: 2 ajudantes")
 
     it 'has a refusal read again a little later' do
       message = refusal
+
+      expect { described_class.new(message).perform }
+        .to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+    end
+
+    it 'has every voice note read again, before its file is synced too' do
+      message = refusal('[AudioMessage]')
 
       expect { described_class.new(message).perform }
         .to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)

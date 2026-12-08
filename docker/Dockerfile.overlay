@@ -42,9 +42,10 @@ COPY \
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
 COPY app/listeners/rotta_automatic_label_listener.rb /app/app/listeners/rotta_automatic_label_listener.rb
-COPY app/jobs/rotta/automatic_labels_job.rb /app/app/jobs/rotta/automatic_labels_job.rb
-COPY app/jobs/rotta/caio_attention_reply_check_job.rb /app/app/jobs/rotta/caio_attention_reply_check_job.rb
-COPY app/jobs/rotta/caio_audio_review_job.rb /app/app/jobs/rotta/caio_audio_review_job.rb
+# The whole folder: a job left out here is missing in production, and the
+# processor that enqueues it raises (it happened to ArchiveResumeJob and
+# RejectionArchiveJob).
+COPY app/jobs/rotta /app/app/jobs/rotta
 COPY app/jobs/rotta_archived_conversation_retention_job.rb /app/app/jobs/rotta_archived_conversation_retention_job.rb
 COPY app/jobs/rotta_deleted_message_content_retention_job.rb /app/app/jobs/rotta_deleted_message_content_retention_job.rb
 COPY app/jobs/rotta_uazapi_contact_avatar_sync_job.rb /app/app/jobs/rotta_uazapi_contact_avatar_sync_job.rb

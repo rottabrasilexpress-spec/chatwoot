@@ -99,15 +99,97 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(log(message).metadata).to include('reason' => 'cliente_continuou')
   end
 
-  it 'does nothing when the company already answered' do
+  it 'does not take a reaction after the refusal for the client going on' do
+    decide(kind: 'desistiu')
+    message = incoming('Desisti da mudança', created_at: 20.seconds.ago)
+    incoming("> Tudo bem, obrigado pela atenção!\n**Reply:** 👍 Reagiu a uma mensagem")
+
+    run(message)
+
+    expect(conversation.reload).to be_rotta_archived
+  end
+
+  it 'archives without a second goodbye when the assistant answered first' do
+    decide(kind: 'desistiu')
+    message = incoming('Desisti da mudança', created_at: 20.seconds.ago)
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                     content_type: :text, content: 'Tudo bem, obrigado pela atenção!',
+                     content_attributes: { 'uazapi_was_sent_by_api' => true })
+
+    run(message)
+
+    conversation.reload
+    expect(conversation).to be_rotta_archived
+    expect(conversation.messages.select { |m| m.additional_attributes.to_h['rotta_rejection_farewell'] }).to be_empty
+    expect(log(message).metadata).to include('despedida' => 'resposta_da_assistente')
+  end
+
+  it 'does nothing when a person already answered' do
     expect(classifier).not_to receive(:rejection_decision)
     message = incoming('Desisti da mudança', created_at: 20.seconds.ago)
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
-                     content_type: :text, content: 'Poxa, posso te ajudar com outro valor?')
+                     content_type: :text, content: 'Poxa, posso te ajudar com outro valor?',
+                     content_attributes: { 'uazapi_track_source' => 'chatwoot-human' })
 
     run(message)
 
     expect(log(message).metadata).to include('reason' => 'ja_respondido')
+  end
+
+  describe 'voice note' do
+    # As the UAZAPI media sync leaves it: the file attached, the placeholder gone.
+    def audio(created_at: Time.current)
+      message = incoming('[AudioMessage]', created_at: created_at)
+      message.attachments.create!(account_id: account.id, file_type: :audio,
+                                  file: { io: StringIO.new('ogg'), filename: 'uazapi-3EB0', content_type: 'audio/ogg; codecs=opus' })
+      message.update_columns(content: nil)
+      message.reload
+    end
+
+    def transcribe(text)
+      transcriber = instance_double(Rotta::OpenRouterTranscriber)
+      allow(Rotta::OpenRouterTranscriber).to receive(:new).and_return(transcriber)
+      allow(transcriber).to receive(:transcribe).with(hash_including(filename: 'uazapi-3EB0.ogg')).and_return(text)
+    end
+
+    it 'archives a client who refuses in a voice note, read by the AI' do
+      transcribe('Oi, boa tarde. Olha, eu conversei aqui em casa e a gente resolveu não fazer mais a mudança, tá? Obrigado.')
+      expect(classifier).to receive(:rejection_decision)
+        .with(hash_including(last_message: start_with(described_class::AUDIO_NOTE)))
+        .and_return(decision_class.new(rejection: true, confidence: 0.95, kind: 'desistiu', reason: 'Desistiu'))
+      message = audio
+
+      run(message)
+
+      expect(conversation.reload).to be_rotta_archived
+      expect(log(message).metadata).to include('midia' => 'audio', 'tipo' => 'desistiu')
+    end
+
+    it 'looks again while the file of the voice note is not synced' do
+      message = incoming('[AudioMessage]')
+
+      expect { run(message) }.to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+      expect(log(message)).to be_nil
+    end
+
+    it 'gives up on a voice note whose file never came' do
+      message = incoming('[AudioMessage]', created_at: 5.minutes.ago)
+
+      run(message)
+
+      expect(log(message).metadata).to include('reason' => 'audio_sem_arquivo')
+    end
+
+    it 'keeps the conversation when the AI reads no refusal in the voice note' do
+      transcribe('Bom dia! Consegue fazer no dia 10 em vez do dia 12?')
+      decide(rejection: false, confidence: 0.9)
+      message = audio
+
+      run(message)
+
+      expect(conversation.reload).not_to be_rotta_archived
+      expect(log(message).metadata).to include('reason' => 'ia_nao_confirmou')
+    end
   end
 
   it 'leaves the client to a person who wrote recently' do

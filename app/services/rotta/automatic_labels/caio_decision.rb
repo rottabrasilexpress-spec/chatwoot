@@ -13,6 +13,7 @@
 class Rotta::AutomaticLabels::CaioDecision
   BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
                      orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo emitir-contrato].freeze
+  QUOTE_STAGES = (BUDGET_STAGES - ['kelvin']).freeze
   CLOSED_STAGES = %w[clientes-fechados finalizados].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
   ARCHIVED_PATTERN = '(^|,)(\\[[0-9]+\\] |[0-9]+-)?arquivados?(,|$)'.freeze
@@ -25,12 +26,16 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_MARKERS = '(or[çc]amento (final|atualizado)|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
                   'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
   CANCEL = /\bcancel\w*/
-  # A voice note arrives as "[audio]". The assistant already transcribes it to
-  # answer, so the decision waits for that answer instead of paying for a
-  # second transcription.
-  AUDIO_PLACEHOLDER = /\A\s*\[(?:audio|áudio)\]\s*\z/i
+  # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
+  # still being synced. The assistant already transcribes it to answer, so the
+  # decision waits for that answer instead of paying for a second transcription.
+  AUDIO_PLACEHOLDER = /\A\s*\[(?:audio|áudio)(?:message)?\]\s*\z/i
   AUDIO_PENDING = 'audio_aguardando_resposta_da_ia'.freeze
   REVISION = 'reajuste_com_a_ia'.freeze
+  # A pre-quote and a recalculation belong to Kelvin (the assistant and the
+  # calculator): Caio never comes in while KELVIN is on the conversation, nor
+  # before the conversation reached a quote stage (see #kelvin_track?).
+  KELVIN_TRACK = 'pre_orcamento_ou_recalculo_e_do_kelvin'.freeze
   AUDIO_NOTE = '[O cliente mandou um áudio. Não há transcrição: entenda o que ele disse pela resposta da assistente.]'.freeze
   AUDIO_REPLY_WINDOW = 15.minutes
   AUDIO_REPLY_MESSAGES = 5
@@ -106,6 +111,7 @@ class Rotta::AutomaticLabels::CaioDecision
 
     sibling = archived_sibling
     return recovery_outcome(sibling) if sibling
+    return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
 
     main_outcome(phase)
   end
@@ -113,9 +119,12 @@ class Rotta::AutomaticLabels::CaioDecision
   # The client asked or chased something and nobody answered.
   def unanswered_outcome(minutes)
     text
+    phase = detect_phase
+    return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
+
     Outcome.new(apply: true, category: 'sem_resposta', reason: Rules::CATEGORIES['sem_resposta'],
                 detail: "Sem resposta há #{minutes} minutos", source: 'tempo', confidence: 1.0,
-                phase: detect_phase, excerpt: excerpt)
+                phase: phase, excerpt: excerpt)
   end
 
   # Judges a voice note by how the assistant answered it.
@@ -123,6 +132,8 @@ class Rotta::AutomaticLabels::CaioDecision
   def audio_reply_outcome(replies = audio_replies)
     @analysis = Rules.analyze(text)
     phase = detect_phase
+    return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
+
     # An audio sent back by an attendant says nothing about what the client said.
     reply = Array(replies).filter_map { |item| Rules.clean(item.content).sub(/\A\s*\[(?:audio|áudio)\]/i, '').gsub(/\s+/, ' ').strip.presence }
                           .join(' ').first(Classifier::MAX_MESSAGE_CHARS)
@@ -183,8 +194,8 @@ class Rotta::AutomaticLabels::CaioDecision
     direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
     # A new or adjusted quote is the assistant's job: KELVIN comes with the
-    # pre-quote it sends. Caio is called only if nobody answers.
-    return skip(REVISION, phase, wait: waits_for_reply?(phase)) if @analysis.revision?
+    # pre-quote it sends, and a recalculation never calls Caio.
+    return skip(REVISION, phase) if @analysis.revision?
     # The processor judges it again once the assistant answers the audio.
     return skip(AUDIO_PENDING, phase, wait: post) if @audio_pending && @analysis.empty?
     if @analysis.idle? || (@analysis.greeting && !@analysis.question)
@@ -234,6 +245,17 @@ class Rotta::AutomaticLabels::CaioDecision
 
   def pre_quote_sent?
     company_messages.where('left(messages.content, 150) ~* ?', PRE_QUOTE_HEADER).exists?
+  end
+
+  # While KELVIN is on the conversation (a pre-quote or a recalculation is
+  # being made), or before any quote stage at all, the client is Kelvin's.
+  # A quote stage label (orçamento feito, 5 dias, ...) keeps Caio's rules even
+  # when the quote itself is not among the messages.
+  def kelvin_track?(phase)
+    return false unless %w[pre_quote post_quote].include?(phase)
+    return true if canonical_labels.include?('kelvin')
+
+    phase == 'pre_quote' && !canonical_labels.intersect?(QUOTE_STAGES)
   end
 
   def archived_outcome
@@ -375,9 +397,11 @@ class Rotta::AutomaticLabels::CaioDecision
   def text
     @text ||= begin
       content = @message.content.to_s
-      @audio_pending = attachments_of('audio').any?
-      content = '' if @audio_pending && content.match?(AUDIO_PLACEHOLDER)
-      content
+      placeholder = content.match?(AUDIO_PLACEHOLDER)
+      # The file of a voice note is synced after the message: until then only
+      # the placeholder says it is an audio.
+      @audio_pending = attachments_of('audio').any? || placeholder
+      placeholder ? '' : content
     end
   end
 
@@ -390,7 +414,10 @@ class Rotta::AutomaticLabels::CaioDecision
   end
 
   def attachment_types
-    @attachment_types ||= @message.attachments.map { |attachment| attachment.file_type.to_s }
+    @attachment_types ||= begin
+      types = @message.attachments.map { |attachment| attachment.file_type.to_s }
+      types.empty? && @message.content.to_s.match?(AUDIO_PLACEHOLDER) ? ['audio'] : types
+    end
   end
 
   def filename(attachment)

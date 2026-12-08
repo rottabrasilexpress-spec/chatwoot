@@ -50,6 +50,8 @@ class Rotta::AutomaticLabels::Processor
     return record('caio_unanswered', 'skipped', nil, 'reason' => 'answered') if answered
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message, llm: false).unanswered_outcome(UNANSWERED_MINUTES)
+    return record('caio_unanswered', 'skipped', nil, outcome.log_metadata) unless outcome.apply?
+
     apply_caio_outcome(outcome, 'caio_unanswered')
   end
 
@@ -57,7 +59,8 @@ class Rotta::AutomaticLabels::Processor
   # what the client said, without transcribing the audio again.
   def review_audio
     return unless @conversation && @account && @settings['caio_attention']
-    return if caio_label_present?
+    # Archived meanwhile (a refusal in the audio): Caio would take it out of the archive.
+    return if caio_label_present? || @conversation.rotta_archived?
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_audio")
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).audio_reply_outcome

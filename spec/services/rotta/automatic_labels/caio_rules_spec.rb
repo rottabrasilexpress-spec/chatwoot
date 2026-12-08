@@ -76,6 +76,7 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
   it 'marks spam and reactions as automatic replies' do
     expect(analysis('Seu numero pode ser desabilitado, faça uma recarga').auto_reply).to be(true)
     expect(analysis('❤️ [ reação ]').auto_reply).to be(true)
+    expect(analysis('**Reply:** ❤️ Reagiu a uma mensagem').auto_reply).to be(true)
   end
 
   it 'ignores lines quoted from the company' do
