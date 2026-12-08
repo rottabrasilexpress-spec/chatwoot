@@ -22,7 +22,7 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_VALUE = 'R[$][[:space:]]*[0-9]'.freeze
   QUOTE_WORDS = '(or[çc]amento|proposta|valor|frete|op[çc][ãa]o|total|investimento|fica|ficou|sai |pre[çc]o)'.freeze
   PRE_QUOTE_HEADER = 'pr[ée][[:space:]‐‑–—-]*or[çc]amento'.freeze
-  QUOTE_MARKERS = '(or[çc]amento final|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
+  QUOTE_MARKERS = '(or[çc]amento (final|atualizado)|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
                   'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
   CANCEL = /\bcancel\w*/
   # A voice note arrives as "[audio]". The assistant already transcribes it to

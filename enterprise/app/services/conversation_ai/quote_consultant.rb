@@ -1,6 +1,6 @@
 class ConversationAi::QuoteConsultant
   MONEY = /R\$\s*([\d.]+,\d{2})/
-  FINAL_QUOTE = /\b(?:orcamento final|proposta (?:comercial|final))\b/
+  FINAL_QUOTE = /\b(?:orcamento (?:final|atualizado)|proposta (?:comercial|final))\b/
   DIVIDER = '━━━━━━━━━━━━━'.freeze
   PRICE_SCOPE_CHANGES = %w[rota modalidade servicos acessos].freeze
 

@@ -121,7 +121,7 @@ class Rotta::AutomaticLabels::Processor
     @conversation.with_lock do
       labels = canonical_labels
       final_quote = @conversation.messages.outgoing.where(private: false, content_type: :text).where.not(status: :failed)
-                                 .where('content ~* ?', 'or[çc]amento final[[:space:]]*[-—][[:space:]]*rotta')
+                                 .where('content ~* ?', 'or[çc]amento (final|atualizado)[[:space:]]*[-—][[:space:]]*rotta')
                                  .reorder(created_at: :desc, id: :desc).pick(:created_at, :id)
       next false if (labels & BUDGET_STAGES).empty? && final_quote.nil?
       # A delayed or replayed event must not reopen a revision already superseded by a final quote.

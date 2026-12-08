@@ -1,11 +1,11 @@
 class ConversationAi::AutomaticBrief
   include ConversationAi::ModelGateway
 
-  QUOTE = /\A[[:space:][:punct:]]*(?:orcamento final|proposta (?:final|comercial))\b/i
+  QUOTE = /\A[[:space:][:punct:]]*(?:orcamento (?:final|atualizado)|proposta (?:final|comercial))\b/i
   PREQUOTE = /\bpre[-\s]*orcamento\b/i
   # Postgres patterns for the company's final quote, kept with the brief so it
   # does not depend on the label automation.
-  QUOTE_HEADING = '(^|\n)[[:space:][:punct:]]*(or[çc]amento[[:space:]]+final|proposta[[:space:]]+(comercial|final))([[:space:][:punct:]]|$)'.freeze
+  QUOTE_HEADING = '(^|\n)[[:space:][:punct:]]*(or[çc]amento[[:space:]]+(?:final|atualizado)|proposta[[:space:]]+(comercial|final))([[:space:][:punct:]]|$)'.freeze
   QUOTE_DIRECT = '(^|\n)[[:space:][:punct:]]*((o|seu)[[:space:]]+)?(valor( total)? (do|da) (frete|transporte|mudan[çc]a)[[:space:]]*' \
                  '(:|[ée] |fica |sai )|(frete|transporte|mudan[çc]a) (fica|sai) )'.freeze
   INSTRUCTION = <<~TEXT.freeze
