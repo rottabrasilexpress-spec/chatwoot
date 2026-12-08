@@ -22,11 +22,13 @@ import CardLabels from './conversationCardComponents/CardLabels.vue';
 import CardPriorityIcon from 'dashboard/components-next/Conversation/ConversationCard/CardPriorityIcon.vue';
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
+import RottaArchiveRecoveryBadge from './RottaArchiveRecoveryBadge.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import ConversationAiStatus from './ConversationAiStatus.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
 import { conversationActivityTimestamp } from 'shared/helpers/timeHelper';
+import { archiveRecovery } from 'dashboard/helper/rottaArchiveRecovery';
 import {
   getLabelPresentationColor,
   useLabelPresentation,
@@ -125,6 +127,10 @@ const isAgentBotAssignee = computed(
 
 const hasSlaPolicyId = computed(
   () => props.chat?.applied_sla?.id && !props.currentContact?.blocked
+);
+
+const isRecoveredFromArchive = computed(() =>
+  Boolean(archiveRecovery(props.chat))
 );
 
 const showLabelsSection = computed(() => {
@@ -358,8 +364,18 @@ const selectedModel = computed({
         :conversation-labels="chat.labels"
         class="rotta-conversation-labels mt-1 mx-2 mb-0"
       >
-        <template v-if="hasSlaPolicyId" #before>
-          <SLACardLabel :chat="chat" class="ltr:mr-1 rtl:ml-1" />
+        <template v-if="hasSlaPolicyId || isRecoveredFromArchive" #before>
+          <RottaArchiveRecoveryBadge
+            v-if="isRecoveredFromArchive"
+            :conversation="chat"
+            compact
+            class="ltr:mr-1 rtl:ml-1"
+          />
+          <SLACardLabel
+            v-if="hasSlaPolicyId"
+            :chat="chat"
+            class="ltr:mr-1 rtl:ml-1"
+          />
         </template>
       </CardLabels>
     </div>

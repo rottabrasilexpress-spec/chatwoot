@@ -78,5 +78,11 @@
     "CONFIRM_SHORT": "Confirmar",
     "EDIT_SHORT": "Alterar",
     "COMPLETE_SHORT": "Concluir"
+  },
+  "ROTTA_ARCHIVE_RECOVERY": {
+    "LABEL": "Recuperado dos arquivados",
+    "SHORT": "Recuperado",
+    "DESCRIPTION": "O cliente voltou a escrever e saiu dos arquivados para Caio Atenção.",
+    "DETAIL": "Arquivado em {archived}. O cliente voltou a escrever e foi para Caio Atenção em {recovered}."
   }
 }

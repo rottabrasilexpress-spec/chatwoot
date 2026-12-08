@@ -3,6 +3,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { hasCaioLabel } from 'dashboard/helper/rottaArchiveRecovery';
 
 // Why the conversation is in Caio Atenção, as the backend recorded it in
 // additional_attributes.rotta_caio_attention when it applied the label.
@@ -18,20 +19,8 @@ const SOURCE_TITLES = {
   tempo: 'Sem resposta',
 };
 
-const canonical = value =>
-  String(value || '')
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/^\[\d+\]\s*/, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .replace(/^\d+-/, '');
-
 const info = computed(() => props.attributes?.rotta_caio_attention || null);
-const hasLabel = computed(() =>
-  props.labels.some(label => canonical(label) === 'caio-atencao')
-);
+const hasLabel = computed(() => hasCaioLabel(props.labels));
 const visible = computed(() => hasLabel.value && info.value?.reason);
 
 const formatDate = value => {

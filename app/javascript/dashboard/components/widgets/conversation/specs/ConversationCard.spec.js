@@ -12,7 +12,7 @@ const defaultChat = {
   created_at: 1700000000,
 };
 
-const mountComponent = (chat, currentContact = {}) =>
+const mountComponent = (chat, currentContact = {}, stubs = {}) =>
   shallowMount(ConversationCard, {
     props: {
       chat: { ...defaultChat, ...chat },
@@ -41,6 +41,7 @@ const mountComponent = (chat, currentContact = {}) =>
       ],
       stubs: {
         'fluent-icon': true,
+        ...stubs,
       },
     },
   });
@@ -73,6 +74,51 @@ describe('ConversationCard', () => {
     expect(wrapper.findComponent({ name: 'CardLabels' }).exists()).toBe(false);
   });
 
+  describe('when the client came back from the archive into Caio Atenção', () => {
+    const labelsWithBefore = {
+      CardLabels: { template: '<div><slot name="before" /></div>' },
+    };
+    const recoveredChat = labels => ({
+      labels,
+      additional_attributes: {
+        rotta_caio_attention: {
+          recovered_from_archive: true,
+          archived_at: '2026-12-01T12:00:00Z',
+          applied_at: '2026-12-08T17:26:00Z',
+        },
+      },
+    });
+
+    it('shows the compact recovered badge beside the labels', () => {
+      const wrapper = mountComponent(
+        recoveredChat(['caio-atencao']),
+        {},
+        labelsWithBefore
+      );
+      const badge = wrapper.findComponent({
+        name: 'RottaArchiveRecoveryBadge',
+      });
+
+      expect(badge.exists()).toBe(true);
+      expect(badge.props('compact')).toBe(true);
+      expect(wrapper.findComponent({ name: 'SLACardLabel' }).exists()).toBe(
+        false
+      );
+    });
+
+    it('drops the badge once Caio Atenção was removed', () => {
+      const wrapper = mountComponent(
+        recoveredChat(['kelvin']),
+        {},
+        labelsWithBefore
+      );
+
+      expect(
+        wrapper.findComponent({ name: 'RottaArchiveRecoveryBadge' }).exists()
+      ).toBe(false);
+    });
+  });
+
   it('opens the contact profile without selecting the conversation', async () => {
     const wrapper = mountComponent({});
 
@@ -100,7 +146,9 @@ describe('ConversationCard', () => {
       { name: undefined }
     );
 
-    expect(wrapper.find('.conversation--user').text()).toBe('+5511965927865');
+    expect(
+      wrapper.findComponent({ name: 'PickupContactName' }).props('name')
+    ).toBe('+5511965927865');
     expect(wrapper.find('.rotta-contact-avatar').attributes('aria-label')).toBe(
       'Abrir perfil de +5511965927865'
     );

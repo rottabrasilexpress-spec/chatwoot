@@ -68,5 +68,11 @@
     "CONFIRM_SHORT": "Confirm",
     "EDIT_SHORT": "Edit",
     "COMPLETE_SHORT": "Complete"
+  },
+  "ROTTA_ARCHIVE_RECOVERY": {
+    "LABEL": "Recovered from archive",
+    "SHORT": "Recovered",
+    "DESCRIPTION": "The client wrote again and left the archive for Caio Atenção.",
+    "DETAIL": "Archived on {archived}. The client wrote again and moved to Caio Atenção on {recovered}."
   }
 }

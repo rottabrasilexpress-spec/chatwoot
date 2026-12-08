@@ -9,6 +9,7 @@ import MoreActions from './MoreActions.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationAiStatus from './ConversationAiStatus.vue';
+import RottaArchiveRecoveryBadge from './RottaArchiveRecoveryBadge.vue';
 import PickupContactName from 'dashboard/components-next/Conversation/Pickups/PickupContactName.vue';
 import PickupScheduleDates from 'dashboard/components-next/Conversation/Pickups/PickupScheduleDates.vue';
 import {
@@ -213,6 +214,7 @@ const copyConversationId = async () => {
           <span v-if="isSnoozed" class="font-medium text-n-amber-10">
             {{ snoozedDisplayText }}
           </span>
+          <RottaArchiveRecoveryBadge :conversation="chat" class="ms-1" />
         </div>
       </div>
     </div>
