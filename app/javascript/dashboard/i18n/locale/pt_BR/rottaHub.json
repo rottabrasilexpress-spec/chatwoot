@@ -83,6 +83,13 @@
     },
     "NOTE": {
       "OPEN": "Ver no hub"
+    },
+    "UPDATES": {
+      "LABEL": "Atualizações de assinatura",
+      "OPEN_CHAT": "Abrir conversa",
+      "OPEN_HUB": "Abrir no hub",
+      "CLOSE": "Fechar aviso",
+      "CLOSE_ALL": "Fechar todos"
     }
   }
 }

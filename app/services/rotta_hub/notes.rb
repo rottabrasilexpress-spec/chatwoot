@@ -13,6 +13,11 @@ module RottaHub
     CLOSED_STATES = %w[expired refused canceled failed].freeze
     NEW_FREIGHT_WINDOW = 2.days
     RECENT_CONVERSATIONS = 5
+    # A document the hub just sent can reach the chat already opened (viewed)
+    # or still being sent; it is the same "sent" moment for the timeline.
+    SENT_STATES = %w[sent viewed sending].freeze
+
+    attr_reader :conversation
 
     def initialize(contact, previous, current)
       @contact = contact
@@ -20,14 +25,15 @@ module RottaHub
       @current = current
     end
 
+    # Writes the activity lines and returns the events, so the caller can also
+    # show them as a pop-up on every open dashboard.
     def create!
       events = collect_events
-      return if events.empty?
+      return [] if events.empty?
 
-      conversation = target_conversation
-      return unless conversation
-
-      events.each { |event| write(conversation, event) }
+      @conversation = target_conversation
+      events.each { |event| write(@conversation, event) } if @conversation
+      events
     end
 
     private
@@ -95,7 +101,7 @@ module RottaHub
       case new_state
       when 'signed' then signed_event(type, old_state)
       when 'partial' then partial_event(type, old_doc, new_doc)
-      when 'sent' then sent_event(type, old_state, old_doc, new_envelope)
+      when *SENT_STATES then sent_event(type, old_state, old_doc, new_envelope)
       when *CLOSED_STATES then closed_event(type, new_state, new_doc)
       end
     end
@@ -118,7 +124,7 @@ module RottaHub
     end
 
     def sent_event(type, old_state, old_doc, new_envelope)
-      return if %w[sent viewed partial].include?(old_state) && !new_envelope
+      return if %w[sending sent viewed partial].include?(old_state) && !new_envelope
 
       verb = old_doc['envelope_id'].present? && new_envelope ? 'reenviado' : 'enviado'
       { kind: 'sent', text: "#{label(type)} #{gendered(type, verb)} para assinatura" }

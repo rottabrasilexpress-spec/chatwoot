@@ -9,6 +9,7 @@ module RottaHub
   class TrailStore
     KEY = 'rotta_hub'.freeze
     VERSION = 1
+    UPDATED_EVENT = 'rotta_hub.updated'.freeze
     DOC_TYPES = %w[contract service_order inventory].freeze
     FREIGHT_FIELDS = %w[id code name status collection_date delivery_date created_at].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
@@ -43,7 +44,7 @@ module RottaHub
 
       @contact.reload
       broadcast
-      Notes.new(@contact, previous, current).create! if @notify && previous&.dig('linked')
+      announce(previous) if @notify && previous&.dig('linked')
       true
     end
 
@@ -93,6 +94,27 @@ module RottaHub
         ]
       )
       # rubocop:enable Rails/SkipsModelValidations
+    end
+
+    # Activity lines in the conversation plus a pop-up on every open
+    # dashboard (rotta_hub.updated), from the same list of changes.
+    def announce(previous)
+      notes = Notes.new(@contact, previous, current)
+      events = notes.create!
+      return if events.blank?
+
+      ActionCableBroadcastJob.perform_later(
+        ["account_#{@contact.account_id}"],
+        UPDATED_EVENT,
+        {
+          account_id: @contact.account_id,
+          contact_id: @contact.id,
+          contact_name: @contact.name,
+          conversation_id: notes.conversation&.display_id,
+          hub_url: current['hub_url'],
+          events: events.map { |event| { text: event[:text], meta: event[:meta] } }
+        }
+      )
     end
 
     def broadcast

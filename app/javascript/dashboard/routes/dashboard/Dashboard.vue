@@ -34,6 +34,9 @@ const PickupDateDialog = defineAsyncComponent(
       'dashboard/components-next/Conversation/Pickups/PickupDateDialog.vue'
     )
 );
+const HubUpdateToasts = defineAsyncComponent(
+  () => import('dashboard/components-next/RottaHub/HubUpdateToasts.vue')
+);
 const PickupReminders = defineAsyncComponent(
   () =>
     import('dashboard/components-next/Conversation/Pickups/PickupReminders.vue')
@@ -52,6 +55,7 @@ export default {
     MobileSidebarLauncher,
     PickupDateDialog,
     PickupReminders,
+    HubUpdateToasts,
   },
   setup() {
     const upgradePageRef = ref(null);
@@ -179,6 +183,7 @@ export default {
         <router-view />
         <PickupDateDialog v-if="pickupRequest" />
         <PickupReminders />
+        <HubUpdateToasts />
         <CopilotLauncher />
         <MobileSidebarLauncher
           v-if="!isConversationFocusMode"

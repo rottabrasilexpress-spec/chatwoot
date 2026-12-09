@@ -83,6 +83,13 @@
     },
     "NOTE": {
       "OPEN": "View in the hub"
+    },
+    "UPDATES": {
+      "LABEL": "Signature updates",
+      "OPEN_CHAT": "Open conversation",
+      "OPEN_HUB": "Open in hub",
+      "CLOSE": "Dismiss",
+      "CLOSE_ALL": "Dismiss all"
     }
   }
 }
