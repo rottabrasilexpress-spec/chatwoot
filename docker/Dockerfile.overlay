@@ -66,6 +66,9 @@ COPY app/controllers/api/v1/accounts/conversations/messages_controller.rb /app/a
 COPY app/controllers/api/v1/accounts/calculator_controller.rb /app/app/controllers/api/v1/accounts/calculator_controller.rb
 COPY app/controllers/api/v1/accounts/global_ai /app/app/controllers/api/v1/accounts/global_ai
 COPY app/controllers/webhooks/uazapi_controller.rb /app/app/controllers/webhooks/uazapi_controller.rb
+COPY app/controllers/webhooks/rotta_hub_controller.rb /app/app/controllers/webhooks/rotta_hub_controller.rb
+COPY app/controllers/api/v1/accounts/rotta_hub_controller.rb /app/app/controllers/api/v1/accounts/rotta_hub_controller.rb
+COPY app/services/rotta_hub /app/app/services/rotta_hub
 COPY app/listeners/action_cable_listener.rb /app/app/listeners/action_cable_listener.rb
 COPY app/listeners/webhook_listener.rb /app/app/listeners/webhook_listener.rb
 COPY app/services/rotta_uazapi_call_event_service.rb /app/app/services/rotta_uazapi_call_event_service.rb

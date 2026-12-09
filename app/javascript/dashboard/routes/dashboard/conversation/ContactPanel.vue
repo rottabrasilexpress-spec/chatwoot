@@ -15,6 +15,7 @@ import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import RottaContactProfile from './contact/RottaContactProfile.vue';
+import HubTrailPanel from 'dashboard/components-next/RottaHub/HubTrailPanel.vue';
 import RottaFollowUpProfile from './contact/RottaFollowUpProfile.vue';
 import RottaCaioAttentionCard from './contact/RottaCaioAttentionCard.vue';
 import ContactNotes from './contact/ContactNotes.vue';
@@ -157,6 +158,7 @@ onMounted(() => {
         currentChat.additional_attributes || conversationAdditionalAttributes
       "
     />
+    <HubTrailPanel :contact="contact" :conversation-id="conversationId" />
     <RottaContactProfile :contact="contact" :conversation-id="conversationId" />
     <RottaFollowUpProfile :conversation-id="conversationId" />
     <div class="px-2 pb-8 list-group">

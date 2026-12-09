@@ -59,6 +59,9 @@ Rails.application.routes.draw do
               post :acknowledge
             end
           end
+          post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
+          post 'rotta_hub/remind', to: 'rotta_hub#remind'
+          post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
           resource :calculator, only: [], controller: :calculator do
             post :calculate
           end
@@ -699,6 +702,7 @@ Rails.application.routes.draw do
   post 'webhooks/uazapi/:token/:event/:message_type', to: 'webhooks/uazapi#process_payload'
   post 'webhooks/uazapi/:token/:event', to: 'webhooks/uazapi#process_payload'
   post 'webhooks/uazapi/:token', to: 'webhooks/uazapi#process_payload'
+  post 'webhooks/rotta_hub', to: 'webhooks/rotta_hub#create'
   get 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#verify'
   post 'webhooks/whatsapp/:phone_number', to: 'webhooks/whatsapp#process_payload'
   get 'webhooks/instagram', to: 'webhooks/instagram#verify'

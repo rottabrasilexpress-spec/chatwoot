@@ -1,0 +1,88 @@
+{
+  "ROTTA_HUB": {
+    "TRAIL_LABEL": "Assinaturas no hub",
+    "SUMMARY": "{doc}: {state}",
+    "DOCS": {
+      "CONTRACT": "Contrato",
+      "SERVICE_ORDER": "OS",
+      "INVENTORY": "Inventário"
+    },
+    "DOCS_LONG": {
+      "CONTRACT": "Contrato",
+      "SERVICE_ORDER": "Ordem de serviço",
+      "INVENTORY": "Inventário"
+    },
+    "STATES": {
+      "MISSING": "Sem envio ainda",
+      "SENDING": "Enviando para assinatura",
+      "SENT": "Aguardando assinatura",
+      "VIEWED": "Link aberto, aguardando assinatura",
+      "PARTIAL": "Assinatura parcial",
+      "SIGNED": "Tudo assinado",
+      "REFUSED": "Assinatura recusada",
+      "EXPIRED": "Prazo de assinatura vencido",
+      "CANCELED": "Envio cancelado no hub",
+      "FAILED": "Falha no envio pelo ClickSign",
+      "ARCHIVED": "Envio arquivado"
+    },
+    "PARTIAL_CUSTOMER": "Cliente assinou, falta o motorista",
+    "PARTIAL_DRIVER": "Motorista assinou, falta o cliente",
+    "ROLES": {
+      "CUSTOMER": "Cliente",
+      "DRIVER": "Motorista"
+    },
+    "SIGNER": {
+      "SIGNED": "Assinou em {day} às {time}",
+      "SIGNED_NO_DATE": "Assinou",
+      "VIEWED": "Abriu o link",
+      "REFUSED": "Recusou",
+      "WAITING": "Aguardando",
+      "MISSING": "Sem envio"
+    },
+    "META": {
+      "SENT": "Enviado em {day}",
+      "DEADLINE": "Prazo até {day}",
+      "DONE": "Concluído em {day} às {time}"
+    },
+    "DIALOG": {
+      "TITLE_CONTRACT": "Abrir o contrato no hub?",
+      "TITLE_SERVICE_ORDER": "Abrir a ordem de serviço no hub?",
+      "TITLE_INVENTORY": "Abrir o inventário no hub?",
+      "DESCRIPTION": "O hub abre na aba {tab} deste cliente, no frete com coleta em {day}.",
+      "DESCRIPTION_NO_DATE": "O hub abre na aba {tab} deste cliente.",
+      "MISSING": "Este documento ainda não foi gerado para este frete. No hub você gera e envia para assinatura.",
+      "OPEN": "Abrir no hub",
+      "STAY": "Ficar no chat",
+      "REMIND": "Reenviar lembrete",
+      "REMINDED": "Lembrete reenviado pelo ClickSign.",
+      "REMIND_FAILED": "O lembrete não foi reenviado. Tente pelo hub."
+    },
+    "FREIGHTS": {
+      "MORE_ONE": "+1 frete",
+      "MORE": "+{count} fretes",
+      "PICK": "Fretes deste cliente",
+      "COLLECTION": "Coleta {day}",
+      "NO_DATE": "Coleta sem data",
+      "CODE": "Frete {code}",
+      "ACTIVE": "em andamento",
+      "FINISHED": "finalizado"
+    },
+    "PANEL": {
+      "SUBTITLE": "Contrato, OS e inventário pelo ClickSign.",
+      "OPEN_FREIGHT": "Abrir frete",
+      "SYNCED": "Atualizado às {time}",
+      "NOT_LINKED": "Este cliente ainda não está no hub.",
+      "LOADING": "Buscando este cliente no hub…"
+    },
+    "REGISTER": {
+      "BUTTON": "Cadastrar no hub",
+      "TITLE": "Cadastrar este cliente no hub?",
+      "DESCRIPTION": "O hub abre um cadastro novo já com o telefone, os endereços que o cliente confirmou por completo e a data de coleta. Nome e documentos o hub lê dos arquivos do cliente.",
+      "CONFIRM": "Abrir cadastro no hub",
+      "FAILED": "O cadastro não abriu no hub. Tente de novo."
+    },
+    "NOTE": {
+      "OPEN": "Ver no hub"
+    }
+  }
+}

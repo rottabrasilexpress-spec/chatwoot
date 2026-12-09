@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
-import { useElementSize } from '@vueuse/core';
+import { useElementSize, useMediaQuery } from '@vueuse/core';
 import BackButton from '../BackButton.vue';
 import InboxName from '../InboxName.vue';
 import MoreActions from './MoreActions.vue';
@@ -18,6 +18,7 @@ import {
 } from 'dashboard/helper/rottaPickup';
 import { editPickupDates } from 'dashboard/composables/useRottaPickupDialog';
 import ConversationCallButton from './ConversationCallButton.vue';
+import HubTrail from 'dashboard/components-next/RottaHub/HubTrail.vue';
 import wootConstants from 'dashboard/constants/globals';
 import { conversationListPageURL } from 'dashboard/helper/URLHelper';
 import { snoozedReopenTime } from 'dashboard/helper/snoozeHelpers';
@@ -44,6 +45,12 @@ const store = useStore();
 const route = useRoute();
 const conversationHeader = ref(null);
 const { width } = useElementSize(conversationHeader);
+const isWideHeader = useMediaQuery('(min-width: 1280px)');
+// On one row the header also holds the name, the dates and the actions:
+// below this width the trail keeps only its seals, named in the tooltips.
+const compactHubTrail = computed(
+  () => isWideHeader.value && width.value < 1040
+);
 const { isAWebWidgetInbox } = useInbox();
 const { updateUISettings } = useUISettings();
 
@@ -239,6 +246,14 @@ const copyConversationId = async () => {
         {{ $t('ROTTA_PICKUP.EDIT_DATES') }}
       </button>
     </div>
+    <HubTrail
+      :contact="currentContact"
+      :conversation-id="currentChat?.id"
+      :compact="compactHubTrail"
+      :show-register="closedPickup"
+      sync
+      class="w-full xl:w-auto"
+    />
     <div
       class="flex flex-row flex-wrap items-center justify-start xl:[justify-content:safe_flex-end] min-w-0 xl:flex-1 gap-2 w-full xl:w-auto header-actions-wrap"
     >

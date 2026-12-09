@@ -1,0 +1,153 @@
+# Turns a trail change into short activity lines in the client's latest
+# conversation ("Contrato assinado pelo cliente"). Activity messages are the
+# audit lane of the timeline: they are never sent to WhatsApp, never reach the
+# account webhooks (n8n) and do not move the conversation in the inbox.
+module RottaHub
+  class Notes
+    DOCS = {
+      'contract' => { label: 'Contrato', feminine: false, signers: %w[customer] },
+      'service_order' => { label: 'Ordem de serviço', feminine: true, signers: %w[driver] },
+      'inventory' => { label: 'Inventário', feminine: false, signers: %w[customer driver] }
+    }.freeze
+    ROLES = { 'customer' => 'cliente', 'driver' => 'motorista' }.freeze
+    CLOSED_STATES = %w[expired refused canceled failed].freeze
+    NEW_FREIGHT_WINDOW = 2.days
+    RECENT_CONVERSATIONS = 5
+
+    def initialize(contact, previous, current)
+      @contact = contact
+      @previous = previous
+      @current = current
+    end
+
+    def create!
+      events = collect_events
+      return if events.empty?
+
+      conversation = target_conversation
+      return unless conversation
+
+      events.each { |event| write(conversation, event) }
+    end
+
+    private
+
+    # Archived conversations stay untouched: any new message there would
+    # resolve them again through the archive callbacks on Message.
+    def target_conversation
+      @contact.conversations.order(last_activity_at: :desc).limit(RECENT_CONVERSATIONS).find do |conversation|
+        !conversation.rotta_archived?
+      end
+    end
+
+    # The trail is already saved when the notes run, so a refused note (for
+    # example the message flood guard) is logged instead of failing the sync.
+    def write(conversation, event)
+      conversation.messages.create!(
+        account_id: conversation.account_id,
+        inbox_id: conversation.inbox_id,
+        message_type: :activity,
+        content: "Hub Rotta · #{event[:text]}",
+        content_attributes: { rotta_hub: event[:meta] }
+      )
+    rescue ActiveRecord::ActiveRecordError => e
+      Rails.logger.warn("[rotta_hub] note skipped for conversation #{conversation.id}: #{e.message}")
+    end
+
+    def collect_events
+      old_freights = Array(@previous['freights']).index_by { |freight| freight['id'] }
+      freights = Array(@current['freights'])
+      freights.flat_map do |freight|
+        old = old_freights[freight['id']] || (recent?(freight) ? {} : nil)
+        next [] unless old
+
+        DOCS.keys.filter_map do |type|
+          event = transition(type, old.dig('docs', type).to_h, freight.dig('docs', type).to_h)
+          next unless event
+
+          suffix = freights.size > 1 ? " · frete #{freight['code']}" : ''
+          {
+            text: "#{event[:text]}#{suffix}",
+            meta: {
+              'kind' => event[:kind], 'doc' => type, 'state' => freight.dig('docs', type, 'state'),
+              'freight_id' => freight['id'], 'freight_code' => freight['code']
+            }
+          }
+        end
+      end
+    end
+
+    # A freight created moments ago is new for the chat too: its first
+    # document send deserves a line.
+    def recent?(freight)
+      created_at = Time.zone.parse(freight['created_at'].to_s)
+      created_at.present? && created_at > NEW_FREIGHT_WINDOW.ago
+    rescue ArgumentError
+      false
+    end
+
+    def transition(type, old_doc, new_doc)
+      old_state = old_doc['state'] || 'missing'
+      new_state = new_doc['state'] || 'missing'
+      new_envelope = old_doc['envelope_id'] != new_doc['envelope_id']
+      return if old_state == new_state && !new_envelope && new_state != 'partial'
+
+      case new_state
+      when 'signed' then signed_event(type, old_state)
+      when 'partial' then partial_event(type, old_doc, new_doc)
+      when 'sent' then sent_event(type, old_state, old_doc, new_envelope)
+      when *CLOSED_STATES then closed_event(type, new_state, new_doc)
+      end
+    end
+
+    def signed_event(type, old_state)
+      return if old_state == 'signed'
+
+      who = DOCS[type][:signers].map { |role| "pelo #{ROLES[role]}" }.join(' e ')
+      { kind: 'signed', text: "#{label(type)} #{gendered(type, 'assinado')} #{who}" }
+    end
+
+    def partial_event(type, old_doc, new_doc)
+      signed_now = signer_roles(new_doc, 'signed') - signer_roles(old_doc, 'signed')
+      return if signed_now.empty?
+
+      missing = DOCS[type][:signers] - signer_roles(new_doc, 'signed')
+      text = "#{label(type)}: #{signed_now.map { |role| ROLES[role] }.join(' e ')} assinou"
+      text += ", falta o #{missing.map { |role| ROLES[role] }.join(' e o ')}" if missing.any?
+      { kind: 'signer_signed', text: text }
+    end
+
+    def sent_event(type, old_state, old_doc, new_envelope)
+      return if %w[sent viewed partial].include?(old_state) && !new_envelope
+
+      verb = old_doc['envelope_id'].present? && new_envelope ? 'reenviado' : 'enviado'
+      { kind: 'sent', text: "#{label(type)} #{gendered(type, verb)} para assinatura" }
+    end
+
+    def closed_event(type, state, new_doc)
+      text = case state
+             when 'expired' then "#{label(type)} expirou sem assinatura"
+             when 'refused'
+               refused_by = signer_roles(new_doc, 'refused').map { |role| ROLES[role] }.first
+               "#{label(type)} #{gendered(type, 'recusado')}#{" pelo #{refused_by}" if refused_by}"
+             when 'canceled' then "#{label(type)} #{gendered(type, 'cancelado')} no hub"
+             else "Falha ao enviar #{gendered(type, 'o')} #{label(type).downcase} pelo ClickSign"
+             end
+      { kind: state, text: text }
+    end
+
+    def signer_roles(doc, status)
+      Array(doc['signers']).select { |signer| signer['status'] == status }.map { |signer| signer['role'] }
+    end
+
+    def label(type)
+      DOCS[type][:label]
+    end
+
+    def gendered(type, word)
+      return word unless DOCS[type][:feminine]
+
+      word == 'o' ? 'a' : word.sub(/o\z/, 'a')
+    end
+  end
+end

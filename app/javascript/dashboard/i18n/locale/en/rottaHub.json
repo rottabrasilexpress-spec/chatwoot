@@ -1,0 +1,88 @@
+{
+  "ROTTA_HUB": {
+    "TRAIL_LABEL": "Hub signatures",
+    "SUMMARY": "{doc}: {state}",
+    "DOCS": {
+      "CONTRACT": "Contract",
+      "SERVICE_ORDER": "Work order",
+      "INVENTORY": "Inventory"
+    },
+    "DOCS_LONG": {
+      "CONTRACT": "Contract",
+      "SERVICE_ORDER": "Work order",
+      "INVENTORY": "Inventory"
+    },
+    "STATES": {
+      "MISSING": "Not sent yet",
+      "SENDING": "Sending for signature",
+      "SENT": "Waiting for signature",
+      "VIEWED": "Link opened, waiting for signature",
+      "PARTIAL": "Partly signed",
+      "SIGNED": "Fully signed",
+      "REFUSED": "Signature refused",
+      "EXPIRED": "Signing deadline passed",
+      "CANCELED": "Sending canceled in the hub",
+      "FAILED": "ClickSign could not send it",
+      "ARCHIVED": "Sending archived"
+    },
+    "PARTIAL_CUSTOMER": "Customer signed, driver pending",
+    "PARTIAL_DRIVER": "Driver signed, customer pending",
+    "ROLES": {
+      "CUSTOMER": "Customer",
+      "DRIVER": "Driver"
+    },
+    "SIGNER": {
+      "SIGNED": "Signed on {day} at {time}",
+      "SIGNED_NO_DATE": "Signed",
+      "VIEWED": "Opened the link",
+      "REFUSED": "Refused",
+      "WAITING": "Waiting",
+      "MISSING": "Not sent"
+    },
+    "META": {
+      "SENT": "Sent on {day}",
+      "DEADLINE": "Due {day}",
+      "DONE": "Completed on {day} at {time}"
+    },
+    "DIALOG": {
+      "TITLE_CONTRACT": "Open the contract in the hub?",
+      "TITLE_SERVICE_ORDER": "Open the work order in the hub?",
+      "TITLE_INVENTORY": "Open the inventory in the hub?",
+      "DESCRIPTION": "The hub opens on the {tab} tab for this customer, on the move collected on {day}.",
+      "DESCRIPTION_NO_DATE": "The hub opens on the {tab} tab for this customer.",
+      "MISSING": "This document has not been created for this move yet. Create and send it for signature in the hub.",
+      "OPEN": "Open in the hub",
+      "STAY": "Stay in the chat",
+      "REMIND": "Resend reminder",
+      "REMINDED": "Reminder resent through ClickSign.",
+      "REMIND_FAILED": "The reminder was not resent. Try from the hub."
+    },
+    "FREIGHTS": {
+      "MORE_ONE": "+1 move",
+      "MORE": "+{count} moves",
+      "PICK": "This customer's moves",
+      "COLLECTION": "Collection {day}",
+      "NO_DATE": "No collection date",
+      "CODE": "Move {code}",
+      "ACTIVE": "in progress",
+      "FINISHED": "finished"
+    },
+    "PANEL": {
+      "SUBTITLE": "Contract, work order and inventory through ClickSign.",
+      "OPEN_FREIGHT": "Open move",
+      "SYNCED": "Updated at {time}",
+      "NOT_LINKED": "This customer is not in the hub yet.",
+      "LOADING": "Looking for this customer in the hub…"
+    },
+    "REGISTER": {
+      "BUTTON": "Register in the hub",
+      "TITLE": "Register this customer in the hub?",
+      "DESCRIPTION": "The hub opens a new registration with the phone, the addresses the customer fully confirmed and the collection date. The hub reads the name and documents from the customer's files.",
+      "CONFIRM": "Open registration in the hub",
+      "FAILED": "The registration did not open in the hub. Try again."
+    },
+    "NOTE": {
+      "OPEN": "View in the hub"
+    }
+  }
+}

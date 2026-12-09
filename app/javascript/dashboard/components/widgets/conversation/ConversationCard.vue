@@ -25,6 +25,7 @@ import SLACardLabel from './components/SLACardLabel.vue';
 import RottaArchiveRecoveryBadge from './RottaArchiveRecoveryBadge.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import ConversationAiStatus from './ConversationAiStatus.vue';
+import HubTrailDots from 'dashboard/components-next/RottaHub/HubTrailDots.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
 import { conversationActivityTimestamp } from 'shared/helpers/timeHelper';
@@ -298,6 +299,7 @@ const selectedModel = computed({
                 inline
               />
             </h4>
+            <HubTrailDots :contact="currentContact" />
             <ConversationAiStatus :conversation-id="chat.id" density="card" />
           </div>
         </div>

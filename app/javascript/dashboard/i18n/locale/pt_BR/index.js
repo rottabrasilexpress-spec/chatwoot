@@ -47,9 +47,11 @@ import whatsappTemplateMgmt from './whatsappTemplateMgmt.json';
 import yearInReview from './yearInReview.json';
 
 import rottaPickup from './rottaPickup.json';
+import rottaHub from './rottaHub.json';
 
 export default {
   ...rottaPickup,
+  ...rottaHub,
   ...advancedFilters,
   ...agentBots,
   ...agentMgmt,

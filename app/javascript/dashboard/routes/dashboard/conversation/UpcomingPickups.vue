@@ -13,6 +13,7 @@ import {
   announcePickupChange,
 } from 'dashboard/composables/useRottaPickupDialog';
 import api from 'dashboard/api/rottaPickups';
+import HubTrail from 'dashboard/components-next/RottaHub/HubTrail.vue';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
 import {
   isFlexiblePickup,
@@ -23,6 +24,13 @@ import {
 const { t } = useI18n();
 
 const store = useStore();
+// The card carries the trail as loaded; the contact in the store is the live
+// copy, updated by the hub in real time.
+const hubContact = item => {
+  const live = store.getters['contacts/getContact'](item.contact_id);
+  if (live?.custom_attributes?.rotta_hub) return live;
+  return { id: item.contact_id, custom_attributes: { rotta_hub: item.hub } };
+};
 const route = useRoute();
 const items = ref([]);
 const page = ref(1);
@@ -450,6 +458,11 @@ watch(
                   </dd>
                 </div>
               </dl>
+              <HubTrail
+                :contact="hubContact(item)"
+                class="border-t border-n-weak"
+                :class="dense ? 'pt-2.5' : 'pt-3'"
+              />
             </div>
           </div>
           <details

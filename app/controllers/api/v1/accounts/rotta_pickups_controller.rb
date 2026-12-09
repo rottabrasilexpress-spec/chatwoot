@@ -143,7 +143,8 @@ class Api::V1::Accounts::RottaPickupsController < Api::V1::Accounts::BaseControl
     route = profile.is_a?(Hash) ? profile.slice('origin', 'destination').transform_values { |value| value.is_a?(String) ? value.strip.presence : nil } : {}
     date_fields(pickup).merge(id: conversation.display_id, name: contact.name, phone: contact.phone_number, route: route,
                              date_label: pickup.date_label, days_until: (pickup.starts_on - today).to_i,
-                             pickup_overdue: (pickup.ends_on || pickup.starts_on) < today)
+                             pickup_overdue: (pickup.ends_on || pickup.starts_on) < today,
+                             contact_id: contact.id, hub: contact.custom_attributes.to_h[RottaHub::TrailStore::KEY])
   end
 
   def reminder_candidates(today)

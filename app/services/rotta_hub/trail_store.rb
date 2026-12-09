@@ -1,0 +1,106 @@
+# Stores a contact's hub signature trail in custom_attributes['rotta_hub']
+# and pushes it to every open dashboard as a contact.updated event.
+#
+# The write is an atomic jsonb_set on that single key under a row lock, so it
+# neither races with other trail syncs nor rewrites unrelated attributes. It
+# skips the model callbacks on purpose: account webhooks (n8n) never see these
+# mirror updates.
+module RottaHub
+  class TrailStore
+    KEY = 'rotta_hub'.freeze
+    VERSION = 1
+    DOC_TYPES = %w[contract service_order inventory].freeze
+    FREIGHT_FIELDS = %w[id code name status collection_date delivery_date created_at].freeze
+    DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
+
+    def self.value_for(contact)
+      value = contact.custom_attributes.to_h[KEY]
+      value.is_a?(Hash) ? value : nil
+    end
+
+    def initialize(contact, freights:, generated_at:, notify: true)
+      @contact = contact
+      @freights = Array(freights).map { |freight| compact_freight(freight) }
+      @generated_at = generated_at.presence || Time.current.iso8601
+      @notify = notify
+    end
+
+    # Returns true when the stored trail changed.
+    def save!
+      # Most contacts are unchanged on the 10-minute sweep: skip the row lock
+      # for them. The locked check below still decides for real.
+      return false if same?(self.class.value_for(@contact))
+
+      previous = nil
+      changed = @contact.with_lock do
+        previous = self.class.value_for(@contact)
+        next false if stale?(previous) || same?(previous)
+
+        write!
+        true
+      end
+      return false unless changed
+
+      @contact.reload
+      broadcast
+      Notes.new(@contact, previous, current).create! if @notify && previous&.dig('linked')
+      true
+    end
+
+    def current
+      @current ||= {
+        'v' => VERSION,
+        'linked' => @freights.any?,
+        'generated_at' => @generated_at,
+        'synced_at' => Time.current.iso8601,
+        'hub_url' => Client.base_url,
+        'freights' => @freights
+      }
+    end
+
+    private
+
+    def compact_freight(freight)
+      compact = freight.to_h.slice(*FREIGHT_FIELDS)
+      compact['docs'] = DOC_TYPES.index_with do |type|
+        doc = freight.to_h.dig('docs', type).to_h.slice(*DOC_FIELDS)
+        doc['signers'] = Array(doc['signers']).map { |signer| signer.to_h.slice('role', 'status', 'signed_at') }
+        doc
+      end
+      compact
+    end
+
+    # An older hub snapshot (slow job) must not overwrite a newer one.
+    def stale?(previous)
+      return false if previous.blank? || previous['generated_at'].blank?
+
+      Time.zone.parse(@generated_at) < Time.zone.parse(previous['generated_at'])
+    rescue ArgumentError
+      false
+    end
+
+    def same?(previous)
+      previous.present? && previous['v'] == VERSION && previous['linked'] == current['linked'] &&
+        previous['hub_url'] == current['hub_url'] && previous['freights'] == current['freights']
+    end
+
+    def write!
+      # rubocop:disable Rails/SkipsModelValidations
+      Contact.where(id: @contact.id).update_all(
+        [
+          "custom_attributes = jsonb_set(COALESCE(custom_attributes, '{}'::jsonb), '{#{KEY}}', ?::jsonb, true)",
+          current.to_json
+        ]
+      )
+      # rubocop:enable Rails/SkipsModelValidations
+    end
+
+    def broadcast
+      ActionCableBroadcastJob.perform_later(
+        ["account_#{@contact.account_id}"],
+        Events::Types::CONTACT_UPDATED,
+        @contact.push_event_data.merge(account_id: @contact.account_id)
+      )
+    end
+  end
+end

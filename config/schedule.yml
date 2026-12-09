@@ -107,3 +107,11 @@ rotta_deleted_message_content_retention_job:
   cron: '*/10 * * * *'
   class: 'RottaDeletedMessageContentRetentionJob'
   queue: housekeeping
+
+# executed every 10 minutes; mirrors the hub signature trail (Contrato, OS,
+# Inventário) on the matching contacts. Safety net for the realtime trigger
+# and backfill of the clients already registered in the hub.
+rotta_hub_trail_full_sync_job:
+  cron: '*/10 * * * *'
+  class: 'Rotta::HubTrailFullSyncJob'
+  queue: scheduled_jobs
