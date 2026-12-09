@@ -215,7 +215,7 @@ class Rotta::AutomaticLabels::CaioRules
        nao\ (?:vou|vamos)\ (?:mais\ )?(?:precisar|fazer|seguir|prosseguir|continuar)|
        nao\ (?:vou|vamos|iremos|vai|quero|queremos)\ (?:mais\ )?(?:fech|contrat)\w*|
        (?:vou|vamos)\ (?:fechar|contratar|ficar)\ com\ (?:um|uma|outr|ele|ela|eles|elas)\w*|nao\ (?:preciso|precisamos)\ mais|
-       nao\ vai\ (?:mais\ )?(?:dar|rolar)|vou\ deixar\ (?:pra|para)\ (?:la|outra)|pode\ (?:cancelar|desconsiderar|encerrar)|
+       nao\ vai\ (?:mais\ )?(?:dar|rolar)|vou\ deixar\ (?:pra|para)\ (?:la|outra)|pode(?:mos)?\ (?:estar\ )?(?:cancel|desconsider|encerr)\w*|nao\ (?:vou|vamos)\ acabar\ precisando|
        nao\ (?:quero|queremos)\ (?:mais|fechar|contratar|seguir|prosseguir)|ficou\ inviavel|inviavel|optamos\ por\ outr\w*|
        ja\ (?:fechamos|fechei|fechou|esta\ fechad[oa]|ta\ fechad[oa]|contratamos|contratei|consegui|conseguimos|arrumei|achei)|
        (?:fechei|fechamos|fechado|fechada|contratei|contratamos)\ com\ (?:a\ |o\ |uma\ |um\ )?(?!voces\b|vcs\b|vc\b|rotta\b)[a-z]+|

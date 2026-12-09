@@ -32,7 +32,8 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
 
   it 'reads a plain "não quero" or "não há mais necessidade" and a warm goodbye as idle' do
     ['Não quero', 'não quero, obrigada', 'Bom dia. Não há mais necessidade. Obrigada', 'Não é mais necessário',
-     'Obrigada pessoal. Forte abraço.', 'Obrigado por tudo, boa sorte pra vocês'].each do |text|
+     'Obrigada pessoal. Forte abraço.', 'Obrigado por tudo, boa sorte pra vocês',
+     'Bom dia, podemos estar encerrando', 'Oii não vou acabar precisando mais, mas muito obrigada'].each do |text|
       expect(analysis(text)).to be_idle, text
     end
   end

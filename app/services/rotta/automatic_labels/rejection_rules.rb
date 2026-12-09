@@ -64,6 +64,7 @@ class Rotta::AutomaticLabels::RejectionRules
   NOT_NEEDED = /
     \bnao\ (?:vou|vamos|irei|iremos|vai)\ mais\ precisar\b|
     \bnao\ (?:vou|vamos|irei|iremos)\ precisar\ mais\b|
+    \bnao\ (?:vou|vamos|irei|iremos)\ (?:acabar\ )?precisando\ mais\b|
     \bnao\ (?:preciso|precisamos|precisa|precisarei|precisaremos|precisara)\ mais\b|
     \bnao\ (?:e|eh|sera|vai\ ser)\ mais\ (?:necessari[oa]|preciso)\b|
     \bnao\ (?:ha|tem|existe)\ mais\ necessidade\b|
@@ -90,7 +91,7 @@ class Rotta::AutomaticLabels::RejectionRules
                                                   dar\ (?:prosseguimento|seguimento|continuidade|sequencia))\b|
     \bnao\ (?:quero|queremos)\ (?:fechar|contratar|seguir|prosseguir|o\ servico|seu\ servico|o\ frete|a\ mudanca|o\ orcamento)\b|
     \bnao\ irei\ contratar\b|
-    \bpode\ (?:cancelar|desconsiderar|encerrar)\b|
+    \bpode(?:mos)?\ (?:estar\ )?(?:cancelar|cancelando|desconsiderar|desconsiderando|encerrar|encerrando)\b|
     \b(?:cancela|cancele|cancelar|cancelem)\ (?:o|a|essa|esse|minha|meu)\ (?:frete|cotacao|orcamento|mudanca|pedido|servico|solicitacao)\b|
     \bdesconsider\w*\ (?:o\ |a\ |meu\ |minha\ |sua\ |essa\ |esse\ )?(?:orcamento|cotacao|pedido|solicitacao|mudanca|frete|empresa)\b|
     \A(?:pode\ |por\ favor\ |favor\ )?desconsider\w*[\s,.!]*(?:obrigad\w*[\s,.!]*)?\z|
