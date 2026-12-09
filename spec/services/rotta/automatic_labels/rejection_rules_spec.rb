@@ -21,7 +21,10 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
       'Pode desconsiderar o orçamento' => 'sem_interesse',
       'Não quero' => 'sem_interesse',
       'Para de me mandar mensagem' => 'pediu_para_parar',
-      'Muito caro, não tenho interesse' => 'preco'
+      'Muito caro, não tenho interesse' => 'preco',
+      'Oii não vou acabar precisando mais, mas muito obrigada' => 'nao_precisa_mais',
+      'Bom dia, podemos estar encerrando' => 'sem_interesse',
+      'Podemos encerrar' => 'sem_interesse'
     }.each do |text, expected|
       expect(kind(text)).to eq(expected), text
     end

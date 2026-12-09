@@ -15,7 +15,9 @@
 # in n8n and drops the reply it was preparing ("Pausar IA ao arquivar"). When
 # the assistant answered the refusal first, its answer is the goodbye: the
 # conversation is archived without a second one.
-# Caio Atenção and closed clients are never touched: a person decides those.
+# Closed clients are never touched: a person decides those. A client in Caio
+# Atenção who gives up is archived too (every label goes), unless a person
+# wrote to them in the last RECENT_HUMAN_WINDOW.
 class Rotta::AutomaticLabels::RejectionArchive
   DELAY = 25.seconds
   MIN_CONFIDENCE = 0.9
@@ -26,7 +28,7 @@ class Rotta::AutomaticLabels::RejectionArchive
   AUDIO_RETRY = 30.seconds
   AUDIO_WAIT = 3.minutes
   AUDIO_NOTE = '[Áudio do cliente, transcrito]'.freeze
-  BLOCKING_LABELS = %w[caio-atencao clientes-fechados finalizados emitir-contrato].freeze
+  BLOCKING_LABELS = %w[clientes-fechados finalizados emitir-contrato].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
   KEY = 'rejection_archive'.freeze
 

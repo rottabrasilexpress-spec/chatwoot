@@ -78,14 +78,28 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(log(message).metadata).to include('reason' => 'sem_recusa')
   end
 
-  it 'leaves Caio Atenção to a person' do
-    expect(classifier).not_to receive(:rejection_decision)
+  it 'archives a client in Caio Atenção who asks to close, taking every label off' do
+    decide(kind: 'sem_interesse')
     conversation.update_labels(%w[orcamento-feito caio-atencao])
+    message = incoming('Bom dia, podemos estar encerrando')
+
+    run(message)
+
+    conversation.reload
+    expect(conversation).to be_rotta_archived
+    expect(conversation.label_list).to eq(['arquivado'])
+    expect(log(message)).to have_attributes(status: 'applied')
+  end
+
+  it 'leaves a closed client to a person' do
+    expect(classifier).not_to receive(:rejection_decision)
+    create(:label, account: account, title: 'clientes-fechados')
+    conversation.update_labels(%w[clientes-fechados])
     message = incoming('Desisti da mudança')
 
     run(message)
 
-    expect(conversation.reload.label_list).to include('caio-atencao')
+    expect(conversation.reload.label_list).to include('clientes-fechados')
     expect(log(message).metadata).to include('reason' => 'etiqueta_de_atendimento')
   end
 
