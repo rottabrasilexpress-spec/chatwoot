@@ -117,6 +117,40 @@ const build = text =>
     compress: false,
   });
 
+// 100 linhas no bloco SERVIÇOS, nos formatos que aparecem nos orçamentos:
+// incluso, com valor, com origem/destino, só o nome e não contratado.
+const MANY_SERVICES = Array.from({ length: 100 }, (_, index) => {
+  const name = `Serviço extra ${index + 1}`;
+  return [
+    `• ${name}: ✅ Incluso`,
+    `• ${name}: R$ ${100 + index},50`,
+    `• ${name}: ✅ Incluso | ORIGEM: [1] | DESTINO: [2]`,
+    `- ${name}`,
+    `• ${name}: ❌ Não contratado`,
+  ][index % 5];
+}).join('\n');
+
+const withServices = (quote, services) =>
+  quote.replace(/👷 AJUDANTES[^\n]*\n🛠️ MONTAGEM[^\n]*/, services);
+
+const withStops = (quote, count) =>
+  quote.replace(
+    '📍 DESTINO:',
+    `${Array.from(
+      { length: count },
+      (_, index) => `📍 PARADA ${index + 1}: Cidade ${index + 1}/MG`
+    ).join('\n')}\n📍 DESTINO:`
+  );
+
+// Menor altura (em pt, a partir do pé da folha) em que o PDF escreve texto.
+// Abaixo de zero o texto saiu da página.
+const lowestText = output =>
+  Math.min(
+    ...[...output.matchAll(/(-?[\d.]+) (-?[\d.]+) Td/g)].map(match =>
+      Number(match[2])
+    )
+  );
+
 describe('parseQuoteText', () => {
   it('reads the calculator quote the team sends on WhatsApp', () => {
     const data = parseQuoteText(CALCULATOR_QUOTE);
@@ -171,6 +205,53 @@ describe('parseQuoteText', () => {
     expect(data.services).toEqual([]);
   });
 
+  it('reads every line of a long services block with its own name', () => {
+    const data = parseQuoteText(withServices(CALCULATOR_QUOTE, MANY_SERVICES));
+    const included = data.services.filter(service => service.included);
+
+    expect(data.unread).toEqual([]);
+    expect(data.services).toHaveLength(100);
+    expect(included).toHaveLength(80);
+    expect(included[1]).toMatchObject({
+      name: 'Serviço extra 2',
+      amount: 101.5,
+    });
+    expect(included[2]).toMatchObject({
+      name: 'Serviço extra 3',
+      origin: { qty: 1 },
+      destination: { qty: 2 },
+      total: 3,
+    });
+    expect(included[3].name).toBe('Serviço extra 4');
+  });
+
+  it('keeps standard and custom services apart', () => {
+    const data = parseQuoteText(`Cliente: Fernanda Lima
+Rota: Campinas/SP → Curitiba/PR
+Valor: R$ 5.230,50
+Serviços considerados:
+- Ajudantes na origem: 2
+- Montagem no destino: 1
+- Material e embalagem: R$ 180,00
+- Embalagem de louças: R$ 90,00
+- Içamento de geladeira: R$ 250,00
+- Instalação de ar-condicionado: 1
+- Limpeza pós-mudança: não contratado`);
+
+    expect(data.services.map(service => service.name)).toEqual([
+      'Ajudantes',
+      'Montagem/desmontagem',
+      'Material e embalagem',
+      'Embalagem de louças',
+      'Içamento de geladeira',
+      'Instalação de ar-condicionado',
+      'Limpeza pós-mudança',
+    ]);
+    expect(data.services[5].total).toBe(1);
+    expect(data.services[6].included).toBe(false);
+    expect(data.unread).toEqual([]);
+  });
+
   it('flags what blocks the PDF when the text is loose', () => {
     const data = parseQuoteText('mudança da dona Cida, uns 20 itens');
 
@@ -208,6 +289,41 @@ describe('buildQuotePdf', () => {
     expect(result.pages).toBeGreaterThan(1);
     expect(output).toContain(`Página ${result.pages} de ${result.pages}`);
     expect(output).toContain('Item número 60');
+  });
+
+  it('spreads 100 services and 12 stops over pages without leaving the page', () => {
+    const result = build(
+      withStops(
+        withServices(CALCULATOR_QUOTE, MANY_SERVICES).replace(
+          '(Inclui: Transporte, Ajudantes (4), Montagem/desmontagem (1))\n',
+          ''
+        ),
+        12
+      )
+    );
+    const output = result.doc.output();
+
+    expect(result.pages).toBeGreaterThan(2);
+    expect(output).toContain('CONTINUAÇÃO');
+    expect(output).toContain('Serviço extra 99');
+    expect(output).toContain('Cidade 12/MG');
+    expect(output).toContain(
+      'Inclui transporte e os 80 serviços listados abaixo'
+    );
+    expect(lowestText(output)).toBeGreaterThan(0);
+  });
+
+  it('moves long notes to the next page instead of cutting them', () => {
+    const notes = Array.from(
+      { length: 60 },
+      (_, index) => `⚠️ OBSERVAÇÃO: Condição combinada número ${index + 1}.`
+    ).join('\n');
+    const result = build(`${CALCULATOR_QUOTE}\n${notes}`);
+    const output = result.doc.output();
+
+    expect(result.pages).toBeGreaterThan(1);
+    expect(output).toContain('combinada número 60.');
+    expect(lowestText(output)).toBeGreaterThan(0);
   });
 
   it('gives the same number to the same quote', () => {

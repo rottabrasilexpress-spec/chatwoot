@@ -197,11 +197,33 @@ export const parseItem = line => {
 
 // --- Serviços --------------------------------------------------------------
 
-const serviceName = key => {
-  if (key.startsWith('AJUDANTE')) return 'Ajudantes';
-  if (/MONTAGEM/.test(key)) return 'Montagem/desmontagem';
-  if (/MATERIA|EMBALAGEM/.test(key)) return 'Material e embalagem';
-  return sentenceCase(titleCase(key.toLowerCase()));
+// Os três serviços da calculadora ganham sempre o mesmo nome, venham como
+// "AJUDANTES", "Ajudantes na origem" ou "Montagem no destino". Qualquer outro
+// serviço ("Içamento de sofá", "Embalagem de louças") mantém o nome escrito.
+const STANDARD_SERVICES = [
+  [/^AJUDANTES?$/, 'Ajudantes'],
+  [
+    /^(MONTAGEM|DESMONTAGEM|MONTAGEM ?\/ ?DESMONTAGEM|DESMONTAGEM ?\/ ?MONTAGEM|MONTAGEM E DESMONTAGEM|DESMONTAGEM E MONTAGEM)$/,
+    'Montagem/desmontagem',
+  ],
+  [
+    /^(EMBALAGENS?|MATERIA(L|IS)|MATERIA(L|IS) (E|DE) EMBALAGEM)$/,
+    'Material e embalagem',
+  ],
+];
+
+const withoutPlace = key =>
+  key
+    .replace(/\b(?:(?:N|D)[AO]S?|EM)?\s*(ORIGEM|DESTINO)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+const serviceName = (key, label) => {
+  const core = withoutPlace(key);
+  const standard = STANDARD_SERVICES.find(([pattern]) => pattern.test(core));
+  if (standard) return standard[1];
+  const written = sentenceCase(String(label || key).trim());
+  return written.charAt(0).toUpperCase() + written.slice(1);
 };
 
 const placeOf = text => {
@@ -216,13 +238,13 @@ const actionOf = text => {
   return '';
 };
 
-const parseService = (key, value, rawLine) => {
+const parseService = (key, value, rawLine, written) => {
   const folded = fold(value);
   const excluded =
     /❌/.test(rawLine) ||
     /NAO (CONTRATAD|INCLUS)|POR CONTA DO CLIENTE|^NAO\b|^SEM\b/.test(folded);
   const service = {
-    name: serviceName(key),
+    name: serviceName(key, written),
     included: !excluded,
     origin: null,
     destination: null,
@@ -237,7 +259,7 @@ const parseService = (key, value, rawLine) => {
     const label = match[1].trim();
     const qty = Number(match[2]);
     const place = placeOf(label) || (label === '' ? keyPlace : null);
-    if (label === 'TOTAL') service.total = qty;
+    if (label === 'TOTAL' || (label === '' && !keyPlace)) service.total = qty;
     else if (place)
       service[place] = { qty, action: actionOf(label) || actionOf(key) };
   });
@@ -247,6 +269,28 @@ const parseService = (key, value, rawLine) => {
       service[keyPlace] = { qty, action: actionOf(key) };
   }
   return service;
+};
+
+// Dentro do bloco SERVIÇOS, qualquer linha vira serviço: "• Içamento de
+// sofá: R$ 350,00", "- Plástico bolha extra", "Limpeza: não contratado".
+// Subtítulos, totais e frases longas ficam de fora.
+const BULLET = /^[•●▪◦·\-–*>]+\s*/;
+const looseService = (line, rawLine) => {
+  const text = line.replace(BULLET, '').trim();
+  if (!text || text.startsWith('(') || /^(SUB)?TOTAL\b/.test(fold(text))) {
+    return null;
+  }
+  const pair = text.match(/^([^:]{1,90}?)\s*:\s*(.*)$/);
+  if (pair) {
+    const value = pair[2].trim();
+    return value ? parseService(fold(pair[1]), value, rawLine, pair[1]) : null;
+  }
+  if (text.length > 90 || /[.!?]\s/.test(text)) return null;
+  const money = text.match(/^(.*?)\s*[-–—]?\s*(R\$\s*[\d.,]*\d.*)$/);
+  const label = (money ? money[1] : text).replace(/[.;,]+$/, '').trim();
+  return label
+    ? parseService(fold(label), money ? money[2] : '', rawLine, label)
+    : null;
 };
 
 const mergeServices = services => {
@@ -466,6 +510,13 @@ export const parseQuoteText = input => {
       const value = kv ? kv[2].trim() : '';
       const kind = kv ? keyKind(key) : null;
 
+      if (section === 'services' && !kind) {
+        const service = looseService(line, rawLine);
+        if (service) services.push(service);
+        else data.unread.push(line);
+        return;
+      }
+
       if (section === 'inventory' && !(kind && kind !== 'service')) {
         if (/^TOTAL\b/.test(folded)) return;
         const item = parseItem(line);
@@ -491,7 +542,7 @@ export const parseQuoteText = input => {
       } else if (kind === 'value') {
         setValue(parseMoney(value));
       } else if (kind === 'service') {
-        services.push(parseService(key, value, rawLine));
+        services.push(parseService(key, value, rawLine, kv[1]));
       } else if (kind === 'note' && value) {
         data.notes.push({
           key,
