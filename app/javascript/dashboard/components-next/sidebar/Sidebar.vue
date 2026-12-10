@@ -504,6 +504,13 @@ const allMenuItems = computed(() => {
       to: accountScopedRoute('labels_list'),
       activeOn: ['labels_list', 'labels_wrapper'],
     },
+    {
+      name: 'QuotePdf',
+      label: 'PDF',
+      icon: 'i-lucide-file-text',
+      to: accountScopedRoute('rotta_quote_pdf'),
+      activeOn: ['rotta_quote_pdf'],
+    },
     ...(showGlobalAi.value
       ? [
           {

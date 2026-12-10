@@ -23,6 +23,7 @@ const isRottaWideSettings = computed(() =>
     'rotta_follow_up',
     'calculator_index',
     'global_ai_assistant',
+    'rotta_quote_pdf',
   ].includes(String(route.name))
 );
 </script>
