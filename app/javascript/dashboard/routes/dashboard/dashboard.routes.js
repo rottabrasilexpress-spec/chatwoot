@@ -16,6 +16,7 @@ import OnboardingAccountDetails from './onboarding/Index.vue';
 import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
 import calculator from './settings/calculator/calculator.routes';
 import globalAi from './settings/globalAi/globalAi.routes';
+import quotePdf from './quotePdf/quotePdf.routes';
 
 export default {
   routes: [
@@ -28,6 +29,7 @@ export default {
         ...conversation.routes,
         ...calculator.routes,
         ...globalAi.routes,
+        ...quotePdf.routes,
         ...settings.routes,
         ...callRoutes,
         ...contactRoutes,

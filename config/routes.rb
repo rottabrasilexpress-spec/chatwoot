@@ -62,6 +62,9 @@ Rails.application.routes.draw do
           resource :calculator, only: [], controller: :calculator do
             post :calculate
           end
+          resource :rotta_quote_pdf, only: [], controller: :rotta_quote_pdf do
+            post :normalize
+          end
           namespace :actions do
             resource :contact_merge, only: [:create]
           end
