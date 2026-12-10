@@ -168,10 +168,13 @@ const servicePhrase = service => {
 const optionDetail = (option, data) => {
   if (option.detail) return option.detail;
   const included = data.services.filter(service => service.included);
-  if (option === servicesOption(data.options) && included.length) {
-    return `Inclui ${joinWithAnd(['transporte', ...included.map(servicePhrase)])}`;
+  if (option !== servicesOption(data.options) || !included.length) return '';
+  // Com muitos serviços a frase vira uma lista enorme; a tabela abaixo já
+  // mostra cada um.
+  if (included.length > 4) {
+    return `Inclui transporte e os ${included.length} serviços listados abaixo`;
   }
-  return '';
+  return `Inclui ${joinWithAnd(['transporte', ...included.map(servicePhrase)])}`;
 };
 
 const serviceCell = place =>
@@ -409,6 +412,16 @@ export const buildQuotePdf = (
     paint.hline(FRAME.x, FRAME_RIGHT, y, LINE.rule);
   };
 
+  // Corta o texto com reticências até caber na largura.
+  const clip = (value, maxWidth, size, style = 'normal') => {
+    let safe = pdfSafe(value);
+    if (paint.width(safe, size, style) <= maxWidth) return safe;
+    while (safe.length > 1 && paint.width(`${safe}…`, size, style) > maxWidth) {
+      safe = safe.slice(0, -1);
+    }
+    return `${safe.trimEnd()}…`;
+  };
+
   // Cabeçalho reduzido das páginas seguintes.
   const drawCompactHeader = () => {
     const height = 14;
@@ -430,7 +443,10 @@ export const buildQuotePdf = (
       color: COLOR.navy,
       align: 'right',
     });
-    paint.text(`${data.client} | continuação`, right, y + 10.3, {
+    const suffix = ' | continuação';
+    const room =
+      right - (FRAME.x + 6 + logoWidth + 8) - paint.width(pdfSafe(suffix), 7.9);
+    paint.text(`${clip(data.client, room, 7.9)}${suffix}`, right, y + 10.3, {
       size: 7.9,
       color: COLOR.muted,
       align: 'right',
@@ -563,6 +579,25 @@ export const buildQuotePdf = (
     align,
   });
 
+  // Tabela que pode passar da página: na página seguinte a barra volta com
+  // "(continuação)" e o cabeçalho das colunas se repete.
+  const measureRow = cells => rowHeight(cells.map(upper));
+  const drawTable = (title, headCells, rows) => {
+    const headHeight = headCells ? measureRow(headCells) : 0;
+    const first = rows.length ? measureRow(rows[0]) : 0;
+    if (!fits(BAR_HEIGHT + headHeight + first)) newPage();
+    drawBar(title);
+    if (headCells) row(headCells);
+    rows.forEach(cells => {
+      if (!fits(measureRow(cells))) {
+        newPage();
+        drawBar(`${title} (continuação)`);
+        if (headCells) row(headCells);
+      }
+      row(cells);
+    });
+  };
+
   // --- Seções ---
 
   const LABEL_WIDE = 26;
@@ -570,34 +605,36 @@ export const buildQuotePdf = (
   const pairWidth = (FRAME.w - LABEL_WIDE - LABEL_NARROW) / 2;
 
   const drawClient = () => {
-    drawBar('Cliente');
-    row([
-      labelCell('Nome', LABEL_WIDE),
-      { text: data.client, w: FRAME.w - LABEL_WIDE },
+    drawTable('Cliente', null, [
+      [
+        labelCell('Nome', LABEL_WIDE),
+        { text: data.client, w: FRAME.w - LABEL_WIDE },
+      ],
     ]);
   };
 
-  const drawPairs = pairs => {
+  const pairRows = pairs => {
+    const rows = [];
     for (let index = 0; index < pairs.length; index += 2) {
       const [left, right] = [pairs[index], pairs[index + 1]];
-      if (right) {
-        row([
-          labelCell(left[0], LABEL_WIDE),
-          { text: left[1], w: pairWidth },
-          labelCell(right[0], LABEL_NARROW),
-          { text: right[1], w: pairWidth },
-        ]);
-      } else {
-        row([
-          labelCell(left[0], LABEL_WIDE),
-          { text: left[1], w: FRAME.w - LABEL_WIDE },
-        ]);
-      }
+      rows.push(
+        right
+          ? [
+              labelCell(left[0], LABEL_WIDE),
+              { text: left[1], w: pairWidth },
+              labelCell(right[0], LABEL_NARROW),
+              { text: right[1], w: pairWidth },
+            ]
+          : [
+              labelCell(left[0], LABEL_WIDE),
+              { text: left[1], w: FRAME.w - LABEL_WIDE },
+            ]
+      );
     }
+    return rows;
   };
 
   const drawRoute = () => {
-    drawBar('Rota e atendimento');
     const simple =
       data.route.length === 2 &&
       data.route[0].kind === 'origin' &&
@@ -607,34 +644,33 @@ export const buildQuotePdf = (
       ['Modalidade', data.modality],
       ['Entrega', data.delivery],
     ].filter(([, value]) => value);
-    if (simple) {
-      drawPairs([
-        [data.route[0].label, data.route[0].value],
-        [data.route[1].label, data.route[1].value],
-        ...meta,
-      ]);
-      return;
-    }
-    data.route.forEach(point =>
-      row([
-        labelCell(point.label, LABEL_WIDE),
-        { text: point.value, w: FRAME.w - LABEL_WIDE },
-      ])
-    );
-    drawPairs(meta);
+    const rows = simple
+      ? pairRows([
+          [data.route[0].label, data.route[0].value],
+          [data.route[1].label, data.route[1].value],
+          ...meta,
+        ])
+      : [
+          ...data.route.map(point => [
+            labelCell(point.label, LABEL_WIDE),
+            { text: point.value, w: FRAME.w - LABEL_WIDE },
+          ]),
+          ...pairRows(meta),
+        ];
+    drawTable('Rota e atendimento', null, rows);
   };
 
   const VALUE_WIDTH = 46;
   const ITEM_WIDTH = 13;
   const drawOptions = () => {
-    drawBar('Orçamento');
-    row([
-      headCell('Item', ITEM_WIDTH),
-      headCell('Descrição', FRAME.w - ITEM_WIDTH - VALUE_WIDTH),
-      headCell('Valor', VALUE_WIDTH, 'right'),
-    ]);
-    options.forEach((option, index) => {
-      row([
+    drawTable(
+      'Orçamento',
+      [
+        headCell('Item', ITEM_WIDTH),
+        headCell('Descrição', FRAME.w - ITEM_WIDTH - VALUE_WIDTH),
+        headCell('Valor', VALUE_WIDTH, 'right'),
+      ],
+      options.map((option, index) => [
         {
           text: String(option.number || index + 1),
           w: ITEM_WIDTH,
@@ -655,8 +691,8 @@ export const buildQuotePdf = (
           style: 'bold',
           color: COLOR.navy,
         },
-      ]);
-    });
+      ])
+    );
 
     const sums = pricedOptions.length <= 3 ? pricedOptions : [];
     const payText = data.installments
@@ -677,6 +713,10 @@ export const buildQuotePdf = (
       key: index,
     }));
     const height = 2 * 1.4 + lineHeight(7.4) + lineHeight(11, 1.15);
+    if (!fits(height)) {
+      newPage();
+      drawBar('Orçamento (continuação)');
+    }
     let x = FRAME.x;
     const payWidth = FRAME.w - VALUE_WIDTH * sumCells.length;
     paint.text(payText, x + PAD_X, y + height / 2 + capHeight(SIZE.body) / 2, {
@@ -718,17 +758,30 @@ export const buildQuotePdf = (
       options.length > 1 && target
         ? `Serviços inclusos na opção ${target.number || options.indexOf(target) + 1}`
         : 'Serviços inclusos';
-    const columns = [FRAME.w - 34 - 34 - 22, 34, 34, 22];
-    if (!fits(BAR_HEIGHT + 2 * rowHeight([{ text: 'x', w: 50 }]))) newPage();
-    drawBar(title);
-    row([
-      headCell('Serviço', columns[0]),
-      headCell('Na origem', columns[1]),
-      headCell('No destino', columns[2]),
-      headCell('Total', columns[3]),
-    ]);
-    services.forEach(service => {
-      row([
+    const totalText = service =>
+      service.amount !== null
+        ? formatMoney(service.amount)
+        : String(service.total ?? '—');
+    // A coluna Total cresce quando algum serviço tem valor em reais.
+    const totalWidth = Math.max(
+      22,
+      ...services.map(
+        service =>
+          paint.width(pdfSafe(totalText(service)), SIZE.body, 'bold') +
+          2 * PAD_X +
+          1
+      )
+    );
+    const columns = [FRAME.w - 34 - 34 - totalWidth, 34, 34, totalWidth];
+    drawTable(
+      title,
+      [
+        headCell('Serviço', columns[0]),
+        headCell('Na origem', columns[1]),
+        headCell('No destino', columns[2]),
+        headCell('Total', columns[3]),
+      ],
+      services.map(service => [
         { text: service.name, w: columns[0], style: 'bold', color: COLOR.navy },
         { text: serviceCell(service.origin), w: columns[1], align: 'center' },
         {
@@ -737,17 +790,14 @@ export const buildQuotePdf = (
           align: 'center',
         },
         {
-          text:
-            service.amount !== null
-              ? formatMoney(service.amount)
-              : String(service.total ?? '—'),
+          text: totalText(service),
           w: columns[3],
           align: 'center',
           style: 'bold',
           color: COLOR.navy,
         },
-      ]);
-    });
+      ])
+    );
   };
 
   // Observações + assinaturas: medidas antes para caber juntas.
@@ -780,18 +830,64 @@ export const buildQuotePdf = (
   const notesHeight = 2 + noteLines.length * NOTE_STEP + 2.2;
   const choiceVisible = options.length > 1;
   const SIGN_TEXT = 8;
+  const SIGN_COL = (FRAME.w - 20 - 14) / 2;
+  // Nome em caixa alta sob a linha de assinatura: a letra diminui até 6,8 pt
+  // e, se ainda não couber, o nome quebra em duas linhas.
+  const signName = name => {
+    const upperName = pdfSafe(name).toUpperCase();
+    const spacingOf = size => 0.04 * size * PT;
+    let size = SIGN_TEXT;
+    while (
+      size > 6.8 &&
+      paint.width(upperName, size, 'bold', spacingOf(size)) > SIGN_COL
+    ) {
+      size -= 0.2;
+    }
+    if (paint.width(upperName, size, 'bold', spacingOf(size)) <= SIGN_COL) {
+      return { size, spacing: spacingOf(size), lines: [upperName] };
+    }
+    const lines = paint.wrap(upperName, size, 'bold', SIGN_COL - 2);
+    return {
+      size,
+      spacing: 0,
+      lines:
+        lines.length > 2
+          ? [
+              lines[0],
+              clip(lines.slice(1).join(' '), SIGN_COL - 2, size, 'bold'),
+            ]
+          : lines,
+    };
+  };
+  const signParties = [
+    {
+      ...signName(ROTTA_COMPANY.legalName),
+      role: `Contratada | CNPJ ${ROTTA_COMPANY.cnpj}`,
+    },
+    { ...signName(data.client), role: 'Contratante' },
+  ];
+  const nameLines = Math.max(...signParties.map(party => party.lines.length));
   const signHeight =
     11 +
     1.6 +
-    2 * lineHeight(SIGN_TEXT) +
+    (nameLines + 1) * lineHeight(SIGN_TEXT) +
     3 +
     (choiceVisible ? 3.4 + 3 + 1 : 0);
   const closingHeight = BAR_HEIGHT + notesHeight + signHeight;
 
+  // Observações longas continuam na página seguinte.
+  const NOTES_TAIL = 2.2;
   const drawNotes = () => {
+    if (!fits(BAR_HEIGHT + 2 + NOTE_STEP + NOTES_TAIL)) newPage();
     drawBar('Observações');
-    let baseline = y + 2 + NOTE_STEP / 2 + capHeight(NOTE_SIZE) / 2;
+    y += 2;
     noteLines.forEach(line => {
+      if (!fits(NOTE_STEP + NOTES_TAIL)) {
+        newPage();
+        drawBar('Observações (continuação)');
+        y += 2;
+      }
+      const baseline = y + NOTE_STEP / 2 + capHeight(NOTE_SIZE) / 2;
       let x = FRAME.x + 4;
       if (line.label) {
         paint.text(line.label, x, baseline, {
@@ -802,55 +898,39 @@ export const buildQuotePdf = (
         x += paint.width(line.label, NOTE_SIZE, 'bold');
       }
       paint.text(line.words.join(' '), x, baseline, { size: NOTE_SIZE });
-      baseline += NOTE_STEP;
+      y += NOTE_STEP;
     });
-    y += notesHeight;
+    y += NOTES_TAIL;
     paint.hline(FRAME.x, FRAME_RIGHT, y, LINE.rule);
-  };
-
-  const fitSize = (value, maxWidth, size) => {
-    let current = size;
-    while (
-      current > 6 &&
-      paint.width(value, current, 'bold', 0.04 * current * PT) > maxWidth
-    ) {
-      current -= 0.2;
-    }
-    return current;
   };
 
   // Página única: assinaturas no pé da moldura, como no talão. Com mais
   // páginas, logo depois das observações, sem um vão no meio da folha.
   const drawSignature = () => {
     let top = (continuationPages === 0 ? FRAME_BOTTOM - signHeight : y) + 11;
-    const colWidth = (FRAME.w - 20 - 14) / 2;
-    const parties = [
-      [ROTTA_COMPANY.legalName, `Contratada | CNPJ ${ROTTA_COMPANY.cnpj}`],
-      [data.client, 'Contratante'],
-    ];
-    parties.forEach(([name, role], index) => {
-      const left = FRAME.x + 10 + index * (colWidth + 14);
-      const center = left + colWidth / 2;
-      paint.hline(left, left + colWidth, top, LINE.sign);
-      const upperName = pdfSafe(name).toUpperCase();
-      const size = fitSize(upperName, colWidth, SIGN_TEXT);
-      const first =
-        top + 1.6 + lineHeight(SIGN_TEXT) / 2 + capHeight(SIGN_TEXT) / 2;
-      paint.text(upperName, center, first, {
-        size,
-        style: 'bold',
-        color: COLOR.navy,
-        align: 'center',
-        spacing: 0.04 * size * PT,
+    const step = lineHeight(SIGN_TEXT);
+    signParties.forEach((party, index) => {
+      const left = FRAME.x + 10 + index * (SIGN_COL + 14);
+      const center = left + SIGN_COL / 2;
+      paint.hline(left, left + SIGN_COL, top, LINE.sign);
+      const first = top + 1.6 + step / 2 + capHeight(SIGN_TEXT) / 2;
+      party.lines.forEach((line, lineIndex) => {
+        paint.text(line, center, first + lineIndex * step, {
+          size: party.size,
+          style: 'bold',
+          color: COLOR.navy,
+          align: 'center',
+          spacing: party.spacing,
+        });
       });
-      paint.text(role, center, first + lineHeight(SIGN_TEXT), {
+      paint.text(party.role, center, first + party.lines.length * step, {
         size: SIGN_TEXT,
         color: COLOR.muted,
         align: 'center',
       });
     });
     if (!choiceVisible) return;
-    top += 1.6 + 2 * lineHeight(SIGN_TEXT) + 3 + 1;
+    top += 1.6 + (nameLines + 1) * step + 3 + 1;
     const size = 8.2;
     const square = 3.4;
     const label = 'Opção escolhida:';
@@ -981,8 +1061,12 @@ export const buildQuotePdf = (
   drawOptions();
   drawServices();
   drawInventory();
-  if (!fits(closingHeight)) newPage();
+  // Observações e assinaturas ficam juntas quando cabem numa página; se as
+  // observações forem maiores que uma folha, elas continuam onde estão.
+  const pageRoom = FRAME.h - 15;
+  if (closingHeight <= pageRoom && !fits(closingHeight)) newPage();
   drawNotes();
+  if (!fits(signHeight)) newPage();
   drawSignature();
 
   // Moldura e rodapé em todas as páginas.
