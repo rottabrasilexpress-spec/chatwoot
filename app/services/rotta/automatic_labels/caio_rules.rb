@@ -72,7 +72,7 @@ class Rotta::AutomaticLabels::CaioRules
   ].to_set.freeze
   # Only inside a thanks: "obrigada mesmo pelo carinho, bom trabalho". Alone,
   # "isso mesmo" or "por gentileza" may still answer a question.
-  THANKS_TOKENS = %w[mesmo carinho trabalho gentileza paciencia].to_set.freeze
+  THANKS_TOKENS = %w[mesmo carinho trabalho gentileza paciencia vc voce].to_set.freeze
   THANKS = /\b(?:obrigad[oa]s?|obg|brigad[oa]|agradec\w*|valeu|vlw|grat[oa])\b/
   GREETING_TOKENS = %w[
     oi oii oiii oie oiee ola opa bom boa dia tarde noite tudo bem e voce vc vcs voces como vai com td tb tbm sr sra
