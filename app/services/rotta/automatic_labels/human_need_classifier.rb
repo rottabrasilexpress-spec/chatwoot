@@ -97,13 +97,23 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - diz que não quer, não vai querer, não tem interesse ou não vai seguir com a proposta, mesmo com
       "no momento" ou "por enquanto" ("no momento não vamos seguir com a proposta");
     - recusa por causa do preço e diz que não vai fechar ("está caro, não vou querer");
+    - recusa o valor depois que a empresa JÁ respondeu à negociação (veja situacao_da_negociacao: mandou desconto,
+      "melhor valor", valor final ou manteve o valor depois de uma contraproposta) e não diz que ainda quer fechar:
+      "por esse valor não dá", "esse valor não", "não mais", "não faremos o frete", "fica pra próxima",
+      "mesmo assim obrigada pela atenção". A negociação acabou, mesmo que ele repita o valor que queria pagar
+      ("o que foi repassado foi 1500, não mais") ou fale da forma de pagamento: kind "preco";
     - pede para não receber mais mensagens ou para encerrar a cotação.
+    A ultima_mensagem_do_cliente pode juntar várias mensagens seguidas, separadas por " / ": leia todas juntas.
+    Quem diz se ainda quer fechar é o cliente: depois do valor final, só marque false se ele pedir ou aceitar algo.
     Marque rejection=false quando:
     - a mensagem recusa só um item ou serviço do orçamento (ajudante, montagem, desmontagem, embalagem, seguro,
       um móvel) ou responde a uma pergunta da empresa sobre isso. Leia a última mensagem da empresa: "Não vou
       precisar" logo depois de a empresa perguntar sobre ajudantes é uma resposta sobre ajudantes;
-    - o cliente só reclama do preço ou compara valores, sem dizer que não vai fechar ("achei caro", "ficou fora
-      do meu orçamento", "outra empresa cobrou menos"): o vendedor ainda pode negociar;
+    - a empresa ainda NÃO respondeu à negociação (sem situacao_da_negociacao) e o cliente só reclama do preço ou
+      compara valores, sem dizer que não vai fechar ("achei caro", "ficou fora do meu orçamento", "outra empresa
+      cobrou menos"): o vendedor ainda pode negociar;
+    - o cliente faz ou mantém uma contraproposta querendo fechar, sem se despedir ("se fizer por 1500 eu fecho",
+      "1500 consegue?", "consegue fazer por 1500 no pix?");
     - o cliente adia com data ou com intenção de voltar ("adiamos para janeiro", "vou deixar para dezembro",
       "quando tiver a data eu chamo", "vou pensar"), mesmo depois de dizer que desistiu ("desisti da mudança,
       vamos aguardar mais um pouco");
@@ -272,7 +282,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       Marque needs_human=true quando o cliente:
       - quer fechar, contratar, reservar ou agendar, mesmo citando um empecilho (dinheiro, data, aprovação de alguém, preço);
       - envia ou fala de documentos, contrato, assinatura, comprovante ou forma de pagamento (Pix, sinal, entrada, parcelas);
-      - negocia o valor, acha caro, pede desconto ou compara com outra empresa;
+      - negocia o valor, acha caro, pede desconto, faz contraproposta ou compara com outra empresa, enquanto a
+        negociação está aberta;
       - pede para falar com uma pessoa, reclama, cobra uma resposta ou relata um problema;
       - cobra o valor ou o retorno de um orçamento já pedido ("algum retorno?", "e o valor?", "não me passaram o valor"),
         ou pergunta como acompanhar uma mudança já agendada;
@@ -285,6 +296,11 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       embalagem, mudar datas ou endereços), inclusive "quanto fica sem ajudante?", porque a assistente coleta as
       mudanças e manda um novo pré-orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar",
       "depois vejo"); ou resposta automática.
+      Marque needs_human=false também quando a empresa já respondeu à negociação (situacao_da_negociacao: desconto
+      ou valor final) e o cliente recusa esse valor sem pedir nem aceitar nada ("por esse valor não dá", "esse valor
+      não", "não mais", "não faremos o frete", "mesmo assim obrigada pela atenção"), mesmo repetindo o valor que
+      queria: a negociação acabou e a conversa é arquivada como recusa, não é trabalho do Caio.
+      A ultima_mensagem pode juntar várias mensagens seguidas do cliente, separadas por " / ".
       Se a última mensagem do cliente for um áudio sem transcrição, deduza o que ele disse pela
       resposta_da_assistente_ao_audio e aplique os mesmos critérios. Exemplos: a assistente agradece a
       confirmação de fechamento, explica forma de pagamento ou sinal, fala em registrar o pedido para o setor
@@ -301,6 +317,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     {
       fase: context[:phase].to_s,
       sinal_das_regras: context[:hint].to_s.presence,
+      situacao_da_negociacao: context[:negotiation].to_s.presence,
       mensagens_recentes: Array(context[:recent_messages]).last(MAX_CONTEXT_MESSAGES).map do |item|
         { de: item[:role].to_s, texto: item[:content].to_s.first(MAX_MESSAGE_CHARS) }
       end,

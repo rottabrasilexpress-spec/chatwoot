@@ -378,6 +378,7 @@ class Rotta::AutomaticLabels::CaioDecision
     {
       phase: phase,
       hint: hint && Rules::CATEGORIES[hint],
+      negotiation: Rotta::AutomaticLabels::RejectionArchive.negotiation_note(@message),
       last_message: excerpt(900),
       recent_messages: recent.map do |message|
         { role: message.message_type == 'incoming' ? 'cliente' : 'empresa', content: describe(message) }

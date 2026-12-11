@@ -31,6 +31,10 @@ class Rotta::AutomaticLabels::RejectionArchive
   BLOCKING_LABELS = %w[clientes-fechados finalizados emitir-contrato].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
   KEY = 'rejection_archive'.freeze
+  # A refusal in pieces: the AI reads up to this many client messages together.
+  BURST_MESSAGES = 8
+  # Company messages read back for a discount or a final value.
+  FINAL_OFFER_LOOKBACK = 6
 
   Rules = Rotta::AutomaticLabels::CaioRules
   Gate = Rotta::AutomaticLabels::RejectionRules
@@ -93,12 +97,41 @@ class Rotta::AutomaticLabels::RejectionArchive
     reason = blocked_reason
     return skip(reason, 'tipo' => gate.kind) if reason
 
-    decide(gate.kind, Rules.clean(@message.content).gsub(/\s+/, ' ').strip)
+    decide(gate.kind, client_burst)
   rescue Classifier::Error => e
     skip('ia_indisponivel', 'erro' => e.message.first(240))
   end
 
+  # How the negotiation stands before the message, for the AI: whether the
+  # company already answered it with a discount or a final value. nil when
+  # none of its last messages did.
+  def self.negotiation_note(message)
+    conversation = message.conversation
+    return nil unless conversation
+
+    offer = conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                        .where('(messages.created_at, messages.id) < (?, ?)', message.created_at, message.id)
+                        .reorder(created_at: :desc, id: :desc).limit(FINAL_OFFER_LOOKBACK).to_a
+                        .find { |item| Gate.final_offer?(item.content) }
+    return nil unless offer
+
+    "A empresa já respondeu à negociação com um desconto ou um valor final: \"#{Rules.clean(offer.content).gsub(/\s+/, ' ').strip.first(220)}\". " \
+      'Não há mais margem de reajuste: se o cliente recusa esse valor, a negociação acabou.'
+  end
+
   private
+
+  # The client's messages since the company last wrote, this one included: a
+  # refusal often comes in pieces ("Obrigada. Mas por esse valor não dá" /
+  # "Não mais" / "Mesmo assim obrigada pela atenção").
+  def client_burst
+    last_company = prior_messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                                 .reorder(created_at: :desc, id: :desc).first
+    scope = prior_messages.where(message_type: :incoming, private: false)
+    scope = scope.where('(messages.created_at, messages.id) > (?, ?)', last_company.created_at, last_company.id) if last_company
+    texts = scope.reorder(created_at: :desc, id: :desc).limit(BURST_MESSAGES - 1).to_a.reverse.map(&:content) + [@message.content]
+    texts.map { |content| Rules.clean(content).gsub(/\s+/, ' ').strip }.reject(&:blank?).join(' / ')
+  end
 
   # A voice note is read through its transcription, always by the AI: the
   # rules only give it a hint.
@@ -255,6 +288,7 @@ class Rotta::AutomaticLabels::RejectionArchive
     {
       phase: canonical_labels(@conversation).join(', ').presence || 'sem etiqueta',
       hint: rule_kind && Gate::KINDS[rule_kind],
+      negotiation: self.class.negotiation_note(@message),
       last_message: last_message,
       recent_messages: recent.map do |message|
         { role: message.message_type == 'incoming' ? 'cliente' : 'empresa', content: describe(message) }

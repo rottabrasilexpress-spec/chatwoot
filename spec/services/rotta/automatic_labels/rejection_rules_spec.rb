@@ -54,6 +54,40 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
     end
   end
 
+  # Paula (December 2026): after the discount she refused in pieces and nothing was archived.
+  it 'sends a refusal of the value to the AI' do
+    {
+      'Obrigada. Mas por esse valor não dá' => 'preco',
+      'Esse valor de 2,100 não' => 'preco',
+      'Infelizmente não faremos o frete' => 'preco',
+      'Mesmo assim obrigada pela atenção' => 'preco',
+      'Por esse valor não conseguimos' => 'preco',
+      'Fica pra próxima, obrigado' => 'preco',
+      'Com esse preço não dá pra fechar' => 'preco'
+    }.each do |text, expected|
+      expect(kind(text)).to eq(expected), text
+    end
+  end
+
+  it 'keeps a counteroffer and talk about the value' do
+    [
+      'Se ficar 1500 até poderemos fechar',
+      '1500 consegue?',
+      'Por isso o valor saiu puxado',
+      'Pagamento será a vista',
+      'Não dá pra fazer a montagem',
+      'Esse valor é com ajudante?'
+    ].each do |text|
+      expect(described_class.call(text)).not_to be_candidate, text
+    end
+  end
+
+  it 'knows a company message that answered the negotiation' do
+    expect(described_class.final_offer?("Conversei com a equipe e conseguimos melhorar o seu valor 🎉\nDesconto aplicado")).to be(true)
+    expect(described_class.final_offer?('Esse é o melhor valor que conseguimos oferecer')).to be(true)
+    expect(described_class.final_offer?("ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")).to be(false)
+  end
+
   it 'says why a message was kept' do
     expect(described_class.call('Ainda não fechei com ninguém').pattern).to eq('negacao')
     expect(described_class.call('Já fechei?').pattern).to eq('pergunta')

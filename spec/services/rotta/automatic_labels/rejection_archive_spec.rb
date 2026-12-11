@@ -231,6 +231,33 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(conversation.reload).to be_rotta_archived
   end
 
+  # Paula (December 2026): she refused the discount in pieces and kept Caio Atenção and KELVIN.
+  it 'archives a refusal of the discount sent in pieces, reading them together' do
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                     content_type: :text, created_at: 2.minutes.ago,
+                     content: "Conversei com a equipe e conseguimos melhorar o seu valor 🎉\nDesconto aplicado\nR$ 1.900,00")
+    conversation.update_labels(%w[orcamento-feito caio-atencao])
+    incoming('Obrigada. Mas por esse valor não dá', created_at: 60.seconds.ago)
+    incoming('E o que foi repassado foi 1500', created_at: 50.seconds.ago)
+    incoming('Não mais', created_at: 40.seconds.ago)
+    message = incoming('Mesmo assim obrigada pela atenção', created_at: 30.seconds.ago)
+    expect(classifier).to receive(:rejection_decision)
+      .with(hash_including(last_message: 'Obrigada. Mas por esse valor não dá / E o que foi repassado foi 1500 / Não mais / ' \
+                                         'Mesmo assim obrigada pela atenção',
+                           negotiation: include('Desconto aplicado')))
+      .and_return(decision_class.new(rejection: true, confidence: 0.95, kind: 'preco', reason: 'Recusou o desconto'))
+
+    run(message)
+
+    conversation.reload
+    expect(conversation).to be_rotta_archived
+    expect(conversation.label_list).to eq(['arquivado'])
+  end
+
+  it 'tells the AI nothing about a negotiation the company did not answer' do
+    expect(described_class.negotiation_note(incoming('Esse valor de 2,100 não'))).to be_nil
+  end
+
   it 'uses the farewell for the kind of refusal' do
     expect(described_class.farewell_for('pediu_para_parar')).to include('pedido anotado')
     expect(described_class.farewell_for('preco')).to include('sinceridade')

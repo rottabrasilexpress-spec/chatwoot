@@ -16,6 +16,10 @@
 #   - "achei caro", "fora do meu orçamento" alone are a price objection that
 #     Caio can still counter;
 #   - a question still waits for an answer.
+# A refusal of the value ("por esse valor não dá", "não faremos o frete",
+# "mesmo assim obrigada") goes to the AI, which reads whether the company had
+# already answered the negotiation (a discount or a final value): then the
+# negotiation is over and the client is archived.
 class Rotta::AutomaticLabels::RejectionRules
   KINDS = {
     'fechou_com_outra' => 'Cliente fechou com outra empresa ou já resolveu a mudança',
@@ -105,6 +109,31 @@ class Rotta::AutomaticLabels::RejectionRules
     \bnao\ quero\ (?:mais\ )?(?:saber|fazer\ (?:a\ )?cotacao)\b
   /x
 
+  # The value does not work for the client, or a goodbye that only follows a
+  # refusal: "Obrigada. Mas por esse valor não dá", "Esse valor de 2,100 não",
+  # "Infelizmente não faremos o frete", "Mesmo assim obrigada pela atenção".
+  PRICE_REFUSAL = /
+    \b(?:por|com|nesse|neste|desse|deste|pra|para)\ (?:ess[ea]|est[ea]|o|um|tal|ess[ea]s)?\s?(?:valor|preco)\b[^.!?]{0,20}?
+      \bnao\ (?:da|rola|consigo|conseguimos|fecho|fechamos|compensa|vai\ dar|tem\ como|cabe|posso|podemos|fica\ viavel)\b|
+    \b(?:ess[ea]|est[ea]|o|seu)\ (?:valor|preco|orcamento)\b[^.!?]{0,20}?\bnao\ (?:da|rola|cabe|compensa|consigo|fecho|vai\ dar)\b|
+    \A(?:(?:obrigad[oa]|obg|ok)[\s,.!]*)?(?:mas\ )?(?:ess[ea]|est[ea]|o)\ (?:valor|preco)\b[^.!?]{0,25}\bnao[\s,.!]*\z|
+    \bnao\ (?:faremos|farei|fecharemos|fecharei|contrataremos|contratarei)\b|
+    \bnao\ (?:vou|vamos|iremos|irei)\ conseguir\ (?:fechar|fazer\ (?:o\ frete|a\ mudanca)|pagar)\b|
+    \bmesmo\ assim\ (?:muito\ )?(?:obrigad\w*|agradec\w*|obg)\b|
+    \bfica\ (?:pra|para)\ (?:a\ |uma\ )?(?:proxima|outra\ oportunidade|outra\ vez)\b|
+    \bnao\ da\ (?:pra|para)\ (?:fechar|seguir|pagar\ (?:esse|este|isso|tudo\ isso))\b
+  /x
+
+  # A company message that answered the negotiation: the discount card, the
+  # "best value", a value kept after a counteroffer. After it, a refusal of the
+  # value has no reajuste left.
+  FINAL_OFFER = /
+    \bdesconto\ aplicado\b|\bconseguimos\ melhorar\b|\bmelhor\ valor\ que\ (?:conseguimos|podemos)\b|\bvoce\ economiza\b|
+    \bo\ maximo\ que\ (?:conseguimos|podemos)\b|\bnosso\ (?:limite|minimo|ultimo\ valor)\b|\bultimo\ valor\b|
+    \bnao\ (?:conseguimos|consigo|podemos)\ (?:baixar|reduzir|chegar|fazer\ por|dar\ (?:mais\ )?desconto)\b|
+    \bsem\ desconto\b|\bvalor\ final\b
+  /x
+
   # The whole message is only a "no": "Não quero", "Não vou querer, obrigada".
   PLAIN_REFUSAL = /\A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi+|ola|obrigad[oa]|obg|sim|nao)[\s,.!]*)*
                    (?:eu\ |nos\ |mas\ |mais\ |entao\ )?nao,?\ (?:quero|queremos|vou\ querer|vamos\ querer|irei\ querer)
@@ -166,6 +195,10 @@ class Rotta::AutomaticLabels::RejectionRules
     new(content).call
   end
 
+  def self.final_offer?(content)
+    Rotta::AutomaticLabels::CaioRules.normalize(content).match?(FINAL_OFFER)
+  end
+
   def initialize(content)
     @text = Rotta::AutomaticLabels::CaioRules.normalize(content)
     @raw = Rotta::AutomaticLabels::CaioRules.clean(content)
@@ -192,6 +225,7 @@ class Rotta::AutomaticLabels::RejectionRules
     return %w[desistiu gave_up] if @text.match?(GAVE_UP) && !@text.match?(GAVE_UP_ITEM)
     return %w[sem_interesse plain_refusal] if @text.match?(PLAIN_REFUSAL)
     return %w[sem_interesse refused] if @text.match?(REFUSED)
+    return %w[preco price_refusal] if @text.match?(PRICE_REFUSAL)
 
     nil
   end
@@ -201,7 +235,8 @@ class Rotta::AutomaticLabels::RejectionRules
     return 'longa' if @text.length > MAX_CHARS
     return 'pergunta' if @raw.gsub(GREETING_QUESTION, ' ').include?('?')
     return 'automatica' if @text.match?(Rotta::AutomaticLabels::CaioRules::AUTO_REPLY)
-    return 'negacao' if @text.match?(DENIAL)
+    # "Por esse valor não conseguimos" reads as a denial ("não conseguimos").
+    return 'negacao' if @text.match?(DENIAL) && !@text.match?(PRICE_REFUSAL)
     return 'condicao' if @text.match?(CONDITION)
     return 'adiamento' if @text.match?(DEFERRAL)
     return 'fechou_com_a_empresa' if closed_with_us?
