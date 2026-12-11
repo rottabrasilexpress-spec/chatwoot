@@ -43,6 +43,8 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
   it 'still reads a revision or a question as a request' do
     expect(analysis('Não quero o armário, pode refazer?')).not_to be_idle
     expect(analysis('Obrigada pessoal, qual o valor com montagem?')).not_to be_idle
+    expect(analysis('Isso mesmo')).not_to be_idle
+    expect(analysis('Tô no trabalho')).not_to be_idle
   end
 
   it 'leaves a revision of the quote to the assistant, never to a Caio rule' do
