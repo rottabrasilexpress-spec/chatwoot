@@ -55,6 +55,7 @@ import MessageError from './MessageError.vue';
 import ContextMenu from 'dashboard/modules/conversations/components/MessageContextMenu.vue';
 import { useBranding } from 'shared/composables/useBranding';
 import MessageApi from 'dashboard/api/inbox/message.js';
+import { canMakeContract } from 'dashboard/components-next/RottaHub/makeContract';
 
 /**
  * @typedef {Object} Attachment
@@ -496,6 +497,14 @@ const contextMenuEnabledOptions = computed(() => {
     forward: hasText && !isFailedOrProcessingMessage && !isMessageDeleted.value,
     star: !isFailedOrProcessingMessage && !isMessageDeleted.value,
     replyTo: canReplyToMessage.value,
+    // Rotta: start a hub contract from the client's document (image or PDF).
+    makeContract:
+      !isFailedOrProcessingMessage &&
+      !isMessageDeleted.value &&
+      canMakeContract({
+        incoming: props.messageType === MESSAGE_TYPES.INCOMING,
+        attachments: props.attachments,
+      }),
     report:
       isOnChatwootCloud.value &&
       isCaptainMessage.value &&

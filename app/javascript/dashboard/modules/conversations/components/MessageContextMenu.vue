@@ -16,6 +16,7 @@ import MenuItem from '../../../components/widgets/conversation/contextMenu/menuI
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
+import MakeContractDialog from 'dashboard/components-next/RottaHub/MakeContractDialog.vue';
 
 export default {
   components: {
@@ -24,6 +25,7 @@ export default {
     ContextMenu,
     NextButton,
     ReportCaptainMessageDialog,
+    MakeContractDialog,
   },
   props: {
     message: {
@@ -74,6 +76,7 @@ export default {
   data() {
     return {
       isCannedResponseModalOpen: false,
+      showMakeContract: false,
       showDeleteModal: false,
       showEditModal: false,
       showReactionModal: false,
@@ -343,6 +346,10 @@ export default {
         this.isActionPending = false;
       }
     },
+    openMakeContract() {
+      this.handleClose();
+      this.showMakeContract = true;
+    },
     openDeleteModal() {
       this.handleClose();
       this.showDeleteModal = true;
@@ -486,6 +493,13 @@ export default {
         :on-close="hideCannedResponseModal"
       />
     </woot-modal>
+    <MakeContractDialog
+      v-if="showMakeContract && enabledOptions['makeContract']"
+      :conversation-id="message.conversation_id"
+      :message-id="message.id"
+      :attachments="message.attachments"
+      @close="showMakeContract = false"
+    />
     <!-- Confirm Deletion -->
     <woot-delete-modal
       v-if="showDeleteModal && enabledOptions['delete']"
@@ -545,6 +559,22 @@ export default {
         </button>
       </div>
       <div v-if="!reactionsOnly" class="menu-container">
+        <template v-if="enabledOptions['makeContract']">
+          <button
+            type="button"
+            class="rotta-make-contract"
+            @click.stop="openMakeContract"
+          >
+            <span
+              class="i-lucide-file-signature rotta-make-contract__icon"
+              aria-hidden="true"
+            />
+            <span class="rotta-make-contract__label">
+              {{ $t('ROTTA_HUB.CONTRACT.MENU') }}
+            </span>
+          </button>
+          <hr />
+        </template>
         <MenuItem
           v-if="enabledOptions['replyTo']"
           :option="{
@@ -770,6 +800,87 @@ export default {
     @apply text-n-slate-12;
     background: rgb(var(--slate-5));
   }
+}
+
+// Rotta: "Fazer contrato" is the main action on a client's document, so it
+// leads the menu in the hub's orange. A light sweeps across it on hover.
+.rotta-make-contract {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.4rem 0.625rem;
+  overflow: hidden;
+  border-radius: 9px;
+  color: #c2410c;
+  background: rgb(234 88 12 / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(234 88 12 / 0.28);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgb(255 255 255 / 0.45) 50%,
+      transparent 70%
+    );
+    transform: translateX(-120%);
+    pointer-events: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: #fff;
+    background: #ea580c;
+    box-shadow:
+      inset 0 0 0 1px #ea580c,
+      0 6px 18px -6px rgb(234 88 12 / 0.7);
+  }
+
+  &:hover::after {
+    transform: translateX(120%);
+    transition: transform 650ms ease;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ea580c;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover::after {
+      transition: none;
+      transform: translateX(-120%);
+    }
+  }
+}
+
+.rotta-make-contract__icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  flex-shrink: 0;
+}
+
+.rotta-make-contract__label {
+  position: relative;
+  z-index: 1;
+}
+
+:global(.dark) .rotta-make-contract:not(:hover):not(:focus-visible) {
+  color: #fb923c;
+  background: rgb(234 88 12 / 0.14);
 }
 
 .menu-container {

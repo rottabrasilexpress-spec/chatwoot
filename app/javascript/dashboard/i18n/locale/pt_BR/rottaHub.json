@@ -90,6 +90,23 @@
       "OPEN_HUB": "Abrir no hub",
       "CLOSE": "Fechar aviso",
       "CLOSE_ALL": "Fechar todos"
+    },
+    "CONTRACT": {
+      "MENU": "Fazer contrato",
+      "TITLE": "Fazer contrato com este documento?",
+      "DESCRIPTION": "O hub abre no cadastro, lê o documento e preenche o restante com o que está nesta conversa.",
+      "FILLS_LABEL": "O hub vai preencher",
+      "FILL_DOCUMENT": "Dados do documento",
+      "FILL_ADDRESSES": "Origem e destino",
+      "FILL_DATES": "Coleta e descarga",
+      "FILL_ITEMS": "Lista de itens",
+      "FILL_HELPERS": "Ajudantes",
+      "FILL_VALUE": "Valor atual",
+      "SAFE": "Nada é salvo nem enviado para assinatura sem você. Confira as datas no hub antes de salvar.",
+      "WORKING": "Lendo a conversa e enviando o documento ao hub. Leva alguns segundos.",
+      "PREPARING": "Preparando...",
+      "CONFIRM": "Abrir no hub",
+      "FAILED": "Não foi possível preparar o contrato no hub. Tente de novo."
     }
   }
 }

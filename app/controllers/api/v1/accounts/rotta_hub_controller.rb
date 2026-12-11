@@ -37,6 +37,18 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}" }
   end
 
+  # "Fazer contrato" on an incoming message with the client's document.
+  def contract_drafts
+    conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+    authorize conversation, :show?
+    message = conversation.messages.incoming.find(params.require(:message_id))
+
+    url = RottaHub::ContractDraft.new(conversation: conversation, message: message, user: Current.user).call
+    render json: { url: url }
+  rescue RottaHub::ContractDraft::Error => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
   private
 
   def ensure_configured

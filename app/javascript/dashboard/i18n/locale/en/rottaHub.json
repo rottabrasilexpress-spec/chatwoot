@@ -90,6 +90,23 @@
       "OPEN_HUB": "Open in hub",
       "CLOSE": "Dismiss",
       "CLOSE_ALL": "Dismiss all"
+    },
+    "CONTRACT": {
+      "MENU": "Make contract",
+      "TITLE": "Make a contract with this document?",
+      "DESCRIPTION": "The hub opens on registration, reads the document and fills in the rest from this conversation.",
+      "FILLS_LABEL": "The hub will fill in",
+      "FILL_DOCUMENT": "Document details",
+      "FILL_ADDRESSES": "Origin and destination",
+      "FILL_DATES": "Pickup and delivery",
+      "FILL_ITEMS": "Item list",
+      "FILL_HELPERS": "Helpers",
+      "FILL_VALUE": "Current price",
+      "SAFE": "Nothing is saved or sent for signature without you. Check the dates in the hub before saving.",
+      "WORKING": "Reading the conversation and sending the document to the hub. This takes a few seconds.",
+      "PREPARING": "Preparing...",
+      "CONFIRM": "Open in hub",
+      "FAILED": "Could not prepare the contract in the hub. Try again."
     }
   }
 }

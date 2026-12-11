@@ -17,6 +17,13 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  createContractDraft(conversationId, messageId) {
+    return axios.post(`${this.url}/contract_drafts`, {
+      conversation_id: conversationId,
+      message_id: messageId,
+    });
+  }
+
   createDraft(conversationId) {
     return axios.post(`${this.url}/drafts`, {
       conversation_id: conversationId,

@@ -62,6 +62,7 @@ Rails.application.routes.draw do
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
+          post 'rotta_hub/contract_drafts', to: 'rotta_hub#contract_drafts'
           resource :calculator, only: [], controller: :calculator do
             post :calculate
           end
