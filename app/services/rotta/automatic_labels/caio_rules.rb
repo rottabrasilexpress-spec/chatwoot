@@ -69,8 +69,11 @@ class Rotta::AutomaticLabels::CaioRules
     atencao contato orcamento retorno informacao informacoes mensagem resposta deus abencoe sucesso tenha um uma
     dia tarde noite semana sim isso verdade claro ah ahh kk kkk kkkk haha rs rsrs
     pessoal gente galera forte beijo beijos bj bjs sorte tchau ate logo por pra voces vcs
-    mesmo carinho trabalho gentileza paciencia
   ].to_set.freeze
+  # Only inside a thanks: "obrigada mesmo pelo carinho, bom trabalho". Alone,
+  # "isso mesmo" or "por gentileza" may still answer a question.
+  THANKS_TOKENS = %w[mesmo carinho trabalho gentileza paciencia].to_set.freeze
+  THANKS = /\b(?:obrigad[oa]s?|obg|brigad[oa]|agradec\w*|valeu|vlw|grat[oa])\b/
   GREETING_TOKENS = %w[
     oi oii oiii oie oiee ola opa bom boa dia tarde noite tudo bem e voce vc vcs voces como vai com td tb tbm sr sra
     pessoal gente ai prazo tranquilo otimo qridos queridos amigo amiga
@@ -328,7 +331,9 @@ class Rotta::AutomaticLabels::CaioRules
   end
 
   def ack_only?
-    tokens.any? && tokens.all? { |token| ACK_TOKENS.include?(token) } && !@text.include?('?')
+    thanks = @text.match?(THANKS)
+    tokens.any? && tokens.all? { |token| ACK_TOKENS.include?(token) || (thanks && THANKS_TOKENS.include?(token)) } &&
+      !@text.include?('?')
   end
 
   def greeting_only?
