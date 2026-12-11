@@ -106,7 +106,13 @@
       "WORKING": "Reading the conversation and sending the document to the hub. This takes a few seconds.",
       "PREPARING": "Preparing...",
       "CONFIRM": "Open in hub",
-      "FAILED": "Could not prepare the contract in the hub. Try again."
+      "FAILED": "Could not prepare the contract in the hub. Try again.",
+      "PROGRESS_TITLE": "Preparing the contract",
+      "PROGRESS_MESSAGE": "Reading the conversation and sending the document to the hub. Keep this tab open.",
+      "STEP_CHAT": "Reading the conversation and sending the document",
+      "STEP_OPEN": "Opening the registration in the hub",
+      "STEP_READ": "Reading the client's document",
+      "STEP_DATES": "Check the dates in the chat"
     }
   }
 }

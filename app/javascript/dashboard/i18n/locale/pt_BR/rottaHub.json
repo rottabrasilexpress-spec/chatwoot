@@ -106,7 +106,13 @@
       "WORKING": "Lendo a conversa e enviando o documento ao hub. Leva alguns segundos.",
       "PREPARING": "Preparando...",
       "CONFIRM": "Abrir no hub",
-      "FAILED": "Não foi possível preparar o contrato no hub. Tente de novo."
+      "FAILED": "Não foi possível preparar o contrato no hub. Tente de novo.",
+      "PROGRESS_TITLE": "Preparando o contrato",
+      "PROGRESS_MESSAGE": "Lendo a conversa e enviando o documento ao hub. Não feche esta aba.",
+      "STEP_CHAT": "Lendo a conversa e enviando o documento",
+      "STEP_OPEN": "Abrindo o cadastro no hub",
+      "STEP_READ": "Lendo o documento do cliente",
+      "STEP_DATES": "Conferir as datas no chat"
     }
   }
 }

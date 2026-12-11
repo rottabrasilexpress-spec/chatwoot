@@ -48,6 +48,17 @@ const confirm = async () => {
   if (creating.value) return;
   creating.value = true;
   const hubWindow = reserveHubWindow();
+  hubWindow.progress?.({
+    title: t('ROTTA_HUB.CONTRACT.PROGRESS_TITLE'),
+    message: t('ROTTA_HUB.CONTRACT.PROGRESS_MESSAGE'),
+    steps: [
+      t('ROTTA_HUB.CONTRACT.STEP_CHAT'),
+      t('ROTTA_HUB.CONTRACT.STEP_OPEN'),
+      t('ROTTA_HUB.CONTRACT.STEP_READ'),
+      t('ROTTA_HUB.CONTRACT.STEP_DATES'),
+    ],
+    step: 0,
+  });
   try {
     const { data } = await RottaHubAPI.createContractDraft(
       props.conversationId,

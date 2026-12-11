@@ -14,6 +14,7 @@ module RottaHub
     MAX_FILES = 5
     MAX_BYTES = 20.megabytes
     UPLOAD_TIMEOUT_SECONDS = 60
+    UPLOAD_ATTEMPTS = 2
     PROFILE_KEY = 'rotta_move_profile'.freeze
 
     Document = Struct.new(:attachment, :name, :content_type, :size, keyword_init: true)
@@ -116,12 +117,22 @@ module RottaHub
       raise Error, 'O hub não preparou o envio do documento.' if uploads.size != documents.size
 
       uploads.zip(documents).each do |upload, document|
-        response = @connection.put(upload['signed_url'], document.attachment.file.download,
-                                   'Content-Type' => document.content_type, 'x-upsert' => 'false')
-        raise Error, 'Não foi possível enviar o documento ao hub.' unless response.success?
+        upload_file!(upload['signed_url'], document.attachment.file.download, document.content_type)
       end
-    rescue Faraday::Error
-      raise Error, 'Não foi possível enviar o documento ao hub.'
+    end
+
+    # One retry: a dropped connection to the storage should not cost the
+    # agent a second click. The retry overwrites the first, partial try.
+    def upload_file!(url, bytes, content_type)
+      UPLOAD_ATTEMPTS.times do |attempt|
+        response = @connection.put(url, bytes, 'Content-Type' => content_type, 'x-upsert' => attempt.zero? ? 'false' : 'true')
+        return if response.success?
+
+        Rails.logger.warn("[rotta_hub] contract document upload HTTP #{response.status} (attempt #{attempt + 1})")
+      rescue Faraday::Error => e
+        Rails.logger.warn("[rotta_hub] contract document upload #{e.class} (attempt #{attempt + 1})")
+      end
+      raise Error, 'Não foi possível enviar o documento ao hub. Tente de novo.'
     end
   end
 end
