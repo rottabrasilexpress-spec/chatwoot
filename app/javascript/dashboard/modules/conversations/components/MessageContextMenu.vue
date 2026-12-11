@@ -878,7 +878,7 @@ export default {
   z-index: 1;
 }
 
-:global(.dark) .rotta-make-contract:not(:hover):not(:focus-visible) {
+.dark .rotta-make-contract:not(:hover):not(:focus-visible) {
   color: #fb923c;
   background: rgb(234 88 12 / 0.14);
 }
