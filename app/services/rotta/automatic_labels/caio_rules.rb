@@ -69,6 +69,7 @@ class Rotta::AutomaticLabels::CaioRules
     atencao contato orcamento retorno informacao informacoes mensagem resposta deus abencoe sucesso tenha um uma
     dia tarde noite semana sim isso verdade claro ah ahh kk kkk kkkk haha rs rsrs
     pessoal gente galera forte beijo beijos bj bjs sorte tchau ate logo por pra voces vcs
+    mesmo carinho trabalho gentileza paciencia
   ].to_set.freeze
   GREETING_TOKENS = %w[
     oi oii oiii oie oiee ola opa bom boa dia tarde noite tudo bem e voce vc vcs voces como vai com td tb tbm sr sra
@@ -223,6 +224,8 @@ class Rotta::AutomaticLabels::CaioRules
          (?:frete|empresa|mudanca|transportadora|orcamento|preco|valor|opcao|carreto|caminhao)|
        (?:ja|ate)\ (?:me\ )?mudei|mudei\ ja|ja\ (?:nos\ )?mudamos|ja\ fiz\ a\ mudanca|
        nao\ (?:ha|tem|existe)\ mais\ necessidade|sem\ necessidade|nao\ (?:e|eh|sera)\ mais\ necessari[oa]|
+       (?:ao\ inves|em\ vez)\ d[eo]\ (?:fazer\ (?:a\ )?)?(?:mudanca|frete|transporte|mudar)|
+       (?:vou|vamos|decidi|decidimos|resolvi|resolvemos)\ vender\ tudo|
        cancel\w*)\b
   /x
   # "Não quero" alone (with a greeting or a thanks at most). Inside a longer

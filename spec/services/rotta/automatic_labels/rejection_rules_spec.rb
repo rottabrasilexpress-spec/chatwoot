@@ -24,7 +24,8 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
       'Muito caro, não tenho interesse' => 'preco',
       'Oii não vou acabar precisando mais, mas muito obrigada' => 'nao_precisa_mais',
       'Bom dia, podemos estar encerrando' => 'sem_interesse',
-      'Podemos encerrar' => 'sem_interesse'
+      'Podemos encerrar' => 'sem_interesse',
+      'Boom dia! Tudo bem? Vamos vender os móveis ao invés de fazer a mudança. Muito obrigada' => 'nao_precisa_mais'
     }.each do |text, expected|
       expect(kind(text)).to eq(expected), text
     end

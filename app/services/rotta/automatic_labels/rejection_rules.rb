@@ -73,7 +73,10 @@ class Rotta::AutomaticLabels::RejectionRules
     \bnao\ (?:precisarei|precisaremos)\b(?!\ (?:de|do|da|dos|das|que|pra|para|incluir|levar|nada|disso))|
     \bnao\ (?:vou|vamos|irei|iremos)\ mais\ (?:fazer|viajar|mudar|me\ mudar|realizar)\b|
     \b(?:a\ )?(?:mudanca|viagem)\ (?:foi\ )?cancelad[ao]\b|\bcancelamos\ a\ (?:mudanca|viagem|compra)\b|
-    \bnao\ vai\ ser\ mais\ necessari[oa]\b
+    \bnao\ vai\ ser\ mais\ necessari[oa]\b|
+    # "Vamos vender os móveis ao invés de fazer a mudança": the move itself is off.
+    \b(?:ao\ inves|em\ vez)\ d[eo]\ (?:fazer\ (?:a\ )?)?(?:mudanca|frete|transporte|mudar)\b|
+    \b(?:vou|vamos|decidi|decidimos|resolvi|resolvemos)\ vender\ tudo\b
   /x
 
   GAVE_UP = /\b(?:desisti|desistimos|desistindo|desistiu|desistencia)\b|\b(?:vou|vamos|resolvi|resolvemos)\ desistir\b/
@@ -116,6 +119,9 @@ class Rotta::AutomaticLabels::RejectionRules
     \b(?:pode\ )?encerrar\ (?:os\ )?(?:lembretes|mensagens)\b|
     \bremov\w*\ (?:da\ lista|meu\ (?:numero|contato))\b
   /x
+
+  # "Bom dia! Tudo bem? Não vamos mais precisar": a greeting, not a question.
+  GREETING_QUESTION = /\b(?:tudo|td|tdo)\s+(?:bem|bom|certo|joia)\s*\?+|\bcomo\s+(?:vai|vao|voc[eê]\s+est[aá]|vc\s+t[aá]|est[aã]o)\s*\?+/i
 
   PRICE = /\b(?:car[oa]|carissim\w*|salgad[oa]|valor|preco|orcamento\ (?:ficou|esta|ta)|fora\ do|acima\ do|nao\ cabe|bolso|condic\w*)\b/
 
@@ -193,7 +199,7 @@ class Rotta::AutomaticLabels::RejectionRules
   def blocked
     return 'vazia' unless @text.match?(/[a-z]/)
     return 'longa' if @text.length > MAX_CHARS
-    return 'pergunta' if @raw.include?('?')
+    return 'pergunta' if @raw.gsub(GREETING_QUESTION, ' ').include?('?')
     return 'automatica' if @text.match?(Rotta::AutomaticLabels::CaioRules::AUTO_REPLY)
     return 'negacao' if @text.match?(DENIAL)
     return 'condicao' if @text.match?(CONDITION)
