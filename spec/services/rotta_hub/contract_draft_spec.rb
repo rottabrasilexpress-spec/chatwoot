@@ -53,4 +53,20 @@ RSpec.describe RottaHub::ContractDraft do
     expect(described_class.content_type_for('application/octet-stream', 'CNH.PDF')).to eq('application/pdf')
     expect(described_class.content_type_for('image/heic', 'a.heic')).to be_nil
   end
+
+  it 'keeps a Brasília address without street name or CEP (caso Vander)' do
+    profile = contact.custom_attributes['rotta_move_profile'].merge(
+      'origin' => 'SQNW 305, Bloco A, Apto 113, Cond. Reserva Capital, Brasília/DF', 'destination' => 'Sexta 25'
+    )
+    contact.update!(custom_attributes: contact.custom_attributes.merge('rotta_move_profile' => profile))
+    attach('cnh.jpg', 'image/jpeg')
+    allow(client).to receive(:create_draft).and_return('id' => 'd2', 'uploads' => [{ 'signed_url' => 'https://up/1' }])
+    allow(connection).to receive(:put).and_return(instance_double(Faraday::Response, success?: true))
+
+    described_class.new(conversation: conversation, message: message.reload, user: nil, client: client, connection: connection).call
+
+    expect(client).to have_received(:create_draft).with(hash_including(
+      origin_address: 'SQNW 305, Bloco A, Apto 113, Cond. Reserva Capital, Brasília/DF', destination_address: nil
+    ))
+  end
 end

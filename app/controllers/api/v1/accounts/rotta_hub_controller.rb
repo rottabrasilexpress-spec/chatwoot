@@ -4,6 +4,9 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # A street name or abbreviation plus a number, or a CEP: anything less
   # (a city, a neighbourhood) is not a confirmed address for the contract.
   STREET = /\b(rua|r\.|av\.?|avenida|travessa|tv\.?|alameda|al\.|estrada|est\.|rodovia|rod\.|pra[cç]a|largo|servid[aã]o|via|quadra|qd\.?|condom[ií]nio)(\s|$)/i
+  # Brasília and other planned areas have no street name: "SQNW 305, Bloco A",
+  # "QI 15 Conjunto 3", "SHIS QL 10". These count as an address when a number follows.
+  PLANNED_AREA = /\b((?-i:S[A-Z]{1,4}|Q[A-Z]{1,2}|CL[NS]|EQ[NS]{1,2})|bloco|bl\.|conjunto|conj\.|lote|apto\.?|apartamento)\s*\d/i
   CEP = /\b\d{5}-?\d{3}\b/
 
   before_action :ensure_configured
@@ -77,6 +80,6 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   def confirmed_address(value)
     text = value.to_s.squish
-    text if text.match?(CEP) || (text.match?(STREET) && text.match?(/\d/))
+    text if text.match?(CEP) || (text.match?(STREET) && text.match?(/\d/)) || text.match?(PLANNED_AREA)
   end
 end

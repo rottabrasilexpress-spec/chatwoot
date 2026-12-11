@@ -110,7 +110,7 @@ module RottaHub
     def confirmed_address(value)
       text = value.to_s.squish
       controller = Api::V1::Accounts::RottaHubController
-      text if text.match?(controller::CEP) || (text.match?(controller::STREET) && text.match?(/\d/))
+      text if text.match?(controller::CEP) || (text.match?(controller::STREET) && text.match?(/\d/)) || text.match?(controller::PLANNED_AREA)
     end
 
     def upload!(uploads, documents)
