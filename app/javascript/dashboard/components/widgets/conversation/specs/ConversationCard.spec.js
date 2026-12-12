@@ -119,6 +119,16 @@ describe('ConversationCard', () => {
     });
   });
 
+  it('offers the move route only for closed clients', () => {
+    const closed = mountComponent({ labels: ['clientes-fechados'] });
+    const open = mountComponent({ labels: ['kelvin'] });
+
+    ['MoveRouteHoverCard', 'MoveRouteLine'].forEach(name => {
+      expect(closed.findComponent({ name }).exists()).toBe(true);
+      expect(open.findComponent({ name }).exists()).toBe(false);
+    });
+  });
+
   it('opens the contact profile without selecting the conversation', async () => {
     const wrapper = mountComponent({});
 

@@ -1,14 +1,14 @@
 {
-  "../../node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js": {
     "file": "assets/index-lVzqX2jn.js",
     "name": "index",
-    "src": "../../node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js",
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js",
     "isDynamicEntry": true
   },
-  "../../node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js": {
     "file": "assets/index.es-BWwGx18s.js",
     "name": "index.es",
-    "src": "../../node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js",
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js",
     "isDynamicEntry": true,
     "imports": [
       "__commonjsHelpers-D6-XlEtG.js",
@@ -17,593 +17,593 @@
       "__plugin-vue_export-helper-DijEkHkI.js"
     ]
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ad.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ad.svg": {
     "file": "assets/ad-CDtWnnSA.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ad.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ad.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/af.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/af.svg": {
     "file": "assets/af-Cc32fsDB.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/af.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/af.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/arab.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/arab.svg": {
     "file": "assets/arab-PzQTPYwO.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/arab.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/arab.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/as.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/as.svg": {
     "file": "assets/as-_t1IQUdv.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/as.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/as.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/aw.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/aw.svg": {
     "file": "assets/aw-CLCX8uk5.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/aw.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/aw.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bm.svg": {
     "file": "assets/bm-D2j4bkLD.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bn.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bn.svg": {
     "file": "assets/bn-UGyQANfK.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bn.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bn.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bo.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bo.svg": {
     "file": "assets/bo-CP9m75_5.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bo.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bo.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/br.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/br.svg": {
     "file": "assets/br-Yf30zEjB.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/br.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/br.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bt.svg": {
     "file": "assets/bt-Cm0R6rAQ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bz.svg": {
     "file": "assets/bz-CqiVUvof.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/bz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/cy.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/cy.svg": {
     "file": "assets/cy-Bgo0XIP0.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/cy.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/cy.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dg.svg": {
     "file": "assets/dg-CPWO5scz.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dm.svg": {
     "file": "assets/dm-ClJ_IDld.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/dm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/do.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/do.svg": {
     "file": "assets/do-DJGo0v5t.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/do.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/do.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eac.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eac.svg": {
     "file": "assets/eac-D_uIzpYR.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eac.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eac.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ec.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ec.svg": {
     "file": "assets/ec-sTVr1A3S.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ec.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ec.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eg.svg": {
     "file": "assets/eg-C1MYAOXe.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/eg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es-ga.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es-ga.svg": {
     "file": "assets/es-ga-RI_ZudJJ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es-ga.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es-ga.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es.svg": {
     "file": "assets/es-CR0ZfKpD.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/es.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fj.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fj.svg": {
     "file": "assets/fj-CJDn3VQ8.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fj.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fj.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fk.svg": {
     "file": "assets/fk-Be42QBCW.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/fk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-nir.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-nir.svg": {
     "file": "assets/gb-nir-BZUeOVwE.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-nir.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-nir.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-wls.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-wls.svg": {
     "file": "assets/gb-wls-lLp_JivI.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-wls.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gb-wls.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gq.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gq.svg": {
     "file": "assets/gq-BvOxIUGP.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gq.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gq.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gs.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gs.svg": {
     "file": "assets/gs-PK6r6yhR.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gs.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gs.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gt.svg": {
     "file": "assets/gt-Ufdm0MFv.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gu.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gu.svg": {
     "file": "assets/gu-wFhsTC1Y.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gu.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/gu.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/hr.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/hr.svg": {
     "file": "assets/hr-C7VqhX5l.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/hr.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/hr.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ht.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ht.svg": {
     "file": "assets/ht-HoSCtdNQ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ht.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ht.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/im.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/im.svg": {
     "file": "assets/im-deD7ny0b.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/im.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/im.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/io.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/io.svg": {
     "file": "assets/io-BzKkDPkD.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/io.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/io.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ir.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ir.svg": {
     "file": "assets/ir-CXFV1BFU.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ir.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ir.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/je.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/je.svg": {
     "file": "assets/je-YWv5VSiQ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/je.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/je.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kh.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kh.svg": {
     "file": "assets/kh-CAffWc0R.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kh.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kh.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ki.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ki.svg": {
     "file": "assets/ki-CM44VBPm.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ki.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ki.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ky.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ky.svg": {
     "file": "assets/ky-D_l3blFP.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ky.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ky.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kz.svg": {
     "file": "assets/kz-BBCbe9jj.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/kz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/li.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/li.svg": {
     "file": "assets/li-y6TPS81M.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/li.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/li.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/lk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/lk.svg": {
     "file": "assets/lk-DIvkWByA.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/lk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/lk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/md.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/md.svg": {
     "file": "assets/md-DRw6DF0o.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/md.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/md.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/me.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/me.svg": {
     "file": "assets/me-BUFcTh_w.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/me.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/me.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mp.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mp.svg": {
     "file": "assets/mp-DOjKDFJv.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mp.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mp.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ms.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ms.svg": {
     "file": "assets/ms-D--tLJBo.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ms.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ms.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mt.svg": {
     "file": "assets/mt-DeenPMqd.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mx.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mx.svg": {
     "file": "assets/mx-4c9y9ryX.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mx.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/mx.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/nf.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/nf.svg": {
     "file": "assets/nf--j2oelto.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/nf.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/nf.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ni.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ni.svg": {
     "file": "assets/ni-ChnV2lR-.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ni.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/ni.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/om.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/om.svg": {
     "file": "assets/om-Ri__rIwP.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/om.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/om.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pf.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pf.svg": {
     "file": "assets/pf-CEX9Vx76.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pf.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pf.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pn.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pn.svg": {
     "file": "assets/pn-DEs-Vj71.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pn.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pn.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pt.svg": {
     "file": "assets/pt-BLLm3V0o.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/pt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/py.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/py.svg": {
     "file": "assets/py-CRTEf2ay.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/py.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/py.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/rs.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/rs.svg": {
     "file": "assets/rs-D2wyuxjv.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/rs.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/rs.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sa.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sa.svg": {
     "file": "assets/sa-eH5F7cXy.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sa.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sa.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ac.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ac.svg": {
     "file": "assets/sh-ac-6pU0wZVL.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ac.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ac.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-hl.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-hl.svg": {
     "file": "assets/sh-hl-DWwv0HRi.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-hl.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-hl.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ta.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ta.svg": {
     "file": "assets/sh-ta-DNDOtP8t.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ta.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sh-ta.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sm.svg": {
     "file": "assets/sm-DHRSzt4z.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sv.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sv.svg": {
     "file": "assets/sv-BGK8a8aZ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sv.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sv.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sx.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sx.svg": {
     "file": "assets/sx-DzlMoqh2.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sx.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sx.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sz.svg": {
     "file": "assets/sz-DpZ3V1AK.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/sz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tc.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tc.svg": {
     "file": "assets/tc-CYGgqbY-.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tc.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tc.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tm.svg": {
     "file": "assets/tm-CCv743R_.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/tm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/un.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/un.svg": {
     "file": "assets/un-BQ1kEGox.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/un.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/un.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/va.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/va.svg": {
     "file": "assets/va-BntFJQHU.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/va.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/va.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vg.svg": {
     "file": "assets/vg-qlt33Cv3.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vi.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vi.svg": {
     "file": "assets/vi-1FTBesw2.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vi.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/vi.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/xk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/xk.svg": {
     "file": "assets/xk-B6uU6dIH.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/xk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/xk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zm.svg": {
     "file": "assets/zm-CNg0kgkw.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zw.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zw.svg": {
     "file": "assets/zw-DGkTG73v.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zw.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/1x1/zw.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ad.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ad.svg": {
     "file": "assets/ad-BOo-tPI4.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ad.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ad.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/af.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/af.svg": {
     "file": "assets/af-CI4E3ER1.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/af.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/af.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/arab.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/arab.svg": {
     "file": "assets/arab-DwNob5Qo.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/arab.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/arab.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/as.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/as.svg": {
     "file": "assets/as-D2gsNMrP.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/as.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/as.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/aw.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/aw.svg": {
     "file": "assets/aw-W0PWLK5p.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/aw.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/aw.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bm.svg": {
     "file": "assets/bm-BoWRAtUx.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bn.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bn.svg": {
     "file": "assets/bn-BDKbSv-u.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bn.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bn.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bo.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bo.svg": {
     "file": "assets/bo-BqtZbaiW.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bo.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bo.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/br.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/br.svg": {
     "file": "assets/br-DaE4AJQY.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/br.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/br.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bt.svg": {
     "file": "assets/bt-Csq9bKsA.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bz.svg": {
     "file": "assets/bz-YpwBidLU.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/bz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/cy.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/cy.svg": {
     "file": "assets/cy-VQFkW-qk.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/cy.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/cy.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dg.svg": {
     "file": "assets/dg-B55Nvqqm.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dm.svg": {
     "file": "assets/dm-BlhP-6zy.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/dm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/do.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/do.svg": {
     "file": "assets/do--tGVu9lQ.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/do.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/do.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eac.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eac.svg": {
     "file": "assets/eac-CZCl_pn7.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eac.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eac.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ec.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ec.svg": {
     "file": "assets/ec-LNhQ9L4k.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ec.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ec.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eg.svg": {
     "file": "assets/eg-BIzzVp3n.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/eg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es-ga.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es-ga.svg": {
     "file": "assets/es-ga-BbFllROk.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es-ga.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es-ga.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es.svg": {
     "file": "assets/es-DL6RIaKh.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/es.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fj.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fj.svg": {
     "file": "assets/fj-DLvzYbo8.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fj.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fj.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fk.svg": {
     "file": "assets/fk-Ck9cznm4.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/fk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-nir.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-nir.svg": {
     "file": "assets/gb-nir-BOm9QMOa.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-nir.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-nir.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-wls.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-wls.svg": {
     "file": "assets/gb-wls-C4LdH8Nd.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-wls.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gb-wls.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gq.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gq.svg": {
     "file": "assets/gq-OBiOttRB.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gq.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gq.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gs.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gs.svg": {
     "file": "assets/gs-Di8hLP4g.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gs.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gs.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gt.svg": {
     "file": "assets/gt-CovS1bZs.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gu.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gu.svg": {
     "file": "assets/gu-Bkjkorus.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gu.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/gu.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/hr.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/hr.svg": {
     "file": "assets/hr-cWEworf7.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/hr.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/hr.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ht.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ht.svg": {
     "file": "assets/ht-DPCqX9cm.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ht.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ht.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/im.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/im.svg": {
     "file": "assets/im-BAoxVCMv.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/im.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/im.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/io.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/io.svg": {
     "file": "assets/io-Bkx8USW1.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/io.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/io.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ir.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ir.svg": {
     "file": "assets/ir-cCIgaNf6.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ir.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ir.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/je.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/je.svg": {
     "file": "assets/je-PUw16g1j.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/je.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/je.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kh.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kh.svg": {
     "file": "assets/kh-V4Sa3vlt.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kh.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kh.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ki.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ki.svg": {
     "file": "assets/ki-COZ8g898.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ki.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ki.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ky.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ky.svg": {
     "file": "assets/ky-BqProAqG.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ky.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ky.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kz.svg": {
     "file": "assets/kz-DBjWpOlG.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/kz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/li.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/li.svg": {
     "file": "assets/li-DgeenFRc.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/li.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/li.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/lk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/lk.svg": {
     "file": "assets/lk-B2IfFxoh.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/lk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/lk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/md.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/md.svg": {
     "file": "assets/md-DArlF80d.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/md.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/md.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/me.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/me.svg": {
     "file": "assets/me-B32CQdRA.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/me.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/me.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mp.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mp.svg": {
     "file": "assets/mp-xI88Vk3c.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mp.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mp.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ms.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ms.svg": {
     "file": "assets/ms-7tNehsjt.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ms.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ms.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mt.svg": {
     "file": "assets/mt-0OWB-5b3.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mx.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mx.svg": {
     "file": "assets/mx-C7ivyfFO.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mx.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/mx.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/nf.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/nf.svg": {
     "file": "assets/nf-COchEj81.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/nf.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/nf.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ni.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ni.svg": {
     "file": "assets/ni-CC3zFI7h.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ni.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/ni.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/om.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/om.svg": {
     "file": "assets/om-DnUPbroW.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/om.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/om.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pf.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pf.svg": {
     "file": "assets/pf-CMTHIumB.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pf.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pf.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pn.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pn.svg": {
     "file": "assets/pn-vyD5VXw1.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pn.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pn.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pt.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pt.svg": {
     "file": "assets/pt-BV5okG4O.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pt.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/pt.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/py.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/py.svg": {
     "file": "assets/py-BfpB8kRi.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/py.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/py.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/rs.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/rs.svg": {
     "file": "assets/rs-Dv4N4BPN.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/rs.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/rs.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sa.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sa.svg": {
     "file": "assets/sa-DLf2NaXn.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sa.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sa.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ac.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ac.svg": {
     "file": "assets/sh-ac-Ch9Jh9Lp.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ac.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ac.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-hl.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-hl.svg": {
     "file": "assets/sh-hl-CnGxQM93.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-hl.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-hl.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ta.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ta.svg": {
     "file": "assets/sh-ta-clv2MsBt.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ta.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sh-ta.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sm.svg": {
     "file": "assets/sm-1NcqoN_z.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sv.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sv.svg": {
     "file": "assets/sv-n55iiUxg.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sv.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sv.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sx.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sx.svg": {
     "file": "assets/sx-4BiL6F_v.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sx.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sx.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sz.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sz.svg": {
     "file": "assets/sz-BC3w3Gmj.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sz.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/sz.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tc.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tc.svg": {
     "file": "assets/tc-BB3tFO-G.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tc.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tc.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tm.svg": {
     "file": "assets/tm-DYhdxDK7.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/tm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/un.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/un.svg": {
     "file": "assets/un-0G1DCZ6c.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/un.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/un.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/va.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/va.svg": {
     "file": "assets/va-maDzWwNR.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/va.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/va.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vg.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vg.svg": {
     "file": "assets/vg-DKEU1GdO.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vg.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vg.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vi.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vi.svg": {
     "file": "assets/vi-DatfOFqY.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vi.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/vi.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/xk.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/xk.svg": {
     "file": "assets/xk-F5dDvX79.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/xk.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/xk.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zm.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zm.svg": {
     "file": "assets/zm-BmHUGSoa.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zm.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zm.svg"
   },
-  "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zw.svg": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zw.svg": {
     "file": "assets/zw-Ceqd3Xj3.svg",
-    "src": "../../node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zw.svg"
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/flag-icons@7.2.3/node_modules/flag-icons/flags/4x3/zw.svg"
   },
-  "../../node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js": {
+  "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js": {
     "file": "assets/html2canvas.esm-QH1iLAAe.js",
     "name": "html2canvas.esm",
-    "src": "../../node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js",
+    "src": "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js",
     "isDynamicEntry": true
   },
-  "_ArticleEditor-DfvEutoK.js": {
-    "file": "assets/ArticleEditor-DfvEutoK.js",
+  "_ArticleEditor-D6Iw4njZ.js": {
+    "file": "assets/ArticleEditor-D6Iw4njZ.js",
     "name": "ArticleEditor",
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
       "_typing-B5At77kp.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
       "entrypoints/dashboard.js",
       "_useKeyboardNavigableList-BWLsAfXs.js",
       "_index-BVKM1xru.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-CGCx1FHI.js",
       "_utils.esm-DY_uR2pP.js",
       "_vue-dompurify-html-N1v5aNpC.js",
@@ -636,14 +636,14 @@
     "file": "assets/CategoryHeaderControls-Czpy1wDC.css",
     "src": "_CategoryHeaderControls-Czpy1wDC.css"
   },
-  "_CategoryHeaderControls-Ddf_iVxz.js": {
-    "file": "assets/CategoryHeaderControls-Ddf_iVxz.js",
+  "_CategoryHeaderControls-DkY7EJ77.js": {
+    "file": "assets/CategoryHeaderControls-DkY7EJ77.js",
     "name": "CategoryHeaderControls",
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "entrypoints/dashboard.js",
       "_index-BVKM1xru.js",
       "_Icon-Ch4gor-P.js",
@@ -656,12 +656,8 @@
       "assets/CategoryHeaderControls-Czpy1wDC.css"
     ]
   },
-  "_DashboardIcon-Cg7T2_xK.css": {
-    "file": "assets/DashboardIcon-Cg7T2_xK.css",
-    "src": "_DashboardIcon-Cg7T2_xK.css"
-  },
-  "_DashboardIcon-CmTGrMoZ.js": {
-    "file": "assets/DashboardIcon-CmTGrMoZ.js",
+  "_DashboardIcon-BGzs5sf5.js": {
+    "file": "assets/DashboardIcon-BGzs5sf5.js",
     "name": "DashboardIcon",
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
@@ -724,16 +720,20 @@
       "assets/DashboardIcon-Cg7T2_xK.css"
     ]
   },
+  "_DashboardIcon-Cg7T2_xK.css": {
+    "file": "assets/DashboardIcon-Cg7T2_xK.css",
+    "src": "_DashboardIcon-Cg7T2_xK.css"
+  },
   "_HTMLSanitizer-cciupgGC.js": {
     "file": "assets/HTMLSanitizer-cciupgGC.js",
     "name": "HTMLSanitizer"
   },
-  "_HelpCenterLayout-DW9NOFEn.js": {
-    "file": "assets/HelpCenterLayout-DW9NOFEn.js",
+  "_HelpCenterLayout-CWLOc1RQ.js": {
+    "file": "assets/HelpCenterLayout-CWLOc1RQ.js",
     "name": "HelpCenterLayout",
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "entrypoints/dashboard.js",
@@ -766,8 +766,8 @@
     "file": "assets/UnreadMessageList-BKgtCOt3.css",
     "src": "_UnreadMessageList-BKgtCOt3.css"
   },
-  "_UnreadMessageList-Bst96d3J.js": {
-    "file": "assets/UnreadMessageList-Bst96d3J.js",
+  "_UnreadMessageList-C-3tTATi.js": {
+    "file": "assets/UnreadMessageList-C-3tTATi.js",
     "name": "UnreadMessageList",
     "imports": [
       "_useBranding-CHKhZxhu.js",
@@ -898,9 +898,9 @@
       "_Icon-Ch4gor-P.js"
     ],
     "dynamicImports": [
-      "../../node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js",
+      "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/html2canvas@1.4.1/node_modules/html2canvas/dist/html2canvas.esm.js",
       "_vue-dompurify-html-N1v5aNpC.js",
-      "../../node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js"
+      "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/canvg@3.0.11/node_modules/canvg/lib/index.es.js"
     ]
   },
   "_module-NFwbEl2A.js": {
@@ -999,7 +999,7 @@
     "src": "dashboard/assets/images/typing.gif"
   },
   "dashboard/components-next/Conversation/Pickups/PickupDateDialog.vue": {
-    "file": "assets/PickupDateDialog-COez3ROu.js",
+    "file": "assets/PickupDateDialog-Ccg7jw1o.js",
     "name": "PickupDateDialog",
     "src": "dashboard/components-next/Conversation/Pickups/PickupDateDialog.vue",
     "isDynamicEntry": true,
@@ -1007,7 +1007,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_utils.esm-DY_uR2pP.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1019,7 +1019,7 @@
     ]
   },
   "dashboard/components-next/Conversation/Pickups/PickupReminders.vue": {
-    "file": "assets/PickupReminders-CypY-R_N.js",
+    "file": "assets/PickupReminders--Ulhshc3.js",
     "name": "PickupReminders",
     "src": "dashboard/components-next/Conversation/Pickups/PickupReminders.vue",
     "isDynamicEntry": true,
@@ -1027,7 +1027,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_utils.esm-DY_uR2pP.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1039,7 +1039,7 @@
     ]
   },
   "dashboard/components-next/RottaHub/HubUpdateToasts.vue": {
-    "file": "assets/HubUpdateToasts-xAKdHEC4.js",
+    "file": "assets/HubUpdateToasts-CfkpwArc.js",
     "name": "HubUpdateToasts",
     "src": "dashboard/components-next/RottaHub/HubUpdateToasts.vue",
     "isDynamicEntry": true,
@@ -1047,7 +1047,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_Validators-CmLX9L_K.js",
       "entrypoints/dashboard.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_useBranding-CHKhZxhu.js",
@@ -1072,7 +1072,7 @@
     ]
   },
   "dashboard/components-next/call/FloatingCallWidget.vue": {
-    "file": "assets/FloatingCallWidget-urUtYL79.js",
+    "file": "assets/FloatingCallWidget-ByNRrW-5.js",
     "name": "FloatingCallWidget",
     "src": "dashboard/components-next/call/FloatingCallWidget.vue",
     "isDynamicEntry": true,
@@ -1081,7 +1081,7 @@
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "entrypoints/dashboard.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-CGCx1FHI.js",
       "_helper-BVTgYTlr.js",
       "_index-DN3rM4CW.js",
@@ -1105,7 +1105,7 @@
     ]
   },
   "dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue": {
-    "file": "assets/EmojiIconPicker-BxSrj7jM.js",
+    "file": "assets/EmojiIconPicker-BX7Yr_C_.js",
     "name": "EmojiIconPicker",
     "src": "dashboard/components-next/emoji-icon-picker/EmojiIconPicker.vue",
     "isDynamicEntry": true,
@@ -1113,7 +1113,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
       "_index-BXmqs5d6.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "entrypoints/dashboard.js",
       "_pickerHelper-Bm8u-eB9.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1181,7 +1181,7 @@
     "isDynamicEntry": true
   },
   "dashboard/i18n/locale/en/index.js": {
-    "file": "assets/index-B6zDz_iL.js",
+    "file": "assets/index-DvnfoQ-C.js",
     "name": "index",
     "src": "dashboard/i18n/locale/en/index.js",
     "isDynamicEntry": true
@@ -1307,7 +1307,7 @@
     "isDynamicEntry": true
   },
   "dashboard/i18n/locale/pt_BR/index.js": {
-    "file": "assets/index-81DXxKMw.js",
+    "file": "assets/index-DWIB83D6.js",
     "name": "index",
     "src": "dashboard/i18n/locale/pt_BR/index.js",
     "isDynamicEntry": true
@@ -1397,7 +1397,7 @@
     "isDynamicEntry": true
   },
   "dashboard/routes/dashboard/commands/commandbar.vue": {
-    "file": "assets/commandbar-CoNM9tfc.js",
+    "file": "assets/commandbar-SrPvFEQD.js",
     "name": "commandbar",
     "src": "dashboard/routes/dashboard/commands/commandbar.vue",
     "isDynamicEntry": true,
@@ -1407,7 +1407,7 @@
       "_index-BVKM1xru.js",
       "entrypoints/dashboard.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_utils.esm-DY_uR2pP.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-CGCx1FHI.js",
@@ -1433,7 +1433,7 @@
     ]
   },
   "dashboard/routes/dashboard/conversation/ConversationFocusWorkspace.vue": {
-    "file": "assets/ConversationFocusWorkspace-IoRbL2qi.js",
+    "file": "assets/ConversationFocusWorkspace-CA76wlUI.js",
     "name": "ConversationFocusWorkspace",
     "src": "dashboard/routes/dashboard/conversation/ConversationFocusWorkspace.vue",
     "isDynamicEntry": true,
@@ -1447,7 +1447,7 @@
       "_utils.esm-DY_uR2pP.js",
       "_index-CGCx1FHI.js",
       "_index-DPTuQ6cd.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_js.cookie-Cz0CWeBA.js",
       "_Icon-Ch4gor-P.js",
       "_index-BVKM1xru.js",
@@ -1469,7 +1469,7 @@
     ]
   },
   "dashboard/routes/dashboard/conversation/FollowingClientsView.vue": {
-    "file": "assets/FollowingClientsView-BxRemnpC.js",
+    "file": "assets/FollowingClientsView-KYJV9YwU.js",
     "name": "FollowingClientsView",
     "src": "dashboard/routes/dashboard/conversation/FollowingClientsView.vue",
     "isDynamicEntry": true,
@@ -1477,7 +1477,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-CGCx1FHI.js",
       "_index-BVKM1xru.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1490,7 +1490,7 @@
     ]
   },
   "dashboard/routes/dashboard/conversation/UpcomingPickups.vue": {
-    "file": "assets/UpcomingPickups-vNAJfC2Q.js",
+    "file": "assets/UpcomingPickups-CLcn_rrl.js",
     "name": "UpcomingPickups",
     "src": "dashboard/routes/dashboard/conversation/UpcomingPickups.vue",
     "isDynamicEntry": true,
@@ -1500,7 +1500,7 @@
       "_Validators-CmLX9L_K.js",
       "entrypoints/dashboard.js",
       "_index-BVKM1xru.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_utils.esm-DY_uR2pP.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1523,7 +1523,7 @@
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesEditPage.vue": {
-    "file": "assets/PortalsArticlesEditPage-BtMxTBi7.js",
+    "file": "assets/PortalsArticlesEditPage-E7rZZ7FN.js",
     "name": "PortalsArticlesEditPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesEditPage.vue",
     "isDynamicEntry": true,
@@ -1532,10 +1532,10 @@
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "_index-BVKM1xru.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "entrypoints/dashboard.js",
       "_articleDiffHelper-DIL7X7fx.js",
-      "_ArticleEditor-DfvEutoK.js",
+      "_ArticleEditor-D6Iw4njZ.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1555,11 +1555,11 @@
       "_constants-lVAyZKq6.js",
       "_IframeLoader-BtrsM-NF.js",
       "_HTMLSanitizer-cciupgGC.js",
-      "_HelpCenterLayout-DW9NOFEn.js"
+      "_HelpCenterLayout-CWLOc1RQ.js"
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesIndexPage.vue": {
-    "file": "assets/PortalsArticlesIndexPage-y7wodi0e.js",
+    "file": "assets/PortalsArticlesIndexPage-W_r0bk-M.js",
     "name": "PortalsArticlesIndexPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesIndexPage.vue",
     "isDynamicEntry": true,
@@ -1568,12 +1568,12 @@
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "entrypoints/dashboard.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_utils.esm-DY_uR2pP.js",
       "_articleDiffHelper-DIL7X7fx.js",
       "_index-BVKM1xru.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
-      "_CategoryHeaderControls-Ddf_iVxz.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
+      "_CategoryHeaderControls-DkY7EJ77.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-CGCx1FHI.js",
@@ -1595,7 +1595,7 @@
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesNewPage.vue": {
-    "file": "assets/PortalsArticlesNewPage-Dbs-bHWt.js",
+    "file": "assets/PortalsArticlesNewPage-B-ayA_-s.js",
     "name": "PortalsArticlesNewPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsArticlesNewPage.vue",
     "isDynamicEntry": true,
@@ -1604,8 +1604,8 @@
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "_index-BVKM1xru.js",
-      "_DashboardIcon-CmTGrMoZ.js",
-      "_ArticleEditor-DfvEutoK.js",
+      "_DashboardIcon-BGzs5sf5.js",
+      "_ArticleEditor-D6Iw4njZ.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1616,7 +1616,7 @@
       "_typing-B5At77kp.js",
       "_index-CGCx1FHI.js",
       "_vue-dompurify-html-N1v5aNpC.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
       "entrypoints/dashboard.js",
       "_useKeyboardNavigableList-BWLsAfXs.js",
       "_helper-BVTgYTlr.js",
@@ -1631,7 +1631,7 @@
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsCategoriesIndexPage.vue": {
-    "file": "assets/PortalsCategoriesIndexPage-GfK5ss2n.js",
+    "file": "assets/PortalsCategoriesIndexPage-CaBnWDC4.js",
     "name": "PortalsCategoriesIndexPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsCategoriesIndexPage.vue",
     "isDynamicEntry": true,
@@ -1641,9 +1641,9 @@
       "_useBranding-CHKhZxhu.js",
       "entrypoints/dashboard.js",
       "_index-BVKM1xru.js",
-      "_DashboardIcon-CmTGrMoZ.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
-      "_CategoryHeaderControls-Ddf_iVxz.js",
+      "_DashboardIcon-BGzs5sf5.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
+      "_CategoryHeaderControls-DkY7EJ77.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1666,7 +1666,7 @@
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsLocalesIndexPage.vue": {
-    "file": "assets/PortalsLocalesIndexPage-CDnP50xv.js",
+    "file": "assets/PortalsLocalesIndexPage-DdY5OwyS.js",
     "name": "PortalsLocalesIndexPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsLocalesIndexPage.vue",
     "isDynamicEntry": true,
@@ -1675,8 +1675,8 @@
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
       "entrypoints/dashboard.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-BVKM1xru.js",
       "_index-DN3rM4CW.js",
       "__commonjsHelpers-D6-XlEtG.js",
@@ -1700,7 +1700,7 @@
     ]
   },
   "dashboard/routes/dashboard/helpcenter/pages/PortalsSettingsIndexPage.vue": {
-    "file": "assets/PortalsSettingsIndexPage-D1dV6Ngk.js",
+    "file": "assets/PortalsSettingsIndexPage-DkRwYc0k.js",
     "name": "PortalsSettingsIndexPage",
     "src": "dashboard/routes/dashboard/helpcenter/pages/PortalsSettingsIndexPage.vue",
     "isDynamicEntry": true,
@@ -1710,8 +1710,8 @@
       "_Validators-CmLX9L_K.js",
       "entrypoints/dashboard.js",
       "_index-BVKM1xru.js",
-      "_DashboardIcon-CmTGrMoZ.js",
-      "_HelpCenterLayout-DW9NOFEn.js",
+      "_DashboardIcon-BGzs5sf5.js",
+      "_HelpCenterLayout-CWLOc1RQ.js",
       "_index-jbt0dMdQ.js",
       "_index-CGCx1FHI.js",
       "_utils.esm-DY_uR2pP.js",
@@ -1734,13 +1734,13 @@
     ]
   },
   "dashboard/routes/dashboard/quotePdf/QuotePdf.vue": {
-    "file": "assets/QuotePdf-hGY0Ks56.js",
+    "file": "assets/QuotePdf-CpgjAMA8.js",
     "name": "QuotePdf",
     "src": "dashboard/routes/dashboard/quotePdf/QuotePdf.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_Icon-Ch4gor-P.js",
       "_Validators-CmLX9L_K.js",
       "_index-DN3rM4CW.js",
@@ -1769,14 +1769,14 @@
     "src": "dashboard/routes/dashboard/quotePdf/assets/quote-mark.png"
   },
   "dashboard/routes/dashboard/settings/calculator/Index.vue": {
-    "file": "assets/Index-DtvhogOz.js",
+    "file": "assets/Index-BTNj-UpF.js",
     "name": "Index",
     "src": "dashboard/routes/dashboard/settings/calculator/Index.vue",
     "isDynamicEntry": true,
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-BVKM1xru.js",
       "entrypoints/dashboard.js",
       "_Validators-CmLX9L_K.js",
@@ -1805,7 +1805,7 @@
     ]
   },
   "dashboard/routes/dashboard/settings/globalAi/GlobalAiAssistant.vue": {
-    "file": "assets/GlobalAiAssistant-CHNxOGZN.js",
+    "file": "assets/GlobalAiAssistant-Bj7iJcqZ.js",
     "name": "GlobalAiAssistant",
     "src": "dashboard/routes/dashboard/settings/globalAi/GlobalAiAssistant.vue",
     "isDynamicEntry": true,
@@ -1813,7 +1813,7 @@
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_Validators-CmLX9L_K.js",
       "_useBranding-CHKhZxhu.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-BVKM1xru.js",
       "entrypoints/dashboard.js",
       "_index-DN3rM4CW.js",
@@ -1838,7 +1838,7 @@
     ]
   },
   "entrypoints/dashboard.js": {
-    "file": "assets/dashboard-DfwxSY1L.js",
+    "file": "assets/dashboard-Da2gykWb.js",
     "name": "entrypoints\\dashboard.js",
     "src": "entrypoints/dashboard.js",
     "isEntry": true,
@@ -1849,7 +1849,7 @@
       "__commonjsHelpers-D6-XlEtG.js",
       "_index-CGCx1FHI.js",
       "_Validators-CmLX9L_K.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_index-BVKM1xru.js",
       "_typing-B5At77kp.js",
       "_index-jbt0dMdQ.js",
@@ -1891,7 +1891,7 @@
       "dashboard/routes/dashboard/quotePdf/QuotePdf.vue"
     ],
     "css": [
-      "assets/dashboard-DSqlCznm.css"
+      "assets/dashboard-C0UROlot.css"
     ],
     "assets": [
       "assets/facebook_login-_skaVloV.png",
@@ -2053,7 +2053,7 @@
     ]
   },
   "entrypoints/portal.js": {
-    "file": "assets/portal-1HRNS7Ch.js",
+    "file": "assets/portal-by5nAh2P.js",
     "name": "entrypoints\\portal.js",
     "src": "entrypoints/portal.js",
     "isEntry": true,
@@ -2069,10 +2069,10 @@
       "__commonjsHelpers-D6-XlEtG.js"
     ],
     "dynamicImports": [
-      "../../node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js"
+      "../../../../../../../../../Roaming/Claude/scratch-workspaces/4f66980d-cdef-4532-9523-14e87d66b2cc/b321efc3-1007-463b-be00-257a2b60f853/scratch-2026-12-04-6461a0/rotta/chatwoot/node_modules/.pnpm/@rails+actioncable@7.2.201/node_modules/@rails/actioncable/src/index.js"
     ],
     "css": [
-      "assets/portal-BYDTlag6.css"
+      "assets/portal-CuEg7ovA.css"
     ],
     "assets": [
       "assets/InterDisplay-Thin-DMFvXDOM.woff2",
@@ -2102,12 +2102,12 @@
     ]
   },
   "entrypoints/superadmin.js": {
-    "file": "assets/superadmin-B5cuTHry.js",
+    "file": "assets/superadmin-CP8hkmHe.js",
     "name": "entrypoints\\superadmin.js",
     "src": "entrypoints/superadmin.js",
     "isEntry": true,
     "css": [
-      "assets/superadmin-YiYCoKL5.css"
+      "assets/superadmin-D1u9TcVJ.css"
     ],
     "assets": [
       "assets/InterVariable-CWi-zmRD.woff2",
@@ -2133,7 +2133,7 @@
     ]
   },
   "entrypoints/survey.js": {
-    "file": "assets/survey-CRDpxVI7.js",
+    "file": "assets/survey-BUXltMLR.js",
     "name": "entrypoints\\survey.js",
     "src": "entrypoints/survey.js",
     "isEntry": true,
@@ -2151,7 +2151,7 @@
       "__commonjsHelpers-D6-XlEtG.js"
     ],
     "css": [
-      "assets/survey-DKposUj5.css"
+      "assets/survey-BJoGXElW.css"
     ],
     "assets": [
       "assets/Inter-Thin-B4o5siQk.woff2",
@@ -2164,14 +2164,14 @@
     ]
   },
   "entrypoints/v3app.js": {
-    "file": "assets/v3app-4t1_Unzj.js",
+    "file": "assets/v3app-BS5ZeasF.js",
     "name": "entrypoints\\v3app.js",
     "src": "entrypoints/v3app.js",
     "isEntry": true,
     "imports": [
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_useBranding-CHKhZxhu.js",
-      "_DashboardIcon-CmTGrMoZ.js",
+      "_DashboardIcon-BGzs5sf5.js",
       "_Validators-CmLX9L_K.js",
       "_utils.esm-DY_uR2pP.js",
       "_index-BVKM1xru.js",
@@ -2184,14 +2184,14 @@
       "_index-DN3rM4CW.js"
     ],
     "css": [
-      "assets/v3app-aNZ0nqXb.css"
+      "assets/v3app-Ctx6z4w6.css"
     ],
     "assets": [
       "assets/signup-bg-DFyqN1ma.jpg"
     ]
   },
   "entrypoints/widget.js": {
-    "file": "assets/widget-CZoRpu2D.js",
+    "file": "assets/widget-DQAd0264.js",
     "name": "entrypoints\\widget.js",
     "src": "entrypoints/widget.js",
     "isEntry": true,
@@ -2221,7 +2221,7 @@
       "widget/views/ArticleViewer.vue"
     ],
     "css": [
-      "assets/widget-j23d28WA.css"
+      "assets/widget-DyYuLfTT.css"
     ],
     "assets": [
       "assets/Inter-Thin-B4o5siQk.woff2",
@@ -2335,14 +2335,14 @@
     ]
   },
   "widget/views/Campaigns.vue": {
-    "file": "assets/Campaigns-DXvs8-wp.js",
+    "file": "assets/Campaigns-Bmg0e7JA.js",
     "name": "Campaigns",
     "src": "widget/views/Campaigns.vue",
     "isDynamicEntry": true,
     "imports": [
       "_useBranding-CHKhZxhu.js",
       "entrypoints/widget.js",
-      "_UnreadMessageList-Bst96d3J.js",
+      "_UnreadMessageList-C-3tTATi.js",
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_utils.esm-DY_uR2pP.js",
       "_vue-dompurify-html-N1v5aNpC.js",
@@ -2361,7 +2361,7 @@
     ]
   },
   "widget/views/Home.vue": {
-    "file": "assets/Home-Cd_MQMKU.js",
+    "file": "assets/Home-Biw7VVsQ.js",
     "name": "Home",
     "src": "widget/views/Home.vue",
     "isDynamicEntry": true,
@@ -2385,7 +2385,7 @@
     ]
   },
   "widget/views/Messages.vue": {
-    "file": "assets/Messages-C0_SjPqV.js",
+    "file": "assets/Messages-Z6l6HkgC.js",
     "name": "Messages",
     "src": "widget/views/Messages.vue",
     "isDynamicEntry": true,
@@ -2419,7 +2419,7 @@
     ]
   },
   "widget/views/PreChatForm.vue": {
-    "file": "assets/PreChatForm-C9HOn8DK.js",
+    "file": "assets/PreChatForm-DyXjiYNd.js",
     "name": "PreChatForm",
     "src": "widget/views/PreChatForm.vue",
     "isDynamicEntry": true,
@@ -2448,14 +2448,14 @@
     ]
   },
   "widget/views/UnreadMessages.vue": {
-    "file": "assets/UnreadMessages-DoXshZZZ.js",
+    "file": "assets/UnreadMessages-DKX4e7G7.js",
     "name": "UnreadMessages",
     "src": "widget/views/UnreadMessages.vue",
     "isDynamicEntry": true,
     "imports": [
       "_useBranding-CHKhZxhu.js",
       "entrypoints/widget.js",
-      "_UnreadMessageList-Bst96d3J.js",
+      "_UnreadMessageList-C-3tTATi.js",
       "__plugin-vue_export-helper-DijEkHkI.js",
       "_utils.esm-DY_uR2pP.js",
       "_vue-dompurify-html-N1v5aNpC.js",

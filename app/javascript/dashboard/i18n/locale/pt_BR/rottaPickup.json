@@ -77,7 +77,8 @@
     "DELIVERY_SHORT": "Entrega",
     "CONFIRM_SHORT": "Confirmar",
     "EDIT_SHORT": "Alterar",
-    "COMPLETE_SHORT": "Concluir"
+    "COMPLETE_SHORT": "Concluir",
+    "PLACE_PENDING": "A definir"
   },
   "ROTTA_ARCHIVE_RECOVERY": {
     "LABEL": "Recuperado dos arquivados",

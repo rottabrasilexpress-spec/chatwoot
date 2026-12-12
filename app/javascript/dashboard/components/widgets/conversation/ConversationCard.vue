@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import {
@@ -11,6 +11,8 @@ import Avatar from 'next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PickupContactName from 'dashboard/components-next/Conversation/Pickups/PickupContactName.vue';
 import PickupScheduleDates from 'dashboard/components-next/Conversation/Pickups/PickupScheduleDates.vue';
+import MoveRouteHoverCard from 'dashboard/components-next/Conversation/Pickups/MoveRouteHoverCard.vue';
+import MoveRouteLine from 'dashboard/components-next/Conversation/Pickups/MoveRouteLine.vue';
 import {
   CLOSED_PICKUP_LABEL,
   PICKUP_SUFFIX_KEY,
@@ -58,6 +60,7 @@ const emit = defineEmits([
 ]);
 
 const { t } = useI18n();
+const cardElement = ref(null);
 
 const hasUnread = computed(() => hasUnreadIncomingMessage(props.chat));
 const accountLabels = useMapGetter('labels/getLabels');
@@ -195,6 +198,7 @@ const selectedModel = computed({
 
 <template>
   <div
+    ref="cardElement"
     class="rotta-card relative flex items-start flex-grow-0 flex-shrink-0 w-auto max-w-full min-h-[5.25rem] py-0 cursor-pointer conversation group hover:z-[1]"
     :style="cardLabelBorderStyle"
     :class="{
@@ -319,6 +323,11 @@ const selectedModel = computed({
           />
         </div>
       </div>
+      <MoveRouteLine
+        v-if="closedPickup"
+        :contact="currentContact"
+        class="mx-2"
+      />
       <div class="rotta-card-preview-row">
         <p
           v-if="isAnyoneTyping"
@@ -381,6 +390,15 @@ const selectedModel = computed({
         </template>
       </CardLabels>
     </div>
+    <MoveRouteHoverCard
+      v-if="closedPickup"
+      :anchor="cardElement"
+      :conversation-id="chat.id"
+      :contact="currentContact"
+      :schedule="chat.rotta_pickup"
+      :name="currentContactDisplayName"
+      :suffix="currentContact?.custom_attributes?.[PICKUP_SUFFIX_KEY]"
+    />
   </div>
 </template>
 

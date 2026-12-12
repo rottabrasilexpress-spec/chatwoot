@@ -67,7 +67,14 @@
     "DELIVERY_SHORT": "Delivery",
     "CONFIRM_SHORT": "Confirm",
     "EDIT_SHORT": "Edit",
-    "COMPLETE_SHORT": "Complete"
+    "COMPLETE_SHORT": "Complete",
+    "PLACE_PENDING": "To be set",
+    "PENDING": "Pending",
+    "FILL_ROUTE": "Fill in route with AI",
+    "READING_ROUTE": "Reading conversation…",
+    "ROUTE_SAVED": "Origin and destination filled in.",
+    "ROUTE_INCOMPLETE": "The conversation only confirmed part of the route. Check the pending fields.",
+    "ROUTE_ERROR": "Could not fill in the route. You can enter origin and destination in the contact profile."
   },
   "ROTTA_ARCHIVE_RECOVERY": {
     "LABEL": "Recovered from archive",

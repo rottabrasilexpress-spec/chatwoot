@@ -11,7 +11,7 @@ import SLACardLabel from './components/SLACardLabel.vue';
 import ConversationAiStatus from './ConversationAiStatus.vue';
 import RottaArchiveRecoveryBadge from './RottaArchiveRecoveryBadge.vue';
 import PickupContactName from 'dashboard/components-next/Conversation/Pickups/PickupContactName.vue';
-import PickupScheduleDates from 'dashboard/components-next/Conversation/Pickups/PickupScheduleDates.vue';
+import MoveRouteBar from 'dashboard/components-next/Conversation/Pickups/MoveRouteBar.vue';
 import {
   CLOSED_PICKUP_LABEL,
   PICKUP_SUFFIX_KEY,
@@ -50,6 +50,10 @@ const isWideHeader = useMediaQuery('(min-width: 1280px)');
 // below this width the trail keeps only its seals, named in the tooltips.
 const compactHubTrail = computed(
   () => isWideHeader.value && width.value < 1040
+);
+// Same idea for the route: the dates go under the cities when space is short.
+const stackedMoveRoute = computed(
+  () => width.value < (isWideHeader.value ? 1040 : 560)
 );
 const { isAWebWidgetInbox } = useInbox();
 const { updateUISettings } = useUISettings();
@@ -154,6 +158,7 @@ const copyConversationId = async () => {
   >
     <div
       class="flex items-center justify-start w-full xl:w-auto max-w-full min-w-0 xl:flex-1"
+      :class="{ 'xl:min-w-44': closedPickup }"
     >
       <BackButton
         v-if="showBackButton"
@@ -229,22 +234,15 @@ const copyConversationId = async () => {
       v-if="closedPickup"
       class="flex w-full min-w-0 flex-wrap items-center gap-2 xl:w-auto xl:justify-center"
     >
-      <PickupScheduleDates
+      <MoveRouteBar
+        :conversation-id="currentChat.id"
+        :contact="currentContact"
+        :schedule="currentChat.rotta_pickup"
         :name="currentContact.name"
         :suffix="currentContact.custom_attributes?.[PICKUP_SUFFIX_KEY]"
-        :schedule="currentChat.rotta_pickup"
-        class="xl:justify-center"
+        :stacked="stackedMoveRoute"
+        @edit-dates="editPickupDate"
       />
-      <button
-        type="button"
-        :aria-label="$t('ROTTA_PICKUP.EDIT_DATES')"
-        :title="$t('ROTTA_PICKUP.EDIT_DATES')"
-        class="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg bg-n-brand/10 px-2.5 text-xs font-semibold text-n-brand hover:bg-n-brand/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
-        @click="editPickupDate"
-      >
-        <span class="i-lucide-calendar-days size-4" aria-hidden="true" />
-        {{ $t('ROTTA_PICKUP.EDIT_DATES') }}
-      </button>
     </div>
     <HubTrail
       :contact="currentContact"

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, useTemplateRef } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import {
   getLastMessage,
   hasUnreadIncomingMessage,
@@ -17,6 +17,11 @@ import CardStatusIcon from './CardStatusIcon.vue';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import ConversationAiStatus from 'dashboard/components/widgets/conversation/ConversationAiStatus.vue';
+import MoveRouteHoverCard from 'dashboard/components-next/Conversation/Pickups/MoveRouteHoverCard.vue';
+import {
+  CLOSED_PICKUP_LABEL,
+  PICKUP_SUFFIX_KEY,
+} from 'dashboard/helper/rottaPickup';
 import { conversationActivityTimestamp } from 'shared/helpers/timeHelper';
 
 const props = defineProps({
@@ -39,6 +44,11 @@ const emit = defineEmits([
   'contextmenu',
   'openContact',
 ]);
+
+const cardElement = ref(null);
+const closedPickup = computed(() =>
+  props.chat.labels?.includes(CLOSED_PICKUP_LABEL)
+);
 
 const lastMessageInChat = computed(() => getLastMessage(props.chat));
 const lastMessageFromContact = computed(() =>
@@ -85,6 +95,7 @@ const selectedModel = computed({
 
 <template>
   <div
+    ref="cardElement"
     class="conversation relative cursor-pointer group grid gap-4 items-center px-3 min-h-[4.25rem] border-b border-n-slate-3 hover:border-n-surface-1 hover:z-[1] before:content-[none] before:absolute before:-top-px before:inset-x-0 before:h-px before:bg-n-surface-1 before:pointer-events-none hover:before:content-['']"
     :class="{
       'active animate-card-select !bg-n-blue-3 dark:!bg-n-blue-4 ring-2 ring-inset ring-n-blue-9 !border-n-blue-9':
@@ -217,6 +228,15 @@ const selectedModel = computed({
         />
       </div>
     </div>
+    <MoveRouteHoverCard
+      v-if="closedPickup"
+      :anchor="cardElement"
+      :conversation-id="chat.id"
+      :contact="currentContact"
+      :schedule="chat.rotta_pickup"
+      :name="currentContact.name"
+      :suffix="currentContact.custom_attributes?.[PICKUP_SUFFIX_KEY]"
+    />
   </div>
 </template>
 
