@@ -129,6 +129,19 @@ describe('ConversationCard', () => {
     });
   });
 
+  it('shows and hides the move route as the label is applied and removed', async () => {
+    const wrapper = mountComponent({ labels: ['kelvin'] });
+    const shown = () =>
+      wrapper.findComponent({ name: 'MoveRouteHoverCard' }).exists();
+
+    await wrapper.setProps({
+      chat: { ...defaultChat, labels: ['clientes-fechados'] },
+    });
+    expect(shown()).toBe(true);
+    await wrapper.setProps({ chat: { ...defaultChat, labels: ['kelvin'] } });
+    expect(shown()).toBe(false);
+  });
+
   it('opens the contact profile without selecting the conversation', async () => {
     const wrapper = mountComponent({});
 

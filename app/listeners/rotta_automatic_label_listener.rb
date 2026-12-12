@@ -1,6 +1,7 @@
 class RottaAutomaticLabelListener < BaseListener
   def conversation_updated(event)
     conversation = event.data[:conversation]
+    fill_closed_route(conversation, event.data[:changed_attributes])
     return unless defined?(ConversationAiBrief) && conversation && ConversationAiBrief.enabled_for?(conversation.account_id)
     return unless ConversationAiBrief.recipient_id
 
@@ -27,5 +28,18 @@ class RottaAutomaticLabelListener < BaseListener
     return unless message&.account_id
 
     Rotta::AutomaticLabelsJob.perform_later(message.id)
+  end
+
+  private
+
+  def fill_closed_route(conversation, changes)
+    return unless conversation&.account_id == ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i
+
+    previous, current = changes && (changes['label_list'] || changes[:label_list])
+    return unless previous.is_a?(Array) && current.is_a?(Array)
+
+    Rotta::ClosedRouteJob.perform_later(conversation.id) if (current - previous).include?(Rotta::ClosedRouteJob::LABEL)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::ClosedRoute] label event error=#{e.class}")
   end
 end

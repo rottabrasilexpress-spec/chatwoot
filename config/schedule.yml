@@ -115,3 +115,10 @@ rotta_hub_trail_full_sync_job:
   cron: '*/10 * * * *'
   class: 'Rotta::HubTrailFullSyncJob'
   queue: scheduled_jobs
+
+# executed every 10 minutes; origin and destination of the closed clients that
+# still miss them (the label itself already triggers the reading at once).
+rotta_closed_route_job:
+  cron: '5-59/10 * * * *'
+  class: 'Rotta::ClosedRouteJob'
+  queue: scheduled_jobs

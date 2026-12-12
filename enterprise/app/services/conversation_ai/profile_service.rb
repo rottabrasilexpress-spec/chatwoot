@@ -16,10 +16,12 @@ class ConversationAi::ProfileService
   ].freeze
   EMPTY_VALUES = ['não informado', 'nao informado', 'não consta', 'nao consta', 'null', 'n/a'].freeze
 
-  def initialize(conversation:, user:, route_only: false)
+  # only_missing: never replaces a value already in the profile.
+  def initialize(conversation:, user:, route_only: false, only_missing: false)
     @conversation = conversation
     @user = user
     @route_only = route_only
+    @only_missing = only_missing
     @contact = conversation.contact
   end
 
@@ -76,6 +78,7 @@ class ConversationAi::ProfileService
         value = normalise_field(field, extracted.dig('profile', field))
         next if value.nil? || !valid_evidence?(field, extracted.dig('evidence', field), messages)
         next unless profile[field] == original_profile[field]
+        next if @only_missing && profile[field].present?
         next if profile[field].to_s == value.to_s
 
         profile[field] = value
