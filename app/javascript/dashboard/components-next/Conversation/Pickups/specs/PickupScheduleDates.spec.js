@@ -22,21 +22,21 @@ describe('PickupScheduleDates', () => {
     const wrapper = mount(PickupScheduleDates, {
       props: { schedule: { ...pickup, delivery_on: '2026-11-23' } },
     });
-    expect(wrapper.get('.text-n-ruby-11').text()).toBe(
+    expect(wrapper.get('.text-n-teal-11').text()).toBe(
       'Coleta 21/11/2026 até 22/11'
     );
-    expect(wrapper.get('.text-n-teal-11').text()).toBe('Entrega 23/11/2026');
+    expect(wrapper.get('.text-n-ruby-11').text()).toBe('Entrega 23/11/2026');
   });
 
-  it('shows only the dates and a green separator in the conversation card', () => {
+  it('shows only the dates and a red separator in the conversation card', () => {
     const wrapper = mount(PickupScheduleDates, {
       props: {
         inline: true,
         schedule: { ...pickup, delivery_on: '2026-11-23' },
       },
     });
-    expect(wrapper.get('.text-n-ruby-11').text()).toBe('21/11/2026 até 22/11');
-    expect(wrapper.get('.text-n-teal-11').text()).toMatch(/^–\s*23\/11\/2026$/);
+    expect(wrapper.get('.text-n-teal-11').text()).toBe('21/11/2026 até 22/11');
+    expect(wrapper.get('.text-n-ruby-11').text()).toMatch(/^–\s*23\/11\/2026$/);
     expect(wrapper.text()).not.toMatch(/Coleta|Entrega|Pendente/);
   });
 
@@ -47,6 +47,6 @@ describe('PickupScheduleDates', () => {
       props: { inline: true, schedule: pickup },
     });
     expect(card.text()).toBe('21/11/2026 até 22/11');
-    expect(card.find('.text-n-teal-11').exists()).toBe(false);
+    expect(card.find('.text-n-ruby-11').exists()).toBe(false);
   });
 });

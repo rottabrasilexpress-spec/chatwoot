@@ -41,12 +41,12 @@ const deliveryText = computed(
     :class="{ hidden: !pickupLabel && !deliveryLabel }"
     data-testid="conversation-move-dates"
   >
-    <span v-if="pickupLabel" class="text-n-ruby-11" :title="pickupText">
+    <span v-if="pickupLabel" class="text-n-teal-11" :title="pickupText">
       {{ pickupLabel }}
     </span>
     <span
       v-if="deliveryLabel"
-      class="inline-flex items-baseline gap-1 whitespace-nowrap text-n-teal-11"
+      class="inline-flex items-baseline gap-1 whitespace-nowrap text-n-ruby-11"
       :title="deliveryText"
     >
       <span v-if="pickupLabel" aria-hidden="true">–</span>
@@ -59,7 +59,7 @@ const deliveryText = computed(
     data-testid="conversation-move-dates"
   >
     <span
-      class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-md bg-n-ruby-3 px-2 py-1 font-semibold text-n-ruby-11"
+      class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-md bg-n-teal-3 px-2 py-1 font-semibold text-n-teal-11"
     >
       <span
         class="i-lucide-calendar-days size-3.5 shrink-0"
@@ -71,7 +71,7 @@ const deliveryText = computed(
       class="inline-flex min-w-0 flex-wrap items-center gap-x-1.5 rounded-md px-2 py-1 font-semibold"
       :class="
         deliveryLabel
-          ? 'bg-n-teal-3 text-n-teal-11'
+          ? 'bg-n-ruby-3 text-n-ruby-11'
           : 'bg-n-alpha-2 text-n-slate-11'
       "
     >
