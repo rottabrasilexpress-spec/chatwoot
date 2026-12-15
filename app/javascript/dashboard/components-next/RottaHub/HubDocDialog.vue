@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -37,6 +37,8 @@ const props = defineProps({
 const { t } = useI18n();
 const dialogRef = ref(null);
 const inventorySheet = ref(null);
+// Each hub trail has its own dialog: the sheet is only created on first use.
+const sheetMounted = ref(false);
 const freightId = ref('');
 const docKey = ref('contract');
 const reminding = ref(false);
@@ -122,15 +124,21 @@ const fillsInChat = computed(
     FILL_IN_CHAT.includes(doc.value.state)
 );
 
+const openSheet = async () => {
+  sheetMounted.value = true;
+  await nextTick();
+  inventorySheet.value?.open(freight.value);
+};
+
 const openInventory = () => {
   dialogRef.value?.close();
-  inventorySheet.value?.open(freight.value);
+  openSheet();
 };
 
 const open = (nextFreightId, nextDocKey) => {
   freightId.value = nextFreightId || '';
   docKey.value = nextDocKey || 'contract';
-  if (fillsInChat.value) inventorySheet.value?.open(freight.value);
+  if (fillsInChat.value) openSheet();
   else dialogRef.value?.open();
 };
 
@@ -274,5 +282,5 @@ defineExpose({ open, close });
       </div>
     </template>
   </Dialog>
-  <InventorySheet ref="inventorySheet" :contact="contact" />
+  <InventorySheet v-if="sheetMounted" ref="inventorySheet" :contact="contact" />
 </template>
