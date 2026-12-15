@@ -1,5 +1,6 @@
 <script setup>
 import { onMounted, computed, ref, toRefs } from 'vue';
+import { useEmitter } from 'dashboard/composables/emitter';
 import { useTimeoutFn } from '@vueuse/core';
 import { provideMessageContext } from './provider.js';
 import { useAlert, useTrack } from 'dashboard/composables';
@@ -690,6 +691,92 @@ const setupHighlightTimer = () => {
 
 onMounted(setupHighlightTimer);
 
+// Clicking a quote scrolls to the original (MessagesView) and flashes it
+// for a moment, as WhatsApp does.
+const isFlashing = ref(false);
+const FLASH_MS = 1200;
+const { start: startFlashTimer, stop: stopFlashTimer } = useTimeoutFn(
+  () => {
+    isFlashing.value = false;
+  },
+  FLASH_MS,
+  { immediate: false }
+);
+useEmitter(BUS_EVENTS.SCROLL_TO_MESSAGE, payload => {
+  if (Number(payload?.messageId) !== Number(props.id)) return;
+  stopFlashTimer();
+  isFlashing.value = false;
+  requestAnimationFrame(() => {
+    isFlashing.value = true;
+    startFlashTimer();
+  });
+});
+
+// Lets a voice note find the next one from the same sender.
+const senderKey = computed(() => {
+  const senderId = props.senderId ?? props.sender?.id ?? '';
+  const senderType = props.sender?.type ?? props.senderType ?? '';
+  return `${props.messageType}:${senderType}:${senderId}`;
+});
+
+// Swipe a bubble to the right on a touch screen to reply (WhatsApp).
+const SWIPE_THRESHOLD = 60;
+const SWIPE_MAX = 80;
+const swipeOffset = ref(0);
+const isSwiping = ref(false);
+let swipeStart = null;
+
+const onTouchStart = event => {
+  if (!canReplyToMessage.value || event.touches.length !== 1) return;
+  const touch = event.touches[0];
+  swipeStart = { x: touch.clientX, y: touch.clientY, locked: null };
+};
+
+const onTouchMove = event => {
+  if (!swipeStart) return;
+  const touch = event.touches[0];
+  const dx = touch.clientX - swipeStart.x;
+  const dy = touch.clientY - swipeStart.y;
+  if (swipeStart.locked === null) {
+    if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+    // Only a mostly horizontal drag to the right is a swipe; anything else
+    // stays a normal scroll.
+    swipeStart.locked = dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.5;
+    if (!swipeStart.locked) {
+      swipeStart = null;
+      return;
+    }
+    isSwiping.value = true;
+  }
+  swipeOffset.value = Math.max(0, Math.min(SWIPE_MAX, dx));
+};
+
+const onTouchEnd = () => {
+  if (swipeStart?.locked && swipeOffset.value >= SWIPE_THRESHOLD) {
+    handleReplyTo();
+  }
+  swipeStart = null;
+  isSwiping.value = false;
+  swipeOffset.value = 0;
+};
+
+const swipeStyle = computed(() =>
+  swipeOffset.value ? { transform: `translateX(${swipeOffset.value}px)` } : {}
+);
+const swipeHintStyle = computed(() => ({
+  opacity: Math.min(1, swipeOffset.value / SWIPE_THRESHOLD),
+  transform: `scale(${swipeOffset.value >= SWIPE_THRESHOLD ? 1 : 0.8})`,
+}));
+
+const isFailed = computed(() => props.status === MESSAGE_STATUS.FAILED);
+
+const shellToneClass = computed(() => {
+  if (variant.value === MESSAGE_VARIANTS.PRIVATE) return 'rotta-shell--private';
+  if (variant.value === MESSAGE_VARIANTS.ERROR) return 'rotta-shell--failed';
+  if (orientation.value === ORIENTATION.RIGHT) return 'rotta-shell--outgoing';
+  return 'rotta-shell--incoming';
+});
+
 provideMessageContext({
   ...toRefs(props),
   isPrivate: computed(() => props.private),
@@ -707,11 +794,13 @@ provideMessageContext({
     :id="`message${props.id}`"
     class="flex w-full mb-2 message-bubble-container rotta-message-bubble-container"
     :data-message-id="props.id"
+    :data-sender-key="senderKey"
     :class="[
       flexOrientationClass,
       {
         'group-with-next': shouldGroupWithNext,
         'bg-n-alpha-1': showBackgroundHighlight,
+        'rotta-message--flash': isFlashing,
         'message--incoming': orientation === ORIENTATION.LEFT,
         'message--outgoing': orientation === ORIENTATION.RIGHT,
         'message--activity': orientation === ORIENTATION.CENTER,
@@ -728,7 +817,7 @@ provideMessageContext({
       :class="[
         gridClass,
         {
-          'gap-y-2': contentAttributes.externalError,
+          'gap-y-1': contentAttributes.externalError || isFailed,
           'w-full': variant === MESSAGE_VARIANTS.EMAIL,
         },
       ]"
@@ -755,16 +844,46 @@ provideMessageContext({
       >
         <div
           class="rotta-message-bubble-shell relative min-w-0 max-w-full"
-          :class="{
-            'rotta-message-bubble-shell--label-border': messageLabelBorderColor,
-          }"
-          :style="messageBubbleShellStyle"
+          :class="[
+            shellToneClass,
+            {
+              'rotta-message-bubble-shell--label-border':
+                messageLabelBorderColor,
+              'is-swiping': isSwiping,
+            },
+          ]"
+          :style="[messageBubbleShellStyle, swipeStyle]"
+          @touchstart.passive="onTouchStart"
+          @touchmove.passive="onTouchMove"
+          @touchend="onTouchEnd"
+          @touchcancel="onTouchEnd"
         >
+          <span
+            v-if="swipeOffset"
+            class="rotta-swipe-reply"
+            :style="swipeHintStyle"
+            :aria-label="$t('ROTTA_MESSAGE.SWIPE_REPLY')"
+            role="img"
+          >
+            <span class="i-lucide-reply size-4" aria-hidden="true" />
+          </span>
           <WhatsappReferral
             v-if="shouldShowWhatsappReferral"
             :referral="contentAttributes.referral"
           />
           <Component :is="componentToRender" />
+          <!-- WhatsApp: a small chevron inside the bubble's top corner. -->
+          <button
+            v-if="shouldShowContextMenu && isBubble"
+            type="button"
+            class="rotta-bubble-menu skip-context-menu"
+            :class="{ 'is-open': showContextMenu && !menuReactionsOnly }"
+            :aria-label="$t('ROTTA_MESSAGE.MORE_OPTIONS')"
+            :title="$t('ROTTA_MESSAGE.MORE_OPTIONS')"
+            @click.stop="openContextMenuFromTrigger"
+          >
+            <span class="i-lucide-chevron-down size-4" aria-hidden="true" />
+          </button>
           <Button
             v-if="canViewDeletedContent"
             type="button"
@@ -785,7 +904,7 @@ provideMessageContext({
             <button
               v-if="shouldShowContextMenu && isBubble"
               type="button"
-              class="rotta-message-action-trigger"
+              class="rotta-message-action-trigger rotta-message-action-trigger--touch"
               :class="{ 'is-open': showContextMenu && !menuReactionsOnly }"
               :aria-label="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
               :title="$t('CONVERSATION.HEADER.MORE_ACTIONS')"
@@ -808,10 +927,10 @@ provideMessageContext({
         </div>
       </div>
       <MessageError
-        v-if="contentAttributes.externalError"
+        v-if="contentAttributes.externalError || isFailed"
         class="[grid-area:meta]"
         :class="flexOrientationClass"
-        :error="contentAttributes.externalError"
+        :error="contentAttributes.externalError || ''"
         @retry="emit('retry')"
       />
     </div>
@@ -858,18 +977,117 @@ provideMessageContext({
 </template>
 
 <style lang="scss">
-.group-with-next + .message-bubble-container {
-  .left-bubble {
-    @apply ltr:rounded-tl-md rtl:rounded-tr-md;
-  }
-
-  .right-bubble {
-    @apply ltr:rounded-tr-md rtl:rounded-tl-md;
-  }
-}
-
 .rotta-message-bubble-shell {
   isolation: isolate;
+  /* Bubble colour, so the corner chevron can fade into it. */
+  --rotta-bubble-bg: rgb(var(--solid-1));
+}
+
+.dark .rotta-shell--incoming {
+  --rotta-bubble-bg: rgb(var(--solid-2));
+}
+
+.rotta-shell--outgoing {
+  --rotta-bubble-bg: rgb(var(--solid-blue));
+}
+
+.rotta-shell--private {
+  --rotta-bubble-bg: rgb(var(--solid-amber));
+}
+
+.rotta-shell--failed {
+  --rotta-bubble-bg: rgb(var(--solid-red));
+}
+
+/* Swipe to reply (touch): the bubble follows the finger, a reply arrow
+   appears behind it and snaps back on release. */
+.rotta-message-bubble-shell {
+  transition: transform 150ms var(--mac-ease, ease);
+}
+
+.rotta-message-bubble-shell.is-swiping {
+  transition: none;
+}
+
+.rotta-swipe-reply {
+  position: absolute;
+  top: 50%;
+  inset-inline-start: -2.5rem;
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  margin-top: -1rem;
+  place-items: center;
+  color: rgb(var(--slate-11));
+  background: rgb(var(--solid-1));
+  border-radius: 999px;
+  box-shadow: 0 0 0 0.5px var(--mac-hairline);
+  transition: transform 120ms var(--mac-ease, ease);
+}
+
+/* WhatsApp's hover chevron, inside the bubble's top corner. */
+.rotta-bubble-menu {
+  position: absolute;
+  top: 3px;
+  inset-inline-end: 3px;
+  z-index: 3;
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  color: rgb(var(--slate-10));
+  background: var(--rotta-bubble-bg);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: -6px 2px 8px 2px var(--rotta-bubble-bg);
+  opacity: 0;
+  transform: translateY(-2px);
+  transition:
+    opacity 120ms var(--mac-ease, ease),
+    transform 120ms var(--mac-ease, ease),
+    color 120ms ease;
+}
+
+.rotta-message-bubble-shell:hover .rotta-bubble-menu,
+.rotta-bubble-menu:focus-visible,
+.rotta-bubble-menu.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.rotta-bubble-menu:hover,
+.rotta-bubble-menu.is-open {
+  color: rgb(var(--slate-12));
+}
+
+.rotta-bubble-menu:focus-visible {
+  outline: 2px solid var(--mac-focus);
+  outline-offset: 1px;
+}
+
+/* Photos: the chevron sits on the picture. */
+.rotta-message-bubble-shell:has([data-bubble-name='image']) .rotta-bubble-menu {
+  top: 8px;
+  inset-inline-end: 8px;
+  color: #fff;
+  background: rgb(0 0 0 / 0.35);
+  box-shadow: none;
+}
+
+/* Quote target: a short background flash after the scroll. */
+.rotta-message--flash {
+  animation: rotta-message-flash 1200ms var(--mac-ease, ease-out);
+}
+
+@keyframes rotta-message-flash {
+  0%,
+  45% {
+    background-color: rgb(var(--blue-9) / 0.14);
+  }
+
+  100% {
+    background-color: transparent;
+  }
 }
 
 .rotta-message-bubble-shell--label-border
@@ -931,14 +1149,13 @@ provideMessageContext({
   height: 1.75rem;
   border-radius: 999px;
   color: rgb(var(--slate-11));
-  background: rgb(255 255 255 / 0.94);
+  background: rgb(var(--solid-1));
   box-shadow:
-    0 1px 2px rgb(11 20 26 / 0.12),
-    0 0 0 1px rgb(11 20 26 / 0.04);
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 0 0 0.5px var(--mac-hairline);
   transition:
-    color 120ms ease,
-    background-color 120ms ease,
-    transform 120ms ease;
+    color 150ms ease,
+    background-color 150ms ease;
 }
 
 .rotta-message-action-trigger:hover,
@@ -946,14 +1163,21 @@ provideMessageContext({
 .rotta-quick-react:hover,
 .rotta-quick-react.is-open {
   color: rgb(var(--slate-12));
-  background: #fff;
-  transform: scale(1.06);
+  background: rgb(var(--solid-3));
 }
 
 .rotta-message-action-trigger:focus-visible,
 .rotta-quick-react:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid var(--mac-focus);
   outline-offset: 1px;
+}
+
+/* With a pointer the menu lives in the bubble corner; touch screens keep the
+   always-visible trigger beside the bubble. */
+@media (hover: hover) {
+  .rotta-message-action-trigger--touch {
+    display: none;
+  }
 }
 
 @media (hover: none) {
@@ -963,7 +1187,8 @@ provideMessageContext({
     transform: none;
   }
 
-  .rotta-quick-react {
+  .rotta-quick-react,
+  .rotta-bubble-menu {
     display: none;
   }
 }
@@ -971,8 +1196,16 @@ provideMessageContext({
 @media (prefers-reduced-motion: reduce) {
   .rotta-message-actions,
   .rotta-message-action-trigger,
-  .rotta-quick-react {
+  .rotta-quick-react,
+  .rotta-bubble-menu,
+  .rotta-message-bubble-shell,
+  .rotta-swipe-reply {
     transition: none;
+  }
+
+  .rotta-message--flash {
+    animation: none;
+    background-color: rgb(var(--blue-9) / 0.1);
   }
 }
 </style>

@@ -280,7 +280,7 @@ const copyConversationId = async () => {
 }
 
 .rotta-header-avatar-button:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 3px;
 }
 

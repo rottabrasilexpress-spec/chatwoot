@@ -1,0 +1,95 @@
+// Rotta — macOS 26 shell: sidebar, conversation list, toolbar, message
+// canvas and composer. These target the app's own Rotta classes, so `#app`
+// raises specificity above their scoped styles. Bubbles and attachments are
+// styled in their own components.
+
+#app {
+  // Sidebar: grey source list, selection is a grey fill (Finder/Mail)
+  .rotta-nav-item {
+    min-height: 30px;
+    border-radius: 8px;
+    box-shadow: none;
+    transition: background-color 150ms ease;
+
+    &::before {
+      display: none;
+    }
+
+    &:hover {
+      background-color: var(--mac-hover);
+    }
+
+    &.is-active,
+    &.active {
+      background-color: var(--mac-selected);
+      box-shadow: none;
+      font-weight: 600;
+    }
+  }
+
+  // Stage icons: tinted glyph, no coloured tile
+  .rotta-nav-icon {
+    background: transparent !important;
+    filter: saturate(0.55);
+  }
+
+  .rotta-nav-item .rounded-full {
+    filter: saturate(0.55);
+  }
+
+  // Conversation list: Mail-style rows on one surface
+  .conversations-list {
+    background-color: rgb(var(--surface-1));
+  }
+
+  // Conversation toolbar: translucent material over the canvas
+  .rotta-conversation-header {
+    background-color: var(--mac-glass);
+    backdrop-filter: blur(24px) saturate(140%);
+    -webkit-backdrop-filter: blur(24px) saturate(140%);
+    border-bottom-color: var(--mac-hairline);
+  }
+
+  // Message canvas: plain neutral, no wallpaper
+  .rotta-message-list {
+    background-color: rgb(var(--slate-2)) !important;
+    background-image: none !important;
+  }
+
+  // Composer: a floating card
+  .reply-box {
+    border-radius: 16px;
+    border-color: var(--mac-hairline);
+    box-shadow: var(--mac-shadow);
+    transition: box-shadow 150ms ease;
+
+    &.is-focused {
+      box-shadow:
+        0 0 0 2px var(--mac-focus),
+        var(--mac-shadow);
+    }
+  }
+}
+
+// Toasts: a macOS notification banner (glass, dark text, soft shadow)
+.rotta-toast.rotta-toast {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 16px;
+  background-color: var(--mac-glass-strong);
+  backdrop-filter: blur(24px) saturate(140%);
+  -webkit-backdrop-filter: blur(24px) saturate(140%);
+  box-shadow:
+    var(--mac-rim),
+    0 0 0 1px var(--mac-hairline),
+    var(--mac-shadow-pop);
+
+  .rotta-toast__text {
+    color: rgb(var(--slate-12));
+    font-weight: 500;
+  }
+
+  &.is-danger .rotta-toast__text {
+    color: rgb(var(--ruby-11));
+  }
+}

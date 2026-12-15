@@ -30,10 +30,6 @@ export default {
       type: String,
       default: '',
     },
-    recordingAudioDurationText: {
-      type: String,
-      default: '00:00',
-    },
     // inbox prop is used in /mixins/inboxMixin,
     // remove this props when refactoring to composable if not needed
     // eslint-disable-next-line vue/no-unused-properties
@@ -61,11 +57,17 @@ export default {
       type: Function,
       default: () => {},
     },
-    toggleAudioRecorderPlayPause: {
-      type: Function,
-      default: () => {},
-    },
     isRecordingAudio: {
+      type: Boolean,
+      default: false,
+    },
+    // WhatsApp swaps send ↔ mic: nothing typed and nothing attached.
+    isComposerEmpty: {
+      type: Boolean,
+      default: false,
+    },
+    // The voice-note bar has its own send button while it is open.
+    isAudioRecorderVisible: {
       type: Boolean,
       default: false,
     },
@@ -84,10 +86,6 @@ export default {
     isTranscribing: {
       type: Boolean,
       default: false,
-    },
-    recordingAudioState: {
-      type: String,
-      default: '',
     },
     isSendDisabled: {
       type: Boolean,
@@ -212,12 +210,13 @@ export default {
         // !isSafari
       );
     },
-    showAudioPlayStopButton() {
-      if (this.isEditorDisabled) return false;
-      return (
-        this.showAudioRecorder &&
-        (this.isRecordingAudio || !!this.recordingAudioState)
-      );
+    showMicInsteadOfSend() {
+      if (this.isNote || this.isOnPrivateNote) return false;
+      if (this.isAudioRecorderVisible || this.isRecordingAudio) return false;
+      return this.showAudioRecorderButton && this.isComposerEmpty;
+    },
+    showSendButton() {
+      return !this.isAudioRecorderVisible && !this.showMicInsteadOfSend;
     },
     showDictationButton() {
       if (this.isEditorDisabled) return false;
@@ -258,19 +257,6 @@ export default {
     },
     enableDragAndDrop() {
       return !this.newConversationModalActive;
-    },
-    audioRecorderPlayStopIcon() {
-      switch (this.recordingAudioState) {
-        // playing paused recording stopped inactive destroyed
-        case 'playing':
-          return 'i-ph-pause';
-        case 'paused':
-          return 'i-ph-play';
-        case 'stopped':
-          return 'i-ph-play';
-        default:
-          return 'i-ph-stop';
-      }
     },
     showMessageSignatureButton() {
       if (this.isEditorDisabled) return false;
@@ -436,27 +422,19 @@ export default {
     </div>
     <div class="right-wrap">
       <NextButton
-        v-if="showAudioRecorderButton"
+        v-if="showMicInsteadOfSend"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
-        :icon="!isRecordingAudio ? 'i-ph-microphone' : 'i-ph-microphone-slash'"
-        :color="isRecordingAudio ? 'ruby' : 'slate'"
-        :variant="isRecordingAudio ? 'solid' : 'ghost'"
+        icon="i-ph-microphone"
+        slate
+        ghost
         md
+        class="rotta-mic-send flex-shrink-0"
         data-test="audio-recorder-button"
         :aria-label="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
         @click="toggleAudioRecorder"
       />
       <NextButton
-        v-if="showAudioPlayStopButton"
-        :icon="audioRecorderPlayStopIcon"
-        slate
-        ghost
-        md
-        :label="recordingAudioDurationText"
-        data-test="audio-preview-button"
-        @click="toggleAudioRecorderPlayPause"
-      />
-      <NextButton
+        v-else-if="showSendButton"
         :label="sendButtonText"
         type="submit"
         sm
@@ -494,6 +472,10 @@ export default {
   &:hover button {
     @apply enabled:bg-n-slate-9/20;
   }
+}
+
+.right-wrap :deep(.rotta-mic-send) {
+  border-radius: 9999px;
 }
 
 .rotta-hidden-upload {

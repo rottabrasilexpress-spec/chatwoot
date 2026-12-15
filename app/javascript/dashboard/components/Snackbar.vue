@@ -20,14 +20,14 @@ export default {
 <template>
   <div>
     <div
-      class="shadow-sm rounded-lg items-center gap-3 inline-flex mb-2 max-w-[25rem] min-h-[1.875rem] min-w-[15rem] px-6 py-3 text-left"
+      class="rotta-toast shadow-sm rounded-lg items-center gap-3 inline-flex mb-2 max-w-[25rem] min-h-[1.875rem] min-w-[15rem] px-6 py-3 text-left"
       :class="
         action?.variant === 'danger'
-          ? 'bg-n-ruby-9 dark:bg-n-ruby-9'
+          ? 'is-danger bg-n-ruby-9 dark:bg-n-ruby-9'
           : 'bg-n-slate-12 dark:bg-n-slate-7'
       "
     >
-      <div class="text-sm font-medium text-white dark:text-white">
+      <div class="rotta-toast__text text-sm font-medium text-white dark:text-white">
         {{ message }}
       </div>
       <div v-if="action">

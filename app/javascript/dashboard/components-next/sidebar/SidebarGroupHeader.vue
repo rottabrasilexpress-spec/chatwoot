@@ -100,11 +100,11 @@ const count = computed(() =>
 }
 
 .rotta-nav-header.is-active :deep(.size-4) {
-  color: #2781f6;
+  color: rgb(var(--brand));
 }
 
 .rotta-nav-header:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 </style>

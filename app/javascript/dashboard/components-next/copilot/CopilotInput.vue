@@ -115,7 +115,7 @@ const addDictation = async file => {
       ref="textareaRef"
       v-model="message"
       :placeholder="placeholder || $t('CAPTAIN.COPILOT.SEND_MESSAGE')"
-      class="w-full reset-base bg-n-solid-1 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 min-h-[2.875rem] text-[0.8125rem] leading-5 border border-n-strong rounded-2xl shadow-sm transition-[border-color,box-shadow] duration-150 placeholder:text-n-slate-10 focus:outline-none focus:border-[#2781f6] focus:shadow-[0_0_0_3px_rgb(39_129_246/0.16)] resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12"
+      class="w-full reset-base bg-n-solid-1 ltr:pl-4 ltr:pr-12 rtl:pl-12 rtl:pr-4 py-3 min-h-[2.875rem] text-[0.8125rem] leading-5 border border-n-strong rounded-2xl shadow-sm transition-[border-color,box-shadow] duration-150 placeholder:text-n-slate-10 focus:outline-none focus:border-[rgb(var(--brand))] focus:shadow-[0_0_0_3px_var(--mac-focus)] resize-none overflow-y-auto max-h-[200px] mb-0 text-n-slate-12"
       rows="1"
       :class="{ 'ltr:pr-[5.25rem] rtl:pl-[5.25rem]': dictationConversationId }"
       @input="handleInput"
@@ -152,7 +152,7 @@ const addDictation = async file => {
       class="absolute ltr:right-[0.4375rem] rtl:left-[0.4375rem] bottom-[0.4375rem] h-8 w-8 rounded-full flex items-center justify-center transition-colors duration-150"
       :class="
         message.trim() && !disabled
-          ? 'bg-[#2781f6] text-white hover:bg-[#1a6fe0]'
+          ? 'bg-[rgb(var(--brand))] text-white hover:brightness-90'
           : 'bg-n-alpha-2 text-n-slate-10'
       "
       type="submit"

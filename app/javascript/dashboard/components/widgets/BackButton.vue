@@ -67,7 +67,7 @@ const buttonStyleClass = props.compact ? 'text-sm' : 'text-base';
 }
 
 .rotta-back-button:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 </style>

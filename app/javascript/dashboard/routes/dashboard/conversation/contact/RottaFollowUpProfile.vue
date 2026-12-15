@@ -260,7 +260,7 @@ onUnmounted(() => {
   border-radius: 0.75rem;
   padding: 0.875rem;
   background: rgba(var(--alpha-2));
-  box-shadow: inset 0 2px 0 #2781f6;
+  box-shadow: inset 0 2px 0 rgb(var(--brand));
 }
 
 .rotta-profile-follow-up header,

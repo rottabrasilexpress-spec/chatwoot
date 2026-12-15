@@ -591,6 +591,211 @@ describe('ReplyBox', () => {
       expect(context.isFinalizingAudioForSend).toBe(false);
     });
 
+    it('tells the bottom panel to swap send for mic only when the composer is empty', async () => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Api' },
+      });
+      wrapper.vm.message = '';
+      await nextTick();
+      expect(bottomPanel(wrapper).isComposerEmpty).toBe(true);
+      expect(bottomPanel(wrapper).isAudioRecorderVisible).toBe(false);
+
+      wrapper.vm.message = 'Olá';
+      await nextTick();
+      expect(bottomPanel(wrapper).isComposerEmpty).toBe(false);
+
+      wrapper.vm.message = '';
+      wrapper.vm.attachedFiles = [{ resource: { name: 'a.pdf' } }];
+      await nextTick();
+      expect(bottomPanel(wrapper).isComposerEmpty).toBe(false);
+
+      wrapper.vm.attachedFiles = [];
+      wrapper.vm.isRecordingAudio = true;
+      await nextTick();
+      expect(bottomPanel(wrapper).isAudioRecorderVisible).toBe(true);
+    });
+
+    it('discarding a voice note keeps the typed draft and drops only the audio', async () => {
+      const { wrapper } = mountWith({
+        inbox: { channel_type: 'Channel::Api' },
+      });
+      const otherFile = { resource: { name: 'a.pdf' } };
+      wrapper.vm.message = 'rascunho';
+      wrapper.vm.isRecordingAudio = true;
+      wrapper.vm.attachedFiles = [otherFile, { isVoiceMessage: true }];
+      await nextTick();
+
+      wrapper.vm.discardAudioRecording();
+      await nextTick();
+
+      expect(wrapper.vm.isRecordingAudio).toBe(false);
+      expect(wrapper.vm.hasRecordedAudio).toBe(false);
+      expect(wrapper.vm.showAudioRecorderEditor).toBe(false);
+      expect(wrapper.vm.message).toBe('rascunho');
+      expect(wrapper.vm.attachedFiles).toEqual([otherFile]);
+    });
+
+    it('shows the retry state on the bar when the voice note could not be attached', async () => {
+      const showSendFailed = vi.fn();
+      const context = {
+        $refs: {
+          audioRecorderInput: {
+            stopRecordingAndGetFile: vi.fn().mockResolvedValue({}),
+            showSendFailed,
+          },
+        },
+        isFinalizingAudioForSend: false,
+        hasRecordedAudio: true,
+        attachedFiles: [],
+        audioFileUploadPromise: Promise.resolve(false),
+      };
+
+      await expect(
+        ReplyBox.methods.finishAudioRecordingForSend.call(context)
+      ).resolves.toBe(false);
+      expect(showSendFailed).toHaveBeenCalledOnce();
+    });
+
+    it('puts the voice bar back in retry mode when the reply was not sent', async () => {
+      const showSendFailed = vi.fn();
+      const base = {
+        isRecordingAudio: true,
+        showAudioRecorderEditor: true,
+        finishAudioRecordingForSend: vi.fn().mockResolvedValue(true),
+        messageVariables: [],
+        $t: key => key,
+        showVoiceNoteSendFailed: ReplyBox.methods.showVoiceNoteSendFailed,
+      };
+
+      // (b)/(c): confirmOnSendReply refused (button disabled, mentions open…)
+      const refused = {
+        ...base,
+        message: '',
+        $refs: { audioRecorderInput: { showSendFailed } },
+        confirmOnSendReply: vi.fn(() => false),
+      };
+      await ReplyBox.methods.onSendReply.call(refused);
+      expect(showSendFailed).toHaveBeenCalledTimes(1);
+
+      // (a): undefined-variables dialog cancelled
+      const cancelled = {
+        ...base,
+        message: 'Oi {{contact.unknown}}',
+        $refs: {
+          audioRecorderInput: { showSendFailed },
+          confirmDialog: { showConfirmation: vi.fn().mockResolvedValue(false) },
+        },
+        confirmOnSendReply: vi.fn(() => true),
+      };
+      await ReplyBox.methods.onSendReply.call(cancelled);
+      expect(cancelled.confirmOnSendReply).not.toHaveBeenCalled();
+      expect(showSendFailed).toHaveBeenCalledTimes(2);
+
+      // sent: the bar is left alone (clearMessage resets it)
+      const sent = {
+        ...base,
+        message: '',
+        $refs: { audioRecorderInput: { showSendFailed } },
+        confirmOnSendReply: vi.fn(() => true),
+      };
+      await ReplyBox.methods.onSendReply.call(sent);
+      expect(showSendFailed).toHaveBeenCalledTimes(2);
+    });
+
+    it('confirmOnSendReply reports false when nothing is sent', () => {
+      expect(
+        ReplyBox.methods.confirmOnSendReply.call({
+          isReplyButtonDisabled: true,
+        })
+      ).toBe(false);
+      expect(
+        ReplyBox.methods.confirmOnSendReply.call({
+          isReplyButtonDisabled: false,
+          isSendingMessage: false,
+          showMentions: true,
+          message: '',
+          attachedFiles: [],
+        })
+      ).toBe(false);
+    });
+
+    it('retrying a failed voice note re-uploads the kept file before sending', async () => {
+      const file = {
+        name: 'voice.ogg',
+        type: 'audio/ogg',
+        size: 10,
+        file: new File(['a'], 'voice.ogg', { type: 'audio/ogg' }),
+      };
+      const recorder = {
+        getRecordedFile: vi.fn(() => file),
+        markSending: vi.fn(),
+        showSendFailed: vi.fn(),
+      };
+      const context = {
+        $refs: { audioRecorderInput: recorder },
+        attachedFiles: [],
+        isFinalizingAudioForSend: false,
+        audioFileUploadPromise: null,
+        hasVoiceAttachment: ReplyBox.methods.hasVoiceAttachment,
+        onFinishRecorder: ReplyBox.methods.onFinishRecorder,
+        onFileUpload: vi.fn(f => {
+          context.attachedFiles.push(f);
+        }),
+      };
+
+      const ready = ReplyBox.methods.retryAudioUploadForSend.call(context);
+      expect(context.isFinalizingAudioForSend).toBe(true);
+      await expect(ready).resolves.toBe(true);
+
+      expect(recorder.markSending).toHaveBeenCalledOnce();
+      expect(context.onFileUpload).toHaveBeenCalledWith(
+        expect.objectContaining({ name: 'voice.ogg', isVoiceMessage: true })
+      );
+      expect(recorder.showSendFailed).not.toHaveBeenCalled();
+      expect(context.isFinalizingAudioForSend).toBe(false);
+
+      // Already attached (e.g. the dialog was cancelled): no second upload.
+      await ReplyBox.methods.retryAudioUploadForSend.call(context);
+      expect(context.onFileUpload).toHaveBeenCalledOnce();
+    });
+
+    it('routes a send from a stopped voice bar through the retry upload', async () => {
+      const context = {
+        isRecordingAudio: false,
+        showAudioRecorderEditor: true,
+        hasRecordedAudio: true,
+        retryAudioUploadForSend: vi.fn().mockResolvedValue(true),
+        finishAudioRecordingForSend: vi.fn(),
+        message: '',
+        messageVariables: [],
+        $t: key => key,
+        confirmOnSendReply: vi.fn(() => true),
+        showVoiceNoteSendFailed: vi.fn(),
+      };
+      await ReplyBox.methods.onSendReply.call(context);
+      expect(context.retryAudioUploadForSend).toHaveBeenCalledOnce();
+      expect(context.finishAudioRecordingForSend).not.toHaveBeenCalled();
+      expect(context.confirmOnSendReply).toHaveBeenCalledOnce();
+
+      context.retryAudioUploadForSend.mockResolvedValueOnce(false);
+      await ReplyBox.methods.onSendReply.call(context);
+      expect(context.confirmOnSendReply).toHaveBeenCalledOnce();
+    });
+
+    it('closes the bar when conversion fails while a send is finalizing', () => {
+      const context = {
+        isFinalizingAudioForSend: true,
+        resetAudioRecorderInput: vi.fn(),
+        toggleAudioRecorder: vi.fn(),
+        $t: key => key,
+      };
+      ReplyBox.methods.onRecordError.call(context, {
+        error: new Error('conversion'),
+      });
+      expect(context.resetAudioRecorderInput).toHaveBeenCalledOnce();
+      expect(context.toggleAudioRecorder).not.toHaveBeenCalled();
+    });
+
     it('only confirms an audio send after finalizing the active recording', async () => {
       const confirmOnSendReply = vi.fn();
       const finishAudioRecordingForSend = vi.fn().mockResolvedValueOnce(true);

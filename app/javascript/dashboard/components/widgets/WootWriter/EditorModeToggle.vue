@@ -141,7 +141,7 @@ const selectMode = mode => {
 }
 
 .rotta-mode-tab:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 
@@ -160,7 +160,7 @@ const selectMode = mode => {
 
 .rotta-mode-tab--reply[data-active='true'] {
   color: #1a6fdc;
-  background: rgb(39 129 246 / 0.1);
+  background: rgb(var(--brand) / 0.1);
 }
 
 .rotta-mode-tab--note[data-active='true'] {

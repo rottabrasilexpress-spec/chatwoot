@@ -177,4 +177,40 @@ describe('message audio chip', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it('seeks 5 seconds with the arrow keys and toggles with space', async () => {
+    const wrapper = mountAudio('https://example.com/keys.ogg', { id: 901 });
+    const audio = wrapper.get('audio').element;
+    Object.defineProperty(audio, 'duration', { value: 60 });
+    audio.play = vi.fn(async () => {});
+    await wrapper.get('audio').trigger('loadedmetadata');
+
+    const waveform = wrapper.get('[role="slider"]');
+    await waveform.trigger('keydown', { key: 'ArrowRight' });
+    expect(audio.currentTime).toBe(5);
+    await waveform.trigger('keydown', { key: 'ArrowLeft' });
+    await waveform.trigger('keydown', { key: 'ArrowLeft' });
+    expect(audio.currentTime).toBe(0);
+
+    await waveform.trigger('keydown', { key: ' ' });
+    expect(audio.play).toHaveBeenCalledOnce();
+  });
+
+  it('marks an unplayed voice note until it is played', async () => {
+    window.localStorage.removeItem('rotta:played-voice-notes');
+    const wrapper = mountAudio('https://example.com/new.ogg', { id: 902 });
+    const audio = wrapper.get('audio').element;
+    audio.play = vi.fn(async () => {});
+
+    expect(wrapper.find('.rotta-audio--unplayed').exists()).toBe(true);
+    expect(wrapper.find('.rotta-audio__new').exists()).toBe(true);
+
+    await wrapper.get('.rotta-audio__play').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('.rotta-audio--unplayed').exists()).toBe(false);
+    expect(
+      JSON.parse(window.localStorage.getItem('rotta:played-voice-notes'))
+    ).toContain('902');
+  });
 });

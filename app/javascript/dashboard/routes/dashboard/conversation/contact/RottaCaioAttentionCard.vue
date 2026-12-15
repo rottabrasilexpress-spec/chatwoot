@@ -100,8 +100,8 @@ const sourceLabel = computed(() => {
   align-items: flex-start;
   border-radius: 0.5rem;
   padding: 0.5rem 0.625rem;
-  background: rgba(39, 129, 246, 0.1);
-  color: #2781f6;
+  background: rgb(var(--brand) / 0.1);
+  color: rgb(var(--brand));
 }
 
 .rotta-caio-card__recovered div {

@@ -10,7 +10,7 @@ defineProps({
 <template>
   <div class="flex flex-col items-end gap-1 pl-8">
     <div
-      class="max-w-full rounded-[1.125rem] rounded-br-md bg-[#2781f6] px-3.5 py-2 text-[0.8125rem] leading-5 text-white break-words whitespace-pre-wrap"
+      class="max-w-full rounded-[1.125rem] rounded-br-md bg-[rgb(var(--brand))] px-3.5 py-2 text-[0.8125rem] leading-5 text-white break-words whitespace-pre-wrap"
     >
       {{ message.content }}
     </div>

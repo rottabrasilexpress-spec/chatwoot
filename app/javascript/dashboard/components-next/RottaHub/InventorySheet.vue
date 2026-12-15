@@ -1232,49 +1232,50 @@ defineExpose({ open });
 /* Palette: muted, warm glass (light) and smoked glass (dark). */
 .inv-panel,
 .inv-dock {
-  --g-window: rgb(249 247 242 / 0.8);
-  --g-side: rgb(255 255 255 / 0.46);
-  --g-card: rgb(255 255 255 / 0.66);
-  --g-hover: rgb(61 57 41 / 0.06);
-  --g-press: rgb(61 57 41 / 0.11);
-  --g-line: rgb(61 57 41 / 0.09);
+  /* Same muted palette as the rest of the app (_rotta-macos.scss) */
+  --g-window: rgb(250 250 250 / 0.82);
+  --g-side: rgb(255 255 255 / 0.5);
+  --g-card: rgb(255 255 255 / 0.72);
+  --g-hover: rgb(13 13 13 / 0.05);
+  --g-press: rgb(13 13 13 / 0.08);
+  --g-line: rgb(13 13 13 / 0.08);
   --g-edge: rgb(255 255 255 / 0.75);
-  --ink: #2f2c27;
-  --ink-2: #6d685e;
-  --ink-3: #9b958a;
-  --accent: #b5694d;
+  --ink: #181818;
+  --ink-2: #5d5d5d;
+  --ink-3: #8f8f8f;
+  --accent: #4b5d78;
   --accent-ink: #fff;
-  --accent-soft: rgb(181 105 77 / 0.13);
-  --accent-2: #5f7589;
-  --sage: #6b8c6d;
-  --sage-soft: rgb(107 140 109 / 0.15);
-  --brick: #ad5247;
-  --brick-soft: rgb(173 82 71 / 0.1);
-  --focus: rgb(181 105 77 / 0.45);
+  --accent-soft: rgb(75 93 120 / 0.12);
+  --accent-2: #4b5d78;
+  --sage: #4f7a5f;
+  --sage-soft: rgb(79 122 95 / 0.14);
+  --brick: #a25353;
+  --brick-soft: rgb(162 83 83 / 0.1);
+  --focus: rgb(75 93 120 / 0.45);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
     system-ui, sans-serif;
   color: var(--ink);
 }
 :global(.dark .inv-panel),
 :global(.dark .inv-dock) {
-  --g-window: rgb(39 37 34 / 0.8);
+  --g-window: rgb(33 33 33 / 0.82);
   --g-side: rgb(255 255 255 / 0.05);
-  --g-card: rgb(255 255 255 / 0.065);
+  --g-card: rgb(255 255 255 / 0.06);
   --g-hover: rgb(255 255 255 / 0.06);
-  --g-press: rgb(255 255 255 / 0.11);
+  --g-press: rgb(255 255 255 / 0.1);
   --g-line: rgb(255 255 255 / 0.08);
-  --g-edge: rgb(255 255 255 / 0.13);
-  --ink: #ece8df;
-  --ink-2: #aba497;
-  --ink-3: #7f796e;
-  --accent: #c98366;
-  --accent-soft: rgb(201 131 102 / 0.16);
-  --accent-2: #98adc0;
-  --sage: #8fae90;
-  --sage-soft: rgb(143 174 144 / 0.16);
-  --brick: #d6786d;
-  --brick-soft: rgb(214 120 109 / 0.13);
-  --focus: rgb(201 131 102 / 0.5);
+  --g-edge: rgb(255 255 255 / 0.12);
+  --ink: #ececec;
+  --ink-2: #afafaf;
+  --ink-3: #8f8f8f;
+  --accent: #5d708e;
+  --accent-soft: rgb(147 164 189 / 0.16);
+  --accent-2: #93a4bd;
+  --sage: #86b096;
+  --sage-soft: rgb(134 176 150 / 0.16);
+  --brick: #d69292;
+  --brick-soft: rgb(214 146 146 / 0.13);
+  --focus: rgb(147 164 189 / 0.5);
 }
 
 /* Window */

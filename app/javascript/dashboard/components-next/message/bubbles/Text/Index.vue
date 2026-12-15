@@ -4,14 +4,25 @@ import BaseBubble from 'next/message/bubbles/Base.vue';
 import FormattedContent from './FormattedContent.vue';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
-import { MESSAGE_TYPES } from '../../constants';
+import {
+  ATTACHMENT_TYPES,
+  MESSAGE_TYPES,
+  MESSAGE_VARIANTS,
+} from '../../constants';
 import { useMessageContext } from '../../provider.js';
 import { useTranslations } from 'dashboard/composables/useTranslations';
 import { getMessageDisplayContent } from '../../helpers/messageContent';
+import { emojiOnlyCount } from '../../helpers/rottaMessageUi';
 import { useI18n } from 'vue-i18n';
 
-const { content, attachments, contentAttributes, messageType } =
-  useMessageContext();
+const {
+  content,
+  attachments,
+  contentAttributes,
+  messageType,
+  variant,
+  inReplyTo,
+} = useMessageContext();
 const { t } = useI18n();
 
 const { hasTranslations, translationContent } =
@@ -50,9 +61,58 @@ const isTemplate = computed(() => {
   return messageType.value === MESSAGE_TYPES.TEMPLATE;
 });
 
+const allAttachments = computed(() =>
+  Array.isArray(attachments.value) ? attachments.value : []
+);
+const MEDIA_TYPES = [ATTACHMENT_TYPES.IMAGE, ATTACHMENT_TYPES.VIDEO];
+const hasMedia = computed(() =>
+  allAttachments.value.some(item => MEDIA_TYPES.includes(item.fileType))
+);
+const hasOtherAttachments = computed(() =>
+  allAttachments.value.some(item => !MEDIA_TYPES.includes(item.fileType))
+);
+
 const isEmpty = computed(() => {
-  return !displayedContent.value && !attachments.value?.length;
+  return !displayedContent.value && !allAttachments.value.length;
 });
+
+// WhatsApp draws a message of 1–3 emoji large and without a bubble.
+const emojiCount = computed(() => {
+  if (isDeletedMessage.value || hasTranslations.value || inReplyTo?.value)
+    return 0;
+  if (allAttachments.value.length) return 0;
+  const bubbleVariants = [
+    MESSAGE_VARIANTS.USER,
+    MESSAGE_VARIANTS.AGENT,
+    MESSAGE_VARIANTS.BOT,
+  ];
+  if (!bubbleVariants.includes(variant?.value)) return 0;
+  return emojiOnlyCount(displayedContent.value);
+});
+
+const isTemplateWithEmail = computed(
+  () => isTemplate.value && !!contentAttributes.value?.submittedEmail
+);
+
+// Photos and videos only, no text: the time sits on the picture.
+const isMediaOnly = computed(
+  () =>
+    hasMedia.value &&
+    !hasOtherAttachments.value &&
+    !displayedContent.value &&
+    !isTemplateWithEmail.value
+);
+
+// The time can share the last line only when the text ends the bubble.
+const inlineMeta = computed(
+  () =>
+    !!displayedContent.value &&
+    !hasTranslations.value &&
+    !hasOtherAttachments.value &&
+    !isTemplateWithEmail.value
+);
+
+const bubbleName = computed(() => (isMediaOnly.value ? 'image' : 'text'));
 
 const handleSeeOriginal = () => {
   renderOriginal.value = !renderOriginal.value;
@@ -61,22 +121,62 @@ const handleSeeOriginal = () => {
 
 <template>
   <BaseBubble
-    class="px-3 pb-1.5 pt-2"
-    :class="{ 'rotta-deleted-message': isDeletedMessage }"
-    data-bubble-name="text"
+    v-if="emojiCount"
+    bare
+    data-bubble-name="emoji"
+    :aria-label="t('ROTTA_MESSAGE.EMOJI_ONLY_LABEL')"
   >
-    <div class="gap-3 flex flex-col">
-      <span v-if="isEmpty" class="text-n-slate-11">
+    <span class="rotta-emoji-only" :class="`rotta-emoji-only--${emojiCount}`">{{
+      displayedContent.trim()
+    }}</span>
+  </BaseBubble>
+  <BaseBubble
+    v-else
+    :class="[
+      isMediaOnly ? 'overflow-hidden p-1' : 'px-2.5 pb-1.5 pt-1.5',
+      { 'rotta-bubble--media': hasMedia },
+    ]"
+    :inline-meta="inlineMeta"
+    :data-bubble-name="bubbleName"
+  >
+    <div class="flex flex-col gap-1.5">
+      <AttachmentChips
+        v-if="hasMedia"
+        only="media"
+        :attachments="allAttachments"
+        :class="isMediaOnly ? '' : 'rotta-media-in-text'"
+      />
+      <span
+        v-if="isEmpty"
+        class="text-n-slate-11"
+        :class="{ 'rotta-deleted-message': isDeletedMessage }"
+      >
         {{ $t('CONVERSATION.NO_CONTENT') }}
       </span>
-      <FormattedContent v-if="displayedContent" :content="displayedContent" />
+      <div
+        v-if="displayedContent"
+        class="flex items-start gap-1.5"
+        :class="{ 'rotta-deleted-message': isDeletedMessage }"
+      >
+        <span
+          v-if="isDeletedMessage"
+          class="i-lucide-ban mt-[3px] size-3.5 shrink-0"
+          aria-hidden="true"
+        />
+        <FormattedContent :content="displayedContent" class="min-w-0" />
+      </div>
       <TranslationToggle
         v-if="hasTranslations"
-        class="-mt-3"
+        class="-mt-1.5"
         :showing-original="renderOriginal"
         @toggle="handleSeeOriginal"
       />
-      <AttachmentChips :attachments="attachments" class="gap-2" />
+      <AttachmentChips
+        v-if="hasOtherAttachments"
+        only="other"
+        :attachments="allAttachments"
+        class="gap-2"
+      />
       <template v-if="isTemplate">
         <div
           v-if="contentAttributes.submittedEmail"
@@ -94,12 +194,41 @@ p:last-child {
   margin-bottom: 0;
 }
 
+/* WhatsApp: deleted messages read as a quiet italic grey note. */
 .rotta-deleted-message {
-  color: #dc2626 !important;
-  font-weight: 600;
+  color: rgb(var(--slate-10)) !important;
+  font-style: italic;
 }
 
 .rotta-deleted-message :deep(*) {
   color: inherit !important;
+}
+
+/* WhatsApp: a photo's bubble is as wide as the photo; the caption wraps. */
+.rotta-bubble--media {
+  max-width: calc(330px + 0.5rem);
+}
+
+/* Media sits flush with a 4px frame above the caption. */
+.rotta-media-in-text {
+  margin: -0.125rem -0.375rem 0.125rem;
+}
+
+.rotta-emoji-only {
+  display: block;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+}
+
+.rotta-emoji-only--1 {
+  font-size: 3rem;
+}
+
+.rotta-emoji-only--2 {
+  font-size: 2.5rem;
+}
+
+.rotta-emoji-only--3 {
+  font-size: 2.125rem;
 }
 </style>

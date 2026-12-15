@@ -480,7 +480,7 @@ defineExpose({ close });
 }
 
 .rotta-attach__trigger:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 
@@ -605,8 +605,8 @@ defineExpose({ close });
 
 .rotta-attach__field input:focus {
   outline: none;
-  border-color: #2781f6;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+  border-color: rgb(var(--brand));
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
 }
 
 .rotta-attach__actions {

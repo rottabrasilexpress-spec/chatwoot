@@ -1,10 +1,16 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useMessageContext } from '../provider.js';
 import BaseBubble from './Base.vue';
-import Icon from 'next/icon/Icon.vue';
+import PdfPreview from '../chips/PdfPreview.vue';
+import { loadPdfPages, pdfPagesFor } from '../chips/pdfPages.js';
+import {
+  documentMetaLine,
+  fileKind,
+  middleEllipsis,
+} from '../helpers/rottaMessageUi';
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 
 const { attachments } = useMessageContext();
@@ -24,276 +30,190 @@ const fileName = computed(() => {
 });
 
 const extension = computed(() => {
+  const fromAttachment = String(attachment.value.extension || '')
+    .replace('.', '')
+    .toLowerCase();
+  if (fromAttachment) return fromAttachment;
   const parts = fileName.value.split('.');
   return parts.length > 1 ? parts.pop().toLowerCase() : '';
 });
 
-// Same colour language as WhatsApp's document badges.
-const BADGE_TONES = {
-  pdf: 'rotta-doc__badge--pdf',
-  doc: 'rotta-doc__badge--doc',
-  docx: 'rotta-doc__badge--doc',
-  xls: 'rotta-doc__badge--sheet',
-  xlsx: 'rotta-doc__badge--sheet',
-  csv: 'rotta-doc__badge--sheet',
-  ppt: 'rotta-doc__badge--slides',
-  pptx: 'rotta-doc__badge--slides',
-};
-const badgeTone = computed(() => BADGE_TONES[extension.value] || '');
-
-const formatSize = bytes => {
-  if (!bytes) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} kB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
-};
-
-const details = computed(() =>
-  [extension.value.toUpperCase(), formatSize(attachment.value.fileSize)]
-    .filter(Boolean)
-    .join(' • ')
-);
-
-const PDF_COPY = Object.freeze({
-  badge: 'PDF',
-  download: 'Baixar',
-  close: 'Fechar visualização',
-  loading: 'Carregando o PDF…',
-  error: 'Não foi possível carregar a visualização deste PDF.',
-  retry: 'Tentar de novo',
-});
-
-// PDFs open in a viewer inside the page instead of downloading.
-const isPdf = computed(() => extension.value === 'pdf');
-const isPreviewOpen = ref(false);
-const previewState = ref('idle');
-const previewSrc = ref('');
-let objectUrl = '';
+const kind = computed(() => fileKind(extension.value));
+const isPdf = computed(() => kind.value.kind === 'pdf');
+const shortName = computed(() => middleEllipsis(fileName.value, 30));
 
 // Same-origin links let `download` save the file instead of opening a tab.
 const fileUrl = computed(() => sameOriginStorageUrl(url.value));
 
-const releasePreview = () => {
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
-  objectUrl = '';
-  previewSrc.value = '';
-};
+const pages = computed(() => (isPdf.value ? pdfPagesFor(fileUrl.value) : 0));
+const details = computed(() =>
+  documentMetaLine({
+    extension: extension.value,
+    pages: pages.value,
+    size: attachment.value.fileSize,
+  })
+);
 
-const loadPreview = async () => {
-  previewState.value = 'loading';
-  try {
-    const response = await fetch(fileUrl.value, {
-      credentials: 'same-origin',
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    if (!isPreviewOpen.value) return;
-    objectUrl = URL.createObjectURL(
-      new Blob([blob], { type: 'application/pdf' })
-    );
-    previewSrc.value = objectUrl;
-    previewState.value = 'ready';
-  } catch {
-    previewState.value = 'error';
-  }
-};
-
+const isPreviewOpen = ref(false);
 const openPreview = () => {
-  if (!url.value) return;
-  isPreviewOpen.value = true;
-  loadPreview();
+  if (url.value) isPreviewOpen.value = true;
 };
 
-const closePreview = () => {
-  isPreviewOpen.value = false;
-  previewState.value = 'idle';
-  releasePreview();
-};
-
-const onKeydown = event => {
-  if (event.key === 'Escape') closePreview();
-};
-
-watch(isPreviewOpen, open => {
-  if (open) window.addEventListener('keydown', onKeydown);
-  else window.removeEventListener('keydown', onKeydown);
+// Count the PDF's pages once the card scrolls into view.
+const cardEl = ref(null);
+let observer = null;
+onMounted(() => {
+  if (!isPdf.value) return;
+  const count = () => loadPdfPages(fileUrl.value, attachment.value.fileSize);
+  if (typeof IntersectionObserver === 'undefined' || !cardEl.value) {
+    count();
+    return;
+  }
+  observer = new IntersectionObserver(entries => {
+    if (!entries.some(entry => entry.isIntersecting)) return;
+    observer?.disconnect();
+    observer = null;
+    count();
+  });
+  observer.observe(cardEl.value);
 });
-
-onBeforeUnmount(() => {
-  window.removeEventListener('keydown', onKeydown);
-  releasePreview();
-});
+onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
   <BaseBubble class="p-1" data-bubble-name="document">
-    <div v-if="isPdf" class="rotta-doc">
+    <div
+      ref="cardEl"
+      class="rotta-doc"
+      :class="`rotta-doc--${kind.kind}`"
+      :title="fileName"
+    >
       <button
+        v-if="isPdf"
         type="button"
         class="rotta-doc__open"
-        :title="`Visualizar ${fileName}`"
-        @click="openPreview"
+        :aria-label="t('ROTTA_MESSAGE.DOCUMENT.OPEN', { name: fileName })"
+        @click.stop="openPreview"
       >
-        <span class="rotta-doc__badge" :class="badgeTone" aria-hidden="true">
-          {{ PDF_COPY.badge }}
+        <span class="rotta-doc__icon" aria-hidden="true">
+          <span :class="kind.icon" class="size-5" />
         </span>
         <span class="rotta-doc__body">
-          <span class="rotta-doc__name">{{ fileName }}</span>
+          <span class="rotta-doc__name">{{ shortName }}</span>
           <span v-if="details" class="rotta-doc__info">{{ details }}</span>
         </span>
       </button>
+      <a
+        v-else
+        :href="fileUrl"
+        target="_blank"
+        rel="noreferrer noopener nofollow"
+        class="rotta-doc__open"
+        :aria-label="t('ROTTA_MESSAGE.DOCUMENT.OPEN', { name: fileName })"
+      >
+        <span class="rotta-doc__icon" aria-hidden="true">
+          <span :class="kind.icon" class="size-5" />
+        </span>
+        <span class="rotta-doc__body">
+          <span class="rotta-doc__name">{{ shortName }}</span>
+          <span v-if="details" class="rotta-doc__info">{{ details }}</span>
+        </span>
+      </a>
       <a
         :href="fileUrl"
         :download="fileName"
         target="_blank"
         rel="noreferrer noopener nofollow"
         class="rotta-doc__download"
-        :title="`${$t('CONVERSATION.DOWNLOAD')} ${fileName}`"
-        :aria-label="`${$t('CONVERSATION.DOWNLOAD')} ${fileName}`"
+        :title="t('ROTTA_MESSAGE.DOCUMENT.DOWNLOAD', { name: fileName })"
+        :aria-label="t('ROTTA_MESSAGE.DOCUMENT.DOWNLOAD', { name: fileName })"
+        @click.stop
       >
-        <Icon icon="i-lucide-arrow-down-to-line" class="size-4" />
+        <span class="i-lucide-arrow-down-to-line size-4" aria-hidden="true" />
       </a>
     </div>
-    <a
-      v-else
-      :href="fileUrl"
-      target="_blank"
-      rel="noreferrer noopener nofollow"
-      class="rotta-doc"
-      :title="`${$t('CONVERSATION.DOWNLOAD')} ${fileName}`"
-    >
-      <span class="rotta-doc__badge" :class="badgeTone" aria-hidden="true">
-        {{ extension.slice(0, 4) || 'DOC' }}
-      </span>
-      <span class="rotta-doc__body">
-        <span class="rotta-doc__name">{{ fileName }}</span>
-        <span v-if="details" class="rotta-doc__info">{{ details }}</span>
-      </span>
-      <span class="rotta-doc__download" aria-hidden="true">
-        <Icon icon="i-lucide-arrow-down-to-line" class="size-4" />
-      </span>
-    </a>
-
-    <Teleport to="body">
-      <div
-        v-if="isPreviewOpen"
-        class="rotta-pdf"
-        role="dialog"
-        aria-modal="true"
-        :aria-label="`Visualização de ${fileName}`"
-        @click.self="closePreview"
-      >
-        <div class="rotta-pdf__sheet">
-          <header class="rotta-pdf__header">
-            <span class="rotta-pdf__badge" aria-hidden="true">
-              {{ PDF_COPY.badge }}
-            </span>
-            <span class="rotta-pdf__title">
-              <span class="rotta-pdf__name">{{ fileName }}</span>
-              <span v-if="details" class="rotta-pdf__info">{{ details }}</span>
-            </span>
-            <a
-              :href="fileUrl"
-              :download="fileName"
-              target="_blank"
-              rel="noreferrer noopener nofollow"
-              class="rotta-pdf__action"
-            >
-              <Icon icon="i-lucide-arrow-down-to-line" class="size-4" />
-              <span>{{ PDF_COPY.download }}</span>
-            </a>
-            <button
-              type="button"
-              class="rotta-pdf__close"
-              :aria-label="PDF_COPY.close"
-              @click="closePreview"
-            >
-              <Icon icon="i-lucide-x" class="size-5" />
-            </button>
-          </header>
-          <div class="rotta-pdf__body">
-            <iframe
-              v-if="previewState === 'ready'"
-              :src="previewSrc"
-              :title="fileName"
-              class="rotta-pdf__frame"
-            />
-            <div v-else-if="previewState === 'error'" class="rotta-pdf__status">
-              <Icon icon="i-lucide-file-x" class="size-8" />
-              <p>{{ PDF_COPY.error }}</p>
-              <button
-                type="button"
-                class="rotta-pdf__retry"
-                @click="loadPreview"
-              >
-                {{ PDF_COPY.retry }}
-              </button>
-            </div>
-            <div v-else class="rotta-pdf__status">
-              <Icon icon="i-lucide-loader-circle" class="size-7 animate-spin" />
-              <p>{{ PDF_COPY.loading }}</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </Teleport>
+    <PdfPreview
+      v-if="isPdf"
+      v-model:open="isPreviewOpen"
+      :url="fileUrl"
+      :file-name="fileName"
+      :meta="details"
+    />
   </BaseBubble>
 </template>
 
 <style scoped>
+/* WhatsApp document card: tinted row filling the bubble with a 4px frame. */
 .rotta-doc {
+  --doc-tint: var(--slate-9);
+  --doc-ink: var(--slate-11);
+
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.25rem;
   box-sizing: border-box;
   width: 18.5rem;
   max-width: 100%;
-  padding: 0.625rem 0.75rem 0.625rem 0.625rem;
-  color: #111b21;
-  text-decoration: none;
-  background: rgb(11 20 26 / 0.045);
+  padding: 0.5rem 0.5rem 0.5rem 0.5rem;
+  color: rgb(var(--slate-12));
+  background: rgb(var(--slate-12) / 0.045);
   border-radius: 9px;
-  transition: background-color 120ms ease;
+  transition: background-color 150ms var(--mac-ease, ease);
 }
 
 .rotta-doc:hover {
-  background: rgb(11 20 26 / 0.08);
+  background: rgb(var(--slate-12) / 0.075);
 }
 
-.rotta-doc:focus-visible {
-  outline: 2px solid #2781f6;
-  outline-offset: 2px;
+.rotta-doc--pdf {
+  --doc-tint: var(--ruby-9);
+  --doc-ink: var(--ruby-11);
 }
 
-.rotta-doc__badge {
+.rotta-doc--doc {
+  --doc-tint: var(--blue-9);
+  --doc-ink: var(--blue-11);
+}
+
+.rotta-doc--sheet {
+  --doc-tint: var(--teal-9);
+  --doc-ink: var(--teal-11);
+}
+
+.rotta-doc--slides {
+  --doc-tint: var(--amber-9);
+  --doc-ink: var(--amber-11);
+}
+
+.rotta-doc__open {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.rotta-doc__open {
+  cursor: zoom-in;
+}
+
+.rotta-doc__icon {
   display: grid;
   flex: 0 0 auto;
-  width: 2.125rem;
-  height: 2.625rem;
+  width: 2.375rem;
+  height: 2.75rem;
   place-items: center;
-  color: #fff;
-  font-size: 0.5625rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  background: #8696a0;
-  border-radius: 5px;
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
-}
-
-.rotta-doc__badge--pdf {
-  background: #e5483f;
-}
-
-.rotta-doc__badge--doc {
-  background: #2b6fdc;
-}
-
-.rotta-doc__badge--sheet {
-  background: #1f8f4e;
-}
-
-.rotta-doc__badge--slides {
-  background: #e0751f;
+  color: rgb(var(--doc-ink));
+  background: rgb(var(--doc-tint) / 0.14);
+  border-radius: 6px;
 }
 
 .rotta-doc__body {
@@ -313,239 +233,45 @@ onBeforeUnmount(() => {
 }
 
 .rotta-doc__info {
-  color: #667781;
-  font-size: 0.6875rem;
+  color: rgb(var(--slate-10));
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
 
 .rotta-doc__download {
   display: grid;
   flex: 0 0 auto;
-  width: 2rem;
-  height: 2rem;
-  place-items: center;
-  color: #54656f;
-  border: 1px solid rgb(11 20 26 / 0.15);
-  border-radius: 999px;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease;
-}
-
-.rotta-doc:hover .rotta-doc__download {
-  color: #111b21;
-  background: #fff;
-}
-
-/* PDF card: the body opens the viewer, the circle downloads. */
-.rotta-doc__open {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0;
-  color: inherit;
-  text-align: start;
-  background: none;
-  border: 0;
-  cursor: zoom-in;
-}
-
-.rotta-doc__open:focus-visible,
-a.rotta-doc__download:focus-visible {
-  outline: 2px solid #2781f6;
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-
-a.rotta-doc__download {
-  text-decoration: none;
-}
-
-a.rotta-doc__download:hover {
-  color: #111b21;
-  background: #fff;
-}
-
-.rotta-pdf {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1.5rem;
-  background: rgb(11 20 26 / 0.62);
-  animation: rotta-pdf-fade 140ms ease-out;
-}
-
-.rotta-pdf__sheet {
-  display: flex;
-  flex-direction: column;
-  width: min(62rem, 100%);
-  height: min(56rem, 100%);
-  overflow: hidden;
-  background: #fff;
-  border-radius: 14px;
-  box-shadow: 0 24px 64px rgb(11 20 26 / 0.35);
-  animation: rotta-pdf-rise 160ms ease-out;
-}
-
-.rotta-pdf__header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 0.75rem 0.75rem 1rem;
-  border-bottom: 1px solid rgb(11 20 26 / 0.08);
-}
-
-.rotta-pdf__badge {
-  display: grid;
-  flex: 0 0 auto;
-  width: 1.875rem;
-  height: 2.25rem;
-  place-items: center;
-  color: #fff;
-  font-size: 0.5rem;
-  font-weight: 700;
-  background: #e5483f;
-  border-radius: 5px;
-}
-
-.rotta-pdf__title {
-  display: flex;
-  flex: 1 1 auto;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.rotta-pdf__name {
-  overflow: hidden;
-  color: #111b21;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.rotta-pdf__info {
-  color: #667781;
-  font-size: 0.75rem;
-}
-
-.rotta-pdf__action {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.375rem;
-  height: 2.25rem;
-  padding: 0 0.875rem;
-  color: #111b21;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  text-decoration: none;
-  border: 1px solid rgb(11 20 26 / 0.15);
-  border-radius: 999px;
-}
-
-.rotta-pdf__action:hover {
-  background: rgb(11 20 26 / 0.05);
-}
-
-.rotta-pdf__close {
-  display: grid;
-  flex: 0 0 auto;
   width: 2.25rem;
   height: 2.25rem;
   place-items: center;
-  color: #54656f;
-  background: none;
-  border: 0;
+  color: rgb(var(--slate-11));
+  text-decoration: none;
   border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--mac-hairline);
+  transition:
+    background-color 150ms var(--mac-ease, ease),
+    color 150ms var(--mac-ease, ease);
 }
 
-.rotta-pdf__close:hover {
-  color: #111b21;
-  background: rgb(11 20 26 / 0.06);
+.rotta-doc__download:hover {
+  color: rgb(var(--slate-12));
+  background: var(--mac-hover);
 }
 
-.rotta-pdf__action:focus-visible,
-.rotta-pdf__close:focus-visible,
-.rotta-pdf__retry:focus-visible {
-  outline: 2px solid #2781f6;
+.rotta-doc__download:active {
+  background: var(--mac-press);
+}
+
+.rotta-doc__open:focus-visible,
+.rotta-doc__download:focus-visible {
+  outline: 2px solid var(--mac-focus);
   outline-offset: 2px;
 }
 
-.rotta-pdf__body {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  background: #e9edef;
-}
-
-.rotta-pdf__frame {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.rotta-pdf__status {
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  color: #54656f;
-  font-size: 0.875rem;
-}
-
-.rotta-pdf__retry {
-  height: 2.25rem;
-  padding: 0 1rem;
-  color: #fff;
-  font-weight: 600;
-  background: #2781f6;
-  border: 0;
-  border-radius: 999px;
-}
-
-@media (max-width: 640px) {
-  .rotta-pdf {
-    padding: 0;
-  }
-
-  .rotta-pdf__sheet {
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-  }
-
-  .rotta-pdf__action span {
-    display: none;
-  }
-}
-
-@keyframes rotta-pdf-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes rotta-pdf-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.985);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .rotta-pdf,
-  .rotta-pdf__sheet {
-    animation: none;
+  .rotta-doc,
+  .rotta-doc__download {
+    transition: none;
   }
 }
 </style>

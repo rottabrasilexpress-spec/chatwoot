@@ -93,7 +93,7 @@ const itemStyle = computed(() =>
 }
 
 .rotta-nav-item:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 
@@ -135,11 +135,11 @@ const itemStyle = computed(() =>
 }
 
 .rotta-nav-item.is-active:not(.has-color)::before {
-  background: #2781f6;
+  background: rgb(var(--brand));
 }
 
 .rotta-nav-item.is-active:not(.has-color) .rotta-nav-icon {
-  color: #2781f6;
+  color: rgb(var(--brand));
 }
 
 .rotta-nav-item.is-active .rotta-nav-label {

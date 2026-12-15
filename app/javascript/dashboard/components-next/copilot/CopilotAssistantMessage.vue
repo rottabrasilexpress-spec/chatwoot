@@ -78,7 +78,7 @@ const useCopilotResponse = () => {
     />
     <div
       v-if="suggestedReply"
-      class="mt-1 flex flex-col gap-2 rounded-[0.875rem] border border-[rgb(39_129_246/0.18)] bg-[rgb(39_129_246/0.06)] p-3"
+      class="mt-1 flex flex-col gap-2 rounded-[0.875rem] border border-n-blue-5 bg-n-blue-2 p-3"
     >
       <div
         class="flex items-center gap-1.5 text-xs font-semibold text-[#1f6fd6]"

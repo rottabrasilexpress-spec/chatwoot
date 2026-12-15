@@ -298,6 +298,18 @@
       "TIP_DICTATION_ICON": "Falar e transcrever para texto",
       "TIP_AUDIORECORDER_PERMISSION": "Permitir acesso ao áudio",
       "TIP_AUDIORECORDER_ERROR": "Não foi possível abrir o áudio",
+      "VOICE_RECORDER": {
+        "LABEL": "Gravador de mensagem de voz",
+        "DISCARD": "Descartar",
+        "PAUSE_RECORDING": "Pausar gravação",
+        "RESUME_RECORDING": "Continuar gravando",
+        "PLAY_PREVIEW": "Ouvir",
+        "PAUSE_PREVIEW": "Pausar",
+        "SEND": "Enviar áudio",
+        "RECORDING": "Gravando",
+        "PAUSED": "Gravação pausada",
+        "SENDING": "Enviando áudio"
+      },
       "AUDIO_CONVERSION_FAILED": "Falha na conversão do áudio. Tente novamente.",
       "DICTATION_RECORDING": "Gravando ditado. Clique novamente para parar.",
       "DICTATION_PERMISSION_ERROR": "Permita o acesso ao microfone para usar o ditado.",

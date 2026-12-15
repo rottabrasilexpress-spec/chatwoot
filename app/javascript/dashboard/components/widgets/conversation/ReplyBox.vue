@@ -428,6 +428,9 @@ export default {
     showAudioRecorder() {
       return !this.isOnPrivateNote && this.showFileUpload;
     },
+    isComposerEmpty() {
+      return !this.hasAttachments && !this.hasMeaningfulEditorContent;
+    },
     showAudioRecorderEditor() {
       return (
         this.showAudioRecorder &&
@@ -838,6 +841,8 @@ export default {
         },
         Enter: {
           action: e => {
+            // The voice-note bar owns Enter (send) and Esc (discard).
+            if (this.showAudioRecorderEditor) return;
             if (this.isAValidEvent('enter') && this.canSendFromKeyboard(e)) {
               this.onSendReply();
               e.preventDefault();
@@ -847,6 +852,7 @@ export default {
         },
         '$mod+Enter': {
           action: e => {
+            if (this.showAudioRecorderEditor) return;
             if (this.copilot.isActive.value && this.isFocused) {
               this.onSubmitCopilotReply();
             } else if (
@@ -939,9 +945,11 @@ export default {
     hideContentTemplatesModal() {
       this.showContentTemplatesModal = false;
     },
+    // Returns true when the reply was sent (or queued behind the active
+    // send), false when nothing went out.
     confirmOnSendReply() {
       if (this.isReplyButtonDisabled) {
-        return;
+        return false;
       }
 
       const fingerprint = JSON.stringify({
@@ -963,8 +971,9 @@ export default {
             isPrivate: this.isPrivate,
           };
         }
-        return;
+        return true;
       }
+      if (this.showMentions) return false;
       this.isSendingMessage = true;
       this.activeSendFingerprint = fingerprint;
 
@@ -1036,6 +1045,7 @@ export default {
           this.$nextTick(() => this.confirmOnSendReply());
         }
       });
+      return true;
     },
     sendMessageAsMultipleMessages(message, copilotAcceptedMessage = '') {
       const messages = this.getMultipleMessagesPayload(message);
@@ -1111,8 +1121,12 @@ export default {
       // While the Copilot is open, the draft behind it is never sent.
       if (this.copilot?.isActive?.value) return;
 
+      const isVoiceNoteSend = this.showAudioRecorderEditor;
       if (this.isRecordingAudio) {
         const audioReady = await this.finishAudioRecordingForSend();
+        if (!audioReady) return;
+      } else if (isVoiceNoteSend && this.hasRecordedAudio) {
+        const audioReady = await this.retryAudioUploadForSend();
         if (!audioReady) return;
       }
 
@@ -1132,11 +1146,39 @@ export default {
         );
 
         const ok = await this.$refs.confirmDialog.showConfirmation();
-        if (ok) {
-          this.confirmOnSendReply();
-        }
+        const sent = ok ? this.confirmOnSendReply() : false;
+        if (!sent && isVoiceNoteSend) this.showVoiceNoteSendFailed();
       } else {
-        this.confirmOnSendReply();
+        const sent = this.confirmOnSendReply();
+        if (!sent && isVoiceNoteSend) this.showVoiceNoteSendFailed();
+      }
+    },
+    showVoiceNoteSendFailed() {
+      this.$refs.audioRecorderInput?.showSendFailed?.();
+    },
+    hasVoiceAttachment() {
+      return this.attachedFiles.some(attachment => attachment?.isVoiceMessage);
+    },
+    // Retry from the bar after a failed upload/send: re-upload the converted
+    // file the recorder kept (unless it is already attached), then send.
+    async retryAudioUploadForSend() {
+      const recorder = this.$refs.audioRecorderInput;
+      const file = recorder?.getRecordedFile?.();
+      if (!file) return false;
+
+      this.isFinalizingAudioForSend = true;
+      recorder.markSending?.();
+      try {
+        if (!this.hasVoiceAttachment()) await this.onFinishRecorder(file);
+        const uploadResult = await this.audioFileUploadPromise;
+        const ready = uploadResult !== false && this.hasVoiceAttachment();
+        if (!ready) recorder.showSendFailed?.();
+        return ready;
+      } catch (error) {
+        recorder.showSendFailed?.();
+        return false;
+      } finally {
+        this.isFinalizingAudioForSend = false;
       }
     },
     async finishAudioRecordingForSend() {
@@ -1149,11 +1191,12 @@ export default {
         if (!file) return false;
 
         const uploadResult = await this.audioFileUploadPromise;
-        return (
+        const ready =
           uploadResult !== false &&
           this.hasRecordedAudio &&
-          this.attachedFiles.some(attachment => attachment.isVoiceMessage)
-        );
+          this.attachedFiles.some(attachment => attachment.isVoiceMessage);
+        if (!ready) recorder.showSendFailed?.();
+        return ready;
       } catch (error) {
         return false;
       } finally {
@@ -1288,13 +1331,12 @@ export default {
         this.isDictating = true;
       }
     },
-    toggleAudioRecorderPlayPause() {
-      if (!this.$refs.audioRecorderInput) return;
-      if (!this.recordingAudioState) {
-        this.$refs.audioRecorderInput.stopRecording();
-      } else {
-        this.$refs.audioRecorderInput.playPause();
-      }
+    // 🗑 in the voice-note bar (or Esc): throw the audio away, no upload, and
+    // bring the editor back with the draft text untouched.
+    discardAudioRecording() {
+      if (this.isFinalizingAudioForSend) return;
+      this.resetAudioRecorderInput();
+      this.$nextTick(() => this.messageEditor?.focusEditorInputField?.());
     },
     hideEmojiPicker() {
       if (this.showEmojiPicker) {
@@ -1336,7 +1378,9 @@ export default {
       });
     },
     onRecordError({ error } = {}) {
-      this.toggleAudioRecorder();
+      // Not toggleAudioRecorder(): it bails out while a send is finalizing,
+      // which would leave the bar stuck on its spinner.
+      this.resetAudioRecorderInput();
       const denied = ['NotAllowedError', 'PermissionDeniedError'].includes(
         error?.name
       );
@@ -1711,11 +1755,14 @@ export default {
           :key="audioRecorderKey"
           ref="audioRecorderInput"
           :audio-record-format="audioRecordFormat"
+          :is-busy="isFinalizingAudioForSend"
           @recorder-progress-changed="onRecordProgressChanged"
           @finish-record="onFinishRecorder"
           @record-error="onRecordError"
           @play="recordingAudioState = 'playing'"
           @pause="recordingAudioState = 'paused'"
+          @send="onSendReply"
+          @discard="discardAudioRecording"
         />
         <DictationRecorder
           v-if="isDictating"
@@ -1833,8 +1880,8 @@ export default {
         :on-file-upload="onFileUpload"
         :on-send="onSendReply"
         :conversation-type="conversationType"
-        :recording-audio-duration-text="recordingAudioDurationText"
-        :recording-audio-state="recordingAudioState"
+        :is-composer-empty="isComposerEmpty"
+        :is-audio-recorder-visible="showAudioRecorderEditor"
         :send-button-text="replyButtonLabel"
         :show-audio-recorder="showAudioRecorder"
         :show-dictation="showDictation"
@@ -1842,7 +1889,6 @@ export default {
         :show-file-upload="showFileUpload"
         :show-quoted-reply-toggle="shouldShowQuotedReplyToggle"
         :quoted-reply-enabled="quotedReplyPreference"
-        :toggle-audio-recorder-play-pause="toggleAudioRecorderPlayPause"
         :toggle-audio-recorder="toggleAudioRecorder"
         :toggle-dictation="toggleDictation"
         :toggle-emoji-picker="toggleEmojiPicker"

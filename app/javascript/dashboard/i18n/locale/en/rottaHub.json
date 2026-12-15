@@ -236,5 +236,50 @@
       "SLOT_DROP_TOUCH": "Tap to choose the file",
       "SHORTCUT": "Ctrl + Enter"
     }
+  },
+  "ROTTA_MESSAGE": {
+    "MORE_OPTIONS": "More options",
+    "SWIPE_REPLY": "Reply",
+    "QUOTE_JUMP": "Go to the original message",
+    "REACTION_REMOVE": "Remove your reaction",
+    "REACTION_FROM_US": "Our reaction",
+    "EMOJI_ONLY_LABEL": "Emoji message",
+    "ALBUM_LABEL": "Album with {count} photos",
+    "ALBUM_MORE": "{count} more photos",
+    "IMAGE_ALT": "Photo received",
+    "OPEN_PHOTO": "Open photo",
+    "PLAY_VIDEO": "Play video",
+    "VIDEO_UNAVAILABLE": "Video unavailable",
+    "GALLERY": {
+      "OPEN_ORIGINAL": "Open original",
+      "DOWNLOAD": "Download",
+      "CLOSE": "Close",
+      "PREVIOUS": "Previous",
+      "NEXT": "Next",
+      "ZOOM_IN": "Zoom in",
+      "ZOOM_OUT": "Zoom out",
+      "ROTATE": "Rotate",
+      "YOU": "You",
+      "POSITION": "{current} of {total}"
+    },
+    "DOCUMENT": {
+      "OPEN": "Open {name}",
+      "DOWNLOAD": "Download {name}",
+      "DOWNLOAD_SHORT": "Download",
+      "PREVIEW": "Preview of {name}",
+      "LOADING": "Loading the PDF…",
+      "ERROR": "Could not load the preview of this PDF.",
+      "RETRY": "Try again",
+      "CLOSE": "Close preview",
+      "OPEN_ORIGINAL": "Open original"
+    },
+    "AUDIO": {
+      "UNPLAYED": "Voice note not played yet"
+    },
+    "STATUS": {
+      "SENDING": "Sending",
+      "FAILED": "Not sent",
+      "RETRY": "Send again"
+    }
   }
 }

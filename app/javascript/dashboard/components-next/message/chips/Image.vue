@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
 import { useSnakeCase } from 'dashboard/composables/useTransformKeys';
 import { useMessageContext } from '../provider.js';
@@ -12,42 +13,59 @@ const props = defineProps({
     required: true,
   },
 });
+const { t } = useI18n();
 const hasError = ref(false);
+const isLoaded = ref(false);
 const showGallery = ref(false);
 
 const { filteredCurrentChatAttachments } = useMessageContext();
 
-const imageStyle = computed(() => {
+// Same frame as the single-photo bubble: shape known up front, max 330px.
+const MAX_SIZE = 330;
+const frameStyle = computed(() => {
   const { width, height } = props.attachment;
-  if (width && height) return { aspectRatio: `${width} / ${height}` };
-  return undefined;
+  let ratio = width && height ? width / height : 4 / 3;
+  ratio = Math.min(2.4, Math.max(0.55, ratio));
+  const boxWidth = Math.round(Math.min(MAX_SIZE, MAX_SIZE * ratio));
+  return { width: `${boxWidth}px`, maxWidth: '100%', aspectRatio: `${ratio}` };
 });
 
 const handleError = () => {
   hasError.value = true;
 };
+
+const open = () => {
+  if (!hasError.value) showGallery.value = true;
+};
 </script>
 
 <template>
   <div
-    class="rotta-media-image overflow-hidden max-w-full rounded-lg cursor-pointer"
-    :style="imageStyle"
-    @click="showGallery = true"
+    class="rotta-media-image skip-context-menu"
+    :class="{ 'is-loaded': isLoaded }"
+    :style="frameStyle"
+    role="button"
+    tabindex="0"
+    :aria-label="t('ROTTA_MESSAGE.OPEN_PHOTO')"
+    @click.stop="open"
+    @keydown.enter.prevent="open"
+    @keydown.space.prevent="open"
   >
     <div
       v-if="hasError"
-      class="flex flex-col items-center justify-center gap-1 text-xs text-center rounded-lg size-full bg-n-alpha-1 text-n-slate-11"
+      class="flex flex-col items-center justify-center gap-1 text-xs text-center size-full text-n-slate-11"
     >
-      <Icon icon="i-lucide-circle-off" class="text-n-slate-11" />
+      <Icon icon="i-lucide-image-off" class="text-n-slate-10" />
       {{ $t('COMPONENTS.MEDIA.LOADING_FAILED') }}
     </div>
     <img
       v-else
-      class="block max-w-full max-h-80 w-auto h-auto object-contain skip-context-menu"
+      class="skip-context-menu"
       :src="attachment.dataUrl"
-      :alt="attachment.fallbackTitle || 'Imagem recebida'"
+      :alt="attachment.fallbackTitle || t('ROTTA_MESSAGE.IMAGE_ALT')"
       loading="lazy"
       decoding="async"
+      @load="isLoaded = true"
       @error="handleError"
     />
   </div>
@@ -63,13 +81,36 @@ const handleError = () => {
 
 <style scoped>
 .rotta-media-image {
-  width: min(20rem, 100%);
-  max-height: 20rem;
-  background: rgb(0 0 0 / 4%);
+  position: relative;
+  max-width: 100%;
+  max-height: 330px;
+  overflow: hidden;
+  background: rgb(var(--slate-4));
+  border-radius: 10px;
+  cursor: zoom-in;
 }
 
 .rotta-media-image img {
-  min-width: 8rem;
-  min-height: 6rem;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 150ms var(--mac-ease, ease);
+}
+
+.rotta-media-image.is-loaded img {
+  opacity: 1;
+}
+
+.rotta-media-image:focus-visible {
+  outline: 2px solid var(--mac-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-media-image img {
+    transition: none;
+  }
 }
 </style>

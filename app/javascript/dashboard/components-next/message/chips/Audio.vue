@@ -17,6 +17,8 @@ import { useEmitter } from 'dashboard/composables/emitter';
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
 import { MESSAGE_TYPES } from '../constants.js';
+import { selectNextVoiceNote } from '../helpers/rottaMessageUi';
+import { isVoiceNotePlayed, markVoiceNotePlayed } from './voiceNotePlayed.js';
 
 const { attachment } = defineProps({
   attachment: {
@@ -56,7 +58,21 @@ const playbackURL = computed(() => {
   return rawAudioURL.value;
 });
 
-const { messageType, sender, conversationId, inboxId } = useMessageContext();
+// Search results show voice notes outside a message: no context there.
+const readMessageContext = () => {
+  try {
+    return useMessageContext();
+  } catch {
+    return {};
+  }
+};
+const {
+  messageType,
+  sender,
+  conversationId,
+  inboxId,
+  id: messageId,
+} = readMessageContext();
 
 const TRANSCRIPT_PREVIEW_LENGTH = 200;
 // Transcripts made on demand live for the session, so scrolling a message
@@ -143,6 +159,14 @@ const avatarSrc = computed(() =>
 );
 
 const audioPlayer = useTemplateRef('audioPlayer');
+
+// WhatsApp marks a customer's voice note as new (accent dot and mic) until
+// someone here plays it. Remembered in this browser.
+const playedKey = computed(() => attachment.id || rawAudioURL.value);
+const hasBeenPlayed = ref(isVoiceNotePlayed(playedKey.value));
+const isUnplayed = computed(
+  () => messageType?.value === MESSAGE_TYPES.INCOMING && !hasBeenPlayed.value
+);
 
 const isPlaying = ref(false);
 const currentTime = ref(0);
@@ -361,15 +385,85 @@ const playOrPause = async () => {
       }
       await player.play();
       isPlaying.value = !player.error;
+      if (isPlaying.value && !hasBeenPlayed.value) {
+        hasBeenPlayed.value = true;
+        markVoiceNotePlayed(playedKey.value);
+      }
     } catch {
       isPlaying.value = false;
     }
   }
 };
 
+// WhatsApp goes on to the next voice note: the next audio of the same
+// message first, then the first audio of the very next message when it
+// comes from the same sender.
+const audioKey = computed(() => String(playedKey.value || ''));
+
+const findNextVoiceNote = () => {
+  const host = rootEl.value?.closest?.('.message-bubble-container');
+  const list = host?.closest?.('.rotta-message-list');
+  if (!host || !list) return null;
+  const items = [];
+  list.querySelectorAll('.message-bubble-container').forEach(element => {
+    const base = {
+      messageId: element.dataset.messageId,
+      senderKey: element.dataset.senderKey || '',
+    };
+    const audios = element.querySelectorAll('.rotta-audio[data-audio-key]');
+    if (!audios.length) {
+      items.push({ ...base, audioKey: null });
+      return;
+    }
+    audios.forEach(audio =>
+      items.push({ ...base, audioKey: audio.dataset.audioKey })
+    );
+  });
+  return selectNextVoiceNote(items, {
+    messageId: host.dataset.messageId,
+    audioKey: audioKey.value,
+  });
+};
+
 const onEnd = () => {
   isPlaying.value = false;
   currentTime.value = 0;
+  if (!messageId?.value) return;
+  const target = findNextVoiceNote();
+  if (target) emitter.emit('rotta_play_voice_note', target);
+};
+
+useEmitter('rotta_play_voice_note', target => {
+  if (!messageId?.value || !target) return;
+  if (String(messageId.value) !== String(target.messageId)) return;
+  if (audioKey.value !== String(target.audioKey)) return;
+  if (isPlaying.value) return;
+  playOrPause();
+});
+
+const SEEK_STEP = 5;
+const seekBy = delta => {
+  const player = audioPlayer.value;
+  if (!player || !duration.value) return;
+  const time = Math.max(
+    0,
+    Math.min(duration.value, (player.currentTime || 0) + delta)
+  );
+  player.currentTime = time;
+  currentTime.value = time;
+};
+
+const onWaveformKeydown = event => {
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    seekBy(SEEK_STEP);
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    seekBy(-SEEK_STEP);
+  } else if (event.key === ' ' || event.key === 'Enter') {
+    event.preventDefault();
+    playOrPause();
+  }
 };
 </script>
 
@@ -390,9 +484,11 @@ const onEnd = () => {
     v-bind="$attrs"
     ref="rootEl"
     class="rotta-audio"
+    :data-audio-key="audioKey || undefined"
     :class="{
       'rotta-audio--outgoing': isOutgoing,
       'rotta-audio--compact': isCompact,
+      'rotta-audio--unplayed': isUnplayed,
     }"
   >
     <div class="rotta-audio__row">
@@ -412,7 +508,7 @@ const onEnd = () => {
         <template v-else>
           <Avatar :name="avatarName" :src="avatarSrc" :size="52" rounded-full />
           <span class="rotta-audio__mic" aria-hidden="true">
-            <Icon icon="i-ri-mic-fill" class="size-4" />
+            <span class="i-ri-mic-fill size-4" />
           </span>
         </template>
       </div>
@@ -437,7 +533,9 @@ const onEnd = () => {
           :aria-valuemax="duration || 0"
           :aria-valuenow="currentTime"
           :aria-label="waveformLabel"
+          :aria-valuetext="displayedTime"
           @click="seekWaveform"
+          @keydown="onWaveformKeydown"
         >
           <span
             v-for="(bar, index) in waveformBars"
@@ -460,11 +558,20 @@ const onEnd = () => {
             :max="duration"
             :value="currentTime"
             class="rotta-audio__range"
+            tabindex="-1"
+            aria-hidden="true"
             @input="seek"
           />
         </div>
         <div class="rotta-audio__meta">
           <span class="rotta-audio__duration">{{ displayedTime }}</span>
+          <span
+            v-if="isUnplayed"
+            class="rotta-audio__new"
+            role="img"
+            :aria-label="$t('ROTTA_MESSAGE.AUDIO.UNPLAYED')"
+            :title="$t('ROTTA_MESSAGE.AUDIO.UNPLAYED')"
+          />
           <button
             v-if="showTranscribedText && !transcript"
             type="button"
@@ -521,10 +628,12 @@ const onEnd = () => {
 
 <style scoped>
 .rotta-audio {
-  --rotta-audio-dot: #53bdeb;
-  --rotta-audio-bar: rgb(84 101 111 / 0.32);
-  --rotta-audio-bar-played: rgb(84 101 111 / 0.82);
-  --rotta-audio-bubble: #fff;
+  /* Muted palette: grey bars, the accent only for what is new. */
+  --rotta-audio-dot: rgb(var(--slate-9));
+  --rotta-audio-bar: rgb(var(--slate-12) / 0.22);
+  --rotta-audio-bar-played: rgb(var(--slate-12) / 0.62);
+  --rotta-audio-bubble: rgb(var(--solid-1));
+  --rotta-audio-mic: rgb(var(--slate-10));
 
   display: flex;
   /* A fixed width like WhatsApp's voice note: a percentage would follow the
@@ -539,9 +648,24 @@ const onEnd = () => {
 }
 
 .rotta-audio--outgoing {
-  --rotta-audio-bar: rgb(17 27 33 / 0.26);
-  --rotta-audio-bar-played: rgb(17 27 33 / 0.66);
-  --rotta-audio-bubble: #d9fdd3;
+  --rotta-audio-bubble: rgb(var(--solid-blue));
+}
+
+.rotta-audio--unplayed {
+  --rotta-audio-dot: rgb(var(--blue-9));
+  --rotta-audio-mic: rgb(var(--blue-9));
+}
+
+:global(.dark) .rotta-audio:not(.rotta-audio--outgoing) {
+  --rotta-audio-bubble: rgb(var(--solid-2));
+}
+
+.rotta-audio__new {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex: 0 0 auto;
+  background: rgb(var(--blue-9));
+  border-radius: 999px;
 }
 
 .rotta-audio__row {
@@ -570,7 +694,7 @@ const onEnd = () => {
   width: 1.25rem;
   height: 1.25rem;
   place-items: center;
-  color: #00a884;
+  color: var(--rotta-audio-mic);
   background: var(--rotta-audio-bubble);
   border-radius: 999px;
 }
@@ -583,21 +707,22 @@ const onEnd = () => {
   margin: 0 !important;
   padding: 0 !important;
   place-items: center;
-  color: #54656f;
+  color: rgb(var(--slate-11));
   background: transparent;
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+  transition: color 150ms var(--mac-ease, ease);
 }
 
 .rotta-audio__play:hover {
-  color: #111b21;
+  color: rgb(var(--slate-12));
 }
 
 .rotta-audio__play:focus-visible,
 .rotta-audio__transcribe:focus-visible,
 .rotta-audio__speed:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid var(--mac-focus);
   outline-offset: 2px;
 }
 
@@ -675,8 +800,8 @@ const onEnd = () => {
 }
 
 .rotta-audio__duration {
-  color: #667781;
-  font-size: 0.6875rem;
+  color: rgb(var(--slate-10));
+  font-size: 11px;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -692,14 +817,14 @@ const onEnd = () => {
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
-  background: #8696a0;
+  background: rgb(var(--slate-9));
   border: 0;
   border-radius: 999px;
   cursor: pointer;
 }
 
 .rotta-audio__speed:hover {
-  background: #667781;
+  background: rgb(var(--slate-10));
 }
 
 /* A visible pill, so the whole clickable area shows before the pointer
@@ -713,12 +838,12 @@ const onEnd = () => {
   min-height: 1.625rem;
   margin: 0 !important;
   padding: 0 0.65rem !important;
-  color: #027eb5;
+  color: rgb(var(--blue-11));
   font-size: 0.75rem;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
-  background: rgb(2 126 181 / 0.09);
+  background: rgb(var(--blue-9) / 0.1);
   border: 0;
   border-radius: 999px;
   cursor: pointer;
@@ -728,7 +853,7 @@ const onEnd = () => {
 }
 
 .rotta-audio__transcribe:hover:not(:disabled) {
-  background: rgb(2 126 181 / 0.17);
+  background: rgb(var(--blue-9) / 0.18);
 }
 
 .rotta-audio__transcribe:active:not(:disabled) {
@@ -736,12 +861,12 @@ const onEnd = () => {
 }
 
 .rotta-audio--outgoing .rotta-audio__transcribe {
-  color: #00785f;
-  background: rgb(0 120 95 / 0.1);
+  color: rgb(var(--blue-11));
+  background: rgb(var(--blue-9) / 0.14);
 }
 
 .rotta-audio--outgoing .rotta-audio__transcribe:hover:not(:disabled) {
-  background: rgb(0 120 95 / 0.18);
+  background: rgb(var(--blue-9) / 0.22);
 }
 
 /* Narrow chats (phones): icon only, so it never runs into the time. */
@@ -759,11 +884,11 @@ const onEnd = () => {
 .rotta-audio__transcript {
   margin-top: 0.125rem;
   padding: 0.45rem 0.6rem;
-  color: #111b21;
+  color: rgb(var(--slate-12));
   font-size: 0.8125rem;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  background: rgb(11 20 26 / 0.05);
+  background: rgb(var(--slate-12) / 0.05);
   border-radius: 8px;
 }
 
@@ -771,7 +896,7 @@ const onEnd = () => {
   display: block;
   margin-top: 0.2rem;
   padding: 0;
-  color: #54656f;
+  color: rgb(var(--slate-11));
   font-weight: 600;
   background: transparent;
   border: 0;
@@ -780,7 +905,7 @@ const onEnd = () => {
 
 .rotta-audio__error {
   margin: 0;
-  color: #b42318;
+  color: rgb(var(--ruby-11));
   font-size: 0.75rem;
 }
 

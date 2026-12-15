@@ -236,5 +236,50 @@
       "SLOT_DROP_TOUCH": "Toque para escolher o arquivo",
       "SHORTCUT": "Ctrl + Enter"
     }
+  },
+  "ROTTA_MESSAGE": {
+    "MORE_OPTIONS": "Mais opções",
+    "SWIPE_REPLY": "Responder",
+    "QUOTE_JUMP": "Ir para a mensagem original",
+    "REACTION_REMOVE": "Remover sua reação",
+    "REACTION_FROM_US": "Nossa reação",
+    "EMOJI_ONLY_LABEL": "Mensagem com emoji",
+    "ALBUM_LABEL": "Álbum com {count} fotos",
+    "ALBUM_MORE": "Mais {count} fotos",
+    "IMAGE_ALT": "Foto recebida",
+    "OPEN_PHOTO": "Abrir foto",
+    "PLAY_VIDEO": "Reproduzir vídeo",
+    "VIDEO_UNAVAILABLE": "Vídeo indisponível",
+    "GALLERY": {
+      "OPEN_ORIGINAL": "Abrir original",
+      "DOWNLOAD": "Baixar",
+      "CLOSE": "Fechar",
+      "PREVIOUS": "Anterior",
+      "NEXT": "Próxima",
+      "ZOOM_IN": "Aproximar",
+      "ZOOM_OUT": "Afastar",
+      "ROTATE": "Girar",
+      "YOU": "Você",
+      "POSITION": "{current} de {total}"
+    },
+    "DOCUMENT": {
+      "OPEN": "Abrir {name}",
+      "DOWNLOAD": "Baixar {name}",
+      "DOWNLOAD_SHORT": "Baixar",
+      "PREVIEW": "Visualização de {name}",
+      "LOADING": "Carregando o PDF…",
+      "ERROR": "Não foi possível carregar a visualização deste PDF.",
+      "RETRY": "Tentar de novo",
+      "CLOSE": "Fechar visualização",
+      "OPEN_ORIGINAL": "Abrir original"
+    },
+    "AUDIO": {
+      "UNPLAYED": "Áudio ainda não ouvido"
+    },
+    "STATUS": {
+      "SENDING": "Enviando",
+      "FAILED": "Não enviada",
+      "RETRY": "Enviar de novo"
+    }
   }
 }

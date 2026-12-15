@@ -1,0 +1,201 @@
+// Rotta — macOS 26 look with a muted palette.
+//
+// Only design tokens and browser surfaces live here; components keep using
+// the n-* Tailwind tokens, so every screen picks the palette up at once.
+// Neutrals follow ChatGPT's greys (light #fff / #f9f9f9, dark #212121 /
+// #181818); the single accent is a muted slate blue. Status colours are the
+// same hues, desaturated. Unlayered on purpose: it must win over
+// _next-colors.scss, which lives in @layer base.
+
+:root {
+  // Neutrals (grey, no blue cast)
+  --slate-1: 252 252 252;
+  --slate-2: 249 249 249;
+  --slate-3: 243 243 243;
+  --slate-4: 236 236 236;
+  --slate-5: 229 229 229;
+  --slate-6: 222 222 222;
+  --slate-7: 208 208 208;
+  --slate-8: 188 188 188;
+  --slate-9: 143 143 143;
+  --slate-10: 128 128 128;
+  --slate-11: 93 93 93;
+  --slate-12: 24 24 24;
+
+  // Accent: muted slate blue (#4b5d78)
+  --blue-1: 248 250 252;
+  --blue-2: 242 245 249;
+  --blue-3: 232 237 244;
+  --blue-4: 221 228 238;
+  --blue-5: 207 217 230;
+  --blue-6: 189 201 218;
+  --blue-7: 165 180 201;
+  --blue-8: 132 150 177;
+  --blue-9: 75 93 120;
+  --blue-10: 66 82 107;
+  --blue-11: 63 80 106;
+  --blue-12: 31 41 56;
+  --brand: 75 93 120;
+
+  // Status, desaturated
+  --ruby-9: 162 83 83;
+  --ruby-10: 148 72 72;
+  --ruby-11: 150 70 70;
+  --amber-9: 196 160 96;
+  --amber-10: 184 148 84;
+  --amber-11: 133 102 48;
+  --teal-9: 79 122 95;
+  --teal-10: 70 111 86;
+  --teal-11: 67 107 82;
+
+  // Surfaces: sidebar grey, content white
+  --background-color: 249 249 249;
+  --surface-1: 255 255 255;
+  --surface-2: 255 255 255;
+  --surface-active: 255 255 255;
+  --solid-blue: 232 237 244;
+  --solid-blue-2: 248 250 252;
+  --solid-red: 242 222 222;
+  --solid-amber: 244 234 214;
+  --border-weak: 236 236 236;
+  --border-strong: 222 222 222;
+  --border-container: 236 236 236;
+  --border-blue: 75, 93, 120, 0.45;
+  --label-background: 243 243 243;
+  --alpha-3: 252, 252, 252, 0.84;
+
+  // macOS 26 materials and geometry
+  --mac-glass: rgba(252, 252, 252, 0.72);
+  --mac-glass-strong: rgba(252, 252, 252, 0.86);
+  --mac-rim: inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --mac-hairline: rgba(13, 13, 13, 0.08);
+  --mac-hover: rgba(13, 13, 13, 0.05);
+  --mac-press: rgba(13, 13, 13, 0.08);
+  --mac-selected: rgba(13, 13, 13, 0.07);
+  --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --mac-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
+  --mac-focus: rgba(75, 93, 120, 0.45);
+  --mac-radius-panel: 19px;
+  --mac-radius-card: 12px;
+  --mac-radius-control: 7px;
+  --mac-ease: cubic-bezier(0.32, 0.72, 0.35, 1);
+  --mac-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
+    'Segoe UI Variable Text', system-ui, sans-serif;
+}
+
+.dark {
+  --slate-1: 24 24 24;
+  --slate-2: 28 28 28;
+  --slate-3: 35 35 35;
+  --slate-4: 42 42 42;
+  --slate-5: 48 48 48;
+  --slate-6: 56 56 56;
+  --slate-7: 68 68 68;
+  --slate-8: 85 85 85;
+  --slate-9: 110 110 110;
+  --slate-10: 123 123 123;
+  --slate-11: 175 175 175;
+  --slate-12: 236 236 236;
+
+  --blue-1: 21 24 29;
+  --blue-2: 25 29 36;
+  --blue-3: 32 38 48;
+  --blue-4: 38 46 59;
+  --blue-5: 45 55 70;
+  --blue-6: 54 66 84;
+  --blue-7: 67 82 104;
+  --blue-8: 86 104 131;
+  --blue-9: 93 112 142;
+  --blue-10: 105 124 155;
+  --blue-11: 147 164 189;
+  --blue-12: 214 222 234;
+  --brand: 93 112 142;
+
+  --ruby-9: 176 98 98;
+  --ruby-10: 190 112 112;
+  --ruby-11: 214 146 146;
+  --amber-9: 190 160 105;
+  --amber-10: 200 170 115;
+  --amber-11: 207 174 115;
+  --teal-9: 92 138 109;
+  --teal-10: 104 150 121;
+  --teal-11: 134 176 150;
+
+  --background-color: 24 24 24;
+  --surface-1: 33 33 33;
+  --surface-2: 36 36 36;
+  --surface-active: 48 48 48;
+  --solid-1: 33 33 33;
+  --solid-2: 40 40 40;
+  --solid-3: 48 48 48;
+  --solid-active: 56 56 56;
+  --card-color: 40 40 40;
+  --solid-blue: 38 46 59;
+  --solid-blue-2: 28 31 36;
+  --solid-red: 62 38 38;
+  --solid-amber: 58 50 36;
+  --border-weak: 40 40 40;
+  --border-strong: 52 52 52;
+  --border-blue: 147, 164, 189, 0.45;
+  --label-background: 42 42 42;
+  --alpha-3: 36, 36, 36, 0.86;
+
+  --mac-glass: rgba(33, 33, 33, 0.68);
+  --mac-glass-strong: rgba(33, 33, 33, 0.86);
+  --mac-rim: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --mac-hairline: rgba(255, 255, 255, 0.08);
+  --mac-hover: rgba(255, 255, 255, 0.06);
+  --mac-press: rgba(255, 255, 255, 0.1);
+  --mac-selected: rgba(255, 255, 255, 0.08);
+  --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --mac-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --mac-focus: rgba(147, 164, 189, 0.5);
+}
+
+// Browser surfaces: type, selection, caret, focus, scrollbars
+html,
+body {
+  font-family: var(--mac-font) !important;
+
+  letter-spacing: -0.003em;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(var(--blue-9), 0.22);
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  caret-color: rgb(var(--blue-9));
+}
+
+:focus-visible {
+  outline-color: var(--mac-focus);
+}
+
+// Thin overlay scrollbars that stay out of the way until hovered
+html,
+body,
+#app,
+#app *:not(.no-scrollbar) {
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
+}
+
+#app *:hover:not(.no-scrollbar) {
+  scrollbar-color: rgba(var(--slate-9), 0.45) transparent;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --mac-glass: rgb(252 252 252);
+    --mac-glass-strong: rgb(252 252 252);
+  }
+
+  .dark {
+    --mac-glass: rgb(33 33 33);
+    --mac-glass-strong: rgb(33 33 33);
+  }
+}

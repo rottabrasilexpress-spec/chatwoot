@@ -414,7 +414,7 @@ onMounted(loadLabelOrder);
 
 .rotta-label-option:focus-visible,
 .rotta-label-drag:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: -2px;
 }
 
@@ -449,7 +449,7 @@ onMounted(loadLabelOrder);
 
 .rotta-label-check {
   flex: none;
-  color: #2781f6;
+  color: rgb(var(--brand));
 }
 
 .rotta-label-drag {

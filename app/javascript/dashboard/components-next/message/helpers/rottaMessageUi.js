@@ -1,0 +1,240 @@
+// Pure helpers behind the WhatsApp-style message thread (day pills, emoji-only
+// bubbles, document cards, albums and voice-note autoplay). Kept free of Vue
+// and the store so they are cheap to test.
+
+const BRAZIL_TIME_ZONE = 'America/Sao_Paulo';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+let formatters;
+const getFormatters = () => {
+  if (!formatters) {
+    formatters = {
+      parts: new Intl.DateTimeFormat('en-CA', {
+        timeZone: BRAZIL_TIME_ZONE,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+      }),
+      weekday: new Intl.DateTimeFormat('pt-BR', {
+        timeZone: BRAZIL_TIME_ZONE,
+        weekday: 'long',
+      }),
+    };
+  }
+  return formatters;
+};
+
+const toDate = value => {
+  if (value instanceof Date) return value;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) return null;
+  // Chatwoot sends Unix seconds; accept milliseconds too.
+  return new Date(number < 1e12 ? number * 1000 : number);
+};
+
+const dayParts = date =>
+  Object.fromEntries(
+    getFormatters()
+      .parts.formatToParts(date)
+      .filter(part => part.type !== 'literal')
+      .map(part => [part.type, part.value])
+  );
+
+const dayNumber = parts =>
+  Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)) /
+  DAY_MS;
+
+/** Calendar day (Brasília time) of a message, as `yyyy-mm-dd`. */
+export const messageDayKey = time => {
+  const date = toDate(time);
+  if (!date) return '';
+  const parts = dayParts(date);
+  return `${parts.year}-${parts.month}-${parts.day}`;
+};
+
+/**
+ * WhatsApp day divider: "Hoje", "Ontem", the weekday for the last 7 days,
+ * otherwise dd/mm/aaaa. Days are counted in Brasília time.
+ */
+export const dayDividerLabel = (time, now = new Date()) => {
+  const date = toDate(time);
+  if (!date) return '';
+  const parts = dayParts(date);
+  const difference = dayNumber(dayParts(now)) - dayNumber(parts);
+
+  if (difference === 0) return 'Hoje';
+  if (difference === 1) return 'Ontem';
+  if (difference > 1 && difference < 7) {
+    const weekday = getFormatters().weekday.format(date);
+    return weekday.charAt(0).toUpperCase() + weekday.slice(1);
+  }
+  return `${parts.day}/${parts.month}/${parts.year}`;
+};
+
+/**
+ * Splits a message list into day groups, each with its divider label. The
+ * original index is kept so grouping decisions can still look at neighbours.
+ */
+export const groupMessagesByDay = (messages, now = new Date()) => {
+  const groups = [];
+  messages.forEach((message, index) => {
+    const key = messageDayKey(message.createdAt) || 'unknown';
+    const last = groups[groups.length - 1];
+    if (last && last.key === key) {
+      last.items.push({ message, index });
+      return;
+    }
+    groups.push({
+      key,
+      // Messages are ordered by arrival, so a backdated one can open a second,
+      // non-adjacent group for the same day: the first message id keeps the
+      // v-for key unique.
+      id: `${key}-${message.id ?? index}`,
+      label: dayDividerLabel(message.createdAt, now),
+      items: [{ message, index }],
+    });
+  });
+  return groups;
+};
+
+// One emoji "grapheme": a pictographic base with optional skin tone,
+// variation selector and ZWJ sequences, or a flag (pair of regional letters)
+// or a keycap.
+const EMOJI_UNIT =
+  '(?:\\p{Regional_Indicator}{2}|[0-9#*]\\uFE0F?\\u20E3|\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?(?:\\u200D\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier})?)*)';
+const EMOJI_ONLY = new RegExp(`^(?:${EMOJI_UNIT}\\s*){1,3}$`, 'u');
+const EMOJI_GLOBAL = new RegExp(EMOJI_UNIT, 'gu');
+
+/**
+ * Number of emoji when a message is made only of 1–3 emoji (WhatsApp shows
+ * those large, without a bubble); 0 otherwise.
+ */
+export const emojiOnlyCount = text => {
+  if (typeof text !== 'string') return 0;
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 40) return 0;
+  if (!EMOJI_ONLY.test(trimmed)) return 0;
+  return (trimmed.match(EMOJI_GLOBAL) || []).length;
+};
+
+/** WhatsApp-like file size: "845 B", "245 kB", "1,2 MB". */
+export const formatFileSize = bytes => {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size <= 0) return '';
+  if (size < 1024) return `${Math.round(size)} B`;
+  if (size < 1024 * 1024) return `${Math.max(1, Math.round(size / 1024))} kB`;
+  return `${(size / (1024 * 1024)).toFixed(1).replace('.', ',')} MB`;
+};
+
+/** "PDF · 3 páginas · 245 kB" (parts that are unknown are left out). */
+export const documentMetaLine = ({ extension = '', pages = 0, size = 0 }) => {
+  const pageCount = Number(pages) || 0;
+  const pageLabel =
+    pageCount > 0
+      ? `${pageCount} ${pageCount === 1 ? 'página' : 'páginas'}`
+      : '';
+  return [String(extension).toUpperCase(), pageLabel, formatFileSize(size)]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+/**
+ * Shortens a long file name in the middle and keeps the extension, as
+ * WhatsApp does: "Contrato de prest…ço final.pdf".
+ */
+export const middleEllipsis = (name, max = 32) => {
+  const text = String(name || '');
+  if (text.length <= max) return text;
+  const dot = text.lastIndexOf('.');
+  const extension = dot > 0 && text.length - dot <= 6 ? text.slice(dot) : '';
+  const base = extension ? text.slice(0, dot) : text;
+  const room = Math.max(4, max - extension.length - 1);
+  const head = Math.ceil(room * 0.6);
+  const tail = room - head;
+  return `${base.slice(0, head).trimEnd()}…${tail ? base.slice(-tail).trimStart() : ''}${extension}`;
+};
+
+/**
+ * Page count read from the raw PDF text (no PDF engine needed). Uses the
+ * page tree's /Count; falls back to counting page objects. 0 when unknown
+ * (e.g. the tree lives in a compressed object stream).
+ */
+export const countPdfPages = source => {
+  if (typeof source !== 'string' || !source.startsWith('%PDF')) return 0;
+  let best = 0;
+  const treePattern = /\/Type\s*\/Pages\b[^>]*?\/Count\s+(\d+)/g;
+  const countFirstPattern = /\/Count\s+(\d+)[^>]*?\/Type\s*\/Pages\b/g;
+  [treePattern, countFirstPattern].forEach(pattern => {
+    let match = pattern.exec(source);
+    while (match) {
+      best = Math.max(best, Number(match[1]) || 0);
+      match = pattern.exec(source);
+    }
+  });
+  if (best) return best;
+  return (source.match(/\/Type\s*\/Page(?![a-zA-Z])/g) || []).length;
+};
+
+const FILE_KINDS = {
+  pdf: { kind: 'pdf', icon: 'i-lucide-file-text' },
+  doc: { kind: 'doc', icon: 'i-lucide-file-text' },
+  docx: { kind: 'doc', icon: 'i-lucide-file-text' },
+  odt: { kind: 'doc', icon: 'i-lucide-file-text' },
+  rtf: { kind: 'doc', icon: 'i-lucide-file-text' },
+  txt: { kind: 'doc', icon: 'i-lucide-file-text' },
+  xls: { kind: 'sheet', icon: 'i-lucide-file-spreadsheet' },
+  xlsx: { kind: 'sheet', icon: 'i-lucide-file-spreadsheet' },
+  ods: { kind: 'sheet', icon: 'i-lucide-file-spreadsheet' },
+  csv: { kind: 'sheet', icon: 'i-lucide-file-spreadsheet' },
+  ppt: { kind: 'slides', icon: 'i-lucide-presentation' },
+  pptx: { kind: 'slides', icon: 'i-lucide-presentation' },
+  odp: { kind: 'slides', icon: 'i-lucide-presentation' },
+  zip: { kind: 'archive', icon: 'i-lucide-file-archive' },
+  rar: { kind: 'archive', icon: 'i-lucide-file-archive' },
+  '7z': { kind: 'archive', icon: 'i-lucide-file-archive' },
+  tar: { kind: 'archive', icon: 'i-lucide-file-archive' },
+  gz: { kind: 'archive', icon: 'i-lucide-file-archive' },
+};
+
+/** Icon family of a document, by extension. */
+export const fileKind = extension =>
+  FILE_KINDS[String(extension || '').toLowerCase()] || {
+    kind: 'other',
+    icon: 'i-lucide-file',
+  };
+
+/**
+ * Album grid for several photos of one message: up to 4 tiles, the last one
+ * carrying "+N" when more are hidden.
+ */
+export const albumLayout = (count, maxTiles = 4) => {
+  const total = Math.max(0, Number(count) || 0);
+  const tiles = Math.min(total, maxTiles);
+  return { tiles, hidden: Math.max(0, total - tiles) };
+};
+
+/**
+ * WhatsApp plays the next voice note when one ends: first the next audio of
+ * the same message, then the first audio of the very next message when it
+ * comes from the same sender. `items` is the thread in order, one entry per
+ * audio (`{ messageId, audioKey, senderKey }`) and one entry with no
+ * `audioKey` for a message without audio. Returns `{ messageId, audioKey }`
+ * of the audio to play, or null.
+ */
+export const selectNextVoiceNote = (items, current = {}) => {
+  const same = (a, b) => a != null && b != null && String(a) === String(b);
+  const index = items.findIndex(
+    item =>
+      same(item.messageId, current.messageId) &&
+      same(item.audioKey, current.audioKey)
+  );
+  if (index < 0) return null;
+  const playing = items[index];
+  const next = items[index + 1];
+  if (!next || next.audioKey == null) return null;
+  const sameMessage = same(next.messageId, playing.messageId);
+  if (!sameMessage) {
+    if (!playing.senderKey || next.senderKey !== playing.senderKey) return null;
+  }
+  return { messageId: next.messageId, audioKey: next.audioKey };
+};

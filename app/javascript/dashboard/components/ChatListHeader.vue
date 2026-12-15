@@ -371,8 +371,8 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
 }
 
 .rotta-search-input:focus {
-  border-color: #2781f6 !important;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+  border-color: rgb(var(--brand)) !important;
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
 }
 
 .rotta-label-filter.is-active :deep(button) {

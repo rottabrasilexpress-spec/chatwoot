@@ -238,7 +238,7 @@ const isActive = title => props.activeLabel === title;
 }
 
 .rotta-shortcut {
-  --rotta-shortcut-color: #2781f6;
+  --rotta-shortcut-color: rgb(var(--brand));
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
@@ -271,8 +271,8 @@ const isActive = title => props.activeLabel === title;
 
 .rotta-shortcut.is-active {
   color: #fff;
-  background: #2781f6;
-  border-color: #2781f6;
+  background: rgb(var(--brand));
+  border-color: rgb(var(--brand));
 }
 
 .rotta-shortcut.is-active .rotta-shortcut__dot {
@@ -283,7 +283,7 @@ const isActive = title => props.activeLabel === title;
 .rotta-shortcuts__customize:focus-visible,
 .rotta-shortcuts__done:focus-visible,
 .rotta-shortcuts__link:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 
@@ -376,7 +376,7 @@ const isActive = title => props.activeLabel === title;
   width: 1rem;
   height: 1rem;
   margin: 0 !important;
-  accent-color: #2781f6;
+  accent-color: rgb(var(--brand));
 }
 
 .rotta-shortcuts__swatch {
@@ -429,11 +429,11 @@ const isActive = title => props.activeLabel === title;
   font-size: 0.8125rem;
   font-weight: 600;
   color: #fff;
-  background: #2781f6;
+  background: rgb(var(--brand));
 }
 
 .rotta-shortcuts__done:hover {
-  background: #1a6fe0;
+  background: rgb(var(--blue-10));
 }
 
 @keyframes rotta-shortcuts-in {

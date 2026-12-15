@@ -2406,9 +2406,9 @@ onUnmounted(() => {
 
 .rotta-layout-picker button:hover,
 .rotta-layout-picker button.rotta-layout-picker__button--active {
-  border-color: #2781f6;
-  color: #2781f6;
-  background: rgb(39 129 246 / 0.08);
+  border-color: rgb(var(--brand));
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.08);
 }
 
 .rotta-stage-filter {
@@ -2814,12 +2814,12 @@ button.rotta-summary-card:focus-visible {
 }
 
 .rotta-board-others__chip:hover {
-  border-color: #2781f6;
-  color: #2781f6;
+  border-color: rgb(var(--brand));
+  color: rgb(var(--brand));
 }
 
 .rotta-board-others__chip:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 

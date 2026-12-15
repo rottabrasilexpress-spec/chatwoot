@@ -176,8 +176,8 @@ const approveDraft = () => {
   gap: 0.5rem;
   padding: 0.75rem;
   border-radius: 0.875rem;
-  background: rgb(39 129 246 / 0.06);
-  border: 1px solid rgb(39 129 246 / 0.18);
+  background: rgb(var(--brand) / 0.06);
+  border: 1px solid rgb(var(--brand) / 0.18);
 }
 
 .rotta-brief__draft-label {
@@ -206,9 +206,9 @@ const approveDraft = () => {
 }
 
 .rotta-brief__draft textarea:focus {
-  border-color: #2781f6;
+  border-color: rgb(var(--brand));
   outline: none;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
 }
 
 .rotta-brief__warn {

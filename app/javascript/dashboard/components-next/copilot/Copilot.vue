@@ -531,7 +531,7 @@ const showOlderHistory = async () => {
 }
 
 .rotta-ai-tab:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 
@@ -539,7 +539,7 @@ const showOlderHistory = async () => {
   width: 0.4375rem;
   height: 0.4375rem;
   border-radius: 999px;
-  background: #2781f6;
+  background: rgb(var(--brand));
 }
 
 .rotta-ai-analysis,
@@ -638,8 +638,8 @@ const showOlderHistory = async () => {
   width: 2rem;
   height: 2rem;
   border-radius: 0.5625rem;
-  color: #2781f6;
-  background: rgb(39 129 246 / 0.1);
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.1);
 }
 
 .rotta-ai-start__copy {
@@ -711,11 +711,11 @@ const showOlderHistory = async () => {
 }
 
 .rotta-ai-chip i {
-  color: #2781f6;
+  color: rgb(var(--brand));
 }
 
 .rotta-ai-chip:hover:not(:disabled) {
-  background: rgb(39 129 246 / 0.14);
+  background: rgb(var(--brand) / 0.14);
 }
 
 .rotta-ai-chip:active:not(:disabled) {
@@ -728,7 +728,7 @@ const showOlderHistory = async () => {
 }
 
 .rotta-ai-chip:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
 }
 
@@ -806,7 +806,7 @@ const showOlderHistory = async () => {
 }
 
 .rotta-ai-deep:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
   border-radius: 6px;
 }

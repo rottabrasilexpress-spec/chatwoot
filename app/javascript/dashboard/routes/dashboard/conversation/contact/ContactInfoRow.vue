@@ -267,13 +267,13 @@ a.rotta-info-row__value:hover {
   padding: 0 0.65rem;
   border-radius: 999px;
   @apply text-n-brand;
-  background: rgb(39 129 246 / 0.1);
+  background: rgb(var(--brand) / 0.1);
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .rotta-info-row__copy:hover {
-  background: rgb(39 129 246 / 0.18);
+  background: rgb(var(--brand) / 0.18);
 }
 
 .rotta-info-row__copy:active {
@@ -289,7 +289,7 @@ a.rotta-info-row__value:hover {
 .rotta-info-row__edit:focus-visible,
 .rotta-info-row__copy:focus-visible,
 .rotta-info-row__value--add:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 

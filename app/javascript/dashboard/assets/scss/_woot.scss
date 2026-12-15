@@ -208,3 +208,7 @@ body::-webkit-scrollbar-corner,
     letter-spacing: -0.24px;
   }
 }
+
+// Rotta: macOS 26 tokens and browser surfaces (last, so it wins)
+@import 'rotta-macos';
+@import 'rotta-macos-shell';

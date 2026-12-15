@@ -797,7 +797,7 @@ export default {
 }
 
 .rotta-jump-bottom:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 

@@ -404,53 +404,37 @@ const selectedModel = computed({
 
 <style scoped>
 .rotta-card.rotta-kelvin-card {
-  border-color: rgb(192 38 211 / 38%);
-  background: color-mix(in srgb, rgb(192 38 211) 3%, rgb(var(--solid-1)));
+  background: rgb(122 106 154 / 0.07);
 }
 
 .rotta-card.rotta-pinned-card:not(.rotta-card-active) {
-  background: color-mix(in srgb, #2781f6 4%, rgb(var(--solid-1)));
+  background: rgb(var(--slate-3) / 0.7);
 }
 
-/* Each conversation is a rounded tile: white paper with a hairline on the
-   list canvas. Hover lifts it slightly; the open chat is tinted Rotta blue. */
+/* macOS Mail rows: one surface, no tiles. Hover is a faint grey fill and
+   the open chat a soft accent fill, the way a selected row reads in Mail. */
 .rotta-card {
-  border: 1px solid rgb(var(--slate-4));
-  border-radius: 16px;
-  background: rgb(var(--solid-1));
-  transition:
-    border-color 120ms ease,
-    box-shadow 120ms ease,
-    background-color 120ms ease;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  transition: background-color 150ms ease;
 }
 
 .rotta-card:hover {
-  border-color: rgb(var(--slate-6));
-  box-shadow: 0 1px 3px rgb(16 24 40 / 0.06);
+  background: var(--mac-hover);
 }
 
 .rotta-card.rotta-card-selected {
-  background: rgb(var(--slate-2));
-  border-color: rgb(var(--slate-6));
+  background: var(--mac-selected);
 }
 
-/* Open chat: unmistakable but calm. A crisp Rotta-blue edge, a soft halo
-   ring and a low blue glow lift the card above its neighbours. */
 .rotta-card.rotta-card-active {
   z-index: 2;
-  background: linear-gradient(180deg, #f3f8ff 0%, #e8f1ff 100%);
-  border-color: #2781f6;
-  box-shadow:
-    0 0 0 3px rgb(39 129 246 / 0.14),
-    0 8px 20px -8px rgb(39 129 246 / 0.45);
+  background: rgb(var(--blue-3));
 }
 
 .rotta-card.rotta-card-active .conversation--user {
   font-weight: 650;
-}
-
-:global(body.dark .rotta-card.rotta-card-active) {
-  background: rgb(39 129 246 / 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -493,7 +477,7 @@ const selectedModel = computed({
 }
 
 .rotta-contact-avatar:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 3px;
 }
 

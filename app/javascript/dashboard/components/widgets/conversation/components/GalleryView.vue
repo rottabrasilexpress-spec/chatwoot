@@ -10,7 +10,6 @@ import { messageTimestamp } from 'shared/helpers/timeHelper';
 import { downloadFile } from '@chatwoot/utils';
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 
-import NextButton from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'next/avatar/Avatar.vue';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
@@ -45,11 +44,22 @@ const ALLOWED_FILE_TYPES = {
 const isDownloading = ref(false);
 const activeAttachment = ref({});
 const activeFileType = ref('');
-const activeImageIndex = ref(
-  props.allAttachments.findIndex(
-    attachment => attachment.message_id === props.attachment.message_id
-  ) || 0
-);
+
+// Open on the attachment that was clicked: albums hold several attachments
+// of one message, so match the attachment id before the message id.
+const findStartIndex = () => {
+  const { id, message_id: messageId } = props.attachment || {};
+  let index = id
+    ? props.allAttachments.findIndex(attachment => attachment.id === id)
+    : -1;
+  if (index < 0) {
+    index = props.allAttachments.findIndex(
+      attachment => attachment.message_id === messageId
+    );
+  }
+  return Math.max(0, index);
+};
+const activeImageIndex = ref(findStartIndex());
 
 const imageRef = useTemplateRef('imageRef');
 
@@ -70,11 +80,15 @@ const currentUser = computed(() => getters.getCurrentUser.value);
 const hasMoreThanOneAttachment = computed(
   () => props.allAttachments.length > 1
 );
+const hasPrevious = computed(() => activeImageIndex.value > 0);
+const hasNext = computed(
+  () => activeImageIndex.value < props.allAttachments.length - 1
+);
 
 const readableTime = computed(() => {
   const { created_at: createdAt } = activeAttachment.value;
   if (!createdAt) return '';
-  return messageTimestamp(createdAt, 'LLL d yyyy, h:mm a') || '';
+  return messageTimestamp(createdAt, 'dd/MM/yyyy, HH:mm') || '';
 });
 
 const isImage = computed(
@@ -99,7 +113,10 @@ const senderDetails = computed(() => {
   } = activeAttachment.value?.sender || props.attachment?.sender || {};
 
   return {
-    name: currentUser.value?.id === id ? 'You' : name || availableName || '',
+    name:
+      currentUser.value?.id === id
+        ? t('ROTTA_MESSAGE.GALLERY.YOU')
+        : name || availableName || '',
     avatar: thumbnail || avatar_url || '',
   };
 });
@@ -108,9 +125,28 @@ const fileNameFromDataUrl = computed(() => {
   const { data_url: dataUrl } = activeAttachment.value;
   if (!dataUrl) return '';
 
-  const fileName = dataUrl.split('/').pop();
-  return fileName ? decodeURIComponent(fileName) : '';
+  const fileName = dataUrl.split('/').pop()?.split('?')[0];
+  try {
+    return fileName ? decodeURIComponent(fileName) : '';
+  } catch {
+    return fileName || '';
+  }
 });
+
+// The photo's caption is the text of its message, when it is loaded.
+const caption = computed(() => {
+  const messageId = activeAttachment.value?.message_id;
+  if (!messageId) return '';
+  const messages = getters.getSelectedChat?.value?.messages || [];
+  const message = messages.find(item => item.id === messageId);
+  return (message?.content || '').trim();
+});
+
+const originalUrl = computed(() =>
+  activeAttachment.value?.data_url
+    ? sameOriginStorageUrl(activeAttachment.value.data_url)
+    : ''
+);
 
 const onClose = () => emit('close');
 
@@ -130,6 +166,17 @@ const onClickChangeAttachment = (attachment, index) => {
   resetZoomAndRotation();
 };
 
+const goPrevious = () =>
+  onClickChangeAttachment(
+    props.allAttachments[activeImageIndex.value - 1],
+    activeImageIndex.value - 1
+  );
+const goNext = () =>
+  onClickChangeAttachment(
+    props.allAttachments[activeImageIndex.value + 1],
+    activeImageIndex.value + 1
+  );
+
 const onClickDownload = async () => {
   const { file_type: type, data_url: url, extension } = activeAttachment.value;
   if (!Object.values(ALLOWED_FILE_TYPES).includes(type)) return;
@@ -146,28 +193,18 @@ const onClickDownload = async () => {
 
 const keyboardEvents = {
   Escape: { action: onClose },
-  ArrowLeft: {
-    action: () => {
-      onClickChangeAttachment(
-        props.allAttachments[activeImageIndex.value - 1],
-        activeImageIndex.value - 1
-      );
-    },
-  },
-  ArrowRight: {
-    action: () => {
-      onClickChangeAttachment(
-        props.allAttachments[activeImageIndex.value + 1],
-        activeImageIndex.value + 1
-      );
-    },
-  },
+  ArrowLeft: { action: goPrevious },
+  ArrowRight: { action: goNext },
 };
 
 useKeyboardEvents(keyboardEvents);
 
 onMounted(() => {
-  setImageAndVideoSrc(props.attachment);
+  setImageAndVideoSrc(
+    props.allAttachments[activeImageIndex.value]?.id === props.attachment?.id
+      ? props.allAttachments[activeImageIndex.value]
+      : props.attachment
+  );
 });
 </script>
 
@@ -179,106 +216,114 @@ onMounted(() => {
       :show-close-button="false"
       :on-close="onClose"
     >
-      <div
-        class="bg-n-background flex flex-col h-[inherit] w-[inherit] overflow-hidden select-none"
-        @click="onClose"
-      >
-        <header
-          class="z-10 flex items-center justify-between w-full h-16 px-6 py-2 bg-n-background border-b border-n-weak"
-          @click.stop
-        >
-          <div
-            v-if="senderDetails"
-            class="flex items-center min-w-[15rem] shrink-0"
-          >
+      <div class="rotta-lightbox" @click="onClose">
+        <header class="rotta-lightbox__header" @click.stop>
+          <div class="rotta-lightbox__who">
             <Avatar
-              v-if="senderDetails.avatar"
+              v-if="senderDetails.name || senderDetails.avatar"
               :name="senderDetails.name"
               :src="senderDetails.avatar"
-              :size="40"
+              :size="36"
               rounded-full
               class="flex-shrink-0"
             />
-            <div class="flex flex-col ms-2 overflow-hidden">
-              <h3 class="text-base leading-5 m-0 font-medium">
-                <span
-                  class="overflow-hidden text-n-slate-12 whitespace-nowrap text-ellipsis"
-                >
-                  {{ senderDetails.name }}
-                </span>
-              </h3>
-              <span
-                class="text-xs text-n-slate-11 whitespace-nowrap text-ellipsis"
-              >
-                {{ readableTime }}
-              </span>
+            <div class="flex flex-col min-w-0">
+              <span class="rotta-lightbox__name">{{ senderDetails.name }}</span>
+              <span class="rotta-lightbox__time">{{ readableTime }}</span>
             </div>
           </div>
 
-          <div
-            class="flex-1 mx-2 px-2 truncate text-sm font-medium text-center text-n-slate-12"
+          <p
+            class="rotta-lightbox__caption"
+            :title="caption || fileNameFromDataUrl"
           >
-            <span v-dompurify-html="fileNameFromDataUrl" class="truncate" />
-          </div>
+            {{ caption || fileNameFromDataUrl }}
+          </p>
 
-          <div class="flex items-center gap-2 ms-2 shrink-0">
-            <NextButton
-              v-if="isImage"
-              icon="i-lucide-zoom-in"
-              slate
-              ghost
-              @click="onZoom(0.1)"
-            />
-            <NextButton
-              v-if="isImage"
-              icon="i-lucide-zoom-out"
-              slate
-              ghost
-              @click="onZoom(-0.1)"
-            />
-            <NextButton
-              v-if="isImage"
-              icon="i-lucide-rotate-ccw"
-              slate
-              ghost
-              @click="onRotate('counter-clockwise')"
-            />
-            <NextButton
-              v-if="isImage"
-              icon="i-lucide-rotate-cw"
-              slate
-              ghost
-              @click="onRotate('clockwise')"
-            />
-            <NextButton
-              icon="i-lucide-download"
-              slate
-              ghost
-              :is-loading="isDownloading"
+          <div class="rotta-lightbox__tools">
+            <template v-if="isImage">
+              <button
+                type="button"
+                class="rotta-lightbox__btn"
+                :title="t('ROTTA_MESSAGE.GALLERY.ZOOM_IN')"
+                :aria-label="t('ROTTA_MESSAGE.GALLERY.ZOOM_IN')"
+                @click="onZoom(0.2)"
+              >
+                <span class="i-lucide-zoom-in size-5" />
+              </button>
+              <button
+                type="button"
+                class="rotta-lightbox__btn"
+                :title="t('ROTTA_MESSAGE.GALLERY.ZOOM_OUT')"
+                :aria-label="t('ROTTA_MESSAGE.GALLERY.ZOOM_OUT')"
+                @click="onZoom(-0.2)"
+              >
+                <span class="i-lucide-zoom-out size-5" />
+              </button>
+              <button
+                type="button"
+                class="rotta-lightbox__btn"
+                :title="t('ROTTA_MESSAGE.GALLERY.ROTATE')"
+                :aria-label="t('ROTTA_MESSAGE.GALLERY.ROTATE')"
+                @click="onRotate('clockwise')"
+              >
+                <span class="i-lucide-rotate-cw size-5" />
+              </button>
+            </template>
+            <a
+              v-if="originalUrl"
+              :href="originalUrl"
+              target="_blank"
+              rel="noreferrer noopener nofollow"
+              class="rotta-lightbox__btn"
+              :title="t('ROTTA_MESSAGE.GALLERY.OPEN_ORIGINAL')"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.OPEN_ORIGINAL')"
+            >
+              <span class="i-lucide-external-link size-5" />
+            </a>
+            <button
+              type="button"
+              class="rotta-lightbox__btn"
+              :title="t('ROTTA_MESSAGE.GALLERY.DOWNLOAD')"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.DOWNLOAD')"
               :disabled="isDownloading"
               @click="onClickDownload"
-            />
-            <NextButton icon="i-lucide-x" slate ghost @click="onClose" />
+            >
+              <span
+                :class="
+                  isDownloading
+                    ? 'i-lucide-loader-circle animate-spin'
+                    : 'i-lucide-arrow-down-to-line'
+                "
+                class="size-5"
+              />
+            </button>
+            <button
+              type="button"
+              class="rotta-lightbox__btn"
+              :title="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
+              @click="onClose"
+            >
+              <span class="i-lucide-x size-5" />
+            </button>
           </div>
         </header>
 
-        <main class="flex items-stretch flex-1 h-full overflow-hidden">
-          <div class="flex items-center justify-center w-16 shrink-0">
-            <NextButton
+        <main class="rotta-lightbox__stage">
+          <div class="rotta-lightbox__side">
+            <button
               v-if="hasMoreThanOneAttachment"
-              icon="ltr:i-lucide-chevron-left rtl:i-lucide-chevron-right"
-              class="z-10"
-              blue
-              faded
-              lg
-              :disabled="activeImageIndex === 0"
-              @click.stop="
-                onClickChangeAttachment(
-                  allAttachments[activeImageIndex - 1],
-                  activeImageIndex - 1
-                )
-              "
-            />
+              type="button"
+              class="rotta-lightbox__nav"
+              :disabled="!hasPrevious"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.PREVIOUS')"
+              @click.stop="goPrevious"
+            >
+              <span
+                class="ltr:i-lucide-chevron-left rtl:i-lucide-chevron-right size-6"
+              />
+            </button>
           </div>
 
           <div class="flex-1 flex items-center justify-center overflow-hidden">
@@ -296,12 +341,12 @@ onMounted(() => {
             >
               <img
                 ref="imageRef"
-                :key="activeAttachment.message_id"
+                :key="activeAttachment.id || activeAttachment.message_id"
                 :src="activeAttachment.data_url"
                 :style="imageStyle"
-                class="max-h-full max-w-full object-contain duration-100 ease-in-out transform select-none"
-                @click.stop
-                @dblclick.stop="onDoubleClickZoomImage"
+                :alt="caption || fileNameFromDataUrl"
+                class="max-h-full max-w-full object-contain duration-150 ease-out transform select-none"
+                @click.stop="onDoubleClickZoomImage"
                 @wheel.prevent.stop="onWheelImageZoom"
                 @mousemove="onMouseMove"
                 @mouseleave="onMouseLeave"
@@ -310,7 +355,7 @@ onMounted(() => {
 
             <video
               v-if="isVideo"
-              :key="activeAttachment.message_id"
+              :key="activeAttachment.id || activeAttachment.message_id"
               :src="activeAttachment.data_url"
               controls
               playsInline
@@ -321,7 +366,7 @@ onMounted(() => {
 
             <audio
               v-if="isAudio"
-              :key="activeAttachment.message_id"
+              :key="activeAttachment.id || activeAttachment.message_id"
               controls
               :autoplay="autoPlay"
               class="w-full max-w-md"
@@ -331,35 +376,208 @@ onMounted(() => {
             </audio>
           </div>
 
-          <div class="flex items-center justify-center w-16 shrink-0">
-            <NextButton
+          <div class="rotta-lightbox__side">
+            <button
               v-if="hasMoreThanOneAttachment"
-              icon="ltr:i-lucide-chevron-right rtl:i-lucide-chevron-left"
-              class="z-10"
-              blue
-              faded
-              lg
-              :disabled="activeImageIndex === allAttachments.length - 1"
-              @click.stop="
-                onClickChangeAttachment(
-                  allAttachments[activeImageIndex + 1],
-                  activeImageIndex + 1
-                )
-              "
-            />
+              type="button"
+              class="rotta-lightbox__nav"
+              :disabled="!hasNext"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.NEXT')"
+              @click.stop="goNext"
+            >
+              <span
+                class="ltr:i-lucide-chevron-right rtl:i-lucide-chevron-left size-6"
+              />
+            </button>
           </div>
         </main>
 
-        <footer
-          class="z-10 flex items-center justify-center h-12 border-t border-n-weak"
-        >
-          <div
-            class="rounded-md flex items-center justify-center px-3 py-1 bg-n-slate-3 text-n-slate-12 text-sm font-medium"
-          >
-            {{ `${activeImageIndex + 1} / ${allAttachments.length}` }}
-          </div>
+        <footer v-if="hasMoreThanOneAttachment" class="rotta-lightbox__footer">
+          <span class="rotta-lightbox__counter">
+            {{
+              t('ROTTA_MESSAGE.GALLERY.POSITION', {
+                current: activeImageIndex + 1,
+                total: allAttachments.length,
+              })
+            }}
+          </span>
         </footer>
       </div>
     </woot-modal>
   </TeleportWithDirection>
 </template>
+
+<style scoped>
+/* WhatsApp-style media viewer: a dark scrim, the photo centred, sender and
+   caption on top. Colours are fixed (not theme tokens): the scrim is dark in
+   both themes. */
+.rotta-lightbox {
+  display: flex;
+  flex-direction: column;
+  width: inherit;
+  height: inherit;
+  overflow: hidden;
+  color: #ececec;
+  background: rgb(12 12 12 / 0.96);
+  user-select: none;
+  animation: rotta-lightbox-in 150ms var(--mac-ease, ease-out);
+}
+
+.rotta-lightbox__header {
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 3.75rem;
+  padding: 0.5rem 1rem;
+}
+
+.rotta-lightbox__who {
+  display: flex;
+  flex: 0 1 16rem;
+  min-width: 0;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.rotta-lightbox__name {
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rotta-lightbox__time {
+  color: rgb(255 255 255 / 0.6);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rotta-lightbox__caption {
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 0.875rem;
+  text-align: center;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rotta-lightbox__tools {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.rotta-lightbox__btn,
+.rotta-lightbox__nav {
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 0.85);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  transition:
+    background-color 150ms var(--mac-ease, ease),
+    color 150ms var(--mac-ease, ease);
+}
+
+.rotta-lightbox__btn {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.rotta-lightbox__nav {
+  width: 3rem;
+  height: 3rem;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.rotta-lightbox__btn:hover,
+.rotta-lightbox__nav:hover:not(:disabled) {
+  color: #fff;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.rotta-lightbox__nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.rotta-lightbox__btn:focus-visible,
+.rotta-lightbox__nav:focus-visible {
+  outline: 2px solid rgb(255 255 255 / 0.7);
+  outline-offset: 2px;
+}
+
+.rotta-lightbox__stage {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+  overflow: hidden;
+}
+
+.rotta-lightbox__side {
+  display: flex;
+  flex: 0 0 4.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.rotta-lightbox__footer {
+  display: flex;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.rotta-lightbox__counter {
+  padding: 0.25rem 0.75rem;
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  background: rgb(255 255 255 / 0.08);
+  border-radius: 999px;
+}
+
+@media (max-width: 767px) {
+  .rotta-lightbox__header {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0.5rem;
+  }
+
+  .rotta-lightbox__caption {
+    order: 3;
+    flex-basis: 100%;
+    text-align: start;
+  }
+
+  .rotta-lightbox__side {
+    flex-basis: 3rem;
+  }
+}
+
+@keyframes rotta-lightbox-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-lightbox {
+    animation: none;
+  }
+
+  .rotta-lightbox__btn,
+  .rotta-lightbox__nav {
+    transition: none;
+  }
+}
+</style>

@@ -442,8 +442,8 @@ const indexOf = item => items.value.indexOf(item);
 }
 
 .rotta-global-search:focus-within {
-  border-color: #2781f6;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+  border-color: rgb(var(--brand));
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
 }
 
 .rotta-global-search__input {
@@ -546,7 +546,7 @@ const indexOf = item => items.value.indexOf(item);
 
 .rotta-global-search__item[data-active='true'],
 .rotta-global-search__all[data-active='true'] {
-  background: rgb(39 129 246 / 0.1);
+  background: rgb(var(--brand) / 0.1);
 }
 
 .rotta-global-search__avatar {
@@ -605,7 +605,7 @@ const indexOf = item => items.value.indexOf(item);
 
 .rotta-global-search__go {
   flex-shrink: 0;
-  color: #2781f6;
+  color: rgb(var(--brand));
   opacity: 0;
 }
 
@@ -616,7 +616,7 @@ const indexOf = item => items.value.indexOf(item);
 .rotta-global-search__all {
   min-height: 2.5rem;
   margin-top: 0.25rem;
-  color: #2781f6;
+  color: rgb(var(--brand));
   font-size: 0.8125rem;
   font-weight: 600;
 }

@@ -389,6 +389,18 @@
       "TIP_DICTATION_ICON": "Speak and transcribe to text",
       "TIP_AUDIORECORDER_PERMISSION": "Allow access to audio",
       "TIP_AUDIORECORDER_ERROR": "Could not open the audio",
+      "VOICE_RECORDER": {
+        "LABEL": "Voice message recorder",
+        "DISCARD": "Discard",
+        "PAUSE_RECORDING": "Pause recording",
+        "RESUME_RECORDING": "Keep recording",
+        "PLAY_PREVIEW": "Listen",
+        "PAUSE_PREVIEW": "Pause",
+        "SEND": "Send audio",
+        "RECORDING": "Recording",
+        "PAUSED": "Recording paused",
+        "SENDING": "Sending audio"
+      },
       "AUDIO_CONVERSION_FAILED": "Audio conversion failed. Please try again.",
       "DICTATION_RECORDING": "Recording dictation. Click again to stop.",
       "DICTATION_PERMISSION_ERROR": "Allow microphone access to use dictation.",

@@ -454,7 +454,7 @@ const fillWithAi = async () => {
   height: 2rem;
   padding: 0 0.8rem;
   @apply text-n-brand;
-  background: rgb(39 129 246 / 0.1);
+  background: rgb(var(--brand) / 0.1);
   border: 0;
   border-radius: 999px;
   font-size: 0.75rem;
@@ -466,7 +466,7 @@ const fillWithAi = async () => {
 }
 
 .rotta-contact-profile__ai:hover:not(:disabled) {
-  background: rgb(39 129 246 / 0.18);
+  background: rgb(var(--brand) / 0.18);
 }
 
 .rotta-contact-profile__ai:active:not(:disabled) {
@@ -570,9 +570,9 @@ const fillWithAi = async () => {
 .rotta-contact-profile__field input:focus,
 .rotta-contact-profile__field textarea:focus {
   @apply bg-n-solid-1;
-  border-color: #2781f6;
+  border-color: rgb(var(--brand));
   outline: none;
-  box-shadow: 0 0 0 3px rgb(39 129 246 / 0.16);
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
 }
 
 .rotta-contact-profile__services,
@@ -640,7 +640,7 @@ const fillWithAi = async () => {
 }
 
 .rotta-contact-profile__stepper button:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: -2px;
 }
 
@@ -694,7 +694,7 @@ const fillWithAi = async () => {
   height: 2.125rem;
   padding: 0 1rem;
   color: #fff;
-  background: #2781f6;
+  background: rgb(var(--brand));
   border: 0;
   border-radius: 999px;
   font-size: 0.8125rem;
@@ -706,7 +706,7 @@ const fillWithAi = async () => {
 }
 
 .rotta-contact-profile__save:hover:not(:disabled) {
-  background: #1a6fe0;
+  background: rgb(var(--blue-10));
 }
 
 .rotta-contact-profile__save:active:not(:disabled) {
@@ -720,7 +720,7 @@ const fillWithAi = async () => {
 
 .rotta-contact-profile__ai:focus-visible,
 .rotta-contact-profile__save:focus-visible {
-  outline: 2px solid #2781f6;
+  outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
 

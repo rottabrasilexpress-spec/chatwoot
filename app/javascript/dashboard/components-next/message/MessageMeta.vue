@@ -35,6 +35,7 @@ const {
   messageType,
   contentAttributes,
   additionalAttributes,
+  starred,
 } = useMessageContext();
 
 const readableTime = computed(() => whatsappBubbleTime(createdAt.value));
@@ -154,7 +155,20 @@ const statusToShow = computed(() => {
 </script>
 
 <template>
-  <div class="text-xs flex items-center gap-1.5">
+  <div class="text-xs flex items-center gap-1">
+    <span
+      v-if="contentAttributes?.rottaPinned"
+      class="i-lucide-pin size-3"
+      :title="$t('CONVERSATION.CONTEXT_MENU.PINNED')"
+    />
+    <span
+      v-if="starred"
+      class="i-lucide-star size-3"
+      :title="$t('CONVERSATION.CONTEXT_MENU.STARRED')"
+    />
+    <span v-if="contentAttributes?.edited" class="italic">
+      {{ $t('CONVERSATION.CONTEXT_MENU.EDITED_LABEL') }}
+    </span>
     <div class="inline">
       <time class="inline tabular-nums" :title="fullTimestamp">{{
         readableTime

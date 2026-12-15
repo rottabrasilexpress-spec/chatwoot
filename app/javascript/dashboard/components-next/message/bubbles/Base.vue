@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import MessageMeta from '../MessageMeta.vue';
 import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
@@ -7,27 +7,45 @@ import CaptainGenerationDetails from '../CaptainGenerationDetails.vue';
 import { emitter } from 'shared/helpers/mitt';
 import { useMessageContext } from '../provider.js';
 import { useI18n } from 'vue-i18n';
+import { useStore } from 'vuex';
+import { useAlert } from 'dashboard/composables';
+import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 
 import MessageFormatter from 'shared/helpers/MessageFormatter.js';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
-import { MESSAGE_VARIANTS, ORIENTATION, SENDER_TYPES } from '../constants';
+import {
+  MESSAGE_STATUS,
+  MESSAGE_TYPES,
+  MESSAGE_VARIANTS,
+  ORIENTATION,
+  SENDER_TYPES,
+} from '../constants';
 
 const props = defineProps({
   hideMeta: { type: Boolean, default: false },
+  // WhatsApp: the time sits on the last text line when there is room.
+  inlineMeta: { type: Boolean, default: false },
+  // Emoji-only messages are drawn large, without a bubble.
+  bare: { type: Boolean, default: false },
 });
 
 const {
   variant,
   orientation,
   inReplyTo,
-  shouldGroupWithNext,
   id,
   sender,
   senderType,
   contentAttributes,
+  conversationId,
+  sourceId,
+  status,
+  messageType,
+  isPrivate,
   starred,
 } = useMessageContext();
 const { t } = useI18n();
+const store = useStore();
 
 const isCaptainMessage = computed(
   () =>
@@ -36,47 +54,44 @@ const isCaptainMessage = computed(
 
 const metaColorClass = computed(() =>
   variant.value === MESSAGE_VARIANTS.PRIVATE
-    ? 'text-n-amber-12/50'
-    : 'text-n-slate-11'
+    ? 'text-n-amber-12/60'
+    : 'text-n-slate-10'
 );
 
 const emailMetaClass = computed(() =>
   variant.value === MESSAGE_VARIANTS.EMAIL ? 'px-3 pb-3' : ''
 );
 
+// Muted macOS palette: incoming = surface, ours = soft accent tint,
+// private notes keep their amber tint.
 const varaintBaseMap = {
   [MESSAGE_VARIANTS.AGENT]: 'bg-n-solid-blue text-n-slate-12',
   [MESSAGE_VARIANTS.PRIVATE]:
     'bg-n-solid-amber text-n-amber-12 [&_.prosemirror-mention-node]:font-semibold',
-  [MESSAGE_VARIANTS.USER]: 'bg-n-slate-4 text-n-slate-12',
+  [MESSAGE_VARIANTS.USER]: 'bg-n-solid-1 dark:bg-n-solid-2 text-n-slate-12',
   [MESSAGE_VARIANTS.ACTIVITY]: 'bg-n-alpha-1 text-n-slate-11 text-sm',
-  [MESSAGE_VARIANTS.BOT]: 'bg-n-solid-iris text-n-slate-12',
-  [MESSAGE_VARIANTS.TEMPLATE]: 'bg-n-solid-iris text-n-slate-12',
-  [MESSAGE_VARIANTS.ERROR]: 'bg-n-ruby-4 text-n-ruby-12',
+  [MESSAGE_VARIANTS.BOT]: 'bg-n-solid-blue text-n-slate-12',
+  [MESSAGE_VARIANTS.TEMPLATE]: 'bg-n-solid-blue text-n-slate-12',
+  [MESSAGE_VARIANTS.ERROR]: 'bg-n-solid-red text-n-slate-12',
   [MESSAGE_VARIANTS.EMAIL]: 'w-full',
   [MESSAGE_VARIANTS.UNSUPPORTED]:
     'bg-n-solid-amber/70 border border-dashed border-n-amber-12 text-n-amber-12',
 };
 
 const orientationMap = {
-  [ORIENTATION.LEFT]:
-    'left-bubble rounded-2xl ltr:rounded-bl-md rtl:rounded-br-md',
-  [ORIENTATION.RIGHT]:
-    'right-bubble rounded-2xl ltr:rounded-br-md rtl:rounded-bl-md',
+  [ORIENTATION.LEFT]: 'left-bubble relative rounded-xl',
+  [ORIENTATION.RIGHT]: 'right-bubble relative rounded-xl',
   [ORIENTATION.CENTER]: 'rounded-md',
 };
 
-const flexOrientationClass = computed(() => {
-  const map = {
-    [ORIENTATION.LEFT]: 'justify-start',
-    [ORIENTATION.RIGHT]: 'justify-end',
-    [ORIENTATION.CENTER]: 'justify-center',
-  };
-
-  return map[orientation.value];
-});
-
 const messageClass = computed(() => {
+  if (props.bare) {
+    return [
+      'rotta-bubble--bare text-n-slate-12',
+      orientation.value === ORIENTATION.RIGHT ? 'right-bare' : 'left-bare',
+    ];
+  }
+
   const classToApply = [varaintBaseMap[variant.value]];
 
   if (variant.value === MESSAGE_VARIANTS.USER) {
@@ -89,6 +104,10 @@ const messageClass = computed(() => {
     ].includes(variant.value)
   ) {
     classToApply.push('rotta-bubble-outgoing');
+  } else if (variant.value === MESSAGE_VARIANTS.PRIVATE) {
+    classToApply.push('rotta-bubble-private');
+  } else if (variant.value === MESSAGE_VARIANTS.ERROR) {
+    classToApply.push('rotta-bubble-failed');
   }
 
   if (variant.value !== MESSAGE_VARIANTS.ACTIVITY) {
@@ -101,17 +120,47 @@ const messageClass = computed(() => {
 });
 
 const scrollToMessage = () => {
+  if (!inReplyTo.value?.id) return;
   emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE, {
     messageId: inReplyTo.value.id,
   });
 };
 
+// WhatsApp shows the time on every bubble, grouped or not.
 const shouldShowMeta = computed(
-  () =>
-    !props.hideMeta &&
-    !shouldGroupWithNext.value &&
-    variant.value !== MESSAGE_VARIANTS.ACTIVITY
+  () => !props.hideMeta && variant.value !== MESSAGE_VARIANTS.ACTIVITY
 );
+
+const isForwarded = computed(() => !!contentAttributes.value?.rottaForwarded);
+const reaction = computed(() => contentAttributes.value?.rottaReaction || '');
+
+// The inline time only works when the text is the last thing in the bubble.
+const useInlineMeta = computed(
+  () =>
+    props.inlineMeta &&
+    shouldShowMeta.value &&
+    !isCaptainMessage.value &&
+    variant.value !== MESSAGE_VARIANTS.EMAIL
+);
+
+const hasTicks = computed(
+  () =>
+    !isPrivate?.value &&
+    [MESSAGE_TYPES.OUTGOING, MESSAGE_TYPES.TEMPLATE].includes(
+      messageType?.value
+    )
+);
+
+// Room reserved on the last text line for the time (and ticks, lock, marks).
+const metaSpace = computed(() => {
+  let px = 40;
+  if (hasTicks.value) px += 20;
+  if (isPrivate?.value) px += 16;
+  if (contentAttributes.value?.edited) px += 50;
+  if (contentAttributes.value?.rottaPinned) px += 16;
+  if (starred?.value) px += 16;
+  return `${px}px`;
+});
 
 const replyToPreview = computed(() => {
   if (!inReplyTo.value) return '';
@@ -127,6 +176,15 @@ const replyToPreview = computed(() => {
   }
 
   return t('CONVERSATION.REPLY_MESSAGE_NOT_FOUND');
+});
+
+// A small picture on the right of the quote, as on WhatsApp.
+const replyThumb = computed(() => {
+  const first = inReplyTo.value?.attachments?.[0];
+  if (!first) return '';
+  const fileType = first.fileType ?? first.file_type;
+  if (fileType !== 'image') return '';
+  return first.thumbUrl || first.thumb_url || first.dataUrl || first.data_url;
 });
 
 // Quoted messages we sent often have no sender (API or phone echoes).
@@ -146,6 +204,32 @@ const replyToSenderName = computed(() => {
       : t('CONVERSATION.CONTACT'))
   );
 });
+
+// Our own reaction (the only one the backend stores) can be removed by
+// clicking it, when the provider can still update it.
+const canRemoveReaction = computed(
+  () =>
+    !!reaction.value &&
+    !!sourceId?.value &&
+    ![MESSAGE_STATUS.FAILED, MESSAGE_STATUS.PROGRESS].includes(status?.value)
+);
+const isRemovingReaction = ref(false);
+const removeReaction = async () => {
+  if (!canRemoveReaction.value || isRemovingReaction.value) return;
+  isRemovingReaction.value = true;
+  try {
+    await store.dispatch('reactToMessage', {
+      conversationId: conversationId.value,
+      messageId: id.value,
+      emoji: '',
+    });
+    useAlert(t('CONVERSATION.CONTEXT_MENU.REACTION_REMOVED'));
+  } catch (error) {
+    useAlert(parseAPIErrorResponse(error));
+  } finally {
+    isRemovingReaction.value = false;
+  }
+};
 </script>
 
 <template>
@@ -155,60 +239,39 @@ const replyToSenderName = computed(() => {
       messageClass,
       {
         'max-w-lg': variant !== MESSAGE_VARIANTS.EMAIL,
+        'rotta-bubble--inline-meta': useInlineMeta,
+        'rotta-bubble--has-reaction': reaction,
       },
     ]"
+    :style="useInlineMeta ? { '--rotta-meta-space': metaSpace } : undefined"
   >
-    <div
-      v-if="inReplyTo"
-      class="rotta-reply-preview p-2 -mx-1 mb-2 rounded-lg cursor-pointer bg-n-alpha-black1"
-      @click="scrollToMessage"
-    >
-      <div class="rotta-reply-author truncate">{{ replyToSenderName }}</div>
-      <div
-        v-dompurify-html="replyToPreview"
-        class="prose prose-bubble line-clamp-2"
-      />
-    </div>
-    <slot />
-    <div
-      v-if="contentAttributes?.rottaForwarded"
-      class="rotta-message-forwarded"
-    >
+    <div v-if="isForwarded" class="rotta-message-forwarded">
+      <span class="i-lucide-forward size-3.5" aria-hidden="true" />
       {{ t('CONVERSATION.CONTEXT_MENU.FORWARDED_LABEL') }}
     </div>
-    <div v-if="contentAttributes?.edited" class="rotta-message-forwarded">
-      {{ t('CONVERSATION.CONTEXT_MENU.EDITED_LABEL') }}
-    </div>
-    <div
-      v-if="
-        contentAttributes?.rottaReaction ||
-        contentAttributes?.rottaPinned ||
-        starred
-      "
-      class="rotta-message-markers"
+    <button
+      v-if="inReplyTo"
+      type="button"
+      class="rotta-reply-preview"
+      :title="t('ROTTA_MESSAGE.QUOTE_JUMP')"
+      @click.stop="scrollToMessage"
     >
-      <span
-        v-if="contentAttributes?.rottaReaction"
-        class="rotta-message-reaction"
-        :title="t('CONVERSATION.CONTEXT_MENU.REACTION')"
-      >
-        {{ contentAttributes.rottaReaction }}
+      <span class="rotta-reply-preview__text">
+        <span class="rotta-reply-author">{{ replyToSenderName }}</span>
+        <span
+          v-dompurify-html="replyToPreview"
+          class="prose prose-bubble rotta-reply-excerpt"
+        />
       </span>
-      <span
-        v-if="contentAttributes?.rottaPinned"
-        class="rotta-message-marker"
-        :title="t('CONVERSATION.CONTEXT_MENU.PINNED')"
-      >
-        <span class="i-lucide-pin size-3" />
-      </span>
-      <span
-        v-if="starred"
-        class="rotta-message-marker rotta-message-marker--star"
-        :title="t('CONVERSATION.CONTEXT_MENU.STARRED')"
-      >
-        <span class="i-lucide-star size-3" />
-      </span>
-    </div>
+      <img
+        v-if="replyThumb"
+        :src="replyThumb"
+        alt=""
+        class="rotta-reply-thumb skip-context-menu"
+        loading="lazy"
+      />
+    </button>
+    <slot />
     <template v-if="shouldShowMeta">
       <CaptainGenerationDetails
         v-if="isCaptainMessage"
@@ -221,43 +284,208 @@ const replyToSenderName = computed(() => {
       </CaptainGenerationDetails>
       <MessageMeta
         v-else
-        :class="[flexOrientationClass, emailMetaClass, metaColorClass]"
-        class="mt-1"
+        :class="[emailMetaClass, metaColorClass]"
+        class="rotta-message-meta justify-end"
       />
     </template>
+    <component
+      :is="canRemoveReaction ? 'button' : 'span'"
+      v-if="reaction"
+      :type="canRemoveReaction ? 'button' : undefined"
+      class="rotta-reaction-pill skip-context-menu"
+      :class="{ 'is-removable': canRemoveReaction }"
+      :title="
+        canRemoveReaction
+          ? t('ROTTA_MESSAGE.REACTION_REMOVE')
+          : t('ROTTA_MESSAGE.REACTION_FROM_US')
+      "
+      :aria-label="
+        canRemoveReaction
+          ? `${t('ROTTA_MESSAGE.REACTION_REMOVE')}: ${reaction}`
+          : `${t('ROTTA_MESSAGE.REACTION_FROM_US')}: ${reaction}`
+      "
+      :disabled="canRemoveReaction ? isRemovingReaction : undefined"
+      @click.stop="removeReaction"
+    >
+      {{ reaction }}
+    </component>
   </div>
 </template>
 
 <style scoped>
+/* Quoted message: a full-tint inset block (no one-sided bar), the author in
+   the accent colour and a two-line excerpt. */
 .rotta-reply-preview {
-  box-shadow: inset 3px 0 0 rgb(var(--blue-9));
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: calc(100% + 0.5rem);
+  min-width: 12rem;
+  margin: -0.25rem -0.25rem 0.375rem;
+  padding: 0.375rem 0.5rem;
+  overflow: hidden;
+  color: inherit;
+  text-align: start;
+  background: rgb(var(--slate-12) / 0.05);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 150ms var(--mac-ease, ease);
+}
+
+.rotta-reply-preview:hover {
+  background: rgb(var(--slate-12) / 0.08);
+}
+
+.rotta-reply-preview:focus-visible {
+  outline: 2px solid var(--mac-focus);
+  outline-offset: 1px;
+}
+
+.rotta-reply-preview__text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
 }
 
 .rotta-reply-author {
-  color: rgb(var(--blue-9));
+  overflow: hidden;
+  color: rgb(var(--blue-11));
   font-size: 0.75rem;
-  font-weight: 650;
-  line-height: 1.25rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.rotta-reply-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgb(var(--slate-11));
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.rotta-reply-excerpt :deep(p) {
+  margin: 0;
+}
+
+.rotta-reply-thumb {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: -0.125rem -0.25rem -0.125rem 0;
+  object-fit: cover;
+  border-radius: 6px;
 }
 
 .rotta-message-forwarded {
-  @apply mt-1 text-xs italic text-n-slate-10;
+  @apply mb-1 flex items-center gap-1 text-xs italic text-n-slate-10;
 }
 
-.rotta-message-markers {
-  @apply mt-1 flex items-center gap-1;
+/* Time on the last line (WhatsApp): the text reserves room for it, and the
+   meta row is pulled up onto that line. */
+.rotta-bubble--inline-meta :deep(.rotta-message-content > :last-child::after),
+.rotta-bubble--inline-meta :deep(.rotta-message-content:not(:has(> *))::after) {
+  display: inline-block;
+  width: var(--rotta-meta-space, 3.5rem);
+  height: 1px;
+  content: '';
 }
 
-.rotta-message-reaction,
-.rotta-message-marker {
-  @apply inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-n-strong bg-n-surface-1 px-1 text-xs shadow-sm;
+.rotta-bubble--inline-meta > .rotta-message-meta {
+  position: relative;
+  margin-top: -16px;
+  height: 16px;
 }
 
-.rotta-message-marker {
-  @apply text-n-slate-10;
+.rotta-message-meta {
+  margin-top: 0.125rem;
+  font-size: 11px;
+  line-height: 16px;
 }
 
-.rotta-message-marker--star {
-  @apply text-n-amber-10;
+/* Emoji-only: no bubble; the time sits in a small pill under it. */
+.rotta-bubble--bare {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  background: transparent;
+}
+
+.left-bare {
+  align-items: flex-start;
+}
+
+.right-bare {
+  align-items: flex-end;
+}
+
+.rotta-bubble--bare > .rotta-message-meta {
+  height: 18px;
+  margin: 0;
+  padding: 0 0.4rem;
+  background: rgb(var(--solid-1) / 0.9);
+  border-radius: 999px;
+  box-shadow: 0 0 0 0.5px var(--mac-hairline);
+}
+
+/* Reaction: a small pill overlapping the bubble's bottom edge. */
+.rotta-reaction-pill {
+  position: absolute;
+  bottom: -15px;
+  z-index: 2;
+  display: inline-flex;
+  min-width: 1.75rem;
+  height: 1.375rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0.375rem;
+  font-size: 0.875rem;
+  line-height: 1;
+  background: rgb(var(--solid-1));
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 0.5px var(--mac-hairline),
+    0 1px 3px rgb(0 0 0 / 0.08);
+}
+
+.left-bubble > .rotta-reaction-pill,
+.left-bare > .rotta-reaction-pill {
+  inset-inline-start: 0.5rem;
+}
+
+.right-bubble > .rotta-reaction-pill,
+.right-bare > .rotta-reaction-pill {
+  inset-inline-end: 0.5rem;
+}
+
+.rotta-reaction-pill.is-removable {
+  cursor: pointer;
+  transition: background-color 150ms var(--mac-ease, ease);
+}
+
+.rotta-reaction-pill.is-removable:hover {
+  background: rgb(var(--slate-3));
+}
+
+.rotta-reaction-pill:focus-visible {
+  outline: 2px solid var(--mac-focus);
+  outline-offset: 1px;
+}
+
+.rotta-bubble--bare {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-reply-preview,
+  .rotta-reaction-pill {
+    transition: none;
+  }
 }
 </style>
