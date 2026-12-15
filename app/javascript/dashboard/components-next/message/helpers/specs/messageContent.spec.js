@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getMessageDisplayContent } from '../messageContent';
+import { getMessageDisplayContent, getPreviewContent } from '../messageContent';
 
 describe('messageContent', () => {
   it('keeps the reaction emoji and removes the provider label', () => {
@@ -20,5 +20,32 @@ describe('messageContent', () => {
     expect(
       getMessageDisplayContent('[image] veja a foto', [{ file_type: 'image' }])
     ).toBe('[image] veja a foto');
+  });
+
+  it('replaces a quoted raw media JSON with the media name', () => {
+    const quoted =
+      '> Lucas\n> {"URL":"https://mmg.whatsapp.net/x","mimetype":"image/jpeg","fileLength":"1"}\n\n---\n\n**Reply:**\n🙏 Reagiu a uma mensagem';
+    const shown = getMessageDisplayContent(quoted);
+    expect(shown).toContain('> 📷 Foto');
+    expect(shown).not.toContain('mmg.whatsapp');
+  });
+
+  it('labels stickers, audio and unknown media', () => {
+    expect(
+      getMessageDisplayContent('> {"URL":"u","mimetype":"image/webp"}')
+    ).toBe('> 🏷️ Figurinha');
+    expect(getMessageDisplayContent('{"url":"u","mimetype":"audio/ogg"}')).toBe(
+      '🎤 Áudio'
+    );
+    expect(getMessageDisplayContent('> {"directPath":"/v/t"}')).toBe(
+      '> 📎 Mídia'
+    );
+  });
+
+  it('keeps only the reply in the list preview', () => {
+    expect(
+      getPreviewContent('> Lucas\n> 📷 Foto\n\n---\n\n**Reply:**\nOi tudo bem')
+    ).toBe('Oi tudo bem');
+    expect(getPreviewContent('Texto comum')).toBe('Texto comum');
   });
 });

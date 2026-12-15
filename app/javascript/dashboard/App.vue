@@ -24,6 +24,8 @@ import ReconnectService from 'dashboard/helper/ReconnectService';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import CaioAttentionAlertHost from './components-next/CaioAttentionAlert/CaioAttentionAlertHost.vue';
 import { ensureDashboardLocale } from './i18n/localeLoader';
+import { defineAsyncComponent } from 'vue';
+import { isRottaTourActive } from './components-next/RottaTour/tourConfig';
 
 export default {
   name: 'App',
@@ -39,6 +41,9 @@ export default {
     LowBackupCodesBanner,
     RottaFollowUpAlertsBanner,
     CaioAttentionAlertHost,
+    RottaUpdateTour: defineAsyncComponent(
+      () => import('./components-next/RottaTour/RottaUpdateTour.vue')
+    ),
   },
   setup() {
     const router = useRouter();
@@ -69,6 +74,9 @@ export default {
       currentUser: 'getCurrentUser',
       authUIFlags: 'getAuthUIFlags',
     }),
+    showRottaTour() {
+      return isRottaTourActive(this.uiSettings);
+    },
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
     },
@@ -161,6 +169,9 @@ export default {
     <WootSnackbarBox />
     <NetworkNotification />
     <CaioAttentionAlertHost v-if="currentAccountId" />
+    <RottaUpdateTour
+      v-if="currentAccountId && hideOnOnboardingView && showRottaTour"
+    />
   </div>
   <LoadingState v-else />
 </template>

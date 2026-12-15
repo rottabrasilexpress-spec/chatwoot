@@ -7,10 +7,47 @@ const MEDIA_PLACEHOLDER_PATTERN =
  * Uazapi can persist a reaction as "🥰 [reação]" and media captions as
  * "[image]"/"[audio]" alongside a real attachment.
  */
+// Uazapi às vezes cita uma mídia colando o JSON bruto dela ({"URL":"https://
+// mmg.whatsapp.net/…","mimetype":"image/jpeg",…}). Trocamos a linha pelo
+// nome da mídia, como o WhatsApp mostra.
+const MEDIA_JSON_LINE =
+  /^(\s*>?\s*)\{.*"(?:URL|url|directPath|mediaKey)"\s*:.*$/;
+
+const mediaLabelFor = line => {
+  const mime = (line.match(/"mimetype"\s*:\s*"([^"]+)"/i) || [])[1] || '';
+  if (/webp/i.test(mime)) return '🏷️ Figurinha';
+  if (/^image\//i.test(mime)) return '📷 Foto';
+  if (/^video\//i.test(mime)) return '🎬 Vídeo';
+  if (/^audio\//i.test(mime)) return '🎤 Áudio';
+  if (mime) return '📄 Documento';
+  return '📎 Mídia';
+};
+
+export const replaceRawMediaJson = content =>
+  content
+    .split('\n')
+    .map(line => {
+      const match = line.match(MEDIA_JSON_LINE);
+      return match ? `${match[1]}${mediaLabelFor(line)}` : line;
+    })
+    .join('\n');
+
+// Resposta citada da Uazapi: "> citação\n\n---\n\n**Reply:**\nresposta".
+// Na lista de conversas basta a resposta.
+const QUOTED_REPLY_PATTERN = /^[\s\S]*?\n-{3,}\s*\n+\s*\*\*Reply:\*\*\s*\n?/;
+
+export const getPreviewContent = content =>
+  typeof content === 'string'
+    ? content.replace(QUOTED_REPLY_PATTERN, '')
+    : content;
+
 export const getMessageDisplayContent = (content, attachments = []) => {
   if (typeof content !== 'string') return '';
 
-  const withoutReactionLabel = content.replace(REACTION_LABEL_PATTERN, '');
+  const withoutReactionLabel = replaceRawMediaJson(content).replace(
+    REACTION_LABEL_PATTERN,
+    ''
+  );
   const hasAttachment = Array.isArray(attachments) && attachments.length > 0;
 
   if (

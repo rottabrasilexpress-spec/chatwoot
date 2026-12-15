@@ -5,7 +5,10 @@ import { ATTACHMENT_ICONS } from 'shared/constants/messages';
 import MessageStatus from 'dashboard/components-next/message/MessageStatus.vue';
 import { MESSAGE_STATUS } from 'dashboard/components-next/message/constants';
 import { getMessageDeliveryStatus } from 'dashboard/helper/messageStatus';
-import { getMessageDisplayContent } from 'dashboard/components-next/message/helpers/messageContent';
+import {
+  getMessageDisplayContent,
+  getPreviewContent,
+} from 'dashboard/components-next/message/helpers/messageContent';
 
 export default {
   name: 'MessagePreview',
@@ -54,7 +57,7 @@ export default {
       const { email: { subject } = {} } = contentAttributes || {};
       return this.getPlainText(
         getMessageDisplayContent(
-          subject || this.message.content,
+          subject || getPreviewContent(this.message.content),
           this.message.attachments
         )
       );
