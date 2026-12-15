@@ -271,7 +271,8 @@ class ConversationAi::ProfileService
       move_date é a data de coleta combinada mais recente. collection_window descreve a
       flexibilidade da coleta como foi combinada: a janela (ex.: "coleta entre 27 e 31/12") ou
       "sem flexibilidade, só no dia 29/12" quando o cliente disse que só pode naquele dia.
-      items é a lista completa e atual, com quantidades, depois de todas as inclusões e retiradas.
+      items é a lista completa e atual, com quantidades, depois de todas as inclusões e retiradas,
+      um item por linha no formato "• [quantidade] item" (ex.: "• [2] Cadeiras").
       Para cada campo não nulo, informe em evidence uma mensagem existente e uma citação literal
       curta dessa mensagem. A citação precisa ser copiável do conteúdo da mensagem.
       O nome só pode ser alterado quando o nome real estiver explicitamente informado na conversa.

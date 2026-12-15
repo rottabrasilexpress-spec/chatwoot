@@ -163,7 +163,7 @@ module RottaHub
     end
 
     def items_check(items)
-      lines = items.to_s.lines.map(&:strip).reject(&:blank?)
+      lines = items.to_s.split(/\n|;\s*/).map(&:strip).reject(&:blank?)
       return { key: 'items', status: 'missing', value: nil, note: 'none' } if lines.empty?
 
       { key: 'items', status: 'check', value: lines.size.to_s, note: 'count', list: lines.first(60) }
