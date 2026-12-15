@@ -24,6 +24,20 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // Inventory pop-up: starts reading one driver document; the result comes
+  // from driverDocument(jobId).
+  readDriverDocument(payload) {
+    return axios.post(`${this.url}/driver_documents`, payload);
+  }
+
+  driverDocument(jobId) {
+    return axios.get(`${this.url}/driver_documents/${jobId}`);
+  }
+
+  createInventoryDraft(payload) {
+    return axios.post(`${this.url}/inventory_drafts`, payload);
+  }
+
   createDraft(conversationId) {
     return axios.post(`${this.url}/drafts`, {
       conversation_id: conversationId,

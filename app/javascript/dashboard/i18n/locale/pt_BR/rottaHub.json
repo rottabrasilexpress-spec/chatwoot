@@ -113,6 +113,121 @@
       "STEP_OPEN": "Abrindo o cadastro no hub",
       "STEP_READ": "Lendo o documento do cliente",
       "STEP_DATES": "Conferir as datas no chat"
+    },
+    "INVENTORY": {
+      "TITLE": "Inventário",
+      "SUBTITLE": "{name} · coleta {day}",
+      "CLOSE": "Fechar",
+      "DROP_TITLE": "Solte aqui os documentos do motorista",
+      "DROP_TEXT": "CNH, documento do veículo e ANTT. Até {count} arquivos de uma vez: a IA reconhece cada um e preenche o espaço certo. Ou clique para escolher.",
+      "DROP_HERE": "Solte para ler os documentos",
+      "TOO_MANY": "Cabem só {count} documentos. Os arquivos a mais ficaram de fora.",
+      "REPLACED": "A nova {doc} substituiu a anterior.",
+      "DOCS_HEADING": "Documentos do motorista",
+      "SLOTS": {
+        "CNH": {
+          "TITLE": "CNH do motorista",
+          "SHORT": "CNH",
+          "HINT": "Nome, CPF, número, categoria e validade"
+        },
+        "CRLV": {
+          "TITLE": "Documento do veículo",
+          "SHORT": "Veículo",
+          "HINT": "Placa e modelo. Pode estar no nome de outra pessoa"
+        },
+        "RNTRC": {
+          "TITLE": "ANTT",
+          "SHORT": "ANTT",
+          "HINT": "Número RNTRC. Frente ou verso, pode ser de outra pessoa"
+        }
+      },
+      "READ_OK": "Lido",
+      "MOVED": "Era deste tipo, movi para cá",
+      "FROM_REGISTRY": "Vem do cadastro do motorista",
+      "ADD": "Adicionar",
+      "REMOVE": "Remover",
+      "RETRY": "Tentar de novo",
+      "PREPARING": "Preparando o arquivo…",
+      "READING": "A IA está lendo o documento…",
+      "FIELDS": {
+        "driverName": "Nome",
+        "driverDocument": "CPF",
+        "driverCNH": "Nº da CNH",
+        "driverCategory": "Categoria",
+        "driverValidity": "Validade",
+        "vehiclePlate": "Placa",
+        "vehicleModel": "Modelo",
+        "driverRNTRC": "RNTRC"
+      },
+      "MATCH": {
+        "KNOWN": "Motorista já cadastrado",
+        "TRIPS": "Viagens com a Rotta: {count}",
+        "BLOCKED": "Motorista bloqueado no hub: {reason}",
+        "QUESTION": "Usar este cadastro no frete de {name}?",
+        "NO": "Não, é outro",
+        "YES": "Usar cadastro",
+        "PHONE_QUESTION": "O WhatsApp dele continua {phone}?",
+        "PHONE_NEW": "Mudou",
+        "PHONE_KEEP": "Continua",
+        "LINKED": "O cadastro existente será ligado a este frete.",
+        "NEW": "Será salvo como um novo motorista.",
+        "CHANGE": "Alterar"
+      },
+      "PHONE": {
+        "LABEL": "WhatsApp do motorista",
+        "PLACEHOLDER": "(11) 91234-5678",
+        "HINT": "Obrigatório: o link para assinar o inventário vai para este número.",
+        "OK": "O link para assinar vai para este WhatsApp.",
+        "EMPTY": "Digite o WhatsApp do motorista.",
+        "INCOMPLETE": "Número incompleto: DDD e celular com 9 dígitos.",
+        "LANDLINE": "Telefone fixo não recebe WhatsApp. Use um celular.",
+        "INVALID": "Número inválido: confira o DDD e o 9 do celular.",
+        "SAME_AS_CLIENT": "Este é o número do cliente. O motorista precisa receber no número dele.",
+        "COUNTRY": "+55"
+      },
+      "ITEMS_NOTE": "A lista de itens vem do contrato. Você confere tudo no hub antes de enviar pelo ClickSign.",
+      "CHECKLIST": "Situação do inventário",
+      "CHECK_PHONE": "WhatsApp",
+      "AND": " e ",
+      "BLOCK": {
+        "READING": "Aguarde a leitura dos documentos.",
+        "CNH": "Falta a CNH do motorista.",
+        "MATCH": "Responda se vai usar o cadastro do motorista.",
+        "PHONE": "Falta um WhatsApp válido do motorista.",
+        "OPTIONAL": "Sem {docs}: você pode completar no hub.",
+        "READY": "Tudo certo. O hub abre o inventário preenchido.",
+        "BLOCKED": "Motorista bloqueado no hub: escolha outro motorista."
+      },
+      "CONFIRM": "Abrir inventário no hub",
+      "SENDING": "Abrindo o hub…",
+      "PROGRESS_TITLE": "Preparando o inventário",
+      "PROGRESS_MESSAGE": "Enviando os documentos do motorista ao hub. Não feche esta aba.",
+      "STEP_SEND": "Enviando motorista e documentos",
+      "STEP_OPEN": "Abrindo o inventário do frete",
+      "STEP_CHECK": "Conferir e enviar pelo ClickSign",
+      "ERRORS": {
+        "HEIC": "Foto em HEIC (iPhone) não é aceita. Envie como JPG ou PDF.",
+        "TYPE": "Envie PDF, JPG, PNG ou WebP.",
+        "PDF_TOO_BIG": "PDF acima de 2 MB. Envie uma foto do documento.",
+        "IMAGE_TOO_BIG": "Imagem muito grande mesmo depois de comprimida.",
+        "IMAGE_UNREADABLE": "Não consegui abrir esta imagem.",
+        "READ": "Não foi possível ler o documento.",
+        "SLOW": "A leitura demorou demais. Tente de novo.",
+        "SEND": "Não foi possível abrir o inventário no hub. Tente de novo."
+      },
+      "DISCARD": {
+        "TITLE": "Descartar inventário?",
+        "TEXT": "Os documentos lidos e o WhatsApp digitado serão perdidos.",
+        "KEEP": "Continuar editando",
+        "CONFIRM": "Descartar"
+      },
+      "FILL_IN_CHAT": "Preencher pelo chat",
+      "DROP_TITLE_TOUCH": "Escolha os documentos do motorista",
+      "DROP_TEXT_TOUCH": "CNH, documento do veículo e ANTT. Até {count} fotos ou PDFs de uma vez: a IA reconhece cada um e preenche o espaço certo.",
+      "ADD_MORE": "Adicionar outro documento",
+      "COUNT": "{count} de {max}",
+      "DONE": "feito",
+      "PENDING": "pendente"
     }
   }
 }

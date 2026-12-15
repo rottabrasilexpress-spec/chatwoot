@@ -63,6 +63,9 @@ Rails.application.routes.draw do
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
           post 'rotta_hub/contract_drafts', to: 'rotta_hub#contract_drafts'
+          post 'rotta_hub/driver_documents', to: 'rotta_hub#driver_documents'
+          get 'rotta_hub/driver_documents/:job_id', to: 'rotta_hub#driver_document'
+          post 'rotta_hub/inventory_drafts', to: 'rotta_hub#inventory_drafts'
           resource :calculator, only: [], controller: :calculator do
             post :calculate
           end

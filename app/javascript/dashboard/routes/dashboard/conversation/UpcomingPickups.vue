@@ -460,6 +460,7 @@ watch(
               </dl>
               <HubTrail
                 :contact="hubContact(item)"
+                closed
                 class="border-t border-n-weak"
                 :class="dense ? 'pt-2.5' : 'pt-3'"
               />

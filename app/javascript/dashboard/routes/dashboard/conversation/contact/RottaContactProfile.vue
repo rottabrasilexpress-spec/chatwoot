@@ -29,6 +29,7 @@ const createEmptyProfile = () => ({
   destination: '',
   move_date: '',
   budget_value: '',
+  driver_value: '',
   items: '',
   observations: '',
   helpers_origin: 0,
@@ -110,6 +111,7 @@ const normalisedProfile = () => ({
   destination: form.destination.trim(),
   move_date: form.move_date,
   budget_value: form.budget_value.trim(),
+  driver_value: String(form.driver_value || '').trim(),
   items: form.items.trim(),
   observations: form.observations.trim(),
   helpers_origin: clampHelpers(form.helpers_origin),
@@ -262,7 +264,21 @@ const fillWithAi = async () => {
             placeholder="R$ 2.500,00"
           />
         </label>
+        <label class="rotta-contact-profile__field">
+          <span>Valor do motorista</span>
+          <input
+            v-model="form.driver_value"
+            type="text"
+            inputmode="decimal"
+            placeholder="R$ 1.800,00"
+            title="Valor fechado com o motorista. Fica só no chat: não vai para o contrato nem para o inventário."
+          />
+        </label>
       </div>
+      <p class="rotta-contact-profile__hint">
+        O valor do motorista fica só aqui no chat. Não aparece no contrato nem
+        no inventário.
+      </p>
 
       <label class="rotta-contact-profile__field">
         <span>Lista de itens</span>

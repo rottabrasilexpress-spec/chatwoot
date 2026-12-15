@@ -9,8 +9,13 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   PLANNED_AREA = /\b((?-i:S[A-Z]{1,4}|Q[A-Z]{1,2}|CL[NS]|EQ[NS]{1,2})|bloco|bl\.|conjunto|conj\.|lote|apto\.?|apartamento)\s*\d/i
   CEP = /\b\d{5}-?\d{3}\b/
 
+  # The inventory pop-up sends whole driver documents: no second copy of the
+  # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
+  wrap_parameters false
+
   before_action :ensure_configured
-  before_action :set_contact, only: [:refresh, :remind]
+  before_action :set_contact, only: [:refresh, :remind, :driver_documents, :inventory_drafts]
+  before_action :set_freight, only: [:driver_documents, :inventory_drafts]
 
   rescue_from RottaHub::Client::Error do |error|
     render json: { error: error.message }, status: :bad_gateway
@@ -52,7 +57,63 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # Inventory pop-up: reads one driver document (CNH, vehicle document or ANTT)
+  # as soon as it is dropped. The hub keeps the file for the draft. Reading
+  # takes longer than a web request may last, so it runs beside the request and
+  # the pop-up asks for the result (driver_document) until it is there.
+  def driver_documents
+    file = params.require(:file).permit(:name, :content_type, :data).to_h
+    pages = Array(params[:pages]).first(2).map { |page| page.permit(:mimeType, :data).to_h }
+    payload = { session: params.require(:session).to_s, slot: params[:slot].to_s.presence || 'auto', file: file, pages: pages,
+                text: params[:text].to_s.first(20_000) }
+    job_id = SecureRandom.uuid
+    key = driver_document_key(job_id)
+    Redis::Alfred.set(key, { status: 'reading' }.to_json, ex: 10.minutes.to_i)
+    Thread.new do
+      Rails.application.executor.wrap do
+        result = RottaHub::Client.new(timeout: RottaHub::Client::DOCUMENT_READ_TIMEOUT_SECONDS).read_driver_document(payload)
+        Redis::Alfred.set(key, { status: 'done', result: result }.to_json, ex: 10.minutes.to_i)
+      rescue StandardError => e
+        message = e.is_a?(RottaHub::Client::Error) ? e.message : 'Não foi possível ler o documento.'
+        Redis::Alfred.set(key, { status: 'failed', error: message }.to_json, ex: 10.minutes.to_i)
+      end
+    end
+    render json: { job_id: job_id }, status: :accepted
+  end
+
+  def driver_document
+    value = Redis::Alfred.get(driver_document_key(params.require(:job_id).to_s))
+    return render json: { status: 'failed', error: 'Leitura expirada. Envie o documento de novo.' }, status: :not_found unless value
+
+    render json: JSON.parse(value)
+  end
+
+  # Inventory pop-up: the driver and documents the agent confirmed go to the hub,
+  # which opens the freight's inventory tab already filled.
+  def inventory_drafts
+    driver = params.require(:driver).permit(:driverName, :driverDocument, :driverCNH, :driverCategory, :driverValidity,
+                                            :driverBirthDate, :driverRNTRC, :vehiclePlate, :vehicleModel, :driverPhone).to_h
+    files = Array(params[:files]).first(3).map { |entry| entry.permit(:path, :name, :content_type, :size, :type).to_h }
+    draft = RottaHub::Client.new.create_inventory_draft(
+      phone: @contact.phone_number.to_s.gsub(/\D/, ''), freight_id: @freight['id'], driver: driver,
+      driver_id: params[:driver_id].to_s.presence, files: files, session: params.require(:session).to_s
+    )
+    render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}&tab=inventario" }
+  end
+
   private
+
+  # Scoped to the agent who sent the file: nobody else can read its result.
+  def driver_document_key(job_id)
+    "rotta_hub:driver_document:#{Current.account.id}:#{Current.user.id}:#{job_id}"
+  end
+
+  # Only a freight the hub already shows on this contact's trail.
+  def set_freight
+    freight_id = params.require(:freight_id).to_s
+    @freight = Array(RottaHub::TrailStore.value_for(@contact)&.dig('freights')).find { |freight| freight['id'] == freight_id }
+    render json: { error: 'Frete não encontrado na trilha deste cliente.' }, status: :not_found unless @freight
+  end
 
   def ensure_configured
     return if RottaHub::Client.configured?

@@ -7,6 +7,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import HubSeal from './HubSeal.vue';
 import HubRoute from './HubRoute.vue';
+import InventorySheet from './InventorySheet.vue';
 import {
   dialogTitle,
   docName,
@@ -30,10 +31,12 @@ import {
 // is open updates it in place.
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
+  closed: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
 const dialogRef = ref(null);
+const inventorySheet = ref(null);
 const freightId = ref('');
 const docKey = ref('contract');
 const reminding = ref(false);
@@ -101,10 +104,34 @@ const meta = computed(() => {
 
 const signerIcon = status => SIGNER_ICONS[status] || 'i-lucide-clock-3';
 
+// An inventory not sent yet (or one that has to be redone) is filled from
+// the chat: the driver's documents go in the inventory pop-up.
+const FILL_IN_CHAT = [
+  'missing',
+  'refused',
+  'expired',
+  'failed',
+  'canceled',
+  'archived',
+];
+// Only for a closed client (label Clientes Fechados).
+const fillsInChat = computed(
+  () =>
+    props.closed &&
+    docKey.value === 'inventory' &&
+    FILL_IN_CHAT.includes(doc.value.state)
+);
+
+const openInventory = () => {
+  dialogRef.value?.close();
+  inventorySheet.value?.open(freight.value);
+};
+
 const open = (nextFreightId, nextDocKey) => {
   freightId.value = nextFreightId || '';
   docKey.value = nextDocKey || 'contract';
-  dialogRef.value?.open();
+  if (fillsInChat.value) inventorySheet.value?.open(freight.value);
+  else dialogRef.value?.open();
 };
 
 const close = () => dialogRef.value?.close();
@@ -216,6 +243,16 @@ defineExpose({ open, close });
           class="sm:me-auto"
           @click="remind"
         />
+        <Button
+          v-if="fillsInChat"
+          type="button"
+          variant="ghost"
+          color="blue"
+          icon="i-lucide-file-up"
+          :label="t('ROTTA_HUB.INVENTORY.FILL_IN_CHAT')"
+          class="sm:me-auto"
+          @click="openInventory"
+        />
         <div class="flex gap-2 sm:ms-auto">
           <Button
             type="button"
@@ -237,4 +274,5 @@ defineExpose({ open, close });
       </div>
     </template>
   </Dialog>
+  <InventorySheet ref="inventorySheet" :contact="contact" />
 </template>

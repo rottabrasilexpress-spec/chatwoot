@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import HubSeal from './HubSeal.vue';
 import HubDocDialog from './HubDocDialog.vue';
@@ -20,6 +21,7 @@ import {
   hubTone,
 } from 'dashboard/helper/rottaHubTrail';
 import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
+import { CLOSED_PICKUP_LABEL } from 'dashboard/helper/rottaPickup';
 
 // Contact side panel: the same route drawn vertically, with each document's
 // state, its signers and the hub action behind every stop.
@@ -29,6 +31,13 @@ const props = defineProps({
 });
 
 const { t } = useI18n();
+const store = useStore();
+const closed = computed(
+  () =>
+    store.getters
+      .getConversationById?.(props.conversationId)
+      ?.labels?.includes(CLOSED_PICKUP_LABEL) === true
+);
 const dialogRef = ref(null);
 const { trail, freights, freight, selectFreight, isSyncing } = useRottaHubTrail(
   () => props.contact,
@@ -203,7 +212,7 @@ const openFreight = () => {
       >
         {{ t('ROTTA_HUB.PANEL.SYNCED', { time: syncedAt }) }}
       </footer>
-      <HubDocDialog ref="dialogRef" :contact="contact" />
+      <HubDocDialog ref="dialogRef" :contact="contact" :closed="closed" />
     </template>
 
     <div v-else-if="trail && conversationId" class="px-4 pb-4">

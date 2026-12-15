@@ -10,6 +10,8 @@ module RottaHub
 
     OPEN_TIMEOUT_SECONDS = 3
     READ_TIMEOUT_SECONDS = 25
+    # Reading a driver document runs OCR and, when needed, a second pass.
+    DOCUMENT_READ_TIMEOUT_SECONDS = 125
 
     def self.base_url
       ENV.fetch('ROTTA_HUB_URL', '').to_s.chomp('/')
@@ -19,10 +21,10 @@ module RottaHub
       base_url.start_with?('https://') && ENV.fetch('ROTTA_HUB_SECRET', '').to_s.bytesize >= 32
     end
 
-    def initialize(connection: nil)
+    def initialize(connection: nil, timeout: READ_TIMEOUT_SECONDS)
       @connection = connection || Faraday.new do |faraday|
         faraday.options.open_timeout = OPEN_TIMEOUT_SECONDS
-        faraday.options.timeout = READ_TIMEOUT_SECONDS
+        faraday.options.timeout = timeout
       end
     end
 
@@ -41,6 +43,15 @@ module RottaHub
 
     def create_draft(payload)
       post('/api/integrations/chatwoot/drafts', payload)
+    end
+
+    # One driver document (CNH, CRLV or ANTT) from the inventory pop-up.
+    def read_driver_document(payload)
+      post('/api/integrations/chatwoot/driver-documents', payload)
+    end
+
+    def create_inventory_draft(payload)
+      post('/api/integrations/chatwoot/inventory-drafts', payload)
     end
 
     private

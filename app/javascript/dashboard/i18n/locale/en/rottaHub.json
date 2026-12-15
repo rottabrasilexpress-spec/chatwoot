@@ -113,6 +113,121 @@
       "STEP_OPEN": "Opening the registration in the hub",
       "STEP_READ": "Reading the client's document",
       "STEP_DATES": "Check the dates in the chat"
+    },
+    "INVENTORY": {
+      "TITLE": "Inventory",
+      "SUBTITLE": "{name} · pickup {day}",
+      "CLOSE": "Close",
+      "DROP_TITLE": "Drop the driver's documents here",
+      "DROP_TEXT": "Driver's licence, vehicle document and ANTT card. Up to {count} files at once: the AI tells them apart and fills the right slot. Or click to choose.",
+      "DROP_HERE": "Drop to read the documents",
+      "TOO_MANY": "Only {count} documents fit. The extra files were left out.",
+      "REPLACED": "The new {doc} replaced the previous one.",
+      "DOCS_HEADING": "Driver's documents",
+      "SLOTS": {
+        "CNH": {
+          "TITLE": "Driver's licence (CNH)",
+          "SHORT": "CNH",
+          "HINT": "Name, CPF, number, category and expiry"
+        },
+        "CRLV": {
+          "TITLE": "Vehicle document",
+          "SHORT": "Vehicle",
+          "HINT": "Plate and model. May be in someone else's name"
+        },
+        "RNTRC": {
+          "TITLE": "ANTT",
+          "SHORT": "ANTT",
+          "HINT": "RNTRC number. Front or back, may be someone else's"
+        }
+      },
+      "READ_OK": "Read",
+      "MOVED": "It was this kind, moved here",
+      "FROM_REGISTRY": "From the driver's record",
+      "ADD": "Add",
+      "REMOVE": "Remove",
+      "RETRY": "Try again",
+      "PREPARING": "Preparing the file…",
+      "READING": "The AI is reading the document…",
+      "FIELDS": {
+        "driverName": "Name",
+        "driverDocument": "CPF",
+        "driverCNH": "Licence no.",
+        "driverCategory": "Category",
+        "driverValidity": "Expiry",
+        "vehiclePlate": "Plate",
+        "vehicleModel": "Model",
+        "driverRNTRC": "RNTRC"
+      },
+      "MATCH": {
+        "KNOWN": "Driver already registered",
+        "TRIPS": "Trips with Rotta: {count}",
+        "BLOCKED": "Driver blocked in the hub: {reason}",
+        "QUESTION": "Use this record on {name}'s freight?",
+        "NO": "No, someone else",
+        "YES": "Use record",
+        "PHONE_QUESTION": "Is their WhatsApp still {phone}?",
+        "PHONE_NEW": "Changed",
+        "PHONE_KEEP": "Still the same",
+        "LINKED": "The existing record will be linked to this freight.",
+        "NEW": "Will be saved as a new driver.",
+        "CHANGE": "Change"
+      },
+      "PHONE": {
+        "LABEL": "Driver's WhatsApp",
+        "PLACEHOLDER": "(11) 91234-5678",
+        "HINT": "Required: the link to sign the inventory goes to this number.",
+        "OK": "The signing link goes to this WhatsApp.",
+        "EMPTY": "Type the driver's WhatsApp.",
+        "INCOMPLETE": "Incomplete number: area code and 9-digit mobile.",
+        "LANDLINE": "A landline has no WhatsApp. Use a mobile.",
+        "INVALID": "Invalid number: check the area code and the leading 9.",
+        "SAME_AS_CLIENT": "This is the client's number. The driver must receive it on their own number.",
+        "COUNTRY": "+55"
+      },
+      "ITEMS_NOTE": "The item list comes from the contract. You check everything in the hub before sending it through ClickSign.",
+      "CHECKLIST": "Inventory status",
+      "CHECK_PHONE": "WhatsApp",
+      "AND": " and ",
+      "BLOCK": {
+        "READING": "Wait for the documents to be read.",
+        "CNH": "The driver's licence is missing.",
+        "MATCH": "Say whether to use the driver's record.",
+        "PHONE": "A valid driver WhatsApp is missing.",
+        "OPTIONAL": "Without {docs}: you can complete it in the hub.",
+        "READY": "All set. The hub opens the inventory filled in.",
+        "BLOCKED": "Driver blocked in the hub: choose another driver."
+      },
+      "CONFIRM": "Open inventory in the hub",
+      "SENDING": "Opening the hub…",
+      "PROGRESS_TITLE": "Preparing the inventory",
+      "PROGRESS_MESSAGE": "Sending the driver's documents to the hub. Do not close this tab.",
+      "STEP_SEND": "Sending driver and documents",
+      "STEP_OPEN": "Opening the freight's inventory",
+      "STEP_CHECK": "Check and send through ClickSign",
+      "ERRORS": {
+        "HEIC": "HEIC photos (iPhone) are not accepted. Send JPG or PDF.",
+        "TYPE": "Send PDF, JPG, PNG or WebP.",
+        "PDF_TOO_BIG": "PDF over 2 MB. Send a photo of the document.",
+        "IMAGE_TOO_BIG": "Image too large even after compression.",
+        "IMAGE_UNREADABLE": "Could not open this image.",
+        "READ": "Could not read the document.",
+        "SLOW": "Reading took too long. Try again.",
+        "SEND": "Could not open the inventory in the hub. Try again."
+      },
+      "DISCARD": {
+        "TITLE": "Discard inventory?",
+        "TEXT": "The documents read and the WhatsApp typed will be lost.",
+        "KEEP": "Keep editing",
+        "CONFIRM": "Discard"
+      },
+      "FILL_IN_CHAT": "Fill in from the chat",
+      "DROP_TITLE_TOUCH": "Choose the driver's documents",
+      "DROP_TEXT_TOUCH": "Driver's licence, vehicle document and ANTT card. Up to {count} photos or PDFs at once: the AI tells them apart and fills the right slot.",
+      "ADD_MORE": "Add another document",
+      "COUNT": "{count} of {max}",
+      "DONE": "done",
+      "PENDING": "pending"
     }
   }
 }

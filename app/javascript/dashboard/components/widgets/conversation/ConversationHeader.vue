@@ -249,6 +249,7 @@ const copyConversationId = async () => {
       :conversation-id="currentChat?.id"
       :compact="compactHubTrail"
       :show-register="closedPickup"
+      :closed="closedPickup"
       sync
       class="w-full xl:w-auto"
     />

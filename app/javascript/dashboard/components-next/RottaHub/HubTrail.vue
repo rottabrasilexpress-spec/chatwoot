@@ -12,6 +12,7 @@ const props = defineProps({
   conversationId: { type: [Number, String], default: null },
   compact: { type: Boolean, default: false },
   showRegister: { type: Boolean, default: false },
+  closed: { type: Boolean, default: false },
   sync: { type: Boolean, default: false },
 });
 
@@ -54,7 +55,7 @@ const openDoc = docKey => dialogRef.value?.open(freight.value?.id, docKey);
       :selected-id="freight.id"
       @select="selectFreight"
     />
-    <HubDocDialog ref="dialogRef" :contact="contact" />
+    <HubDocDialog ref="dialogRef" :contact="contact" :closed="closed" />
   </div>
   <div
     v-else-if="showRegister && conversationId && trail && !trail.linked"
