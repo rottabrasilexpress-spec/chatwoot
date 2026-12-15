@@ -28,6 +28,8 @@ import { useAlert } from 'dashboard/composables';
 import { useI18n } from 'vue-i18n';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
+import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
+import { useContactPhoto } from 'dashboard/composables/useContactPhoto';
 
 const props = defineProps({
   chat: {
@@ -111,6 +113,27 @@ const openContactProfile = () => {
   });
 };
 
+// The photo opens full size, like WhatsApp; without a photo the avatar
+// opens the contact panel instead.
+const showPhoto = ref(false);
+const { fullUrl: fullPhotoUrl, load: loadFullPhoto } =
+  useContactPhoto(currentContact);
+const photoAttachment = computed(() => ({
+  id: `contact-photo-${currentContact.value?.id}`,
+  file_type: 'image',
+  data_url: fullPhotoUrl.value || currentContactAvatarUrl.value,
+  thumb_url: currentContact.value?.thumbnail || '',
+  sender: { name: currentContact.value?.name || '' },
+}));
+const onAvatarClick = () => {
+  if (!currentContactAvatarUrl.value) {
+    openContactProfile();
+    return;
+  }
+  showPhoto.value = true;
+  loadFullPhoto();
+};
+
 const isSnoozed = computed(
   () => currentChat.value.status === wootConstants.STATUS_TYPE.SNOOZED
 );
@@ -168,9 +191,20 @@ const copyConversationId = async () => {
       <button
         type="button"
         class="rotta-header-avatar-button"
-        :aria-label="$t('CONVERSATION.SIDEBAR.CONTACT')"
-        :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
-        @click="openContactProfile"
+        :class="{
+          'rotta-header-avatar-button--photo': currentContactAvatarUrl,
+        }"
+        :aria-label="
+          currentContactAvatarUrl
+            ? $t('CONVERSATION.HEADER.OPEN_PHOTO')
+            : $t('CONVERSATION.SIDEBAR.CONTACT')
+        "
+        :title="
+          currentContactAvatarUrl
+            ? $t('CONVERSATION.HEADER.OPEN_PHOTO')
+            : $t('CONVERSATION.SIDEBAR.CONTACT')
+        "
+        @click="onAvatarClick"
       >
         <Avatar
           :name="currentContact.name"
@@ -184,8 +218,11 @@ const copyConversationId = async () => {
       </button>
       <div class="flex flex-col items-start min-w-0 ms-2 overflow-hidden">
         <div class="flex flex-row items-center max-w-full gap-1 p-0 m-0">
-          <span
-            class="text-sm font-medium truncate leading-tight text-n-slate-12"
+          <button
+            type="button"
+            class="rotta-header-name text-sm font-medium truncate leading-tight text-n-slate-12"
+            :title="$t('CONVERSATION.HEADER.OPEN_CONTACT')"
+            @click="openContactProfile"
           >
             <PickupContactName
               :name="currentContact.name"
@@ -193,7 +230,7 @@ const copyConversationId = async () => {
               :allow-legacy="closedPickup"
               :show-date="!closedPickup"
             />
-          </span>
+          </button>
           <ConversationAiStatus
             v-if="currentChat?.id"
             :conversation-id="currentChat.id"
@@ -266,6 +303,14 @@ const copyConversationId = async () => {
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
       <MoreActions :conversation-id="currentChat.id" />
     </div>
+    <GalleryView
+      v-if="showPhoto"
+      v-model:show="showPhoto"
+      :attachment="photoAttachment"
+      :all-attachments="[photoAttachment]"
+      :caption="$t('CONVERSATION.HEADER.PROFILE_PHOTO')"
+      @close="showPhoto = false"
+    />
   </div>
 </template>
 
@@ -277,6 +322,32 @@ const copyConversationId = async () => {
   border: 0;
   border-radius: 999px;
   cursor: pointer;
+}
+
+.rotta-header-avatar-button--photo {
+  cursor: zoom-in;
+}
+
+.rotta-header-name {
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  text-align: start;
+  background: transparent;
+  border: 0;
+  border-radius: 0.375rem;
+  cursor: pointer;
+}
+
+.rotta-header-name:hover {
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--slate-8));
+  text-underline-offset: 3px;
+}
+
+.rotta-header-name:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
 }
 
 .rotta-header-avatar-button:focus-visible {

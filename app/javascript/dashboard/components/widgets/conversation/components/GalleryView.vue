@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, useTemplateRef } from 'vue';
+import { ref, computed, onMounted, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 
@@ -25,6 +25,11 @@ const props = defineProps({
   autoPlay: {
     type: Boolean,
     default: false,
+  },
+  // Text for the header in place of the message caption (e.g. a profile photo).
+  caption: {
+    type: String,
+    default: '',
   },
 });
 
@@ -135,6 +140,7 @@ const fileNameFromDataUrl = computed(() => {
 
 // The photo's caption is the text of its message, when it is loaded.
 const caption = computed(() => {
+  if (props.caption) return props.caption;
   const messageId = activeAttachment.value?.message_id;
   if (!messageId) return '';
   const messages = getters.getSelectedChat?.value?.messages || [];
@@ -198,6 +204,18 @@ const keyboardEvents = {
 };
 
 useKeyboardEvents(keyboardEvents);
+
+// A sharper copy of the open photo can arrive after the viewer opened (the
+// contact's full-size profile photo): show it in place, keeping zoom.
+watch(
+  () => props.allAttachments[activeImageIndex.value],
+  next => {
+    const current = activeAttachment.value;
+    if (next && next.id === current?.id && next.data_url !== current.data_url) {
+      setImageAndVideoSrc(next);
+    }
+  }
+);
 
 onMounted(() => {
   setImageAndVideoSrc(

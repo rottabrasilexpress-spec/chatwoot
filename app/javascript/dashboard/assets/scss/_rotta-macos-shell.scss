@@ -55,6 +55,12 @@
     filter: saturate(0.55);
   }
 
+  // Contact panel: a shade darker than the conversation, like WhatsApp's
+  // contact info; its cards keep the lighter surface on top.
+  .rotta-conversation-sidebar {
+    background-color: var(--rotta-contact-panel-bg) !important;
+  }
+
   // Conversation list: Mail-style rows on one surface
   .conversations-list-wrap,
   .conversations-list {

@@ -1,4 +1,5 @@
 <script>
+import { toRef } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import {
@@ -9,6 +10,8 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import ContactInfoRow from './ContactInfoRow.vue';
 import Avatar from 'next/avatar/Avatar.vue';
+import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
+import { useContactPhoto } from 'dashboard/composables/useContactPhoto';
 import SocialIcons from './SocialIcons.vue';
 import EditContact from './EditContact.vue';
 import ContactMergeModal from 'dashboard/modules/contact/ContactMergeModal.vue';
@@ -30,6 +33,7 @@ export default {
     ContactInfoRow,
     EditContact,
     Avatar,
+    GalleryView,
     ComposeConversation,
     SocialIcons,
     ContactMergeModal,
@@ -52,10 +56,15 @@ export default {
     },
   },
   emits: ['panelClose'],
-  setup() {
+  setup(props) {
     const { isAdmin } = useAdmin();
+    const { fullUrl: fullPhotoUrl, load: loadFullPhoto } = useContactPhoto(
+      toRef(props, 'contact')
+    );
     return {
       isAdmin,
+      fullPhotoUrl,
+      loadFullPhoto,
     };
   },
   data() {
@@ -117,6 +126,15 @@ export default {
         this.contact.avatar_url || this.contact.thumbnail
       );
     },
+    photoAttachment() {
+      return {
+        id: `contact-photo-${this.contact.id}`,
+        file_type: 'image',
+        data_url: this.fullPhotoUrl || this.avatarUrl,
+        thumb_url: this.contact.thumbnail || '',
+        sender: { name: this.contact.name || '' },
+      };
+    },
   },
   watch: {
     'contact.id': {
@@ -132,7 +150,9 @@ export default {
       this.showEditModal = !this.showEditModal;
     },
     openAvatar() {
-      if (this.avatarUrl) this.showAvatarModal = true;
+      if (!this.avatarUrl) return;
+      this.showAvatarModal = true;
+      this.loadFullPhoto();
     },
     closeAvatar() {
       this.showAvatarModal = false;
@@ -442,23 +462,14 @@ export default {
         @cancel="toggleEditModal"
       />
 
-      <woot-modal
+      <GalleryView
+        v-if="showAvatarModal"
         v-model:show="showAvatarModal"
-        :on-close="closeAvatar"
-        :show-close-button="false"
-      >
-        <div class="rotta-profile-avatar-modal">
-          <woot-modal-header :header-title="contact.name" />
-          <img
-            :src="avatarUrl"
-            :alt="`Foto de perfil de ${contact.name}`"
-            class="rotta-profile-avatar-image"
-            loading="eager"
-            decoding="async"
-            fetchpriority="high"
-          />
-        </div>
-      </woot-modal>
+        :attachment="photoAttachment"
+        :all-attachments="[photoAttachment]"
+        :caption="$t('CONVERSATION.HEADER.PROFILE_PHOTO')"
+        @close="closeAvatar"
+      />
     </div>
   </div>
 </template>
@@ -487,26 +498,5 @@ export default {
 .rotta-profile-avatar-button--clickable:focus-visible {
   outline: 2px solid rgb(var(--brand));
   outline-offset: 3px;
-}
-
-.rotta-profile-avatar-modal {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  max-width: 100%;
-  box-sizing: border-box;
-  overflow: hidden;
-  padding: 0 1rem 1rem;
-}
-
-.rotta-profile-avatar-image {
-  display: block;
-  width: 100%;
-  height: min(82vh, 60rem);
-  max-width: 100%;
-  box-sizing: border-box;
-  border-radius: 1rem;
-  object-fit: contain;
 }
 </style>

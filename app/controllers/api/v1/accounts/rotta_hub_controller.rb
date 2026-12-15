@@ -13,8 +13,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured
-  before_action :set_contact, only: [:refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
+  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image]
+  before_action :set_contact, only: [:contact_photo, :refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
   rescue_from RottaHub::Client::Error do |error|
@@ -149,6 +149,35 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     return render json: { status: 'invalid' } unless digits.match?(/\A[1-9][1-9](?:9\d{8}|\d{8})\z/)
 
     render json: RottaHub::WhatsappCheck.new.call(digits)
+  end
+
+  # WhatsApp-style preview of a link in a message (title, site, picture).
+  def link_preview
+    preview = RottaHub::LinkPreview.new.call(params.require(:url))
+    return head :no_content unless preview
+
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    render json: preview.except(:image).merge(has_image: preview[:image].present?)
+  end
+
+  def link_preview_image
+    picture = RottaHub::LinkPreview.new.image(params.require(:url))
+    return head :no_content unless picture
+
+    response.headers['Cache-Control'] = 'private, max-age=86400'
+    send_data picture[:body], type: picture[:type], disposition: 'inline'
+  end
+
+  # The contact's WhatsApp photo in full size, for the photo viewer. Kept for
+  # six hours so reopening the photo does not ask WhatsApp again.
+  def contact_photo
+    photo = Rails.cache.fetch("rotta_hub:contact_photo:#{@contact.id}", expires_in: 6.hours, skip_nil: true) do
+      RottaHub::ContactPhoto.new.call(@contact.phone_number)
+    end
+    return head :no_content unless photo
+
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    send_data photo[:body], type: photo[:type], disposition: 'inline'
   end
 
   private

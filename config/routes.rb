@@ -71,6 +71,9 @@ Rails.application.routes.draw do
           get 'rotta_hub/freight_driver', to: 'rotta_hub#freight_driver'
           delete 'rotta_hub/freight_driver', to: 'rotta_hub#unlink_freight_driver'
           post 'rotta_hub/driver_whatsapp', to: 'rotta_hub#driver_whatsapp'
+          get 'rotta_hub/contacts/:contact_id/photo', to: 'rotta_hub#contact_photo'
+          get 'rotta_hub/link_preview', to: 'rotta_hub#link_preview'
+          get 'rotta_hub/link_preview/image', to: 'rotta_hub#link_preview_image'
           resource :calculator, only: [], controller: :calculator do
             post :calculate
           end

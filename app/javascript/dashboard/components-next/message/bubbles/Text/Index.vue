@@ -2,6 +2,8 @@
 import { computed, ref } from 'vue';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import FormattedContent from './FormattedContent.vue';
+import LinkPreview from './LinkPreview.vue';
+import { firstLink } from 'dashboard/helper/linkPreview';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
 import {
@@ -112,6 +114,12 @@ const inlineMeta = computed(
     !isTemplateWithEmail.value
 );
 
+// WhatsApp previews the first link of a text message.
+const previewLink = computed(() => {
+  if (isDeletedMessage.value || hasMedia.value || isTemplate.value) return '';
+  return firstLink(displayedContent.value);
+});
+
 const bubbleName = computed(() => (isMediaOnly.value ? 'image' : 'text'));
 
 const handleSeeOriginal = () => {
@@ -146,6 +154,7 @@ const handleSeeOriginal = () => {
         :attachments="allAttachments"
         :class="isMediaOnly ? '' : 'rotta-media-in-text'"
       />
+      <LinkPreview v-if="previewLink" :link="previewLink" />
       <span
         v-if="isEmpty"
         class="text-n-slate-11"

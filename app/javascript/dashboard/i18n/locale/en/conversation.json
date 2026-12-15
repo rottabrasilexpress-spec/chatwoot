@@ -189,7 +189,10 @@
         "RT": "RT {status}",
         "MISSED": "missed",
         "DUE": "due"
-      }
+      },
+      "OPEN_PHOTO": "View profile photo",
+      "OPEN_CONTACT": "Contact info",
+      "PROFILE_PHOTO": "Profile photo"
     },
     "RESOLVE_DROPDOWN": {
       "MARK_PENDING": "Mark as pending",

@@ -172,7 +172,10 @@
         "RT": "RT {status}",
         "MISSED": "perdidas",
         "DUE": "venceu"
-      }
+      },
+      "OPEN_PHOTO": "Ver foto do perfil",
+      "OPEN_CONTACT": "Dados do contato",
+      "PROFILE_PHOTO": "Foto do perfil"
     },
     "RESOLVE_DROPDOWN": {
       "MARK_PENDING": "Deixar pendente",

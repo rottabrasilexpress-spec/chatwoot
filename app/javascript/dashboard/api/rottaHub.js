@@ -56,6 +56,25 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // WhatsApp-style preview of a link (204 when the page has none).
+  linkPreview(url) {
+    return axios.get(`${this.url}/link_preview`, { params: { url } });
+  }
+
+  linkPreviewImage(url) {
+    return axios.get(`${this.url}/link_preview/image`, {
+      params: { url },
+      responseType: 'blob',
+    });
+  }
+
+  // The contact's WhatsApp photo in full size (204 when there is none).
+  contactPhoto(contactId) {
+    return axios.get(`${this.url}/contacts/${contactId}/photo`, {
+      responseType: 'blob',
+    });
+  }
+
   unlinkFreightDriver(contactId, freightId) {
     return axios.delete(`${this.url}/freight_driver`, {
       data: { contact_id: contactId, freight_id: freightId },
