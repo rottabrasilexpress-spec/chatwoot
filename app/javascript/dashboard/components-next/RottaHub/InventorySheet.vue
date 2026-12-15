@@ -51,6 +51,119 @@ let sequence = 0;
 // The phone the registry filled belongs to that driver only.
 const phoneFromMatch = ref(false);
 
+// macOS window behaviour: traffic lights, drag by the title bar, zoom,
+// minimise to a pill, overlay scrollbars and a sidebar that follows the
+// section in view.
+const minimized = ref(false);
+const zoomed = ref(false);
+const offset = reactive({ x: 0, y: 0 });
+const scrolling = ref(false);
+const activeSection = ref('cnh');
+const flash = ref('');
+const bodyRef = ref(null);
+let scrollTimer = null;
+let flashTimer = null;
+// While the sidebar scrolls the content, the scroll does not move the
+// selection back.
+let navigating = false;
+let navTimer = null;
+let drag = null;
+
+const windowStyle = computed(() =>
+  zoomed.value || (!offset.x && !offset.y)
+    ? null
+    : { translate: `${offset.x}px ${offset.y}px` }
+);
+
+const restore = () => {
+  minimized.value = false;
+  dialogRef.value?.showModal();
+};
+const minimize = () => {
+  if (sending.value) return;
+  minimized.value = true;
+  dialogRef.value?.close();
+};
+const toggleZoom = () => {
+  zoomed.value = !zoomed.value;
+  offset.x = 0;
+  offset.y = 0;
+};
+
+const startDrag = event => {
+  if (zoomed.value || event.button !== 0) return;
+  if (event.target.closest('button, input, a, label')) return;
+  const panel = event.currentTarget.closest('.inv-panel');
+  if (!panel) return;
+  drag = {
+    rect: panel.getBoundingClientRect(),
+    x: event.clientX,
+    y: event.clientY,
+    ox: offset.x,
+    oy: offset.y,
+  };
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+};
+const moveDrag = event => {
+  if (!drag) return;
+  const { rect } = drag;
+  // The title bar never leaves the screen, like on the Mac.
+  const left = Math.min(
+    Math.max(rect.left + event.clientX - drag.x, 120 - rect.width),
+    window.innerWidth - 120
+  );
+  const top = Math.min(
+    Math.max(rect.top + event.clientY - drag.y, 8),
+    window.innerHeight - 64
+  );
+  offset.x = drag.ox + left - rect.left;
+  offset.y = drag.oy + top - rect.top;
+};
+const endDrag = () => {
+  drag = null;
+};
+
+const onBodyScroll = () => {
+  scrolling.value = true;
+  clearTimeout(scrollTimer);
+  scrollTimer = setTimeout(() => {
+    scrolling.value = false;
+  }, 900);
+  const body = bodyRef.value;
+  if (!body || navigating) return;
+  const line = body.getBoundingClientRect().top + 96;
+  let current = 'cnh';
+  body.querySelectorAll('[data-section]').forEach(element => {
+    if (element.getBoundingClientRect().top <= line)
+      current = element.dataset.section;
+  });
+  if (body.scrollTop + body.clientHeight >= body.scrollHeight - 4)
+    current = 'phone';
+  activeSection.value = current;
+};
+const goTo = key => {
+  const element = bodyRef.value?.querySelector(`[data-section="${key}"]`);
+  if (!element) return;
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  navigating = true;
+  clearTimeout(navTimer);
+  navTimer = setTimeout(() => {
+    navigating = false;
+  }, 800);
+  element.scrollIntoView({
+    behavior: still ? 'auto' : 'smooth',
+    block: 'nearest',
+  });
+  activeSection.value = key;
+  flash.value = key;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => {
+    flash.value = '';
+  }, 900);
+  if (key === 'phone')
+    nextTick(() => phoneInput.value?.focus({ preventScroll: true }));
+};
+
 // Another CNH means another driver: the answers about the previous one go.
 const forgetDriver = () => {
   reuse.value = null;
@@ -63,9 +176,9 @@ const forgetDriver = () => {
 };
 
 const SLOT_META = {
-  cnh: { icon: 'i-lucide-id-card', tile: 'bg-[#0a84ff]' },
-  crlv: { icon: 'i-lucide-truck', tile: 'bg-[#ff9f0a]' },
-  rntrc: { icon: 'i-lucide-badge-check', tile: 'bg-[#30d158]' },
+  cnh: { icon: 'i-lucide-id-card', tile: 'inv-tile-cnh' },
+  crlv: { icon: 'i-lucide-truck', tile: 'inv-tile-crlv' },
+  rntrc: { icon: 'i-lucide-badge-check', tile: 'inv-tile-rntrc' },
 };
 
 const slotDoc = slot =>
@@ -188,6 +301,17 @@ const reset = () => {
 };
 
 const open = nextFreight => {
+  // Clicking Inventário again on the same freight brings the minimised
+  // window back with everything still in it.
+  if (minimized.value && nextFreight?.id === freight.value?.id) {
+    restore();
+    return;
+  }
+  minimized.value = false;
+  zoomed.value = false;
+  offset.x = 0;
+  offset.y = 0;
+  activeSection.value = 'cnh';
   reset();
   alive = true;
   freight.value = nextFreight;
@@ -197,6 +321,7 @@ const open = nextFreight => {
 
 const shut = () => {
   alive = false;
+  minimized.value = false;
   reset();
   dialogRef.value?.close();
 };
@@ -204,7 +329,7 @@ const shut = () => {
 // The browser may still close the dialog on its own (a second Esc, the
 // Android back button): put it back unless the agent chose to close it.
 const onNativeClose = () => {
-  if (alive) dialogRef.value?.showModal();
+  if (alive && !minimized.value) dialogRef.value?.showModal();
 };
 
 const askClose = () => {
@@ -467,8 +592,19 @@ const initials = name =>
 
 onBeforeUnmount(() => {
   alive = false;
+  clearTimeout(scrollTimer);
+  clearTimeout(flashTimer);
+  clearTimeout(navTimer);
   pollers.forEach(clearTimeout);
 });
+
+// Cmd/Ctrl + Enter opens the hub, like the default button of a Mac window.
+const onKey = event => {
+  if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
+    event.preventDefault();
+    if (canSend.value) send();
+  }
+};
 
 defineExpose({ open });
 </script>
@@ -477,144 +613,170 @@ defineExpose({ open });
   <Teleport to="body">
     <dialog
       ref="dialogRef"
-      class="inv-sheet m-0 h-full max-h-none w-full max-w-none bg-transparent p-0 sm:m-auto sm:h-auto"
+      class="inv-sheet m-0 h-full max-h-none w-full max-w-none bg-transparent p-0"
       :aria-label="t('ROTTA_HUB.INVENTORY.TITLE')"
       @cancel.prevent="askClose"
       @keydown.esc.prevent="askClose"
+      @keydown="onKey"
       @close="onNativeClose"
       @click="onDialogClick"
       @dragover.prevent
       @drop.prevent
     >
       <div
-        class="inv-panel flex flex-col overflow-hidden bg-[#f2f2f7] text-n-slate-12 shadow-2xl dark:bg-[#1c1c1e]"
-        :class="{ 'inv-shake': shaking }"
+        class="inv-panel"
+        :class="{ 'inv-shake': shaking, 'is-zoomed': zoomed }"
+        :style="windowStyle"
         @animationend="shaking = false"
         @dragenter.prevent="onDragEnter"
         @dragover.prevent
         @dragleave.prevent="onDragLeave"
         @drop.prevent="onDrop($event)"
       >
-        <div
-          class="mx-auto mt-2 h-[5px] w-9 rounded-full bg-n-slate-7 sm:hidden"
-          aria-hidden="true"
-        />
-        <header class="flex items-start gap-3 px-5 pb-3 pt-3 sm:pt-5">
-          <div class="min-w-0 flex-1">
-            <h2
-              class="m-0 text-[22px] font-bold leading-7 tracking-[-0.02em] text-n-slate-12"
+        <!-- Sidebar: traffic lights, client and the four steps -->
+        <aside
+          class="inv-side"
+          @pointerdown="startDrag"
+          @pointermove="moveDrag"
+          @pointerup="endDrag"
+          @pointercancel="endDrag"
+          @dblclick.self="toggleZoom"
+        >
+          <div class="inv-lights" role="group">
+            <button
+              type="button"
+              class="inv-light is-close"
+              :aria-label="t('ROTTA_HUB.INVENTORY.CLOSE')"
+              :title="t('ROTTA_HUB.INVENTORY.CLOSE')"
+              :disabled="sending"
+              @click="askClose"
             >
-              {{ t('ROTTA_HUB.INVENTORY.TITLE') }}
-            </h2>
-            <p class="m-0 mt-0.5 truncate text-[13px] text-n-slate-11">
-              {{ subtitle }}
-            </p>
-            <ol
-              class="m-0 mt-3 grid list-none grid-cols-4 gap-1.5 p-0"
-              :aria-label="t('ROTTA_HUB.INVENTORY.CHECKLIST')"
+              <span class="i-lucide-x" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="inv-light is-min"
+              :aria-label="t('ROTTA_HUB.INVENTORY.MINIMIZE')"
+              :title="t('ROTTA_HUB.INVENTORY.MINIMIZE')"
+              :disabled="sending"
+              @click="minimize"
             >
-              <li v-for="item in checklist" :key="item.key" class="min-w-0">
-                <span
-                  class="block h-[3px] overflow-hidden rounded-full bg-n-alpha-3"
-                  aria-hidden="true"
-                >
-                  <span
-                    class="inv-fill block h-full rounded-full bg-[#30d158]"
-                    :class="item.done ? 'scale-x-100' : 'scale-x-0'"
-                  />
-                </span>
-                <span
-                  class="mt-1 flex items-center gap-1 truncate text-[11px] font-medium transition-colors"
-                  :class="item.done ? 'text-n-slate-12' : 'text-n-slate-10'"
-                >
-                  <span
-                    v-if="item.done"
-                    class="i-lucide-check size-3 shrink-0 text-[#30d158]"
-                    aria-hidden="true"
-                  />
-                  {{ item.label }}
-                  <span class="sr-only">{{
-                    item.done
-                      ? t('ROTTA_HUB.INVENTORY.DONE')
-                      : t('ROTTA_HUB.INVENTORY.PENDING')
-                  }}</span>
-                </span>
-              </li>
-            </ol>
+              <span class="i-lucide-minus" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="inv-light is-zoom"
+              :aria-label="t('ROTTA_HUB.INVENTORY.ZOOM')"
+              :title="t('ROTTA_HUB.INVENTORY.ZOOM')"
+              @click="toggleZoom"
+            >
+              <span
+                :class="zoomed ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'"
+                aria-hidden="true"
+              />
+            </button>
           </div>
           <button
             type="button"
-            class="inv-press grid size-[30px] shrink-0 place-items-center rounded-full bg-n-alpha-2 text-n-slate-11 hover:bg-n-alpha-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0a84ff]"
+            class="inv-mobile-close"
             :aria-label="t('ROTTA_HUB.INVENTORY.CLOSE')"
             :disabled="sending"
             @click="askClose"
           >
             <span class="i-lucide-x size-4" aria-hidden="true" />
           </button>
-        </header>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <button
-            v-if="!docs.length"
-            type="button"
-            class="inv-drop inv-press flex w-full flex-col items-center gap-2 rounded-[22px] border-[1.5px] border-dashed px-4 py-5 text-center transition-colors"
-            :class="
-              dragDepth && !dragSlot
-                ? 'border-[#0a84ff] bg-[#0a84ff]/10'
-                : 'border-n-slate-7 bg-white hover:border-n-slate-8 dark:bg-[#2c2c2e]'
-            "
-            @click="choose()"
-          >
+          <div class="inv-client">
+            <span class="inv-avatar" aria-hidden="true">{{
+              initials(clientName) || '·'
+            }}</span>
+            <span class="min-w-0">
+              <span class="inv-client-name">{{ clientName }}</span>
+              <span class="inv-client-sub">{{
+                t('ROTTA_HUB.INVENTORY.TITLE')
+              }}</span>
+            </span>
+          </div>
+
+          <p class="inv-side-label">{{ t('ROTTA_HUB.INVENTORY.CHECKLIST') }}</p>
+          <ol class="inv-steps">
+            <li v-for="item in checklist" :key="item.key">
+              <button
+                type="button"
+                class="inv-step"
+                :class="{ 'is-active': activeSection === item.key }"
+                :aria-current="activeSection === item.key ? 'step' : null"
+                @click="goTo(item.key)"
+              >
+                <span
+                  class="inv-step-icon"
+                  :class="
+                    item.key === 'phone'
+                      ? 'i-lucide-message-circle'
+                      : SLOT_META[item.key].icon
+                  "
+                  aria-hidden="true"
+                />
+                <span class="flex-1 truncate">{{ item.label }}</span>
+                <span
+                  class="inv-step-state"
+                  :class="item.done ? 'is-done' : ''"
+                  aria-hidden="true"
+                >
+                  <span v-if="item.done" class="i-lucide-check" />
+                </span>
+                <span class="sr-only">{{
+                  item.done
+                    ? t('ROTTA_HUB.INVENTORY.DONE')
+                    : t('ROTTA_HUB.INVENTORY.PENDING')
+                }}</span>
+              </button>
+            </li>
+          </ol>
+
+          <p class="inv-side-note">
             <span
-              class="grid size-11 place-items-center rounded-full bg-[#0a84ff]/10 text-[#0a84ff]"
-              aria-hidden="true"
-            >
-              <span class="i-lucide-files size-5" />
-            </span>
-            <span class="text-[15px] font-semibold text-n-slate-12">
-              {{
-                isTouch
-                  ? t('ROTTA_HUB.INVENTORY.DROP_TITLE_TOUCH')
-                  : t('ROTTA_HUB.INVENTORY.DROP_TITLE')
-              }}
-            </span>
-            <span class="max-w-sm text-[13px] leading-[18px] text-n-slate-11">
-              {{
-                isTouch
-                  ? t('ROTTA_HUB.INVENTORY.DROP_TEXT_TOUCH', {
-                      count: MAX_FILES,
-                    })
-                  : t('ROTTA_HUB.INVENTORY.DROP_TEXT', { count: MAX_FILES })
-              }}
-            </span>
-          </button>
-          <button
-            v-else-if="room > 0"
-            type="button"
-            class="inv-press flex w-full items-center gap-3 rounded-[16px] border-[1.5px] border-dashed px-4 py-3 text-start transition-colors"
-            :class="
-              dragDepth && !dragSlot
-                ? 'border-[#0a84ff] bg-[#0a84ff]/10'
-                : 'border-n-slate-7 bg-white hover:border-n-slate-8 dark:bg-[#2c2c2e]'
-            "
-            @click="choose()"
-          >
-            <span
-              class="i-lucide-plus size-5 shrink-0 text-[#0a84ff]"
+              class="i-lucide-list-checks inv-note-icon"
               aria-hidden="true"
             />
-            <span class="flex-1 text-[15px] text-[#0a84ff]">
-              {{ t('ROTTA_HUB.INVENTORY.ADD_MORE') }}
-            </span>
-            <span class="text-[13px] tabular-nums text-n-slate-11">
+            {{ t('ROTTA_HUB.INVENTORY.ITEMS_NOTE') }}
+          </p>
+        </aside>
+
+        <!-- Content -->
+        <section class="inv-main">
+          <header
+            class="inv-toolbar"
+            @pointerdown="startDrag"
+            @pointermove="moveDrag"
+            @pointerup="endDrag"
+            @pointercancel="endDrag"
+            @dblclick.self="toggleZoom"
+          >
+            <div class="min-w-0 flex-1" @dblclick="toggleZoom">
+              <h2 class="inv-title">{{ t('ROTTA_HUB.INVENTORY.TITLE') }}</h2>
+              <p class="inv-subtitle">{{ subtitle }}</p>
+            </div>
+            <button
+              v-if="room > 0"
+              type="button"
+              class="inv-btn is-glass"
+              @click="choose()"
+            >
+              <span class="i-lucide-plus size-4" aria-hidden="true" />
               {{
+                docs.length
+                  ? t('ROTTA_HUB.INVENTORY.ADD_MORE')
+                  : t('ROTTA_HUB.INVENTORY.ADD_DOCS')
+              }}
+              <span class="inv-count">{{
                 t('ROTTA_HUB.INVENTORY.COUNT', {
                   count: docs.length,
                   max: MAX_FILES,
                 })
-              }}
-            </span>
-          </button>
+              }}</span>
+            </button>
+          </header>
           <input
             ref="fileInput"
             type="file"
@@ -624,524 +786,1482 @@ defineExpose({ open });
             @change="onPicked"
           />
 
-          <p
-            v-if="notice"
-            role="status"
-            class="m-0 mt-2 px-2 text-[13px] text-n-amber-11"
+          <div
+            ref="bodyRef"
+            class="inv-body"
+            :class="{ 'is-scrolling': scrolling }"
+            @scroll.passive="onBodyScroll"
           >
-            {{ notice }}
-          </p>
+            <p v-if="!docs.length" class="inv-lede">
+              {{
+                isTouch
+                  ? t('ROTTA_HUB.INVENTORY.DROP_TEXT_TOUCH', {
+                      count: MAX_FILES,
+                    })
+                  : t('ROTTA_HUB.INVENTORY.DROP_TEXT', { count: MAX_FILES })
+              }}
+            </p>
 
-          <ul v-if="loose.length" class="m-0 mt-3 list-none space-y-2 p-0">
-            <li
-              v-for="doc in loose"
-              :key="doc.id"
-              class="flex items-center gap-3 rounded-2xl bg-white dark:bg-[#2c2c2e] px-3.5 py-3"
-            >
-              <span
-                v-if="doc.status !== 'error'"
-                class="i-lucide-loader-circle size-5 shrink-0 text-[#0a84ff] motion-safe:animate-spin"
-                aria-hidden="true"
-              />
-              <span
-                v-else
-                class="i-lucide-circle-alert size-5 shrink-0 text-n-ruby-10"
-                aria-hidden="true"
-              />
-              <span class="min-w-0 flex-1">
-                <span class="block truncate text-[14px] text-n-slate-12">
-                  {{ doc.name }}
-                  <span class="text-n-slate-10"
-                    >· {{ fileSize(doc.size) }}</span
-                  >
-                </span>
+            <p v-if="notice" role="status" class="inv-notice">
+              {{ notice }}
+            </p>
+
+            <ul v-if="loose.length" class="inv-loose">
+              <li v-for="doc in loose" :key="doc.id" class="inv-row">
                 <span
-                  class="block text-[12px] leading-4"
-                  :class="
-                    doc.status === 'error'
-                      ? 'text-n-ruby-11'
-                      : 'text-n-slate-11'
-                  "
-                  role="status"
-                >
-                  {{ docStatus(doc) }}
-                </span>
-              </span>
-              <button
-                v-if="doc.status === 'error' && doc.retryable"
-                type="button"
-                class="inv-press rounded-full px-2.5 py-1 text-[13px] font-semibold text-[#0a84ff] hover:bg-[#0a84ff]/10"
-                @click="readDoc(doc)"
-              >
-                {{ t('ROTTA_HUB.INVENTORY.RETRY') }}
-              </button>
-              <button
-                type="button"
-                class="inv-press grid size-7 place-items-center rounded-full text-n-slate-10 hover:bg-n-alpha-2"
-                :aria-label="t('ROTTA_HUB.INVENTORY.REMOVE')"
-                @click="removeDoc(doc)"
-              >
-                <span class="i-lucide-x size-4" aria-hidden="true" />
-              </button>
-            </li>
-          </ul>
-
-          <h3
-            class="m-0 mb-1.5 mt-6 px-4 text-[13px] font-semibold text-n-slate-11"
-          >
-            {{ t('ROTTA_HUB.INVENTORY.DOCS_HEADING') }}
-          </h3>
-          <ul
-            class="m-0 list-none divide-y divide-n-weak overflow-hidden rounded-[22px] bg-white dark:bg-[#2c2c2e] p-0"
-          >
-            <li
-              v-for="slot in DOC_SLOTS"
-              :key="slot"
-              class="transition-colors"
-              :class="dragSlot === slot ? 'bg-[#0a84ff]/10' : ''"
-              @dragenter.prevent="dragSlot = slot"
-              @dragover.prevent
-              @drop.prevent.stop="onDrop($event, slot)"
-            >
-              <div class="flex items-center gap-3 px-4 py-3">
-                <img
-                  v-if="slotDoc(slot)?.thumb"
-                  :src="slotDoc(slot).thumb"
-                  alt=""
-                  class="inv-pop size-10 shrink-0 rounded-[9px] object-cover shadow-sm ring-1 ring-black/5 dark:ring-white/10"
+                  v-if="doc.status !== 'error'"
+                  class="i-lucide-loader-circle inv-row-icon is-busy motion-safe:animate-spin"
+                  aria-hidden="true"
                 />
                 <span
                   v-else
-                  class="grid size-10 shrink-0 place-items-center rounded-[9px] text-white"
-                  :class="SLOT_META[slot].tile"
-                  aria-hidden="true"
-                >
-                  <span :class="SLOT_META[slot].icon" class="size-5" />
-                </span>
-                <span class="min-w-0 flex-1">
-                  <span class="block text-[15px] leading-5 text-n-slate-12">
-                    {{
-                      t(`ROTTA_HUB.INVENTORY.SLOTS.${slot.toUpperCase()}.TITLE`)
-                    }}
-                  </span>
-                  <span
-                    class="block truncate text-[12px] leading-4"
-                    :class="
-                      slotDoc(slot) ? 'text-n-teal-11' : 'text-n-slate-11'
-                    "
-                  >
-                    <template v-if="slotDoc(slot)">
-                      {{
-                        slotDoc(slot).moved
-                          ? t('ROTTA_HUB.INVENTORY.MOVED')
-                          : t('ROTTA_HUB.INVENTORY.READ_OK')
-                      }}
-                      · {{ slotDoc(slot).name }}
-                    </template>
-                    <template v-else-if="slotFilled(slot)">
-                      {{ t('ROTTA_HUB.INVENTORY.FROM_REGISTRY') }}
-                    </template>
-                    <template v-else>
-                      {{
-                        t(
-                          `ROTTA_HUB.INVENTORY.SLOTS.${slot.toUpperCase()}.HINT`
-                        )
-                      }}
-                    </template>
-                  </span>
-                </span>
-                <span
-                  v-if="slotDoc(slot)"
-                  class="inv-pop i-lucide-circle-check size-[22px] shrink-0 text-[#30d158]"
+                  class="i-lucide-circle-alert inv-row-icon is-error"
                   aria-hidden="true"
                 />
-                <button
-                  type="button"
-                  class="inv-press shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold text-[#0a84ff] hover:bg-[#0a84ff]/10 disabled:opacity-40"
-                  :disabled="!slotDoc(slot) && room <= 0"
-                  @click="
-                    slotDoc(slot) ? removeDoc(slotDoc(slot)) : choose(slot)
-                  "
-                >
-                  {{
-                    slotDoc(slot)
-                      ? t('ROTTA_HUB.INVENTORY.REMOVE')
-                      : t('ROTTA_HUB.INVENTORY.ADD')
-                  }}
-                </button>
-              </div>
-              <dl
-                v-if="fieldsOf(slot).length"
-                class="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 px-4 pb-3 ps-[68px] text-[13px]"
-              >
-                <template v-for="field in fieldsOf(slot)" :key="field.key">
-                  <dt class="text-n-slate-11">
-                    {{ t(`ROTTA_HUB.INVENTORY.FIELDS.${field.key}`) }}
-                  </dt>
-                  <dd class="m-0 min-w-0 truncate font-medium tabular-nums">
-                    {{ field.value }}
-                  </dd>
-                </template>
-              </dl>
-            </li>
-          </ul>
-
-          <section
-            v-if="match"
-            class="mt-4 rounded-[22px] bg-white dark:bg-[#2c2c2e] p-4"
-            aria-live="polite"
-          >
-            <div class="flex items-center gap-3">
-              <span
-                class="grid size-11 shrink-0 place-items-center rounded-full bg-gradient-to-b from-[#5e5ce6] to-[#0a84ff] text-[15px] font-semibold text-white"
-                aria-hidden="true"
-              >
-                {{ initials(match.name) }}
-              </span>
-              <span class="min-w-0 flex-1">
-                <span class="block text-[13px] text-n-slate-11">
-                  {{ t('ROTTA_HUB.INVENTORY.MATCH.KNOWN') }}
-                </span>
-                <span class="block truncate text-[16px] font-semibold">
-                  {{ match.name }}
-                </span>
-                <span class="block text-[13px] text-n-slate-11">
-                  {{
-                    t('ROTTA_HUB.INVENTORY.MATCH.TRIPS', {
-                      count: match.trips,
-                    })
-                  }}<template v-if="match.clients.length">
-                    · {{ match.clients.join(', ') }}</template
+                <span class="min-w-0 flex-1">
+                  <span class="inv-row-title">
+                    {{ doc.name }}
+                    <span class="inv-dim">· {{ fileSize(doc.size) }}</span>
+                  </span>
+                  <span
+                    class="inv-row-sub"
+                    :class="{ 'is-error': doc.status === 'error' }"
+                    role="status"
                   >
+                    {{ docStatus(doc) }}
+                  </span>
                 </span>
-              </span>
-            </div>
-            <p
-              v-if="match.blocked"
-              class="m-0 mt-3 rounded-xl bg-n-ruby-9/10 px-3 py-2 text-[13px] text-n-ruby-11"
+                <button
+                  v-if="doc.status === 'error' && doc.retryable"
+                  type="button"
+                  class="inv-btn is-plain"
+                  @click="readDoc(doc)"
+                >
+                  {{ t('ROTTA_HUB.INVENTORY.RETRY') }}
+                </button>
+                <button
+                  type="button"
+                  class="inv-icon-btn"
+                  :aria-label="t('ROTTA_HUB.INVENTORY.REMOVE')"
+                  @click="removeDoc(doc)"
+                >
+                  <span class="i-lucide-x size-4" aria-hidden="true" />
+                </button>
+              </li>
+            </ul>
+
+            <h3 class="inv-section-label">
+              {{ t('ROTTA_HUB.INVENTORY.DOCS_HEADING') }}
+            </h3>
+            <ul class="inv-cards">
+              <li
+                v-for="slot in DOC_SLOTS"
+                :key="slot"
+                :data-section="slot"
+                class="inv-card"
+                :class="{
+                  'is-target': dragSlot === slot,
+                  'is-filled': slotDoc(slot),
+                  'is-flash': flash === slot,
+                }"
+                @dragenter.prevent="dragSlot = slot"
+                @dragover.prevent
+                @drop.prevent.stop="onDrop($event, slot)"
+              >
+                <button
+                  v-if="!slotDoc(slot)"
+                  type="button"
+                  class="inv-preview is-empty"
+                  :disabled="room <= 0"
+                  @click="choose(slot)"
+                >
+                  <span
+                    class="inv-tile"
+                    :class="SLOT_META[slot].tile"
+                    aria-hidden="true"
+                  >
+                    <span :class="SLOT_META[slot].icon" class="size-6" />
+                  </span>
+                  <span class="inv-preview-hint">
+                    {{
+                      slotFilled(slot)
+                        ? t('ROTTA_HUB.INVENTORY.FROM_REGISTRY')
+                        : isTouch
+                          ? t('ROTTA_HUB.INVENTORY.SLOT_DROP_TOUCH')
+                          : t('ROTTA_HUB.INVENTORY.SLOT_DROP')
+                    }}
+                  </span>
+                </button>
+                <div v-else class="inv-preview">
+                  <img
+                    v-if="slotDoc(slot).thumb"
+                    :src="slotDoc(slot).thumb"
+                    alt=""
+                    class="inv-thumb inv-appear"
+                  />
+                  <span
+                    v-else
+                    class="inv-tile"
+                    :class="SLOT_META[slot].tile"
+                    aria-hidden="true"
+                  >
+                    <span :class="SLOT_META[slot].icon" class="size-6" />
+                  </span>
+                  <span class="inv-badge inv-appear" aria-hidden="true">
+                    <span class="i-lucide-check size-3.5" />
+                  </span>
+                  <button
+                    type="button"
+                    class="inv-remove"
+                    :aria-label="t('ROTTA_HUB.INVENTORY.REMOVE')"
+                    :title="t('ROTTA_HUB.INVENTORY.REMOVE')"
+                    @click="removeDoc(slotDoc(slot))"
+                  >
+                    <span
+                      class="i-lucide-trash-2 size-3.5"
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
+
+                <div class="inv-card-body">
+                  <div class="flex items-start gap-2">
+                    <span class="min-w-0 flex-1">
+                      <span class="inv-card-title">{{
+                        t(
+                          `ROTTA_HUB.INVENTORY.SLOTS.${slot.toUpperCase()}.TITLE`
+                        )
+                      }}</span>
+                      <span
+                        class="inv-card-sub"
+                        :class="{ 'is-ok': slotDoc(slot) }"
+                      >
+                        <template v-if="slotDoc(slot)">
+                          {{
+                            slotDoc(slot).moved
+                              ? t('ROTTA_HUB.INVENTORY.MOVED')
+                              : t('ROTTA_HUB.INVENTORY.READ_OK')
+                          }}
+                          · {{ slotDoc(slot).name }}
+                        </template>
+                        <template v-else>
+                          {{
+                            t(
+                              `ROTTA_HUB.INVENTORY.SLOTS.${slot.toUpperCase()}.HINT`
+                            )
+                          }}
+                        </template>
+                      </span>
+                    </span>
+                  </div>
+                  <dl v-if="fieldsOf(slot).length" class="inv-fields">
+                    <template v-for="field in fieldsOf(slot)" :key="field.key">
+                      <dt>
+                        {{ t(`ROTTA_HUB.INVENTORY.FIELDS.${field.key}`) }}
+                      </dt>
+                      <dd>{{ field.value }}</dd>
+                    </template>
+                  </dl>
+                </div>
+              </li>
+            </ul>
+
+            <section
+              v-if="match"
+              class="inv-group inv-match"
+              aria-live="polite"
             >
-              {{
-                t('ROTTA_HUB.INVENTORY.MATCH.BLOCKED', {
-                  reason: match.block_reason,
-                })
-              }}
-            </p>
-            <template v-if="reuse === null">
-              <p class="m-0 mt-3 text-[14px]">
-                {{
-                  t('ROTTA_HUB.INVENTORY.MATCH.QUESTION', { name: clientName })
-                }}
-              </p>
-              <div class="mt-3 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  class="inv-press rounded-xl bg-n-alpha-2 py-2.5 text-[15px] font-medium hover:bg-n-alpha-3"
-                  @click="useRegistered(false)"
-                >
-                  {{ t('ROTTA_HUB.INVENTORY.MATCH.NO') }}
-                </button>
-                <button
-                  type="button"
-                  class="inv-press rounded-xl bg-[#0a84ff] py-2.5 text-[15px] font-semibold text-white hover:bg-[#0077ed]"
-                  @click="useRegistered(true)"
-                >
-                  {{ t('ROTTA_HUB.INVENTORY.MATCH.YES') }}
-                </button>
+              <div class="flex items-center gap-3">
+                <span class="inv-avatar is-large" aria-hidden="true">
+                  {{ initials(match.name) }}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="inv-dim block text-[12px]">
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.KNOWN') }}
+                  </span>
+                  <span class="block truncate text-[15px] font-semibold">
+                    {{ match.name }}
+                  </span>
+                  <span class="inv-dim block text-[12px]">
+                    {{
+                      t('ROTTA_HUB.INVENTORY.MATCH.TRIPS', {
+                        count: match.trips,
+                      })
+                    }}<template v-if="match.clients.length">
+                      · {{ match.clients.join(', ') }}</template
+                    >
+                  </span>
+                </span>
               </div>
-            </template>
-            <template v-else-if="reuse && phoneKept === null">
-              <p class="m-0 mt-3 text-[14px]">
+              <p v-if="match.blocked" class="inv-alert-line">
                 {{
-                  t('ROTTA_HUB.INVENTORY.MATCH.PHONE_QUESTION', {
-                    phone: formatWhatsapp(match.phone),
+                  t('ROTTA_HUB.INVENTORY.MATCH.BLOCKED', {
+                    reason: match.block_reason,
                   })
                 }}
               </p>
-              <div class="mt-3 grid grid-cols-2 gap-2">
+              <template v-if="reuse === null">
+                <p class="m-0 mt-3 text-[13px]">
+                  {{
+                    t('ROTTA_HUB.INVENTORY.MATCH.QUESTION', {
+                      name: clientName,
+                    })
+                  }}
+                </p>
+                <div class="inv-choice">
+                  <button
+                    type="button"
+                    class="inv-btn is-glass"
+                    @click="useRegistered(false)"
+                  >
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.NO') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inv-btn is-primary"
+                    @click="useRegistered(true)"
+                  >
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.YES') }}
+                  </button>
+                </div>
+              </template>
+              <template v-else-if="reuse && phoneKept === null">
+                <p class="m-0 mt-3 text-[13px]">
+                  {{
+                    t('ROTTA_HUB.INVENTORY.MATCH.PHONE_QUESTION', {
+                      phone: formatWhatsapp(match.phone),
+                    })
+                  }}
+                </p>
+                <div class="inv-choice">
+                  <button
+                    type="button"
+                    class="inv-btn is-glass"
+                    @click="keepPhone(false)"
+                  >
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.PHONE_NEW') }}
+                  </button>
+                  <button
+                    type="button"
+                    class="inv-btn is-primary"
+                    @click="keepPhone(true)"
+                  >
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.PHONE_KEEP') }}
+                  </button>
+                </div>
+              </template>
+              <p v-else class="m-0 mt-3 flex items-center gap-2 text-[12px]">
+                <span
+                  class="size-4 shrink-0"
+                  :class="
+                    reuse
+                      ? 'i-lucide-link inv-accent-2'
+                      : 'i-lucide-user-plus inv-dim'
+                  "
+                  aria-hidden="true"
+                />
+                <span class="inv-dim flex-1">
+                  {{
+                    reuse
+                      ? t('ROTTA_HUB.INVENTORY.MATCH.LINKED')
+                      : t('ROTTA_HUB.INVENTORY.MATCH.NEW')
+                  }}
+                </span>
                 <button
                   type="button"
-                  class="inv-press rounded-xl bg-n-alpha-2 py-2.5 text-[15px] font-medium hover:bg-n-alpha-3"
-                  @click="keepPhone(false)"
+                  class="inv-btn is-plain is-small"
+                  @click="reuse = null"
                 >
-                  {{ t('ROTTA_HUB.INVENTORY.MATCH.PHONE_NEW') }}
+                  {{ t('ROTTA_HUB.INVENTORY.MATCH.CHANGE') }}
                 </button>
-                <button
-                  type="button"
-                  class="inv-press rounded-xl bg-[#0a84ff] py-2.5 text-[15px] font-semibold text-white hover:bg-[#0077ed]"
-                  @click="keepPhone(true)"
-                >
-                  {{ t('ROTTA_HUB.INVENTORY.MATCH.PHONE_KEEP') }}
-                </button>
-              </div>
-            </template>
-            <p v-else class="m-0 mt-3 flex items-center gap-2 text-[13px]">
+              </p>
+            </section>
+
+            <div data-section="phone" class="inv-phone">
+              <h3 class="inv-section-label">
+                {{ t('ROTTA_HUB.INVENTORY.PHONE.LABEL') }}
+              </h3>
+              <label
+                class="inv-field"
+                :class="{
+                  'is-error': phoneError,
+                  'is-flash': flash === 'phone',
+                }"
+              >
+                <span
+                  class="i-lucide-message-circle inv-field-icon"
+                  aria-hidden="true"
+                />
+                <span class="inv-dim text-[14px]">{{
+                  t('ROTTA_HUB.INVENTORY.PHONE.COUNTRY')
+                }}</span>
+                <input
+                  ref="phoneInput"
+                  :value="phone"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="off"
+                  class="inv-input"
+                  :placeholder="t('ROTTA_HUB.INVENTORY.PHONE.PLACEHOLDER')"
+                  :aria-invalid="phoneError"
+                  aria-describedby="inv-phone-help"
+                  @input="onPhoneInput"
+                  @blur="phoneTouched = true"
+                />
+                <span
+                  v-if="!issue"
+                  class="i-lucide-circle-check inv-ok-icon"
+                  aria-hidden="true"
+                />
+              </label>
+              <p
+                id="inv-phone-help"
+                class="inv-help"
+                :class="{ 'is-error': phoneError }"
+              >
+                {{ phoneMessage }}
+              </p>
+            </div>
+          </div>
+
+          <footer class="inv-footer">
+            <p
+              role="status"
+              class="inv-status"
+              :class="{ 'is-error': sendError }"
+            >
+              {{ sendError || blocker }}
+            </p>
+            <button
+              type="button"
+              class="inv-btn is-primary is-large"
+              :disabled="!canSend"
+              :aria-busy="sending"
+              :title="t('ROTTA_HUB.INVENTORY.SHORTCUT')"
+              @click="send"
+            >
               <span
-                class="size-4 shrink-0"
-                :class="
-                  reuse
-                    ? 'i-lucide-link text-[#0a84ff]'
-                    : 'i-lucide-user-plus text-n-slate-11'
-                "
+                v-if="sending"
+                class="i-lucide-loader-circle size-4 motion-safe:animate-spin"
                 aria-hidden="true"
               />
-              <span class="flex-1 text-n-slate-11">
-                {{
-                  reuse
-                    ? t('ROTTA_HUB.INVENTORY.MATCH.LINKED')
-                    : t('ROTTA_HUB.INVENTORY.MATCH.NEW')
-                }}
-              </span>
-              <button
-                type="button"
-                class="inv-press rounded-full px-2 py-0.5 text-[13px] font-semibold text-[#0a84ff]"
-                @click="reuse = null"
-              >
-                {{ t('ROTTA_HUB.INVENTORY.MATCH.CHANGE') }}
-              </button>
-            </p>
-          </section>
-
-          <h3
-            class="m-0 mb-1.5 mt-6 px-4 text-[13px] font-semibold text-n-slate-11"
-          >
-            {{ t('ROTTA_HUB.INVENTORY.PHONE.LABEL') }}
-          </h3>
-          <label
-            class="flex items-center gap-2 rounded-[22px] bg-white dark:bg-[#2c2c2e] px-4 py-3 ring-inset transition-shadow focus-within:ring-2"
-            :class="
-              phoneError
-                ? 'ring-2 ring-n-ruby-8'
-                : 'focus-within:ring-[#0a84ff]'
-            "
-          >
-            <span
-              class="i-lucide-message-circle size-5 shrink-0 text-[#30d158]"
-              aria-hidden="true"
-            />
-            <span class="text-[15px] text-n-slate-11">{{
-              t('ROTTA_HUB.INVENTORY.PHONE.COUNTRY')
-            }}</span>
-            <input
-              ref="phoneInput"
-              :value="phone"
-              type="tel"
-              inputmode="tel"
-              autocomplete="off"
-              class="min-w-0 flex-1 ![font-family:inherit] !mb-0 !h-auto !border-0 !bg-transparent !p-0 text-[17px] tabular-nums text-n-slate-12 !shadow-none !outline-none placeholder:text-n-slate-9"
-              :placeholder="t('ROTTA_HUB.INVENTORY.PHONE.PLACEHOLDER')"
-              :aria-invalid="phoneError"
-              aria-describedby="inv-phone-help"
-              @input="onPhoneInput"
-              @blur="phoneTouched = true"
-            />
-            <span
-              v-if="!issue"
-              class="i-lucide-circle-check size-5 shrink-0 text-[#30d158]"
-              aria-hidden="true"
-            />
-          </label>
-          <p
-            id="inv-phone-help"
-            class="m-0 mt-1.5 px-4 text-[12px] leading-4"
-            :class="phoneError ? 'text-n-ruby-11' : 'text-n-slate-11'"
-          >
-            {{ phoneMessage }}
-          </p>
-
-          <p
-            class="m-0 mt-5 flex items-start gap-2 px-4 text-[12px] leading-4 text-n-slate-11"
-          >
-            <span
-              class="i-lucide-list-checks mt-px size-4 shrink-0"
-              aria-hidden="true"
-            />
-            {{ t('ROTTA_HUB.INVENTORY.ITEMS_NOTE') }}
-          </p>
-        </div>
-
-        <footer class="inv-footer border-t border-n-weak px-4 pb-4 pt-3">
-          <p
-            role="status"
-            class="m-0 mb-2.5 text-center text-[12px] leading-4"
-            :class="sendError ? 'text-n-ruby-11' : 'text-n-slate-11'"
-          >
-            {{ sendError || blocker }}
-          </p>
-          <button
-            type="button"
-            class="inv-press flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] bg-[#0a84ff] text-[17px] font-semibold text-white shadow-[0_8px_20px_-8px_rgb(10_132_255/0.6)] transition-opacity hover:bg-[#0077ed] disabled:opacity-40 disabled:shadow-none"
-            :disabled="!canSend"
-            :aria-busy="sending"
-            @click="send"
-          >
-            <span
-              v-if="sending"
-              class="i-lucide-loader-circle size-5 motion-safe:animate-spin"
-              aria-hidden="true"
-            />
-            {{
-              sending
-                ? t('ROTTA_HUB.INVENTORY.SENDING')
-                : t('ROTTA_HUB.INVENTORY.CONFIRM')
-            }}
-          </button>
-        </footer>
+              {{
+                sending
+                  ? t('ROTTA_HUB.INVENTORY.SENDING')
+                  : t('ROTTA_HUB.INVENTORY.CONFIRM')
+              }}
+            </button>
+          </footer>
+        </section>
 
         <div
           v-if="dragDepth && !dragSlot"
-          class="pointer-events-none absolute inset-0 grid place-items-center rounded-[inherit] bg-[#0a84ff]/10 ring-2 ring-inset ring-[#0a84ff]"
+          class="inv-dropzone"
           aria-hidden="true"
         >
-          <span
-            class="rounded-full bg-[#0a84ff] px-4 py-2 text-[15px] font-semibold text-white shadow-lg"
-          >
+          <span class="inv-dropzone-pill">
+            <span class="i-lucide-arrow-down-to-line size-5" />
             {{ t('ROTTA_HUB.INVENTORY.DROP_HERE') }}
           </span>
         </div>
 
-        <div
-          v-if="confirmClose"
-          class="absolute inset-0 z-10 grid place-items-center bg-[rgb(0_0_0/0.28)] p-6"
-        >
+        <div v-if="confirmClose" class="inv-scrim">
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="inv-discard-title"
             aria-describedby="inv-discard-text"
-            class="inv-alert w-full max-w-[270px] overflow-hidden rounded-[14px] bg-[rgb(242_242_247/0.94)] text-center shadow-2xl backdrop-blur-xl dark:bg-[rgb(44_44_46/0.94)]"
+            class="inv-alert"
           >
-            <div class="px-4 pb-4 pt-5">
-              <h3 id="inv-discard-title" class="m-0 text-[17px] font-semibold">
-                {{ t('ROTTA_HUB.INVENTORY.DISCARD.TITLE') }}
-              </h3>
-              <p
-                id="inv-discard-text"
-                class="m-0 mt-1 text-[13px] leading-[18px] text-n-slate-11"
+            <span class="inv-alert-icon" aria-hidden="true">
+              <span class="i-lucide-file-warning size-7" />
+            </span>
+            <h3 id="inv-discard-title" class="m-0 text-[15px] font-semibold">
+              {{ t('ROTTA_HUB.INVENTORY.DISCARD.TITLE') }}
+            </h3>
+            <p
+              id="inv-discard-text"
+              class="inv-dim m-0 mt-1 text-[12px] leading-4"
+            >
+              {{ t('ROTTA_HUB.INVENTORY.DISCARD.TEXT') }}
+            </p>
+            <div class="inv-alert-actions">
+              <button type="button" class="inv-btn is-danger" @click="shut">
+                {{ t('ROTTA_HUB.INVENTORY.DISCARD.CONFIRM') }}
+              </button>
+              <button
+                type="button"
+                class="inv-btn is-primary"
+                autofocus
+                @click="confirmClose = false"
               >
-                {{ t('ROTTA_HUB.INVENTORY.DISCARD.TEXT') }}
-              </p>
+                {{ t('ROTTA_HUB.INVENTORY.DISCARD.KEEP') }}
+              </button>
             </div>
-            <button
-              type="button"
-              class="block w-full border-t border-[rgb(60_60_67/0.2)] py-3 dark:border-[rgb(84_84_88/0.6)] text-[17px] font-semibold text-[#0a84ff] hover:bg-n-alpha-1"
-              @click="confirmClose = false"
-            >
-              {{ t('ROTTA_HUB.INVENTORY.DISCARD.KEEP') }}
-            </button>
-            <button
-              type="button"
-              class="block w-full border-t border-[rgb(60_60_67/0.2)] py-3 dark:border-[rgb(84_84_88/0.6)] text-[17px] text-[#ff3b30] hover:bg-n-alpha-1"
-              @click="shut"
-            >
-              {{ t('ROTTA_HUB.INVENTORY.DISCARD.CONFIRM') }}
-            </button>
           </div>
         </div>
       </div>
     </dialog>
+
+    <button
+      v-if="minimized"
+      type="button"
+      class="inv-dock"
+      :aria-label="t('ROTTA_HUB.INVENTORY.RESTORE', { name: clientName })"
+      @click="restore"
+    >
+      <span class="inv-dock-icon" aria-hidden="true">
+        <span
+          :class="
+            reading
+              ? 'i-lucide-loader-circle motion-safe:animate-spin'
+              : 'i-lucide-clipboard-list'
+          "
+          class="size-4"
+        />
+      </span>
+      <span class="truncate">
+        {{ t('ROTTA_HUB.INVENTORY.TITLE') }}
+        <span class="inv-dim">· {{ clientName }}</span>
+      </span>
+    </button>
   </Teleport>
 </template>
 
 <style scoped>
+/* Palette: muted, warm glass (light) and smoked glass (dark). */
+.inv-panel,
+.inv-dock {
+  --g-window: rgb(249 247 242 / 0.8);
+  --g-side: rgb(255 255 255 / 0.46);
+  --g-card: rgb(255 255 255 / 0.66);
+  --g-hover: rgb(61 57 41 / 0.06);
+  --g-press: rgb(61 57 41 / 0.11);
+  --g-line: rgb(61 57 41 / 0.09);
+  --g-edge: rgb(255 255 255 / 0.75);
+  --ink: #2f2c27;
+  --ink-2: #6d685e;
+  --ink-3: #9b958a;
+  --accent: #b5694d;
+  --accent-ink: #fff;
+  --accent-soft: rgb(181 105 77 / 0.13);
+  --accent-2: #5f7589;
+  --sage: #6b8c6d;
+  --sage-soft: rgb(107 140 109 / 0.15);
+  --brick: #ad5247;
+  --brick-soft: rgb(173 82 71 / 0.1);
+  --focus: rgb(181 105 77 / 0.45);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
+    system-ui, sans-serif;
+  color: var(--ink);
+}
+:global(.dark .inv-panel),
+:global(.dark .inv-dock) {
+  --g-window: rgb(39 37 34 / 0.8);
+  --g-side: rgb(255 255 255 / 0.05);
+  --g-card: rgb(255 255 255 / 0.065);
+  --g-hover: rgb(255 255 255 / 0.06);
+  --g-press: rgb(255 255 255 / 0.11);
+  --g-line: rgb(255 255 255 / 0.08);
+  --g-edge: rgb(255 255 255 / 0.13);
+  --ink: #ece8df;
+  --ink-2: #aba497;
+  --ink-3: #7f796e;
+  --accent: #c98366;
+  --accent-soft: rgb(201 131 102 / 0.16);
+  --accent-2: #98adc0;
+  --sage: #8fae90;
+  --sage-soft: rgb(143 174 144 / 0.16);
+  --brick: #d6786d;
+  --brick-soft: rgb(214 120 109 / 0.13);
+  --focus: rgb(201 131 102 / 0.5);
+}
+
+/* Window */
 .inv-sheet[open] {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+  display: grid;
+  place-items: center;
 }
 .inv-sheet::backdrop {
-  background: rgb(0 0 0 / 0.4);
-  backdrop-filter: blur(2px);
+  background: rgb(31 28 25 / 0.2);
+  backdrop-filter: blur(14px) saturate(120%);
 }
 .inv-panel {
   position: relative;
-  width: 100%;
-  max-height: 94dvh;
-  border-radius: 22px 22px 0 0;
-  animation: inv-rise 420ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-.inv-footer {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
-}
-@media (min-width: 640px) {
-  .inv-sheet[open] {
-    align-items: center;
-  }
-  .inv-panel {
-    width: min(560px, calc(100vw - 2rem));
-    max-height: min(860px, calc(100dvh - 3rem));
-    border-radius: 28px;
-    animation-name: inv-pop;
-    animation-duration: 320ms;
-  }
-}
-.inv-press {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  width: min(1060px, calc(100vw - 48px));
+  height: min(720px, calc(100dvh - 48px));
+  overflow: hidden;
+  border-radius: 26px;
+  background: var(--g-window);
+  backdrop-filter: blur(48px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.14),
+    0 34px 90px -24px rgb(0 0 0 / 0.38),
+    0 10px 30px -12px rgb(0 0 0 / 0.18);
+  user-select: none;
+  cursor: default;
+  animation: inv-open 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
   transition:
-    transform 120ms ease-out,
-    background-color 150ms ease;
+    width 300ms cubic-bezier(0.32, 0.72, 0, 1),
+    height 300ms cubic-bezier(0.32, 0.72, 0, 1);
 }
-.inv-press:active:not(:disabled) {
-  transform: scale(0.97);
+.inv-panel.is-zoomed {
+  width: calc(100vw - 16px);
+  height: calc(100dvh - 16px);
 }
+
+/* Sidebar: a floating glass panel inside the window */
+.inv-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 10px 0 10px 10px;
+  padding: 14px 10px 12px;
+  border-radius: 18px;
+  background: var(--g-side);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line),
+    0 6px 20px -10px rgb(0 0 0 / 0.18);
+  backdrop-filter: blur(24px) saturate(160%);
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.inv-lights {
+  display: flex;
+  gap: 9px;
+  padding: 0 4px 14px;
+}
+.inv-light {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.2);
+  /* Glyphs always visible: the team must see which one closes */
+  color: rgb(0 0 0 / 0.5);
+}
+.inv-light > span {
+  width: 10px;
+  height: 10px;
+}
+.inv-light.is-close {
+  background: #ec6a5e;
+}
+.inv-light.is-min {
+  background: #f4bf4f;
+}
+.inv-light.is-zoom {
+  background: #61c554;
+}
+.inv-lights:hover .inv-light,
+.inv-light:focus-visible {
+  color: rgb(0 0 0 / 0.7);
+}
+.inv-light:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+.inv-light:active {
+  filter: brightness(0.82);
+}
+.inv-light:disabled {
+  background: rgb(0 0 0 / 0.12);
+}
+.inv-mobile-close {
+  display: none;
+}
+.inv-client {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 14px;
+}
+.inv-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #c9a58d, #a67a62);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.inv-avatar.is-large {
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(180deg, #8fa3b5, #64798c);
+}
+.inv-client-name {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inv-client-sub {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11px;
+}
+.inv-side-label,
+.inv-section-label {
+  margin: 0;
+  padding: 0 8px 4px;
+  color: var(--ink-3);
+  font-size: 11px;
+  font-weight: 600;
+}
+.inv-steps {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.inv-step {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 9px;
+  font-size: 13px;
+  text-align: start;
+  color: var(--ink);
+}
+.inv-step:hover {
+  background: var(--g-hover);
+}
+.inv-step:active {
+  background: var(--g-press);
+}
+.inv-step.is-active {
+  background: var(--g-press);
+  font-weight: 500;
+}
+.inv-step-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.inv-step-state {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.25px var(--ink-3);
+  opacity: 0.7;
+}
+.inv-step-state.is-done {
+  background: var(--sage);
+  box-shadow: none;
+  color: #fff;
+  opacity: 1;
+}
+.inv-step-state > span {
+  width: 11px;
+  height: 11px;
+}
+.inv-side-note {
+  display: flex;
+  gap: 8px;
+  margin: auto 0 0;
+  padding: 14px 8px 2px;
+  color: var(--ink-3);
+  font-size: 11px;
+  line-height: 15px;
+}
+.inv-note-icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+}
+
+/* Main column */
+.inv-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.inv-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 22px 12px 24px;
+}
+.inv-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.inv-subtitle {
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inv-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 24px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  user-select: text;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.inv-body.is-scrolling {
+  scrollbar-color: rgb(0 0 0 / 0.32) transparent;
+}
+:global(.dark .inv-body.is-scrolling) {
+  scrollbar-color: rgb(255 255 255 / 0.3) transparent;
+}
+.inv-body::-webkit-scrollbar {
+  width: 11px;
+}
+.inv-body::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  background-clip: padding-box;
+}
+.inv-body.is-scrolling::-webkit-scrollbar-thumb {
+  background-color: rgb(0 0 0 / 0.32);
+}
+.inv-lede {
+  max-width: 62ch;
+  margin: 0 0 18px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 19px;
+}
+.inv-notice {
+  margin: 0 0 12px;
+  color: var(--brick);
+  font-size: 12px;
+}
+.inv-section-label {
+  padding: 0 2px 8px;
+}
+.inv-phone {
+  scroll-margin-bottom: 16px;
+}
+
+/* Rows of files still being read */
+.inv-loose {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+.inv-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--g-card);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line);
+}
+.inv-row-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+.inv-row-icon.is-busy {
+  color: var(--accent-2);
+}
+.inv-row-icon.is-error {
+  color: var(--brick);
+}
+.inv-row-title {
+  display: block;
+  overflow: hidden;
+  font-size: 13px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inv-row-sub {
+  display: block;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.inv-row-sub.is-error {
+  color: var(--brick);
+}
+
+/* Document cards */
+.inv-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.inv-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--g-card);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line),
+    0 8px 24px -16px rgb(0 0 0 / 0.25);
+  scroll-margin-top: 12px;
+  transition: box-shadow 160ms ease;
+}
+.inv-card.is-target,
+.inv-card.is-flash,
+.inv-field.is-flash {
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 3px var(--focus);
+}
+.inv-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  margin: 8px 8px 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--g-hover);
+}
+.inv-preview.is-empty {
+  gap: 10px;
+  align-content: center;
+  width: calc(100% - 16px);
+  border: 1.5px dashed var(--g-line);
+  background: transparent;
+  transition: background-color 150ms ease;
+}
+.inv-preview.is-empty:hover:not(:disabled) {
+  background: var(--g-hover);
+}
+.inv-preview.is-empty:active:not(:disabled) {
+  background: var(--g-press);
+}
+.inv-preview-hint {
+  padding: 0 12px;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-align: center;
+}
+.inv-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.inv-tile {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+.inv-tile-cnh {
+  background: linear-gradient(180deg, #7f93a7, #5f7589);
+}
+.inv-tile-crlv {
+  background: linear-gradient(180deg, #c9a36d, #a9824c);
+}
+.inv-tile-rntrc {
+  background: linear-gradient(180deg, #86a687, #658767);
+}
+.inv-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background-color: var(--sage);
+  color: #fff;
+  box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.35);
+}
+.inv-card-body {
+  padding: 12px 14px 14px;
+}
+.inv-card-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+}
+.inv-card-sub {
+  display: block;
+  margin-top: 1px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 15px;
+}
+.inv-card-sub.is-ok {
+  color: var(--sage);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.inv-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 5px 12px;
+  margin: 12px 0 0;
+  padding-top: 10px;
+  border-top: 0.5px solid var(--g-line);
+  font-size: 12px;
+}
+.inv-fields dt {
+  color: var(--ink-2);
+}
+.inv-fields dd {
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+/* Remove sits on the picture, like the delete control on a Finder preview */
+.inv-remove {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  background: rgb(30 28 25 / 0.45);
+  color: #fff;
+  backdrop-filter: blur(12px);
+  opacity: 0;
+  transition:
+    opacity 140ms ease,
+    background-color 120ms ease;
+}
+.inv-card:hover .inv-remove,
+.inv-remove:focus-visible {
+  opacity: 1;
+}
+.inv-remove:hover {
+  background: var(--brick);
+}
+.inv-remove:active {
+  filter: brightness(0.88);
+}
+.inv-remove:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--focus);
+}
+@media (hover: none) {
+  .inv-remove {
+    opacity: 1;
+  }
+}
+
+/* Known driver */
+.inv-group {
+  margin: 0 0 24px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--g-card);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line);
+}
+.inv-alert-line {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--brick-soft);
+  color: var(--brick);
+  font-size: 12px;
+}
+.inv-choice {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* WhatsApp field */
+.inv-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--g-card);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line);
+  transition: box-shadow 150ms ease;
+  cursor: text;
+}
+.inv-field:focus-within {
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 3.5px var(--focus);
+}
+.inv-field.is-error {
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 3px var(--brick-soft),
+    0 0 0 1px var(--brick);
+}
+.inv-field-icon,
+.inv-ok-icon {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  color: var(--sage);
+}
+.inv-input {
+  flex: 1;
+  min-width: 0;
+  margin: 0 !important;
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.inv-input::placeholder {
+  color: var(--ink-3);
+}
+.inv-help {
+  margin: 6px 2px 0;
+  color: var(--ink-2);
+  font-size: 11px;
+}
+.inv-help.is-error {
+  color: var(--brick);
+}
+
+/* Footer bar */
+.inv-footer {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 18px 14px 24px;
+  border-top: 0.5px solid var(--g-line);
+  background: linear-gradient(to top, var(--g-side), transparent);
+}
+.inv-status {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.inv-status.is-error {
+  color: var(--brick);
+}
+
+/* Buttons: capsules that darken when pressed, as on macOS */
+.inv-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+  transition:
+    background-color 120ms ease,
+    filter 120ms ease,
+    box-shadow 120ms ease;
+}
+.inv-btn:focus-visible,
+.inv-step:focus-visible,
+.inv-preview:focus-visible,
+.inv-icon-btn:focus-visible,
+.inv-dock:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3.5px var(--focus);
+}
+.inv-btn:disabled {
+  opacity: 0.45;
+}
+.inv-btn.is-glass {
+  background: var(--g-card);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px var(--g-line),
+    0 2px 6px -3px rgb(0 0 0 / 0.2);
+}
+.inv-btn.is-glass:hover:not(:disabled) {
+  background: var(--g-side);
+}
+.inv-btn.is-glass:active:not(:disabled),
+.inv-btn.is-plain:active:not(:disabled) {
+  background: var(--g-press);
+}
+.inv-btn.is-plain {
+  color: var(--accent);
+}
+.inv-btn.is-plain:hover:not(:disabled) {
+  background: var(--accent-soft);
+}
+.inv-btn.is-small {
+  height: 24px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.inv-btn.is-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.22),
+    0 4px 12px -6px var(--accent);
+}
+.inv-btn.is-primary:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+.inv-btn.is-primary:disabled {
+  box-shadow: none;
+}
+.inv-btn.is-danger {
+  background: var(--brick-soft);
+  color: var(--brick);
+}
+.inv-btn.is-danger:active {
+  filter: brightness(0.92);
+}
+.inv-btn.is-large {
+  height: 34px;
+  padding: 0 18px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.inv-count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.inv-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--ink-3);
+}
+.inv-icon-btn:hover {
+  background: var(--g-hover);
+}
+.inv-icon-btn:active {
+  background: var(--g-press);
+}
+.inv-dim {
+  color: var(--ink-2);
+}
+.inv-accent-2 {
+  color: var(--accent-2);
+}
+
+/* Drop overlay over the whole window */
+.inv-dropzone {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 2px var(--accent);
+  pointer-events: none;
+}
+.inv-dropzone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.4);
+}
+
+/* Discard alert: centered macOS 26 alert */
+.inv-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(0 0 0 / 0.12);
+}
+.inv-alert {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 280px;
+  padding: 20px 16px 16px;
+  border-radius: 24px;
+  background: var(--g-window);
+  backdrop-filter: blur(40px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.14),
+    0 24px 60px -20px rgb(0 0 0 / 0.45);
+  text-align: center;
+  animation: inv-open 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.inv-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #c9a58d, #a67a62);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+.inv-alert-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  margin-top: 16px;
+}
+
+/* Minimised window: a pill near the bottom, like the Dock */
+.inv-dock {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  height: 44px;
+  padding: 0 16px 0 6px;
+  border-radius: 999px;
+  background: var(--g-window);
+  backdrop-filter: blur(30px) saturate(170%);
+  box-shadow:
+    inset 0 1px 0 var(--g-edge),
+    0 0 0 0.5px rgb(0 0 0 / 0.14),
+    0 14px 34px -12px rgb(0 0 0 / 0.4);
+  font-size: 13px;
+  font-weight: 500;
+  translate: -50% 0;
+  cursor: default;
+  animation: inv-genie 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.inv-dock:active {
+  filter: brightness(0.94);
+}
+.inv-dock-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+
 .inv-shake {
   animation: inv-nudge 360ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
 }
-.inv-fill {
-  transform-origin: left;
-  transition: transform 420ms cubic-bezier(0.32, 0.72, 0, 1);
+.inv-appear {
+  animation: inv-appear 260ms cubic-bezier(0.2, 0.9, 0.3, 1);
 }
-.inv-pop {
-  animation: inv-pop 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes inv-pop {
+@keyframes inv-open {
   from {
     opacity: 0;
-    transform: scale(0.6);
+    transform: scale(0.97);
   }
 }
-.inv-alert {
-  animation: inv-alert 220ms cubic-bezier(0.32, 0.72, 0, 1);
+@keyframes inv-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+@keyframes inv-genie {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.9);
+  }
+}
+@keyframes inv-nudge {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* Phone and small windows: one column, a sheet from the bottom */
+@media (max-width: 767px) {
+  .inv-sheet[open] {
+    place-items: end stretch;
+  }
+  .inv-panel,
+  .inv-panel.is-zoomed {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 94dvh;
+    border-radius: 24px 24px 0 0;
+    translate: none !important;
+    animation: inv-rise 380ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .inv-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    margin: 0;
+    padding: 12px 14px 8px;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    overflow: visible;
+  }
+  .inv-lights,
+  .inv-side-label,
+  .inv-side-note {
+    display: none;
+  }
+  .inv-mobile-close {
+    display: grid;
+    order: 2;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
+    border-radius: 999px;
+    background: var(--g-hover);
+    color: var(--ink-2);
+  }
+  .inv-client {
+    flex: 1;
+    padding: 0;
+  }
+  .inv-steps {
+    order: 3;
+    display: flex;
+    gap: 6px;
+    width: 100%;
+    margin-top: 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .inv-step {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--g-card);
+    white-space: nowrap;
+  }
+  .inv-toolbar {
+    padding: 6px 14px 10px;
+  }
+  .inv-toolbar .min-w-0 {
+    display: none;
+  }
+  .inv-toolbar .inv-btn {
+    width: 100%;
+  }
+  .inv-body {
+    padding: 4px 14px 20px;
+  }
+  .inv-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inv-field {
+    max-width: none;
+  }
+  .inv-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 14px max(14px, env(safe-area-inset-bottom));
+  }
+  .inv-status {
+    text-align: center;
+  }
+  .inv-btn.is-large {
+    height: 44px;
+    font-size: 15px;
+  }
 }
 @keyframes inv-rise {
   from {
     transform: translateY(100%);
   }
 }
-@keyframes inv-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.96) translateY(8px);
-  }
-}
-@keyframes inv-alert {
-  from {
-    opacity: 0;
-    transform: scale(1.12);
-  }
-}
-@keyframes inv-nudge {
-  20%,
-  60% {
-    transform: scale(1.012);
-  }
-  40%,
-  80% {
-    transform: scale(0.996);
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   .inv-panel,
-  .inv-alert {
-    animation: inv-fade 200ms ease;
-  }
-  .inv-shake,
-  .inv-pop {
-    animation: none;
-  }
-  .inv-fill {
+  .inv-alert,
+  .inv-dock {
+    animation: inv-fade 160ms ease;
     transition: none;
   }
-  .inv-press:active:not(:disabled) {
-    transform: none;
+  .inv-shake,
+  .inv-appear {
+    animation: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .inv-panel,
+  .inv-dock,
+  .inv-alert {
+    --g-window: rgb(246 244 239);
+    backdrop-filter: none;
+  }
+  :global(.dark .inv-panel),
+  :global(.dark .inv-dock),
+  :global(.dark .inv-alert) {
+    --g-window: rgb(39 37 34);
   }
 }
 @keyframes inv-fade {

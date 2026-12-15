@@ -227,7 +227,14 @@
       "ADD_MORE": "Adicionar outro documento",
       "COUNT": "{count} de {max}",
       "DONE": "feito",
-      "PENDING": "pendente"
+      "PENDING": "pendente",
+      "MINIMIZE": "Minimizar",
+      "ZOOM": "Ampliar",
+      "RESTORE": "Voltar ao inventário de {name}",
+      "ADD_DOCS": "Adicionar documentos",
+      "SLOT_DROP": "Solte aqui ou clique para escolher",
+      "SLOT_DROP_TOUCH": "Toque para escolher o arquivo",
+      "SHORTCUT": "Ctrl + Enter"
     }
   }
 }
