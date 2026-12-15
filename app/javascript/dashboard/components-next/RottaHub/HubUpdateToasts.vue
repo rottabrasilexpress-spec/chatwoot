@@ -74,7 +74,7 @@ const openHub = update => {
           :key="update.key"
           role="status"
           aria-live="polite"
-          class="rounded-xl border-l-4 bg-n-surface-1 p-3 text-n-slate-12 shadow-xl ring-1 ring-n-weak"
+          class="rotta-hub-toast rounded-xl border-l-4 p-3 text-n-slate-12 shadow-xl ring-1 ring-n-weak"
           :class="borderFor(update)"
         >
           <div class="flex items-start gap-3">

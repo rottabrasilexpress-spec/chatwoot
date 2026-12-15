@@ -243,6 +243,7 @@
     "QUOTE_JUMP": "Go to the original message",
     "REACTION_REMOVE": "Remove your reaction",
     "REACTION_FROM_US": "Our reaction",
+    "REACTION_FROM_CUSTOMER": "Customer reaction",
     "EMOJI_ONLY_LABEL": "Emoji message",
     "ALBUM_LABEL": "Album with {count} photos",
     "ALBUM_MORE": "{count} more photos",

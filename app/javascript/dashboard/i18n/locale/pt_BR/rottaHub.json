@@ -243,6 +243,7 @@
     "QUOTE_JUMP": "Ir para a mensagem original",
     "REACTION_REMOVE": "Remover sua reação",
     "REACTION_FROM_US": "Nossa reação",
+    "REACTION_FROM_CUSTOMER": "Reação do cliente",
     "EMOJI_ONLY_LABEL": "Mensagem com emoji",
     "ALBUM_LABEL": "Álbum com {count} fotos",
     "ALBUM_MORE": "Mais {count} fotos",

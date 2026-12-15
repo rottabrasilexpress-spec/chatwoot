@@ -1233,49 +1233,49 @@ defineExpose({ open });
 .inv-panel,
 .inv-dock {
   /* Same muted palette as the rest of the app (_rotta-macos.scss) */
-  --g-window: rgb(250 250 250 / 0.82);
+  --g-window: rgb(250 247 242 / 0.84);
   --g-side: rgb(255 255 255 / 0.5);
   --g-card: rgb(255 255 255 / 0.72);
   --g-hover: rgb(13 13 13 / 0.05);
   --g-press: rgb(13 13 13 / 0.08);
   --g-line: rgb(13 13 13 / 0.08);
   --g-edge: rgb(255 255 255 / 0.75);
-  --ink: #181818;
-  --ink-2: #5d5d5d;
-  --ink-3: #8f8f8f;
-  --accent: #4b5d78;
+  --ink: #1f1b16;
+  --ink-2: #5f574d;
+  --ink-3: #8c8174;
+  --accent: #b0623a;
   --accent-ink: #fff;
-  --accent-soft: rgb(75 93 120 / 0.12);
-  --accent-2: #4b5d78;
-  --sage: #4f7a5f;
-  --sage-soft: rgb(79 122 95 / 0.14);
+  --accent-soft: rgb(176 98 58 / 0.12);
+  --accent-2: #b0623a;
+  --sage: #408078;
+  --sage-soft: rgb(64 128 120 / 0.14);
   --brick: #a25353;
   --brick-soft: rgb(162 83 83 / 0.1);
-  --focus: rgb(75 93 120 / 0.45);
+  --focus: rgb(176 98 58 / 0.45);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
     system-ui, sans-serif;
   color: var(--ink);
 }
 :global(.dark .inv-panel),
 :global(.dark .inv-dock) {
-  --g-window: rgb(33 33 33 / 0.82);
+  --g-window: rgb(32 31 28 / 0.84);
   --g-side: rgb(255 255 255 / 0.05);
   --g-card: rgb(255 255 255 / 0.06);
   --g-hover: rgb(255 255 255 / 0.06);
   --g-press: rgb(255 255 255 / 0.1);
   --g-line: rgb(255 255 255 / 0.08);
   --g-edge: rgb(255 255 255 / 0.12);
-  --ink: #ececec;
-  --ink-2: #afafaf;
-  --ink-3: #8f8f8f;
-  --accent: #5d708e;
-  --accent-soft: rgb(147 164 189 / 0.16);
-  --accent-2: #93a4bd;
-  --sage: #86b096;
-  --sage-soft: rgb(134 176 150 / 0.16);
+  --ink: #ede9e2;
+  --ink-2: #b4aea3;
+  --ink-3: #8c8579;
+  --accent: #c97a50;
+  --accent-soft: rgb(230 170 135 / 0.16);
+  --accent-2: #e6aa87;
+  --sage: #80b6ae;
+  --sage-soft: rgb(128 182 174 / 0.16);
   --brick: #d69292;
   --brick-soft: rgb(214 146 146 / 0.13);
-  --focus: rgb(147 164 189 / 0.5);
+  --focus: rgb(230 170 135 / 0.5);
 }
 
 /* Window */

@@ -65,13 +65,13 @@ const emailMetaClass = computed(() =>
 // Muted macOS palette: incoming = surface, ours = soft accent tint,
 // private notes keep their amber tint.
 const varaintBaseMap = {
-  [MESSAGE_VARIANTS.AGENT]: 'bg-n-solid-blue text-n-slate-12',
+  [MESSAGE_VARIANTS.AGENT]: 'bg-[var(--bubble-out)] text-n-slate-12',
   [MESSAGE_VARIANTS.PRIVATE]:
     'bg-n-solid-amber text-n-amber-12 [&_.prosemirror-mention-node]:font-semibold',
-  [MESSAGE_VARIANTS.USER]: 'bg-n-solid-1 dark:bg-n-solid-2 text-n-slate-12',
+  [MESSAGE_VARIANTS.USER]: 'bg-[var(--bubble-in)] text-n-slate-12',
   [MESSAGE_VARIANTS.ACTIVITY]: 'bg-n-alpha-1 text-n-slate-11 text-sm',
-  [MESSAGE_VARIANTS.BOT]: 'bg-n-solid-blue text-n-slate-12',
-  [MESSAGE_VARIANTS.TEMPLATE]: 'bg-n-solid-blue text-n-slate-12',
+  [MESSAGE_VARIANTS.BOT]: 'bg-[var(--bubble-out)] text-n-slate-12',
+  [MESSAGE_VARIANTS.TEMPLATE]: 'bg-[var(--bubble-out)] text-n-slate-12',
   [MESSAGE_VARIANTS.ERROR]: 'bg-n-solid-red text-n-slate-12',
   [MESSAGE_VARIANTS.EMAIL]: 'w-full',
   [MESSAGE_VARIANTS.UNSUPPORTED]:
@@ -132,7 +132,20 @@ const shouldShowMeta = computed(
 );
 
 const isForwarded = computed(() => !!contentAttributes.value?.rottaForwarded);
-const reaction = computed(() => contentAttributes.value?.rottaReaction || '');
+const ownReaction = computed(
+  () => contentAttributes.value?.rottaReaction || ''
+);
+// Reactions folded in from "[ reação ]" messages (see foldReactionMessages):
+// the customer's, plus ours when it was sent from the phone.
+const foldedReactions = computed(
+  () => contentAttributes.value?.rottaFoldedReactions || {}
+);
+const customerReaction = computed(() => foldedReactions.value.customer || '');
+const reaction = computed(() =>
+  [ownReaction.value || foldedReactions.value.us || '', customerReaction.value]
+    .filter(Boolean)
+    .join(' ')
+);
 
 // The inline time only works when the text is the last thing in the bubble.
 const useInlineMeta = computed(
@@ -209,10 +222,15 @@ const replyToSenderName = computed(() => {
 // clicking it, when the provider can still update it.
 const canRemoveReaction = computed(
   () =>
-    !!reaction.value &&
+    !!ownReaction.value &&
     !!sourceId?.value &&
     ![MESSAGE_STATUS.FAILED, MESSAGE_STATUS.PROGRESS].includes(status?.value)
 );
+const reactionTitle = computed(() => {
+  if (canRemoveReaction.value) return t('ROTTA_MESSAGE.REACTION_REMOVE');
+  if (customerReaction.value) return t('ROTTA_MESSAGE.REACTION_FROM_CUSTOMER');
+  return t('ROTTA_MESSAGE.REACTION_FROM_US');
+});
 const isRemovingReaction = ref(false);
 const removeReaction = async () => {
   if (!canRemoveReaction.value || isRemovingReaction.value) return;
@@ -294,16 +312,8 @@ const removeReaction = async () => {
       :type="canRemoveReaction ? 'button' : undefined"
       class="rotta-reaction-pill skip-context-menu"
       :class="{ 'is-removable': canRemoveReaction }"
-      :title="
-        canRemoveReaction
-          ? t('ROTTA_MESSAGE.REACTION_REMOVE')
-          : t('ROTTA_MESSAGE.REACTION_FROM_US')
-      "
-      :aria-label="
-        canRemoveReaction
-          ? `${t('ROTTA_MESSAGE.REACTION_REMOVE')}: ${reaction}`
-          : `${t('ROTTA_MESSAGE.REACTION_FROM_US')}: ${reaction}`
-      "
+      :title="reactionTitle"
+      :aria-label="`${reactionTitle}: ${reaction}`"
       :disabled="canRemoveReaction ? isRemovingReaction : undefined"
       @click.stop="removeReaction"
     >

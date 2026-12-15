@@ -36,7 +36,7 @@ const openConversation = alert => {
     <article
       v-for="alert in alerts"
       :key="alert.alert_id"
-      class="rounded-2xl border-2 border-n-ruby-9 bg-n-solid-1 p-4 shadow-2xl outline outline-4 outline-n-ruby-9/20"
+      class="rotta-caio-alert rounded-2xl border-2 border-n-ruby-9 p-4 shadow-2xl outline outline-4 outline-n-ruby-9/20"
       role="alert"
       data-test-id="caio-attention-alert"
     >

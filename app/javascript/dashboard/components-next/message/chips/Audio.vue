@@ -632,7 +632,7 @@ const onWaveformKeydown = event => {
   --rotta-audio-dot: rgb(var(--slate-9));
   --rotta-audio-bar: rgb(var(--slate-12) / 0.22);
   --rotta-audio-bar-played: rgb(var(--slate-12) / 0.62);
-  --rotta-audio-bubble: rgb(var(--solid-1));
+  --rotta-audio-bubble: var(--bubble-in);
   --rotta-audio-mic: rgb(var(--slate-10));
 
   display: flex;
@@ -648,7 +648,7 @@ const onWaveformKeydown = event => {
 }
 
 .rotta-audio--outgoing {
-  --rotta-audio-bubble: rgb(var(--solid-blue));
+  --rotta-audio-bubble: var(--bubble-out);
 }
 
 .rotta-audio--unplayed {

@@ -980,15 +980,15 @@ provideMessageContext({
 .rotta-message-bubble-shell {
   isolation: isolate;
   /* Bubble colour, so the corner chevron can fade into it. */
-  --rotta-bubble-bg: rgb(var(--solid-1));
+  --rotta-bubble-bg: var(--bubble-in);
 }
 
 .dark .rotta-shell--incoming {
-  --rotta-bubble-bg: rgb(var(--solid-2));
+  --rotta-bubble-bg: var(--bubble-in);
 }
 
 .rotta-shell--outgoing {
-  --rotta-bubble-bg: rgb(var(--solid-blue));
+  --rotta-bubble-bg: var(--bubble-out);
 }
 
 .rotta-shell--private {

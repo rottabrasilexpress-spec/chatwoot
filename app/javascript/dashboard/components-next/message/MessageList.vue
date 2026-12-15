@@ -5,7 +5,11 @@ import { MESSAGE_TYPES } from './constants.js';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
-import { groupMessagesByDay, messageDayKey } from './helpers/rottaMessageUi';
+import {
+  foldReactionMessages,
+  groupMessagesByDay,
+  messageDayKey,
+} from './helpers/rottaMessageUi';
 
 /**
  * Props definition for the component
@@ -96,9 +100,11 @@ const toCamelCaseMessage = message => {
 };
 
 const allMessages = computed(() =>
-  props.messages
-    .filter(message => !isLabelActivity(message))
-    .map(toCamelCaseMessage)
+  foldReactionMessages(
+    props.messages
+      .filter(message => !isLabelActivity(message))
+      .map(toCamelCaseMessage)
+  )
 );
 
 // One group per day, so each day's pill can stay pinned to the top while

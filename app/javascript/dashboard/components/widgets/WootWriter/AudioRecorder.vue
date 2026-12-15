@@ -143,7 +143,7 @@ const buildPreview = blob => {
     height: 28,
     ...WAVE_BARS,
     waveColor: themeColor('--slate-9', '#8f8f8f'),
-    progressColor: themeColor('--blue-9', '#4b5d78'),
+    progressColor: themeColor('--blue-9', '#b0623a'),
     cursorWidth: 0,
     dragToSeek: true,
     normalize: true,

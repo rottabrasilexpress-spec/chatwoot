@@ -430,7 +430,7 @@ const selectedModel = computed({
 
 .rotta-card.rotta-card-active {
   z-index: 2;
-  background: rgb(var(--blue-3));
+  background: var(--rotta-list-active, rgb(var(--blue-3)));
 }
 
 .rotta-card.rotta-card-active .conversation--user {

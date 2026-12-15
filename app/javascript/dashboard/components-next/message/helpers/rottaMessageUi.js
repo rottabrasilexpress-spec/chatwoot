@@ -238,3 +238,46 @@ export const selectNextVoiceNote = (items, current = {}) => {
   }
   return { messageId: next.messageId, audioKey: next.audioKey };
 };
+
+// Reactions arrive from WhatsApp as their own message, "👍 [ reação ]",
+// replying to the reacted message. WhatsApp shows them as a small pill on
+// that message instead, so we fold them into it. An empty emoji means the
+// reaction was removed. The latest reaction per side wins.
+const REACTION_RE = /^\s*(\S*?)\s*\[\s*rea[cç][aã]o\s*\]\s*$/iu;
+
+export const reactionEmojiOf = message => {
+  const content = message?.content;
+  const target = message?.contentAttributes?.inReplyTo;
+  if (typeof content !== 'string' || !target) return null;
+  const match = content.match(REACTION_RE);
+  return match ? match[1] : null;
+};
+
+export const foldReactionMessages = messages => {
+  const byTarget = new Map();
+  const visible = [];
+  messages.forEach(message => {
+    const emoji = reactionEmojiOf(message);
+    if (emoji === null) {
+      visible.push(message);
+      return;
+    }
+    const target = message.contentAttributes.inReplyTo;
+    const side = message.messageType === 0 ? 'customer' : 'us';
+    const entry = byTarget.get(target) || {};
+    entry[side] = emoji;
+    byTarget.set(target, entry);
+  });
+  if (!byTarget.size) return messages;
+  return visible.map(message => {
+    const entry = byTarget.get(message.id);
+    if (!entry) return message;
+    return {
+      ...message,
+      contentAttributes: {
+        ...message.contentAttributes,
+        rottaFoldedReactions: entry,
+      },
+    };
+  });
+};

@@ -175,6 +175,7 @@ onMounted(loadLabelOrder);
   <div
     v-on-clickaway="close"
     class="relative flex items-center min-w-0 gap-1 rotta-labels-shortcut"
+    @keydown.esc.stop="close"
   >
     <div
       v-if="selectedLabels.length"

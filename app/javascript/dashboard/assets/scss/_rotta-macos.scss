@@ -2,40 +2,40 @@
 //
 // Only design tokens and browser surfaces live here; components keep using
 // the n-* Tailwind tokens, so every screen picks the palette up at once.
-// Neutrals follow ChatGPT's greys (light #fff / #f9f9f9, dark #212121 /
-// #181818); the single accent is a muted slate blue. Status colours are the
+// Neutrals are warm linen/stone (light #faf7f2, dark #1e1d1a); the single
+// accent is terracotta; bubbles stay WhatsApp-style moss green. Status colours are the
 // same hues, desaturated. Unlayered on purpose: it must win over
 // _next-colors.scss, which lives in @layer base.
 
 :root {
   // Neutrals (grey, no blue cast)
-  --slate-1: 252 252 252;
-  --slate-2: 249 249 249;
-  --slate-3: 243 243 243;
-  --slate-4: 236 236 236;
-  --slate-5: 229 229 229;
-  --slate-6: 222 222 222;
-  --slate-7: 208 208 208;
-  --slate-8: 188 188 188;
-  --slate-9: 143 143 143;
-  --slate-10: 128 128 128;
-  --slate-11: 93 93 93;
-  --slate-12: 24 24 24;
+  --slate-1: 253 251 248;
+  --slate-2: 248 244 238;
+  --slate-3: 241 235 226;
+  --slate-4: 234 227 216;
+  --slate-5: 226 218 206;
+  --slate-6: 216 207 194;
+  --slate-7: 201 191 177;
+  --slate-8: 179 168 153;
+  --slate-9: 140 129 116;
+  --slate-10: 125 115 102;
+  --slate-11: 95 87 77;
+  --slate-12: 31 27 22;
 
-  // Accent: muted slate blue (#4b5d78)
-  --blue-1: 248 250 252;
-  --blue-2: 242 245 249;
-  --blue-3: 232 237 244;
-  --blue-4: 221 228 238;
-  --blue-5: 207 217 230;
-  --blue-6: 189 201 218;
-  --blue-7: 165 180 201;
-  --blue-8: 132 150 177;
-  --blue-9: 75 93 120;
-  --blue-10: 66 82 107;
-  --blue-11: 63 80 106;
-  --blue-12: 31 41 56;
-  --brand: 75 93 120;
+  // Destaque: terracota (#b0623a)
+  --blue-1: 252 248 245;
+  --blue-2: 249 241 236;
+  --blue-3: 244 228 218;
+  --blue-4: 238 214 200;
+  --blue-5: 230 197 178;
+  --blue-6: 219 175 150;
+  --blue-7: 204 148 117;
+  --blue-8: 188 120 84;
+  --blue-9: 176 98 58;
+  --blue-10: 158 86 50;
+  --blue-11: 140 74 42;
+  --blue-12: 64 34 20;
+  --brand: 176 98 58;
 
   // Status, desaturated
   --ruby-9: 162 83 83;
@@ -44,72 +44,102 @@
   --amber-9: 196 160 96;
   --amber-10: 184 148 84;
   --amber-11: 133 102 48;
-  --teal-9: 79 122 95;
-  --teal-10: 70 111 86;
-  --teal-11: 67 107 82;
+  --teal-9: 64 128 120;
+  --teal-10: 56 116 108;
+  --teal-11: 48 104 97;
 
   // Surfaces: sidebar grey, content white
-  --background-color: 249 249 249;
-  --surface-1: 255 255 255;
-  --surface-2: 255 255 255;
-  --surface-active: 255 255 255;
-  --solid-blue: 232 237 244;
-  --solid-blue-2: 248 250 252;
-  --solid-red: 242 222 222;
-  --solid-amber: 244 234 214;
-  --border-weak: 236 236 236;
-  --border-strong: 222 222 222;
-  --border-container: 236 236 236;
-  --border-blue: 75, 93, 120, 0.45;
-  --label-background: 243 243 243;
-  --alpha-3: 252, 252, 252, 0.84;
+  --background-color: 238 232 222;
+  --surface-1: 250 247 242;
+  --surface-2: 252 250 246;
+  --surface-active: 253 251 247;
+  --solid-blue: 232 239 225;
+  --solid-blue-2: 246 249 243;
+  --solid-red: 244 224 220;
+  --solid-amber: 246 236 214;
+  --border-weak: 232 225 214;
+  --border-strong: 218 209 196;
+  --border-container: 232 225 214;
+  --border-blue: 94, 122, 79, 0.45;
+  --label-background: 238 232 222;
+  --alpha-3: 250, 247, 242, 0.86;
 
   // macOS 26 materials and geometry
-  --mac-glass: rgba(252, 252, 252, 0.72);
-  --mac-glass-strong: rgba(252, 252, 252, 0.86);
+  --mac-glass: rgba(247, 242, 234, 0.88);
+  // Conversa no estilo WhatsApp: fundo creme, cliente branco, nós verde-musgo
+  --chat-canvas: #efeae2;
+  --bubble-in: #fffdf6;
+  --bubble-out: #d5e4c6;
+  --bubble-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+  --mac-glass-strong: rgba(252, 250, 246, 0.9);
   --mac-rim: inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  --mac-hairline: rgba(13, 13, 13, 0.08);
-  --mac-hover: rgba(13, 13, 13, 0.05);
-  --mac-press: rgba(13, 13, 13, 0.08);
-  --mac-selected: rgba(13, 13, 13, 0.07);
+  --mac-hairline: rgba(70, 55, 35, 0.1);
+  --mac-hover: rgba(90, 70, 40, 0.06);
+  --mac-press: rgba(90, 70, 40, 0.1);
+  --mac-selected: rgba(90, 70, 40, 0.09);
   --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
   --mac-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.06);
-  --mac-focus: rgba(75, 93, 120, 0.45);
+  --mac-focus: rgba(176, 98, 58, 0.45);
   --mac-radius-panel: 19px;
   --mac-radius-card: 12px;
   --mac-radius-control: 7px;
   --mac-ease: cubic-bezier(0.32, 0.72, 0.35, 1);
   --mac-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
     'Segoe UI Variable Text', system-ui, sans-serif;
+  --solid-1: 253 251 247;
+  --solid-2: 248 244 238;
+  --solid-3: 242 237 229;
+  --solid-active: 236 230 221;
+  --card-color: 253 251 247;
+  --rotta-side-bg: #e8d8c3;
+  --rotta-side-12: 52 40 27;
+  --rotta-side-11: 104 85 64;
+  --rotta-side-10: 135 115 92;
+  --rotta-side-hover: rgba(110, 75, 35, 0.1);
+  --rotta-list-bg: #eef2e8;
+  --rotta-list-hover: rgba(70, 95, 60, 0.07);
+  --rotta-list-active: #f3e0d4;
+  --rotta-list-selected: rgba(176, 98, 58, 0.12);
+  --rotta-toast-bg: #1f3247;
+  --rotta-toast-ink: #eef3f8;
+  --rotta-toast-danger: #8c3426;
+  --rotta-hub-toast-bg: #eef5e8;
+  --rotta-caio-alert-bg: #fbece8;
+  --call-widget: 31, 50, 71, 0.96;
+  --call-widget-border: 255, 255, 255, 0.12;
+  --chat-canvas-dots: rgba(120, 90, 50, 0.09);
+  --chat-footer: #efe6d8;
+  --chat-header: rgba(244, 237, 226, 0.9);
+
 }
 
 .dark {
-  --slate-1: 24 24 24;
-  --slate-2: 28 28 28;
-  --slate-3: 35 35 35;
-  --slate-4: 42 42 42;
-  --slate-5: 48 48 48;
-  --slate-6: 56 56 56;
-  --slate-7: 68 68 68;
-  --slate-8: 85 85 85;
-  --slate-9: 110 110 110;
-  --slate-10: 123 123 123;
-  --slate-11: 175 175 175;
-  --slate-12: 236 236 236;
+  --slate-1: 24 23 21;
+  --slate-2: 29 28 25;
+  --slate-3: 36 35 31;
+  --slate-4: 42 41 37;
+  --slate-5: 49 47 43;
+  --slate-6: 58 56 51;
+  --slate-7: 71 68 62;
+  --slate-8: 94 90 82;
+  --slate-9: 110 106 97;
+  --slate-10: 123 119 109;
+  --slate-11: 180 174 163;
+  --slate-12: 237 233 226;
 
-  --blue-1: 21 24 29;
-  --blue-2: 25 29 36;
-  --blue-3: 32 38 48;
-  --blue-4: 38 46 59;
-  --blue-5: 45 55 70;
-  --blue-6: 54 66 84;
-  --blue-7: 67 82 104;
-  --blue-8: 86 104 131;
-  --blue-9: 93 112 142;
-  --blue-10: 105 124 155;
-  --blue-11: 147 164 189;
-  --blue-12: 214 222 234;
-  --brand: 93 112 142;
+  --blue-1: 26 21 18;
+  --blue-2: 32 25 21;
+  --blue-3: 43 31 25;
+  --blue-4: 55 38 30;
+  --blue-5: 68 46 35;
+  --blue-6: 84 56 42;
+  --blue-7: 107 70 51;
+  --blue-8: 138 89 63;
+  --blue-9: 201 122 80;
+  --blue-10: 212 138 98;
+  --blue-11: 230 170 135;
+  --blue-12: 245 225 212;
+  --brand: 201 122 80;
 
   --ruby-9: 176 98 98;
   --ruby-10: 190 112 112;
@@ -117,39 +147,63 @@
   --amber-9: 190 160 105;
   --amber-10: 200 170 115;
   --amber-11: 207 174 115;
-  --teal-9: 92 138 109;
-  --teal-10: 104 150 121;
-  --teal-11: 134 176 150;
+  --teal-9: 78 140 132;
+  --teal-10: 90 152 144;
+  --teal-11: 128 182 174;
 
-  --background-color: 24 24 24;
-  --surface-1: 33 33 33;
-  --surface-2: 36 36 36;
-  --surface-active: 48 48 48;
-  --solid-1: 33 33 33;
-  --solid-2: 40 40 40;
-  --solid-3: 48 48 48;
-  --solid-active: 56 56 56;
-  --card-color: 40 40 40;
-  --solid-blue: 38 46 59;
-  --solid-blue-2: 28 31 36;
-  --solid-red: 62 38 38;
-  --solid-amber: 58 50 36;
-  --border-weak: 40 40 40;
-  --border-strong: 52 52 52;
-  --border-blue: 147, 164, 189, 0.45;
-  --label-background: 42 42 42;
-  --alpha-3: 36, 36, 36, 0.86;
+  --background-color: 23 22 20;
+  --surface-1: 30 29 26;
+  --surface-2: 33 32 29;
+  --surface-active: 49 47 43;
+  --solid-1: 33 32 29;
+  --solid-2: 40 38 35;
+  --solid-3: 48 46 42;
+  --solid-active: 56 54 49;
+  --card-color: 40 38 35;
+  --solid-blue: 40 49 36;
+  --solid-blue-2: 28 31 26;
+  --solid-red: 64 38 36;
+  --solid-amber: 60 51 36;
+  --border-weak: 42 40 37;
+  --border-strong: 56 54 49;
+  --border-blue: 163, 189, 146, 0.45;
+  --label-background: 42 40 37;
+  --alpha-3: 36, 35, 31, 0.86;
 
-  --mac-glass: rgba(33, 33, 33, 0.68);
-  --mac-glass-strong: rgba(33, 33, 33, 0.86);
+  --mac-glass: rgba(32, 44, 51, 0.88);
+  --chat-canvas: #0b141a;
+  --bubble-in: #2b2a27;
+  --bubble-out: #35452f;
+  --bubble-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.4);
+  --mac-glass-strong: rgba(34, 33, 30, 0.9);
   --mac-rim: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --mac-hairline: rgba(255, 255, 255, 0.08);
-  --mac-hover: rgba(255, 255, 255, 0.06);
-  --mac-press: rgba(255, 255, 255, 0.1);
-  --mac-selected: rgba(255, 255, 255, 0.08);
+  --mac-hairline: rgba(255, 245, 230, 0.08);
+  --mac-hover: rgba(255, 245, 230, 0.06);
+  --mac-press: rgba(255, 245, 230, 0.1);
+  --mac-selected: rgba(255, 245, 230, 0.08);
   --mac-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.3);
   --mac-shadow-pop: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
-  --mac-focus: rgba(147, 164, 189, 0.5);
+  --mac-focus: rgba(230, 170, 135, 0.5);
+  --rotta-side-bg: #1b2620;
+  --rotta-side-12: 232 236 228;
+  --rotta-side-11: 176 188 172;
+  --rotta-side-10: 140 152 136;
+  --rotta-side-hover: rgba(255, 255, 255, 0.06);
+  --rotta-list-bg: #141c17;
+  --rotta-list-hover: #1c2620;
+  --rotta-list-active: #3a2620;
+  --rotta-list-selected: rgba(201, 122, 80, 0.16);
+  --rotta-toast-bg: #2c4560;
+  --rotta-toast-ink: #eef3f8;
+  --rotta-toast-danger: #8c3a2e;
+  --rotta-hub-toast-bg: #1e2d24;
+  --rotta-caio-alert-bg: #33201c;
+  --call-widget: 44, 69, 96, 1;
+  --call-widget-border: 255, 255, 255, 0.1;
+  --chat-canvas-dots: rgba(255, 255, 255, 0.035);
+  --chat-footer: #16211b;
+  --chat-header: rgba(22, 33, 27, 0.9);
+
 }
 
 // Browser surfaces: type, selection, caret, focus, scrollbars

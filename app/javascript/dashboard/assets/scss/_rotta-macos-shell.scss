@@ -4,7 +4,16 @@
 // styled in their own components.
 
 #app {
-  // Sidebar: grey source list, selection is a grey fill (Finder/Mail)
+  // Sidebar: clay-coloured panel; the open item is a solid moss pill
+  aside:has(.rotta-nav-item) {
+    --slate-12: var(--rotta-side-12);
+    --slate-11: var(--rotta-side-11);
+    --slate-10: var(--rotta-side-10);
+    --mac-hover: var(--rotta-side-hover);
+    background-color: var(--rotta-side-bg) !important;
+    border-color: transparent;
+  }
+
   .rotta-nav-item {
     min-height: 30px;
     border-radius: 8px;
@@ -21,9 +30,18 @@
 
     &.is-active,
     &.active {
-      background-color: var(--mac-selected);
-      box-shadow: none;
+      --slate-12: 255 255 255;
+      --slate-11: 232 244 234;
+      --slate-10: 214 236 219;
+      color: #fff;
+      background-color: rgb(var(--blue-9));
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
       font-weight: 600;
+
+      .rotta-nav-icon {
+        color: #fff !important;
+        filter: none;
+      }
     }
   }
 
@@ -38,8 +56,11 @@
   }
 
   // Conversation list: Mail-style rows on one surface
+  .conversations-list-wrap,
   .conversations-list {
-    background-color: rgb(var(--surface-1));
+    --mac-hover: var(--rotta-list-hover);
+    --mac-selected: var(--rotta-list-selected);
+    background-color: var(--rotta-list-bg) !important;
   }
 
   // Conversation toolbar: translucent material over the canvas
@@ -48,12 +69,22 @@
     backdrop-filter: blur(24px) saturate(140%);
     -webkit-backdrop-filter: blur(24px) saturate(140%);
     border-bottom-color: var(--mac-hairline);
+    // O vidro cria uma camada própria: sem isto os menus do cabeçalho
+    // (Etiquetas, Fixar, mais ações) ficam atrás das mensagens.
+    position: relative;
+    z-index: 40;
   }
 
-  // Message canvas: plain neutral, no wallpaper
+  // Fundo da conversa: bege no estilo WhatsApp, com pontinhos discretos
   .rotta-message-list {
-    background-color: rgb(var(--slate-2)) !important;
-    background-image: none !important;
+    background-color: var(--chat-canvas) !important;
+    background-image: radial-gradient(
+      var(--chat-canvas-dots) 1px,
+      transparent 1.4px
+    ) !important;
+    background-size: 18px 18px !important;
+    // os rótulos de dia (z-index crescente) ficam presos dentro da lista
+    isolation: isolate;
   }
 
   // Composer: a floating card
@@ -76,20 +107,42 @@
   min-height: 44px;
   padding: 10px 16px;
   border-radius: 16px;
-  background-color: var(--mac-glass-strong);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  box-shadow:
-    var(--mac-rim),
-    0 0 0 1px var(--mac-hairline),
-    var(--mac-shadow-pop);
+  background-color: var(--rotta-toast-bg) !important;
+  box-shadow: var(--mac-shadow-pop);
 
   .rotta-toast__text {
-    color: rgb(var(--slate-12));
+    color: var(--rotta-toast-ink);
     font-weight: 500;
   }
 
-  &.is-danger .rotta-toast__text {
-    color: rgb(var(--ruby-11));
+  &.is-danger {
+    background-color: var(--rotta-toast-danger) !important;
   }
+
+  &.is-danger .rotta-toast__text {
+    color: #fff;
+  }
+}
+
+// Balões no estilo WhatsApp: uma sombra curta separa o balão do fundo creme
+:where(#app) :is(.rotta-bubble-incoming, .rotta-bubble-outgoing) {
+  box-shadow: var(--bubble-shadow);
+}
+
+// Avisos coloridos: atualização do hub em verde-claro, alerta do Caio em rosado
+:where(#app) .rotta-hub-toast {
+  background-color: var(--rotta-hub-toast-bg);
+}
+
+:where(#app) .rotta-caio-alert {
+  background-color: var(--rotta-caio-alert-bg);
+}
+
+// Rodapé e cabeçalho da conversa no mesmo tom do fundo, sem faixa branca
+#app .conversation-details-wrap {
+  background-color: var(--chat-footer);
+}
+
+#app .rotta-conversation-header {
+  background-color: var(--chat-header) !important;
 }

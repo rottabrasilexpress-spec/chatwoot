@@ -5,9 +5,11 @@ import {
   documentMetaLine,
   emojiOnlyCount,
   fileKind,
+  foldReactionMessages,
   formatFileSize,
   groupMessagesByDay,
   middleEllipsis,
+  reactionEmojiOf,
   selectNextVoiceNote,
 } from '../rottaMessageUi';
 
@@ -186,5 +188,55 @@ describe('selectNextVoiceNote', () => {
     expect(next(4, 'a4')).toBeNull();
     expect(next(5, 'a5')).toBeNull();
     expect(next(99, 'x')).toBeNull();
+  });
+});
+
+describe('foldReactionMessages', () => {
+  const msg = (id, content, extra = {}) => ({
+    id,
+    content,
+    messageType: 1,
+    contentAttributes: {},
+    ...extra,
+  });
+
+  it('hides "[ reação ]" messages and attaches them to the reacted one', () => {
+    const list = [
+      msg(1, 'Olá'),
+      msg(2, '👍 [ reação ]', { contentAttributes: { inReplyTo: 1 } }),
+      msg(3, '❤️ [ reação ]', {
+        messageType: 0,
+        contentAttributes: { inReplyTo: 1 },
+      }),
+    ];
+    const out = foldReactionMessages(list);
+    expect(out.map(m => m.id)).toEqual([1]);
+    expect(out[0].contentAttributes.rottaFoldedReactions).toEqual({
+      us: '👍',
+      customer: '❤️',
+    });
+  });
+
+  it('keeps the latest reaction and treats an empty one as removed', () => {
+    const list = [
+      msg(1, 'Oi'),
+      msg(2, '😂 [ reação ]', {
+        messageType: 0,
+        contentAttributes: { inReplyTo: 1 },
+      }),
+      msg(3, '[ reação ]', {
+        messageType: 0,
+        contentAttributes: { inReplyTo: 1 },
+      }),
+    ];
+    expect(
+      foldReactionMessages(list)[0].contentAttributes.rottaFoldedReactions
+    ).toEqual({ customer: '' });
+  });
+
+  it('leaves normal messages and text without a reply untouched', () => {
+    const list = [msg(1, 'ok [ reação ] não'), msg(2, '👍 [ reação ]')];
+    expect(foldReactionMessages(list)).toBe(list);
+    expect(reactionEmojiOf(list[1])).toBeNull();
   });
 });
