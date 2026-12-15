@@ -16,8 +16,9 @@ COPY config/installation_config.yml /app/config/installation_config.yml
 COPY config/schedule.yml /app/config/schedule.yml
 COPY config/sidekiq-uazapi.yml /app/config/sidekiq-uazapi.yml
 COPY config/routes.rb /app/config/routes.rb
-# Keeps driver documents (inventory pop-up) out of the logs.
-COPY config/initializers/filter_parameter_logging.rb /app/config/initializers/filter_parameter_logging.rb
+# One layer for both initializers: the build stage is at its layer limit.
+# filter_parameter_logging keeps driver documents (inventory pop-up) out of the logs.
+COPY config/initializers/filter_parameter_logging.rb config/initializers/permissions_policy.rb /app/config/initializers/
 # Group explicit migrations to stay below the build stage layer limit.
 COPY \
   db/migrate/20261006120000_create_conversation_review_states.rb \
@@ -122,7 +123,6 @@ COPY app/models/label.rb /app/app/models/label.rb
 COPY app/policies/conversation_policy.rb /app/app/policies/conversation_policy.rb
 COPY app/policies/deleted_message_content_policy.rb /app/app/policies/deleted_message_content_policy.rb
 COPY app/models/concerns/label_activity_message_handler.rb /app/app/models/concerns/label_activity_message_handler.rb
-COPY config/initializers/permissions_policy.rb /app/config/initializers/permissions_policy.rb
 COPY app/views/layouts/vueapp.html.erb /app/app/views/layouts/vueapp.html.erb
 COPY app/views/installation/onboarding/index.html.erb /app/app/views/installation/onboarding/index.html.erb
 COPY app/views/super_admin/application/_navigation.html.erb /app/app/views/super_admin/application/_navigation.html.erb
