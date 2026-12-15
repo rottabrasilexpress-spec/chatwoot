@@ -16,6 +16,8 @@ COPY config/installation_config.yml /app/config/installation_config.yml
 COPY config/schedule.yml /app/config/schedule.yml
 COPY config/sidekiq-uazapi.yml /app/config/sidekiq-uazapi.yml
 COPY config/routes.rb /app/config/routes.rb
+# Keeps driver documents (inventory pop-up) out of the logs.
+COPY config/initializers/filter_parameter_logging.rb /app/config/initializers/filter_parameter_logging.rb
 # Group explicit migrations to stay below the build stage layer limit.
 COPY \
   db/migrate/20261006120000_create_conversation_review_states.rb \
