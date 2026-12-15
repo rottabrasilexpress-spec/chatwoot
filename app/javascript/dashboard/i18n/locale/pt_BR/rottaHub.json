@@ -171,7 +171,10 @@
         "PHONE_KEEP": "Continua",
         "LINKED": "O cadastro existente será ligado a este frete.",
         "NEW": "Será salvo como um novo motorista.",
-        "CHANGE": "Alterar"
+        "CHANGE": "Alterar",
+        "NO_TRIPS": "Nenhuma viagem registrada no hub",
+        "SINCE": "cadastrado em {date}",
+        "SAME_FREIGHT": "Já é o motorista deste frete."
       },
       "PHONE": {
         "LABEL": "WhatsApp do motorista",
@@ -179,11 +182,15 @@
         "HINT": "Obrigatório: o link para assinar o inventário vai para este número.",
         "OK": "O link para assinar vai para este WhatsApp.",
         "EMPTY": "Digite o WhatsApp do motorista.",
-        "INCOMPLETE": "Número incompleto: DDD e celular com 9 dígitos.",
-        "LANDLINE": "Telefone fixo não recebe WhatsApp. Use um celular.",
-        "INVALID": "Número inválido: confira o DDD e o 9 do celular.",
+        "INCOMPLETE": "Número incompleto: DDD e número.",
+        "INVALID": "Número inválido: confira o DDD.",
         "SAME_AS_CLIENT": "Este é o número do cliente. O motorista precisa receber no número dele.",
-        "COUNTRY": "+55"
+        "COUNTRY": "+55",
+        "CHECKING": "Conferindo no WhatsApp…",
+        "FOUND": "WhatsApp encontrado. O link para assinar vai para este número.",
+        "FOUND_NAME": "WhatsApp encontrado ({name}). O link para assinar vai para este número.",
+        "MISSING": "Este número não tem WhatsApp. Confira com o motorista.",
+        "UNKNOWN": "Não deu para conferir no WhatsApp agora. Confira o número antes de enviar."
       },
       "ITEMS_NOTE": "A lista de itens vem do contrato. Você confere tudo no hub antes de enviar pelo ClickSign.",
       "CHECKLIST": "Situação do inventário",
@@ -196,7 +203,9 @@
         "PHONE": "Falta um WhatsApp válido do motorista.",
         "OPTIONAL": "Sem {docs}: você pode completar no hub.",
         "READY": "Tudo certo. O hub abre o inventário preenchido.",
-        "BLOCKED": "Motorista bloqueado no hub: escolha outro motorista."
+        "BLOCKED": "Motorista bloqueado no hub: escolha outro motorista.",
+        "CHECKING": "Aguarde: conferindo o número no WhatsApp.",
+        "NO_WHATSAPP": "O WhatsApp do motorista não existe. Corrija o número."
       },
       "CONFIRM": "Abrir inventário no hub",
       "SENDING": "Abrindo o hub…",
@@ -234,7 +243,21 @@
       "ADD_DOCS": "Adicionar documentos",
       "SLOT_DROP": "Solte aqui ou clique para escolher",
       "SLOT_DROP_TOUCH": "Toque para escolher o arquivo",
-      "SHORTCUT": "Ctrl + Enter"
+      "SHORTCUT": "Ctrl + Enter",
+      "LINKED": {
+        "LABEL": "Motorista deste frete",
+        "TRIPS": "{n} viagem com a Rotta | {n} viagens com a Rotta",
+        "NONE": "Nenhum motorista vinculado a este frete ainda.",
+        "UNLINK": "Desvincular",
+        "ASK": "Tirar {name} deste frete?",
+        "ASK_DETAIL": "O cadastro dele continua na base de motoristas e nos outros fretes. Saem deste frete o vínculo e os documentos dele.",
+        "CANCEL": "Manter",
+        "CONFIRM": "Desvincular",
+        "DONE": "{name} saiu deste frete. Cadastre o novo motorista abaixo.",
+        "ERROR": "Não foi possível desvincular o motorista. Tente de novo.",
+        "LOADING": "Buscando o motorista deste frete…",
+        "FILES": "{n} documento neste frete | {n} documentos neste frete"
+      }
     }
   },
   "ROTTA_MESSAGE": {

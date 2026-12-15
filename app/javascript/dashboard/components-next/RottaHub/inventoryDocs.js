@@ -25,10 +25,13 @@ export const SLOT_FIELDS = {
 const digitsOf = value => String(value || '').replace(/\D/g, '');
 
 // Area code + mobile, no +55: "11965927865". Anything else is ''.
+// DDD + 8 or 9 digits: many WhatsApp accounts are still registered without
+// the extra 9, so the length alone says nothing. WhatsApp itself is asked
+// whether the number exists (checkDriverWhatsapp).
 export const whatsappDigits = value => {
   let digits = digitsOf(value);
   if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
-  return /^[1-9][1-9]9\d{8}$/.test(digits) ? digits : '';
+  return /^[1-9][1-9](?:9\d{8}|\d{8})$/.test(digits) ? digits : '';
 };
 
 export const formatWhatsapp = value => {
@@ -36,8 +39,10 @@ export const formatWhatsapp = value => {
   if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
   digits = digits.slice(0, 11);
   if (digits.length <= 2) return digits ? `(${digits}` : '';
-  if (digits.length <= 7) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-  return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length <= 6) return `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+  // (48) 9172-1470 without the 9, (48) 99172-1470 with it.
+  const split = digits.length === 11 ? 7 : 6;
+  return `(${digits.slice(0, 2)}) ${digits.slice(2, split)}-${digits.slice(split)}`;
 };
 
 // What is wrong with the number, so the pop-up can say it in plain words.
@@ -45,11 +50,7 @@ export const whatsappIssue = (value, clientPhone) => {
   let digits = digitsOf(value);
   if (!digits) return 'EMPTY';
   if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
-  if (digits.length < 11) {
-    return digits.length === 10 && !/^\d{2}9/.test(digits)
-      ? 'LANDLINE'
-      : 'INCOMPLETE';
-  }
+  if (digits.length < 10) return 'INCOMPLETE';
   if (!whatsappDigits(digits)) return 'INVALID';
   let client = digitsOf(clientPhone);
   if (client.length >= 12 && client.startsWith('55')) client = client.slice(2);
@@ -183,7 +184,15 @@ const preparePdfPages = async file => {
       if (data) pages.push({ mimeType: 'image/jpeg', data });
       // eslint-disable-next-line no-await-in-loop
       const content = await page.getTextContent();
-      texts.push(content.items.map(item => item.str).join(' '));
+      // One line per text line, as the hub's own tab sends it: the hub reads
+      // the CRLV model and the RNTRC from the line after their labels.
+      texts.push(
+        content.items
+          .map(item => `${item.str}${item.hasEOL ? '\n' : ' '}`)
+          .join('')
+          .replace(/[ \t]+\n/g, '\n')
+          .trim()
+      );
     }
     return { pages, text: texts.join('\n').trim() };
   } catch (error) {

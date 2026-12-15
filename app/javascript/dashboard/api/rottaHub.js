@@ -38,6 +38,23 @@ class RottaHubAPI extends ApiClient {
     return axios.post(`${this.url}/inventory_drafts`, payload);
   }
 
+  freightDriver(contactId, freightId) {
+    return axios.get(`${this.url}/freight_driver`, {
+      params: { contact_id: contactId, freight_id: freightId },
+    });
+  }
+
+  unlinkFreightDriver(contactId, freightId) {
+    return axios.delete(`${this.url}/freight_driver`, {
+      data: { contact_id: contactId, freight_id: freightId },
+    });
+  }
+
+  // Whether the number has a WhatsApp account; nothing is sent to it.
+  checkDriverWhatsapp(phone) {
+    return axios.post(`${this.url}/driver_whatsapp`, { phone });
+  }
+
   createDraft(conversationId) {
     return axios.post(`${this.url}/drafts`, {
       conversation_id: conversationId,

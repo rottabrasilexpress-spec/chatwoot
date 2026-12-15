@@ -54,12 +54,26 @@ module RottaHub
       post('/api/integrations/chatwoot/inventory-drafts', payload)
     end
 
+    # The driver linked to one freight, for the inventory pop-up.
+    def freight_driver(freight_id)
+      request(:get, "/api/integrations/chatwoot/freight-driver?freight_id=#{ERB::Util.url_encode(freight_id)}", nil)
+    end
+
+    # Takes the driver off this freight only; his registration stays.
+    def unlink_freight_driver(freight_id)
+      request(:delete, '/api/integrations/chatwoot/freight-driver', { freight_id: freight_id })
+    end
+
     private
 
     def post(path, body)
+      request(:post, path, body)
+    end
+
+    def request(method, path, body)
       raise Error, 'Integração com o hub não configurada.' unless self.class.configured?
 
-      response = @connection.post("#{self.class.base_url}#{path}", JSON.generate(body), headers)
+      response = @connection.run_request(method, "#{self.class.base_url}#{path}", body && JSON.generate(body), headers)
       payload = JSON.parse(response.body.presence || '{}')
       raise Error, payload['error'].presence || "Hub respondeu HTTP #{response.status}." unless response.success?
 

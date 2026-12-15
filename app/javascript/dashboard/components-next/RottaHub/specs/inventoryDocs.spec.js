@@ -21,7 +21,8 @@ describe('inventoryDocs', () => {
     });
 
     it('rejects landlines, short numbers and bad area codes', () => {
-      expect(whatsappDigits('(11) 3456-7890')).toBe('');
+      expect(whatsappDigits('(48) 9172-1470')).toBe('4891721470');
+      expect(whatsappDigits('+55 48 9172-1470')).toBe('4891721470');
       expect(whatsappDigits('11 9659')).toBe('');
       expect(whatsappDigits('(01) 96592-7865')).toBe('');
       expect(whatsappDigits('(11) 86592-7865')).toBe('');
@@ -32,7 +33,8 @@ describe('inventoryDocs', () => {
     it('explains what is wrong', () => {
       expect(whatsappIssue('', '')).toBe('EMPTY');
       expect(whatsappIssue('(11) 9659', '')).toBe('INCOMPLETE');
-      expect(whatsappIssue('(11) 3456-7890', '')).toBe('LANDLINE');
+      expect(whatsappIssue('(48) 9172-1470', '')).toBe('');
+      expect(whatsappIssue('(48) 9172-147', '')).toBe('INCOMPLETE');
       expect(whatsappIssue('(11) 86592-7865', '')).toBe('INVALID');
       expect(whatsappIssue('(11) 96592-7865', '')).toBe('');
     });
@@ -54,6 +56,7 @@ describe('inventoryDocs', () => {
     expect(formatWhatsapp('11965')).toBe('(11) 965');
     expect(formatWhatsapp('11965927865')).toBe('(11) 96592-7865');
     expect(formatWhatsapp('5511965927865')).toBe('(11) 96592-7865');
+    expect(formatWhatsapp('4891721470')).toBe('(48) 9172-1470');
     expect(formatWhatsapp('119659278651234')).toBe('(11) 96592-7865');
   });
 

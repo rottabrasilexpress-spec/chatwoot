@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { hubDayLabel, reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
@@ -50,6 +50,16 @@ let alive = false;
 let sequence = 0;
 // The phone the registry filled belongs to that driver only.
 const phoneFromMatch = ref(false);
+// WhatsApp says whether the typed number has an account: { digits, status }.
+const waCheck = ref({ digits: '', status: '', name: '' });
+let waTimer = null;
+// The driver the hub already has on this freight, and the "Desvincular" flow.
+const linked = ref(null);
+const linkedLoading = ref(false);
+const unlinkAsk = ref(false);
+const unlinking = ref(false);
+const unlinkError = ref('');
+const linkedNotice = ref('');
 
 // macOS window behaviour: traffic lights, drag by the title bar, zoom,
 // minimise to a pill, overlay scrollbars and a sidebar that follows the
@@ -204,11 +214,35 @@ const subtitle = computed(() => {
     : clientName.value;
 });
 
-const issue = computed(() =>
+const formatIssue = computed(() =>
   whatsappIssue(phone.value, props.contact?.phone_number)
 );
+const waStatus = computed(() => {
+  const digits = whatsappDigits(phone.value);
+  if (!digits || formatIssue.value) return '';
+  return waCheck.value.digits === digits ? waCheck.value.status : 'checking';
+});
+// The format first, then WhatsApp: a number without an account cannot get
+// the signing link; while it is being checked the send waits.
+const issue = computed(() => {
+  if (formatIssue.value) return formatIssue.value;
+  if (waStatus.value === 'missing') return 'MISSING';
+  if (waStatus.value === 'checking') return 'CHECKING';
+  return '';
+});
 const phoneMessage = computed(() => {
-  if (!issue.value) return t('ROTTA_HUB.INVENTORY.PHONE.OK');
+  if (!issue.value) {
+    if (waStatus.value === 'found') {
+      return waCheck.value.name
+        ? t('ROTTA_HUB.INVENTORY.PHONE.FOUND_NAME', {
+            name: waCheck.value.name,
+          })
+        : t('ROTTA_HUB.INVENTORY.PHONE.FOUND');
+    }
+    if (waStatus.value === 'unknown')
+      return t('ROTTA_HUB.INVENTORY.PHONE.UNKNOWN');
+    return t('ROTTA_HUB.INVENTORY.PHONE.OK');
+  }
   if (issue.value === 'EMPTY' && !phoneTouched.value)
     return t('ROTTA_HUB.INVENTORY.PHONE.HINT');
   return t(`ROTTA_HUB.INVENTORY.PHONE.${issue.value}`);
@@ -216,7 +250,35 @@ const phoneMessage = computed(() => {
 const phoneError = computed(
   () =>
     Boolean(issue.value) &&
-    (phoneTouched.value || issue.value === 'SAME_AS_CLIENT')
+    issue.value !== 'CHECKING' &&
+    (phoneTouched.value ||
+      issue.value === 'SAME_AS_CLIENT' ||
+      issue.value === 'MISSING')
+);
+
+watch(
+  () => (formatIssue.value ? '' : whatsappDigits(phone.value)),
+  digits => {
+    clearTimeout(waTimer);
+    if (!digits || (waCheck.value.digits === digits && waCheck.value.status))
+      return;
+    waCheck.value = { digits, status: 'checking', name: '' };
+    waTimer = setTimeout(async () => {
+      let result = { status: 'unknown' };
+      try {
+        ({ data: result } = await RottaHubAPI.checkDriverWhatsapp(digits));
+      } catch (error) {
+        result = { status: 'unknown' };
+      }
+      if (waCheck.value.digits !== digits) return;
+      const status = result?.status === 'invalid' ? 'missing' : result?.status;
+      waCheck.value = {
+        digits,
+        status: ['found', 'missing'].includes(status) ? status : 'unknown',
+        name: result?.name || '',
+      };
+    }, 450);
+  }
 );
 
 const fieldValue = (key, value) => {
@@ -268,6 +330,10 @@ const blocker = computed(() => {
   if (match.value?.blocked) return t('ROTTA_HUB.INVENTORY.BLOCK.BLOCKED');
   if (match.value && reuse.value === null)
     return t('ROTTA_HUB.INVENTORY.BLOCK.MATCH');
+  if (issue.value === 'CHECKING')
+    return t('ROTTA_HUB.INVENTORY.BLOCK.CHECKING');
+  if (issue.value === 'MISSING')
+    return t('ROTTA_HUB.INVENTORY.BLOCK.NO_WHATSAPP');
   if (issue.value) return t('ROTTA_HUB.INVENTORY.BLOCK.PHONE');
   if (missingOptional.value.length) {
     return t('ROTTA_HUB.INVENTORY.BLOCK.OPTIONAL', {
@@ -292,6 +358,14 @@ const reset = () => {
   phoneFromMatch.value = false;
   reuse.value = null;
   phoneKept.value = null;
+  clearTimeout(waTimer);
+  waCheck.value = { digits: '', status: '', name: '' };
+  linked.value = null;
+  linkedLoading.value = false;
+  unlinkAsk.value = false;
+  unlinking.value = false;
+  unlinkError.value = '';
+  linkedNotice.value = '';
   confirmClose.value = false;
   sending.value = false;
   sendError.value = '';
@@ -317,6 +391,8 @@ const open = nextFreight => {
   freight.value = nextFreight;
   session.value = newSessionId();
   dialogRef.value?.showModal();
+  // eslint-disable-next-line no-use-before-define
+  loadLinked();
 };
 
 const shut = () => {
@@ -524,6 +600,76 @@ const keepPhone = answer => {
   }
 };
 
+// The driver already on this freight in the hub. The pop-up works without it.
+const loadLinked = async () => {
+  const freightId = freight.value?.id;
+  if (!freightId) return;
+  linkedLoading.value = true;
+  try {
+    const { data } = await RottaHubAPI.freightDriver(
+      props.contact.id,
+      freightId
+    );
+    if (alive && freight.value?.id === freightId) linked.value = data;
+  } catch (error) {
+    if (freight.value?.id === freightId) linked.value = null;
+  } finally {
+    if (freight.value?.id === freightId) linkedLoading.value = false;
+  }
+};
+
+// "Desvincular": the driver leaves this freight only; the hub keeps his
+// registration and his other freights.
+const unlink = async () => {
+  if (unlinking.value || !linked.value?.driver) return;
+  const name = linked.value.driver.name;
+  unlinking.value = true;
+  unlinkError.value = '';
+  try {
+    await RottaHubAPI.unlinkFreightDriver(props.contact.id, freight.value.id);
+    linked.value = { driver: null, files: 0 };
+    unlinkAsk.value = false;
+    linkedNotice.value = t('ROTTA_HUB.INVENTORY.LINKED.DONE', { name });
+  } catch (error) {
+    unlinkError.value =
+      error?.response?.data?.error || t('ROTTA_HUB.INVENTORY.LINKED.ERROR');
+  } finally {
+    unlinking.value = false;
+  }
+};
+
+const monthYear = value => {
+  const parts = String(value || '').match(/^(\d{4})-(\d{2})/);
+  return parts ? `${parts[2]}/${parts[1]}` : '';
+};
+
+const linkedLine = computed(() => {
+  const driver = linked.value?.driver;
+  if (!driver) return '';
+  return [
+    driver.phone ? formatWhatsapp(driver.phone) : '',
+    [driver.plate, driver.model].filter(Boolean).join(' '),
+    t('ROTTA_HUB.INVENTORY.LINKED.TRIPS', driver.trips || 0),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
+
+// "Viagens com a Rotta" counts only freights the hub really has him on.
+const matchLine = computed(() => {
+  if (!match.value) return '';
+  const since = monthYear(match.value.registered_at);
+  return [
+    match.value.trips
+      ? t('ROTTA_HUB.INVENTORY.MATCH.TRIPS', { count: match.value.trips })
+      : t('ROTTA_HUB.INVENTORY.MATCH.NO_TRIPS'),
+    (match.value.clients || []).join(', '),
+    since ? t('ROTTA_HUB.INVENTORY.MATCH.SINCE', { date: since }) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+});
+
 const onPhoneInput = event => {
   phoneFromMatch.value = false;
   phone.value = formatWhatsapp(event.target.value);
@@ -595,6 +741,7 @@ onBeforeUnmount(() => {
   clearTimeout(scrollTimer);
   clearTimeout(flashTimer);
   clearTimeout(navTimer);
+  clearTimeout(waTimer);
   pollers.forEach(clearTimeout);
 });
 
@@ -802,6 +949,94 @@ defineExpose({ open });
               }}
             </p>
 
+            <section
+              v-if="linked?.driver || linkedLoading || linkedNotice"
+              class="inv-group inv-linked"
+              aria-live="polite"
+            >
+              <h3 class="inv-section-label">
+                {{ t('ROTTA_HUB.INVENTORY.LINKED.LABEL') }}
+              </h3>
+              <p v-if="linkedLoading" class="inv-dim m-0 text-[13px]">
+                {{ t('ROTTA_HUB.INVENTORY.LINKED.LOADING') }}
+              </p>
+              <template v-else-if="linked?.driver">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="inv-avatar is-large" aria-hidden="true">
+                    {{ initials(linked.driver.name) }}
+                  </span>
+                  <span class="min-w-0 flex-1 basis-56">
+                    <span class="block truncate text-[15px] font-semibold">
+                      {{ linked.driver.name }}
+                    </span>
+                    <span class="inv-dim block text-[12px]">{{
+                      linkedLine
+                    }}</span>
+                    <span v-if="linked.files" class="inv-dim block text-[12px]">
+                      {{ t('ROTTA_HUB.INVENTORY.LINKED.FILES', linked.files) }}
+                    </span>
+                  </span>
+                  <button
+                    v-if="!unlinkAsk"
+                    type="button"
+                    class="inv-btn is-danger is-small max-sm:w-full max-sm:justify-center"
+                    @click="unlinkAsk = true"
+                  >
+                    <span class="i-lucide-unlink size-3.5" aria-hidden="true" />
+                    {{ t('ROTTA_HUB.INVENTORY.LINKED.UNLINK') }}
+                  </button>
+                </div>
+                <div v-if="unlinkAsk" class="inv-unlink-ask" role="alertdialog">
+                  <p class="m-0 text-[13px] font-semibold">
+                    {{
+                      t('ROTTA_HUB.INVENTORY.LINKED.ASK', {
+                        name: linked.driver.name,
+                      })
+                    }}
+                  </p>
+                  <p class="inv-dim m-0 mt-1 text-[12px]">
+                    {{ t('ROTTA_HUB.INVENTORY.LINKED.ASK_DETAIL') }}
+                  </p>
+                  <p v-if="unlinkError" class="inv-alert-line" role="alert">
+                    {{ unlinkError }}
+                  </p>
+                  <div class="inv-choice">
+                    <button
+                      type="button"
+                      class="inv-btn is-glass"
+                      :disabled="unlinking"
+                      @click="unlinkAsk = false"
+                    >
+                      {{ t('ROTTA_HUB.INVENTORY.LINKED.CANCEL') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="inv-btn is-danger"
+                      :disabled="unlinking"
+                      @click="unlink"
+                    >
+                      <span
+                        v-if="unlinking"
+                        class="i-lucide-loader-circle size-3.5 motion-safe:animate-spin"
+                        aria-hidden="true"
+                      />
+                      {{ t('ROTTA_HUB.INVENTORY.LINKED.CONFIRM') }}
+                    </button>
+                  </div>
+                </div>
+              </template>
+              <p
+                v-else-if="linkedNotice"
+                class="m-0 flex items-center gap-2 text-[13px]"
+              >
+                <span
+                  class="i-lucide-circle-check inv-accent-2 size-4 shrink-0"
+                  aria-hidden="true"
+                />
+                {{ linkedNotice }}
+              </p>
+            </section>
+
             <p v-if="notice" role="status" class="inv-notice">
               {{ notice }}
             </p>
@@ -982,14 +1217,12 @@ defineExpose({ open });
                   <span class="block truncate text-[15px] font-semibold">
                     {{ match.name }}
                   </span>
-                  <span class="inv-dim block text-[12px]">
-                    {{
-                      t('ROTTA_HUB.INVENTORY.MATCH.TRIPS', {
-                        count: match.trips,
-                      })
-                    }}<template v-if="match.clients.length">
-                      · {{ match.clients.join(', ') }}</template
-                    >
+                  <span class="inv-dim block text-[12px]">{{ matchLine }}</span>
+                  <span
+                    v-if="linked?.driver?.id === match.id"
+                    class="inv-accent-2 block text-[12px]"
+                  >
+                    {{ t('ROTTA_HUB.INVENTORY.MATCH.SAME_FREIGHT') }}
                   </span>
                 </span>
               </div>
@@ -1109,7 +1342,12 @@ defineExpose({ open });
                   @blur="phoneTouched = true"
                 />
                 <span
-                  v-if="!issue"
+                  v-if="issue === 'CHECKING'"
+                  class="i-lucide-loader-circle inv-dim size-4 shrink-0 motion-safe:animate-spin"
+                  aria-hidden="true"
+                />
+                <span
+                  v-else-if="!issue"
                   class="i-lucide-circle-check inv-ok-icon"
                   aria-hidden="true"
                 />
@@ -1781,6 +2019,14 @@ defineExpose({ open });
   .inv-remove {
     opacity: 1;
   }
+}
+
+/* Driver already on the freight */
+.inv-unlink-ask {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--brick-soft);
 }
 
 /* Known driver */

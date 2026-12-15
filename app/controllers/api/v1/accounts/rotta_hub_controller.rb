@@ -14,8 +14,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured
-  before_action :set_contact, only: [:refresh, :remind, :driver_documents, :inventory_drafts]
-  before_action :set_freight, only: [:driver_documents, :inventory_drafts]
+  before_action :set_contact, only: [:refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
+  before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
   rescue_from RottaHub::Client::Error do |error|
     render json: { error: error.message }, status: :bad_gateway
@@ -99,6 +99,26 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
       driver_id: params[:driver_id].to_s.presence, files: files, session: params.require(:session).to_s
     )
     render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}&tab=inventario" }
+  end
+
+  # Inventory pop-up: the driver already linked to this freight in the hub.
+  def freight_driver
+    render json: RottaHub::Client.new.freight_driver(@freight['id'])
+  end
+
+  # Inventory pop-up "Desvincular": the driver leaves this freight only.
+  def unlink_freight_driver
+    render json: RottaHub::Client.new.unlink_freight_driver(@freight['id'])
+  end
+
+  # Inventory pop-up: asks WhatsApp (through the Uazapi instance) whether the
+  # driver's number has an account. Old accounts are often registered without
+  # the extra 9, so the digit count alone says nothing. Nothing is sent.
+  def driver_whatsapp
+    digits = params.require(:phone).to_s.gsub(/\D/, '').sub(/\A55(?=\d{10,11}\z)/, '')
+    return render json: { status: 'invalid' } unless digits.match?(/\A[1-9][1-9](?:9\d{8}|\d{8})\z/)
+
+    render json: RottaHub::WhatsappCheck.new.call(digits)
   end
 
   private
