@@ -55,7 +55,11 @@
       "STAY": "Stay in the chat",
       "REMIND": "Resend reminder",
       "REMINDED": "Reminder resent through ClickSign.",
-      "REMIND_FAILED": "The reminder was not resent. Try from the hub."
+      "REMIND_FAILED": "The reminder was not resent. Try from the hub.",
+      "DRIVER_FALLBACK": "The driver",
+      "DRIVER_DONE": "{name} left this freight. The inventory already sent stays in ClickSign; redo it with the new driver.",
+      "DRIVER_NEW": "Add the new driver",
+      "DRIVER_SENT_NOTE": "An inventory already sent to ClickSign is not cancelled here."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 move",
@@ -288,7 +292,7 @@
         "NONE": "No driver linked to this freight yet.",
         "UNLINK": "Unlink",
         "ASK": "Remove {name} from this freight?",
-        "ASK_DETAIL": "Their record stays in the driver base and on other freights. The link and their documents leave this freight.",
+        "ASK_DETAIL": "The driver, the vehicle and his documents leave this freight. The customer, the item list and his record in the driver base, with his other trips, stay.",
         "CANCEL": "Keep",
         "CONFIRM": "Unlink",
         "DONE": "{name} left this freight. Register the new driver below.",

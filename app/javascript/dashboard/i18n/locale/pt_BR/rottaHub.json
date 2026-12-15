@@ -55,7 +55,11 @@
       "STAY": "Ficar no chat",
       "REMIND": "Reenviar lembrete",
       "REMINDED": "Lembrete reenviado pelo ClickSign.",
-      "REMIND_FAILED": "O lembrete não foi reenviado. Tente pelo hub."
+      "REMIND_FAILED": "O lembrete não foi reenviado. Tente pelo hub.",
+      "DRIVER_FALLBACK": "O motorista",
+      "DRIVER_DONE": "{name} saiu deste frete. O inventário já enviado continua no ClickSign; refaça com o novo motorista.",
+      "DRIVER_NEW": "Cadastrar o novo motorista",
+      "DRIVER_SENT_NOTE": "Um inventário já enviado ao ClickSign não é cancelado aqui."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 frete",
@@ -288,7 +292,7 @@
         "NONE": "Nenhum motorista vinculado a este frete ainda.",
         "UNLINK": "Desvincular",
         "ASK": "Tirar {name} deste frete?",
-        "ASK_DETAIL": "O cadastro dele continua na base de motoristas e nos outros fretes. Saem deste frete o vínculo e os documentos dele.",
+        "ASK_DETAIL": "Saem deste frete o motorista, o veículo e os documentos dele. Ficam o cliente, a lista de itens e o cadastro dele na base de motoristas, com as outras viagens.",
         "CANCEL": "Manter",
         "CONFIRM": "Desvincular",
         "DONE": "{name} saiu deste frete. Cadastre o novo motorista abaixo.",
