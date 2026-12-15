@@ -1,5 +1,13 @@
 <script setup>
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useI18n } from 'vue-i18n';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { hubDayLabel, reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
@@ -25,6 +33,11 @@ import {
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
 });
+
+// Loaded only when the sheet shows it.
+const DriverGroupCard = defineAsyncComponent(
+  () => import('./DriverGroupCard.vue')
+);
 
 const { t } = useI18n();
 const dialogRef = ref(null);
@@ -204,6 +217,15 @@ const isTouch =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
 const match = computed(() => slotDoc('cnh')?.result?.match || null);
+// Name for the WhatsApp group welcome: the CNH read, the registry or the hub.
+const groupDriverName = computed(
+  () =>
+    slotDoc('cnh')?.result?.fields?.driverName ||
+    match.value?.name ||
+    linked.value?.driver?.name ||
+    waCheck.value.name ||
+    ''
+);
 const usingMatch = computed(() => Boolean(match.value && reuse.value));
 
 const clientName = computed(() => props.contact?.name || '');
@@ -1359,6 +1381,15 @@ defineExpose({ open });
               >
                 {{ phoneMessage }}
               </p>
+            </div>
+
+            <div class="inv-whatsapp-group mt-5">
+              <DriverGroupCard
+                :contact="contact"
+                :driver-phone="phone"
+                :driver-name="groupDriverName"
+                :start-open="false"
+              />
             </div>
           </div>
 

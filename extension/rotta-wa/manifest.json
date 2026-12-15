@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Rotta Controller WhatsApp",
+  "short_name": "Rotta WhatsApp",
+  "version": "1.0.0",
+  "description": "Cria o grupo do motorista no WhatsApp Web a partir do chat da Rotta Brasil Express.",
+  "minimum_chrome_version": "111",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["tabs", "storage"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://n8nsaas-chatwoot-rotta.u9nqzz.easypanel.host/*",
+        "http://localhost/*"
+      ],
+      "js": ["bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["config.js", "wppconnect-wa.js", "wa-main.js"],
+      "world": "MAIN",
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["wa-relay.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

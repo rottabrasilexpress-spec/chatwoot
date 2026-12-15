@@ -1,5 +1,5 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, defineAsyncComponent, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
@@ -33,6 +33,10 @@ const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   closed: { type: Boolean, default: false },
 });
+
+const DriverGroupCard = defineAsyncComponent(
+  () => import('./DriverGroupCard.vue')
+);
 
 const { t } = useI18n();
 const dialogRef = ref(null);
@@ -239,6 +243,7 @@ defineExpose({ open, close });
     :title="title"
     :description="description"
     width="md"
+    overflow-y-auto
     @confirm="goToHub"
   >
     <div class="flex min-w-0 flex-col gap-4">
@@ -399,6 +404,13 @@ defineExpose({ open, close });
           {{ t('ROTTA_HUB.INVENTORY.LINKED.NONE') }}
         </p>
       </section>
+      <DriverGroupCard
+        v-if="showsDriver && linkedDriver && !unlinkAsk"
+        :contact="contact"
+        :driver-phone="linkedDriver.phone || ''"
+        :driver-name="linkedDriver.name || ''"
+        :start-open="false"
+      />
     </div>
     <template #footer>
       <div
