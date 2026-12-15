@@ -480,6 +480,13 @@ const indexOf = item => items.value.indexOf(item);
   visibility: hidden;
 }
 
+/* No celular não há teclado físico: o atalho só ocupava o campo */
+@media (max-width: 767px) {
+  .rotta-global-search__kbd {
+    display: none;
+  }
+}
+
 .rotta-global-search__clear {
   display: grid;
   flex-shrink: 0;

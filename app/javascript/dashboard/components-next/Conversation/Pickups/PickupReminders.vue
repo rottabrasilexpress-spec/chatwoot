@@ -117,7 +117,10 @@ const timing = ({ days_until: days, reminder_kind: kind }) =>
             {{ $t('ROTTA_PICKUP.REMINDER_DESCRIPTION') }}
           </p>
         </div>
-        <ul class="rotta-mac-alert__list mt-4 max-h-[45vh] overflow-auto">
+        <ul
+          v-if="reminders.length"
+          class="rotta-mac-alert__list mt-4 max-h-[45vh] overflow-auto"
+        >
           <li
             v-for="item in reminders"
             :key="item.id + '-' + (item.reminder_kind || 'pickup')"

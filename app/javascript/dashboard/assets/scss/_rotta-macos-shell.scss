@@ -63,6 +63,13 @@
     background-color: var(--rotta-list-bg) !important;
   }
 
+  // No celular, folga no fim da lista para o botão redondo do menu
+  @media (max-width: 767px) {
+    .conversations-list {
+      padding-bottom: 5rem;
+    }
+  }
+
   // Conversation toolbar: translucent material over the canvas
   .rotta-conversation-header {
     background-color: var(--mac-glass);

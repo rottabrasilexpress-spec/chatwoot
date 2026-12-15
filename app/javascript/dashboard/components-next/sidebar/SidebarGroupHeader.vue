@@ -35,7 +35,7 @@ const count = computed(() =>
     :aria-expanded="expandable ? isExpanded : undefined"
     :aria-current="isActive && !hasActiveChild ? 'page' : undefined"
     :class="{
-      'is-active text-n-slate-12': isActive && !hasActiveChild,
+      'is-active': isActive && !hasActiveChild,
       'text-n-slate-12 font-semibold': hasActiveChild,
       'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12':
         !isActive && !hasActiveChild,
@@ -91,16 +91,16 @@ const count = computed(() =>
     color 120ms ease;
 }
 
+/* Item principal aberto igual aos itens de baixo: pílula terracota */
 .rotta-nav-header.is-active {
   font-weight: 600;
-  @apply bg-n-solid-1;
-  box-shadow:
-    0 1px 2px rgb(15 23 42 / 0.08),
-    0 0 0 1px rgb(var(--slate-4));
+  color: #fff;
+  background-color: rgb(var(--blue-9));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .rotta-nav-header.is-active :deep(.size-4) {
-  color: rgb(var(--brand));
+  color: #fff;
 }
 
 .rotta-nav-header:focus-visible {
