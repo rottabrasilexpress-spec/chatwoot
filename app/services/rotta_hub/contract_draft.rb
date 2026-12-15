@@ -16,6 +16,8 @@ module RottaHub
     UPLOAD_TIMEOUT_SECONDS = 60
     UPLOAD_ATTEMPTS = 2
     PROFILE_KEY = 'rotta_move_profile'.freeze
+    MONEY = /R\$[\s\u00a0]*:?[\s\u00a0]*\d{1,3}(?:\.\d{3})*(?:,\d{2})?/
+    REFRESH_TTL = 15.minutes.to_i
 
     Document = Struct.new(:attachment, :name, :content_type, :size, keyword_init: true)
 
@@ -56,22 +58,142 @@ module RottaHub
       documents = self.class.documents_for(@message)
       raise Error, 'Esta mensagem não tem documento em PDF, JPG, PNG ou WebP de até 20 MB.' if documents.empty?
 
-      refresh_profile!
+      # The pop-up's deep reading already ran; if it did not (or the chat got a
+      # new message since), a quick reading keeps the request short.
+      refresh_profile!(thorough: false) unless recently_refreshed?
       draft = @client.create_draft(payload(documents))
       upload!(Array(draft['uploads']), documents)
       "#{Client.base_url}/?draft=#{draft['id']}"
     end
 
+    # What the contract will receive, each with how sure the chat is of it:
+    # ok (the client said it, or it is scheduled), check (confirm in the hub)
+    # or missing. The pop-up shows this before the hub opens.
+    def preview
+      result = refresh_profile!
+      Redis::Alfred.set(refresh_key, last_message_id, ex: REFRESH_TTL)
+      move = profile
+      evidence = result.is_a?(Hash) ? result[:evidence].to_h : {}
+      @audit = result.is_a?(Hash) ? result[:audit].to_h : {}
+      pickup = @conversation.rotta_pickup
+      fields = [
+        address_check('origin', move, evidence),
+        address_check('destination', move, evidence),
+        date_check('collection_date', pickup&.starts_on, move['move_date']),
+        window_check(move['collection_window']),
+        date_check('delivery_date', pickup&.delivery_on, nil),
+        value_check(move['budget_value'], evidence['budget_value']),
+        items_check(move['items'])
+      ]
+      { fields: fields.map { |field| audited(field) }, audited: @audit.present?, partial: result.is_a?(Hash) ? result[:partial] : true }
+    end
+
     private
 
-    # Same reading as "Preencher com IA", so the latest quote and items are
-    # used. If the AI is slow or down, the profile already saved is used.
-    def refresh_profile!
+    # Same reading as "Preencher com IA", so the latest quote, items and full
+    # addresses are used. If the AI is slow or down, the saved profile is used.
+    def refresh_profile!(thorough: true)
       return unless defined?(ConversationAi::ProfileService)
 
-      ConversationAi::ProfileService.new(conversation: @conversation, user: @user).call
+      ConversationAi::ProfileService.new(conversation: @conversation, user: @user, thorough: thorough, with_addresses: true).call
     rescue StandardError => e
       Rails.logger.warn("[rotta_hub] contract draft used the saved profile: #{e.class}")
+      nil
+    end
+
+    def refresh_key
+      "rotta_hub:contract_refresh:#{@conversation.id}"
+    end
+
+    def last_message_id
+      @conversation.messages.maximum(:id).to_s
+    end
+
+    # The pop-up has just read the conversation and nothing new arrived since.
+    def recently_refreshed?
+      Redis::Alfred.get(refresh_key) == last_message_id
+    rescue StandardError
+      false
+    end
+
+    def address_check(side, move, evidence)
+      value = confirmed_address(move["#{side}_address"]) || confirmed_address(move[side])
+      key = "#{side}_address"
+      return { key: key, status: 'missing', value: move[side].to_s.squish.presence, note: 'city_only' } unless value
+
+      source = evidence_message(evidence[key] || evidence[side])
+      status = source&.incoming? ? 'ok' : 'check'
+      { key: key, status: status, value: value, note: source&.incoming? ? 'client' : 'team', at: source&.created_at&.iso8601 }
+    end
+
+    def date_check(key, scheduled, chat_text)
+      return { key: key, status: 'ok', value: scheduled.iso8601, note: 'scheduled' } if scheduled
+      return { key: key, status: 'check', value: chat_text.to_s.squish, note: 'chat_text' } if chat_text.present?
+
+      { key: key, status: 'missing', value: nil, note: 'none' }
+    end
+
+    # The latest quote wins, but the agent confirms it when the conversation
+    # shows other amounts after it (another option, a discount, extra items).
+    AUDIT_KEYS = { 'origin_address' => 'origin_address', 'destination_address' => 'destination_address',
+                   'collection_date' => 'move_date', 'collection_window' => 'collection_window',
+                   'freight_value' => 'budget_value', 'items' => 'items' }.freeze
+
+    # The second AI reading has the last word: a doubt turns the row yellow with
+    # its reason; a confirmation turns a team-noted value green. A date set in
+    # the chat's pickup scheduler stays green whatever the chat text says.
+    def audited(field)
+      verdict = @audit[AUDIT_KEYS[field[:key]]]
+      return field unless verdict.is_a?(Hash) && field[:status] != 'missing'
+      return field if field[:key] == 'collection_date' && field[:note] == 'scheduled'
+
+      field = field.merge(reason: verdict['reason'].presence).compact
+      case verdict['verdict']
+      when 'uncertain' then field.merge(status: 'check', note: 'audit')
+      when 'confirmed', 'corrected' then field.merge(status: 'ok', audited: true)
+      else field
+      end
+    end
+
+    def window_check(window)
+      text = window.to_s.squish
+      return { key: 'collection_window', status: 'check', value: nil, note: 'none' } if text.blank?
+
+      { key: 'collection_window', status: 'check', value: text, note: 'chat_text' }
+    end
+
+    def items_check(items)
+      lines = items.to_s.lines.map(&:strip).reject(&:blank?)
+      return { key: 'items', status: 'missing', value: nil, note: 'none' } if lines.empty?
+
+      { key: 'items', status: 'check', value: lines.size.to_s, note: 'count', list: lines.first(60) }
+    end
+
+    def value_check(budget, evidence)
+      source = evidence_message(evidence)
+      value = budget.to_s.squish.presence
+      return { key: 'freight_value', status: 'missing', value: nil, note: 'none' } unless value
+      return { key: 'freight_value', status: 'check', value: value, note: 'unverified' } unless source
+
+      others = values_after(source).reject { |amount| money_key(amount) == money_key(value) }.first(3)
+      status = others.empty? ? 'ok' : 'check'
+      { key: 'freight_value', status: status, value: value, note: others.empty? ? 'latest' : 'several', others: others }
+    end
+
+    # Other amounts said after the message the value came from, newest first.
+    def values_after(source)
+      messages = @conversation.messages.where(private: false).where('id > ?', source.id).where.not(content: [nil, '']).order(id: :desc).limit(40)
+      amounts = messages.flat_map { |message| message.content.to_s.scan(MONEY) }
+      amounts.map { |amount| amount.sub(/R\$[\s\u00a0]*:?[\s\u00a0]*/, 'R$ ') }.uniq { |amount| money_key(amount) }.first(4)
+    end
+
+    def money_key(amount)
+      amount.to_s.gsub(/[^\d,]/, '').sub(/,00\z/, '')
+    end
+
+    def evidence_message(evidence)
+      id = evidence.to_h.with_indifferent_access[:message_id]
+      id.present? ? @conversation.messages.find_by(id: id) : nil
     end
 
     def profile
@@ -84,8 +206,8 @@ module RottaHub
       {
         kind: 'contract',
         phone: @conversation.contact.phone_number.to_s.gsub(/\D/, ''),
-        origin_address: confirmed_address(move['origin']),
-        destination_address: confirmed_address(move['destination']),
+        origin_address: confirmed_address(move['origin_address']) || confirmed_address(move['origin']),
+        destination_address: confirmed_address(move['destination_address']) || confirmed_address(move['destination']),
         collection_date: pickup&.starts_on&.iso8601,
         delivery_date: pickup&.delivery_on&.iso8601,
         conversation_id: @conversation.display_id,
@@ -101,6 +223,7 @@ module RottaHub
 
     def notes(move)
       [
+        ['Janela de coleta', move['collection_window']],
         ['Montagem', move['assembly_items']],
         ['Desmontagem', move['disassembly_items']],
         ['Observações', move['observations']]

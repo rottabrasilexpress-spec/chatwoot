@@ -11,11 +11,16 @@ class GlobalAiAssistant::OpenRouterClient
 
   # reasoning: structured extractions pass { enabled: false }; with reasoning on,
   # the model may spend the budget thinking and return no JSON.
-  def initialize(api_key:, api_base:, timeout: DEFAULT_TIMEOUT_SECONDS, reasoning: { effort: 'low' })
+  # model/max_tokens: the contract check thinks deeply on a stronger model and
+  # needs room for the reasoning before the JSON; everything else keeps these.
+  def initialize(api_key:, api_base:, timeout: DEFAULT_TIMEOUT_SECONDS, reasoning: { effort: 'low' }, model: MODEL,
+                 max_tokens: MAX_TOKENS)
     @api_key = api_key.to_s.strip
     @endpoint = "#{api_base.to_s.chomp('/')}/chat/completions"
     @timeout = timeout
     @reasoning = reasoning
+    @model = model
+    @max_tokens = max_tokens
   end
 
   def call(messages)
@@ -31,9 +36,9 @@ class GlobalAiAssistant::OpenRouterClient
         'X-Title' => 'Chatwoot Rotta Global AI'
       },
       body: {
-        model: MODEL,
+        model: @model,
         temperature: 0.1,
-        max_tokens: MAX_TOKENS,
+        max_tokens: @max_tokens,
         reasoning: @reasoning,
         messages: messages
       }.to_json,

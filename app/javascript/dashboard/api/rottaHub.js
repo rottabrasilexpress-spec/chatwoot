@@ -17,6 +17,18 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // "Fazer contrato": what the contract will get, each with its status.
+  contractPreview(conversationId, messageId) {
+    return axios.post(`${this.url}/contract_preview`, {
+      conversation_id: conversationId,
+      message_id: messageId,
+    });
+  }
+
+  contractCheck(jobId) {
+    return axios.get(`${this.url}/contract_preview/${jobId}`);
+  }
+
   createContractDraft(conversationId, messageId) {
     return axios.post(`${this.url}/contract_drafts`, {
       conversation_id: conversationId,

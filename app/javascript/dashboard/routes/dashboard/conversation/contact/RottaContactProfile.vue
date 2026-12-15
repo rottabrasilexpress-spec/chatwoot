@@ -27,7 +27,10 @@ const isDirty = ref(false);
 const createEmptyProfile = () => ({
   origin: '',
   destination: '',
+  origin_address: '',
+  destination_address: '',
   move_date: '',
+  collection_window: '',
   budget_value: '',
   driver_value: '',
   items: '',
@@ -109,7 +112,10 @@ const changeHelpers = (field, delta) => {
 const normalisedProfile = () => ({
   origin: form.origin.trim(),
   destination: form.destination.trim(),
+  origin_address: String(form.origin_address || '').trim(),
+  destination_address: String(form.destination_address || '').trim(),
   move_date: form.move_date,
+  collection_window: String(form.collection_window || '').trim(),
   budget_value: form.budget_value.trim(),
   driver_value: String(form.driver_value || '').trim(),
   items: form.items.trim(),
@@ -279,6 +285,34 @@ const fillWithAi = async () => {
         O valor do motorista fica só aqui no chat. Não aparece no contrato nem
         no inventário.
       </p>
+
+      <label class="rotta-contact-profile__field">
+        <span>Endereço completo de coleta</span>
+        <input
+          v-model="form.origin_address"
+          type="text"
+          placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+          autocomplete="off"
+        />
+      </label>
+      <label class="rotta-contact-profile__field">
+        <span>Endereço completo de entrega</span>
+        <input
+          v-model="form.destination_address"
+          type="text"
+          placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+          autocomplete="off"
+        />
+      </label>
+      <label class="rotta-contact-profile__field">
+        <span>Janela de coleta</span>
+        <input
+          v-model="form.collection_window"
+          type="text"
+          placeholder="Ex.: entre 27 e 31/12, ou só no dia 29/12"
+          autocomplete="off"
+        />
+      </label>
 
       <label class="rotta-contact-profile__field">
         <span>Lista de itens</span>

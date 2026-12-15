@@ -57,6 +57,36 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { error: e.message }, status: :unprocessable_entity
   end
 
+  # "Fazer contrato" pop-up: the AI reads the whole conversation with deep
+  # reasoning and audits what it found (up to a few minutes), beside the
+  # request; the pop-up asks for the result (contract_check) until it is there.
+  def contract_preview
+    conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+    authorize conversation, :show?
+    message = conversation.messages.incoming.find(params.require(:message_id))
+    user = Current.user
+    job_id = SecureRandom.uuid
+    key = contract_check_key(job_id)
+    Redis::Alfred.set(key, { status: 'reading' }.to_json, ex: 15.minutes.to_i)
+    Thread.new do
+      Rails.application.executor.wrap do
+        result = RottaHub::ContractDraft.new(conversation: conversation, message: message, user: user).preview
+        Redis::Alfred.set(key, { status: 'done', result: result }.to_json, ex: 15.minutes.to_i)
+      rescue StandardError => e
+        Rails.logger.warn("[rotta_hub] contract preview #{e.class}")
+        Redis::Alfred.set(key, { status: 'failed', error: 'Não foi possível conferir a conversa agora.' }.to_json, ex: 15.minutes.to_i)
+      end
+    end
+    render json: { job_id: job_id }, status: :accepted
+  end
+
+  def contract_check
+    value = Redis::Alfred.get(contract_check_key(params.require(:job_id).to_s))
+    return render json: { status: 'failed', error: 'Conferência expirada. Abra de novo.' }, status: :not_found unless value
+
+    render json: JSON.parse(value)
+  end
+
   # Inventory pop-up: reads one driver document (CNH, vehicle document or ANTT)
   # as soon as it is dropped. The hub keeps the file for the draft. Reading
   # takes longer than a web request may last, so it runs beside the request and
@@ -123,6 +153,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   private
 
+  def contract_check_key(job_id)
+    "rotta_hub:contract_check:#{Current.account.id}:#{Current.user.id}:#{job_id}"
+  end
+
   # Scoped to the agent who sent the file: nobody else can read its result.
   def driver_document_key(job_id)
     "rotta_hub:driver_document:#{Current.account.id}:#{Current.user.id}:#{job_id}"
@@ -152,8 +186,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     profile = conversation.contact.custom_attributes.to_h['rotta_move_profile'].to_h
     {
       phone: conversation.contact.phone_number.to_s.gsub(/\D/, ''),
-      origin_address: confirmed_address(profile['origin']),
-      destination_address: confirmed_address(profile['destination']),
+      origin_address: confirmed_address(profile['origin_address']) || confirmed_address(profile['origin']),
+      destination_address: confirmed_address(profile['destination_address']) || confirmed_address(profile['destination']),
       collection_date: conversation.rotta_pickup&.starts_on&.iso8601,
       conversation_id: conversation.display_id
     }

@@ -136,12 +136,14 @@
   box-shadow: var(--bubble-shadow);
 }
 
-// Avisos coloridos: atualização do hub em verde-claro, alerta do Caio em rosado
-:where(#app) .rotta-hub-toast {
+// Avisos coloridos: atualização do hub em verde-claro, alerta do Caio em rosado.
+// Os dois são desenhados direto no <body> (fora do #app): a regra não pode
+// depender do #app, senão o aviso fica sem fundo por cima da tela.
+.rotta-hub-toast {
   background-color: var(--rotta-hub-toast-bg);
 }
 
-:where(#app) .rotta-caio-alert {
+.rotta-caio-alert {
   background-color: var(--rotta-caio-alert-bg);
 }
 

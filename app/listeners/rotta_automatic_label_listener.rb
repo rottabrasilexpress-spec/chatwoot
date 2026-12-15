@@ -28,9 +28,27 @@ class RottaAutomaticLabelListener < BaseListener
     return unless message&.account_id
 
     Rotta::AutomaticLabelsJob.perform_later(message.id)
+    refresh_closed_address(message)
   end
 
   private
+
+  # A closed client who sends a new address (street and number, a CEP, or the
+  # word "endereço") gets the profile read again a little later, after any
+  # follow-up messages, so the contract always takes the latest address.
+  def refresh_closed_address(message)
+    return unless message.incoming? && defined?(ConversationAi::ProfileService)
+
+    content = message.content.to_s
+    return unless ConversationAi::ProfileService.full_address?(content) || content.match?(/endere[cç]o/i)
+
+    conversation = message.conversation
+    return unless conversation&.label_list&.include?(Rotta::ClosedRouteJob::LABEL)
+
+    Rotta::ClosedRouteJob.set(wait: 2.minutes).perform_later(conversation.id, true)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::ClosedRoute] message event error=#{e.class}")
+  end
 
   def fill_closed_route(conversation, changes)
     return unless conversation&.account_id == ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i

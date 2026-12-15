@@ -112,7 +112,45 @@
       "STEP_CHAT": "Reading the conversation and sending the document",
       "STEP_OPEN": "Opening the registration in the hub",
       "STEP_READ": "Reading the client's document",
-      "STEP_DATES": "Check the dates in the chat"
+      "STEP_DATES": "Check the dates in the chat",
+      "CHECK_LABEL": "Check before the contract",
+      "CHECK_READING": "The AI is reading the whole conversation and checking each value. It can take up to 2 minutes.",
+      "CHECK_ELAPSED": "{s} s",
+      "CHECK_FAILED": "Could not check the conversation now. The hub opens with what is saved: check everything there.",
+      "CHECK_PARTIAL": "The AI did not answer: the values came from the fixed rules. Check everything in the hub.",
+      "CHECK_SUMMARY": "{ok} confirmed · {check} to check · {missing} missing",
+      "CHECK_HINT": "Check the yellow and red rows in the hub before saving and sending.",
+      "SKIP_WAIT": "Open without waiting",
+      "STATUS": {
+        "ok": "Confirmed",
+        "check": "Check",
+        "missing": "Missing"
+      },
+      "ROWS": {
+        "origin_address": "Pickup address",
+        "destination_address": "Delivery address",
+        "collection_date": "Pickup date",
+        "collection_window": "Pickup window",
+        "delivery_date": "Delivery date",
+        "freight_value": "Freight value",
+        "items": "Item list"
+      },
+      "NOTES": {
+        "client": "The client said it in the chat.",
+        "team": "Noted by the team. Confirm with the client.",
+        "city_only": "Only the city is in the chat. Ask for the full address.",
+        "scheduled": "Scheduled in the chat.",
+        "chat_text": "Agreed in the chat; check it.",
+        "none": "Not found in the chat.",
+        "latest": "Latest agreed value.",
+        "several": "Other values after it: {others}.",
+        "unverified": "The AI did not find the source message; check it.",
+        "count": "{n} items",
+        "audit": "The AI is not sure.",
+        "window_none": "No pickup window agreed."
+      },
+      "AI_SAYS": "AI: {reason}",
+      "SHOW_ITEMS": "See items"
     },
     "INVENTORY": {
       "TITLE": "Inventory",

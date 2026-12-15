@@ -5,13 +5,34 @@ import { reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
 import { useAlert } from 'dashboard/composables';
 
 vi.mock('dashboard/api/rottaHub', () => ({
-  default: { createContractDraft: vi.fn() },
+  default: {
+    createContractDraft: vi.fn(),
+    contractPreview: vi.fn(),
+    contractCheck: vi.fn(),
+  },
 }));
 vi.mock('dashboard/helper/rottaHubTrail', () => ({
   reserveHubWindow: vi.fn(),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
+
+const FIELDS = [
+  {
+    key: 'origin_address',
+    status: 'ok',
+    value: 'Avenida Blumenau, 891, Rota do Sol, Sorriso/MT',
+    note: 'client',
+  },
+  {
+    key: 'freight_value',
+    status: 'check',
+    value: 'R$ 5.100,00',
+    note: 'audit',
+    reason: 'Há duas opções sem escolha do cliente.',
+  },
+  { key: 'delivery_date', status: 'missing', value: null, note: 'none' },
+];
 
 const DialogStub = {
   name: 'Dialog',
@@ -51,13 +72,38 @@ describe('MakeContractDialog', () => {
     vi.clearAllMocks();
     hubWindow = { go: vi.fn(), release: vi.fn() };
     reserveHubWindow.mockReturnValue(hubWindow);
+    RottaHubAPI.contractPreview.mockResolvedValue({ data: { job_id: 'j1' } });
+    RottaHubAPI.contractCheck.mockResolvedValue({
+      data: { status: 'done', result: { fields: FIELDS } },
+    });
   });
 
-  it('mostra o documento e o que será preenchido', () => {
+  it('mostra o documento e a conferência com as cores', async () => {
     const wrapper = mountDialog();
     expect(wrapper.text()).toContain('cnh.jpg');
     expect(wrapper.text()).toContain('2 KB');
-    expect(wrapper.text()).toContain('ROTTA_HUB.CONTRACT.FILL_VALUE');
+    expect(wrapper.text()).toContain('ROTTA_HUB.CONTRACT.CHECK_READING');
+    await flushPromises();
+    expect(RottaHubAPI.contractPreview).toHaveBeenCalledWith(6556, 91);
+    expect(wrapper.text()).toContain('Avenida Blumenau, 891');
+    expect(wrapper.find('.make-contract__row.is-ok').exists()).toBe(true);
+    expect(wrapper.find('.make-contract__row.is-check').exists()).toBe(true);
+    expect(wrapper.find('.make-contract__row.is-missing').exists()).toBe(true);
+    expect(wrapper.text()).toContain('ROTTA_HUB.CONTRACT.AI_SAYS');
+  });
+
+  it('espera a conferência antes de abrir, a não ser que peça para não esperar', async () => {
+    RottaHubAPI.contractCheck.mockResolvedValue({
+      data: { status: 'reading' },
+    });
+    RottaHubAPI.createContractDraft.mockResolvedValue({ data: { url: 'u' } });
+    const wrapper = mountDialog();
+    await flushPromises();
+    await wrapper.find('form').trigger('submit');
+    expect(RottaHubAPI.createContractDraft).not.toHaveBeenCalled();
+    await wrapper.find('.make-contract__skip').trigger('click');
+    await flushPromises();
+    expect(RottaHubAPI.createContractDraft).toHaveBeenCalledTimes(1);
   });
 
   it('abre o hub no rascunho criado', async () => {
@@ -65,6 +111,7 @@ describe('MakeContractDialog', () => {
       data: { url: 'https://hub/?draft=abc' },
     });
     const wrapper = mountDialog();
+    await flushPromises();
     await wrapper.find('form').trigger('submit');
     await flushPromises();
     expect(RottaHubAPI.createContractDraft).toHaveBeenCalledWith(6556, 91);
@@ -77,6 +124,7 @@ describe('MakeContractDialog', () => {
       response: { data: { error: 'Hub indisponível.' } },
     });
     const wrapper = mountDialog();
+    await flushPromises();
     await wrapper.find('form').trigger('submit');
     await flushPromises();
     expect(hubWindow.release).toHaveBeenCalled();
@@ -92,6 +140,7 @@ describe('MakeContractDialog', () => {
       })
     );
     const wrapper = mountDialog();
+    await flushPromises();
     await wrapper.find('form').trigger('submit');
     await wrapper.find('form').trigger('submit');
     expect(RottaHubAPI.createContractDraft).toHaveBeenCalledTimes(1);

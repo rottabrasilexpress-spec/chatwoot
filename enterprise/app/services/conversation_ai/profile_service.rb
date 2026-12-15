@@ -4,11 +4,30 @@ class ConversationAi::ProfileService
   PROFILE_KEY = 'rotta_move_profile'.freeze
   MODEL = GlobalAiAssistant::ProviderConfig::MODEL
   PROFILE_FIELDS = %w[
-    origin destination move_date budget_value items observations
+    origin destination origin_address destination_address move_date collection_window budget_value items observations
     helpers_origin helpers_destination assembly_items disassembly_items
   ].freeze
   PROVIDER_TIMEOUT_SECONDS = 12
+  # The contract reads the whole conversation with the AI every time: a longer
+  # wait, because a wrong value or address costs more than a few seconds.
+  THOROUGH_TIMEOUT_SECONDS = 120
+  THOROUGH_MAX_TOKENS = 16_000
+  THOROUGH_CONTEXT_CHARACTERS = 90_000
+  # Newest model with deep reasoning for the contract; the usual model answers
+  # when this one is unavailable. ROTTA_CONTRACT_AI_MODEL changes it.
+  THOROUGH_MODEL = 'deepseek/deepseek-v4.1-flash-1214'.freeze
+  AUDIT_FIELDS = %w[origin_address destination_address move_date collection_window budget_value items].freeze
   ROUTE_FIELDS = %w[origin destination].freeze
+  # Full street addresses for the contract. origin/destination stay "Cidade/UF"
+  # for the route shown on the list; these keep the latest complete address.
+  ADDRESS_FIELDS = %w[origin_address destination_address].freeze
+  # A street name plus a number, a CEP or a planned-area block: a city or a
+  # neighbourhood alone is not an address the contract can use.
+  STREET = /\b(rua|r\.|av\.?|avenida|travessa|tv\.?|alameda|al\.|estrada|est\.|rodovia|rod\.|pra[cç]a|largo|servid[aã]o|via|quadra|qd\.?|condom[ií]nio|ch[aá]cara|s[ií]tio|fazenda|linha)(\s|$)/i
+  PLANNED_AREA = /\b((?-i:S[A-Z]{1,4}|Q[A-Z]{1,2}|CL[NS]|EQ[NS]{1,2})|bloco|bl\.|conjunto|conj\.|lote|apto\.?|apartamento)\s*\d/i
+  CEP = /\b\d{5}-?\d{3}\b/
+  ORIGIN_LABEL = /(?:endere[cç]o\s+(?:de\s+|da\s+|do\s+)?)?(?:origem|coleta|retirada|sa[ií]da)/i
+  DESTINATION_LABEL = /(?:endere[cç]o\s+(?:de\s+|da\s+|do\s+)?)?(?:destino|entrega)/i
   INTEGER_FIELDS = %w[helpers_origin helpers_destination].freeze
   CORE_PROFILE_FIELDS = %w[
     origin destination move_date budget_value items
@@ -16,24 +35,41 @@ class ConversationAi::ProfileService
   ].freeze
   EMPTY_VALUES = ['não informado', 'nao informado', 'não consta', 'nao consta', 'null', 'n/a'].freeze
 
-  # only_missing: never replaces a value already in the profile.
-  def initialize(conversation:, user:, route_only: false, only_missing: false)
+  def self.full_address?(value)
+    text = value.to_s.squish
+    text.match?(CEP) || (text.match?(STREET) && text.match?(/\d/)) || text.match?(PLANNED_AREA)
+  end
+
+  # only_missing: never replaces a city route already in the profile; the full
+  # addresses are always brought up to date with the latest one in the chat.
+  # with_addresses: the AI is asked when the chat has no labelled address.
+  # thorough: always asks the AI (for the contract), the fixed rules only fill
+  # what the AI left out. Every AI value still needs a literal quote.
+  def initialize(conversation:, user:, route_only: false, only_missing: false, with_addresses: false, thorough: false)
     @conversation = conversation
     @user = user
     @route_only = route_only
     @only_missing = only_missing
+    @with_addresses = with_addresses || thorough
+    @thorough = thorough
     @contact = conversation.contact
   end
 
   def call
     raise ArgumentError, 'O contato da conversa não está disponível.' if @contact.blank?
 
-    context = ConversationAi::ProfileContextBuilder.new(conversation: @conversation).call
+    context = if @thorough
+                ConversationAi::ProfileContextBuilder.new(conversation: @conversation, character_limit: THOROUGH_CONTEXT_CHARACTERS,
+                                                          recent_count: 40, include_transcripts: true).call
+              else
+                ConversationAi::ProfileContextBuilder.new(conversation: @conversation).call
+              end
     messages = context[:messages]
     original_profile = existing_profile
     original_name = @contact.name
     deterministic = merge_deterministic_evidence({ 'profile' => {}, 'evidence' => {} }, messages)
     extracted, partial = extract_with_fallback(messages, deterministic, original_profile)
+    audit = @thorough && !partial ? audit!(extracted, messages) : {}
     profile, changed_fields, name_changed = save_profile(extracted, messages, original_profile, original_name)
 
     {
@@ -44,6 +80,7 @@ class ConversationAi::ProfileService
       partial: partial,
       contact_name_changed: name_changed,
       evidence: extracted['evidence'].is_a?(Hash) ? extracted['evidence'] : {},
+      audit: audit,
       message_count: messages.length,
       context_metrics: context[:metrics]
     }
@@ -54,7 +91,8 @@ class ConversationAi::ProfileService
   private
 
   def extract_with_fallback(messages, deterministic, original_profile)
-    return [deterministic, false] if deterministic_profile_complete?(deterministic, messages) || messages.empty?
+    return [deterministic, false] if messages.empty?
+    return [deterministic, false] if !@thorough && deterministic_profile_complete?(deterministic, messages)
 
     model_result = extract_profile(messages)
     [merge_deterministic_evidence(model_result, messages), false]
@@ -73,12 +111,12 @@ class ConversationAi::ProfileService
   def save_profile(extracted, messages, original_profile, original_name)
     @contact.with_lock do
       profile = existing_profile
-      fields = @route_only ? ROUTE_FIELDS : PROFILE_FIELDS
+      fields = @route_only ? ROUTE_FIELDS + ADDRESS_FIELDS : PROFILE_FIELDS
       changed_fields = fields.filter_map do |field|
         value = normalise_field(field, extracted.dig('profile', field))
         next if value.nil? || !valid_evidence?(field, extracted.dig('evidence', field), messages)
         next unless profile[field] == original_profile[field]
-        next if @only_missing && profile[field].present?
+        next if @only_missing && profile[field].present? && !ADDRESS_FIELDS.include?(field)
         next if profile[field].to_s == value.to_s
 
         profile[field] = value
@@ -113,23 +151,102 @@ class ConversationAi::ProfileService
   end
 
   def ask_model(messages, retry_request: false)
+    model_call([
+                 { role: 'system', content: system_prompt },
+                 { role: 'user', content: JSON.generate({
+                   current_contact_name: @contact.name,
+                   current_profile: existing_profile,
+                   current_time: Time.current.in_time_zone('America/Sao_Paulo').iso8601,
+                   conversation_messages: messages,
+                   retry_instruction: retry_request ? 'Responda novamente agora, somente com o objeto JSON obrigatório e sem texto adicional.' : nil
+                 }) }
+               ])
+  end
+
+  # thorough: deep reasoning on the newest model, the usual model if that one
+  # is unavailable. Otherwise the quick reading, without reasoning.
+  def model_call(messages)
     api_key = GlobalAiAssistant::ProviderConfig.api_key
     raise ArgumentError, 'A credencial DeepSeek/OpenRouter da IA global não está configurada.' if api_key.blank?
+    return client(api_key, MODEL, PROVIDER_TIMEOUT_SECONDS, { enabled: false }, nil).call(messages) unless @thorough
 
-    GlobalAiAssistant::OpenRouterClient.new(
-      api_key: api_key,
-      api_base: GlobalAiAssistant::ProviderConfig.api_base,
-      timeout: PROVIDER_TIMEOUT_SECONDS,
-      reasoning: { enabled: false }
-    ).call([
-      { role: 'system', content: system_prompt },
-      { role: 'user', content: JSON.generate({
-        current_contact_name: @contact.name,
-        current_profile: existing_profile,
-        conversation_messages: messages,
-        retry_instruction: retry_request ? 'Responda novamente agora, somente com o objeto JSON obrigatório e sem texto adicional.' : nil
-      }) }
-    ])
+    model = ENV['ROTTA_CONTRACT_AI_MODEL'].presence || THOROUGH_MODEL
+    begin
+      client(api_key, model, THOROUGH_TIMEOUT_SECONDS, { effort: 'high', exclude: true }, THOROUGH_MAX_TOKENS).call(messages)
+    rescue RuntimeError => e
+      raise unless model != MODEL && e.message.match?(/HTTP (?:400|402|403|404|429|5\d\d)/)
+
+      Rails.logger.warn("[ConversationAi::Profile] #{model} unavailable, usual model: #{e.message.first(80)}")
+      client(api_key, MODEL, THOROUGH_TIMEOUT_SECONDS, { effort: 'high', exclude: true }, THOROUGH_MAX_TOKENS).call(messages)
+    end
+  end
+
+  def client(api_key, model, timeout, reasoning, max_tokens)
+    options = { api_key: api_key, api_base: GlobalAiAssistant::ProviderConfig.api_base, timeout: timeout, reasoning: reasoning, model: model }
+    options[:max_tokens] = max_tokens if max_tokens
+    GlobalAiAssistant::OpenRouterClient.new(**options)
+  end
+
+  # Second reading, also with deep reasoning: checks each value the first one
+  # brought against the whole conversation. A correction only counts with a
+  # literal quote; a doubt marks the field for the agent to confirm.
+  def audit!(extracted, messages)
+    candidate = AUDIT_FIELDS.index_with { |field| extracted.dig('profile', field) }
+    response = model_call([
+                            { role: 'system', content: audit_prompt },
+                            { role: 'user', content: JSON.generate({
+                              current_time: Time.current.in_time_zone('America/Sao_Paulo').iso8601,
+                              extracted: candidate,
+                              evidence: extracted['evidence'].to_h.slice(*AUDIT_FIELDS),
+                              conversation_messages: messages
+                            }) }
+                          ])
+    fields = parse_response(response)['fields']
+    return {} unless fields.is_a?(Hash)
+
+    AUDIT_FIELDS.each_with_object({}) do |field, audit|
+      verdict = fields[field]
+      next unless verdict.is_a?(Hash)
+
+      status = verdict['verdict'].to_s
+      evidence = verdict['evidence']
+      if status == 'corrected' && normalise_field(field, verdict['value']) && valid_evidence?(field, evidence, messages)
+        extracted['profile'][field] = verdict['value']
+        extracted['evidence'][field] = evidence
+      elsif status == 'corrected'
+        status = 'uncertain'
+      end
+      audit[field] = { 'verdict' => status, 'reason' => verdict['reason'].to_s.squish.first(220) }
+    end
+  rescue StandardError => e
+    Rails.logger.warn("[ConversationAi::Profile] audit skipped: #{e.class}")
+    {}
+  end
+
+  def audit_prompt
+    <<~PROMPT
+      Você é o auditor do contrato de mudança da Rotta Brasil Express. Recebe a conversa inteira e
+      os dados que outra leitura extraiu. Pense com cuidado, mensagem por mensagem, do começo ao fim,
+      e confira cada campo contra a conversa. A resposta deve ser SOMENTE um objeto JSON, sem markdown.
+
+      Campos: origin_address e destination_address (endereço completo mais recente: logradouro,
+      número, complemento, bairro, cidade/UF, CEP); move_date (data de coleta combinada mais
+      recente); collection_window (janela ou falta de flexibilidade da coleta); budget_value (valor
+      do frete que vale agora: o aceito pelo cliente ou o último orçamento depois de mudanças na
+      lista, na opção escolhida); items (lista completa e atual, com quantidades).
+
+      Para cada campo responda um verdict:
+      - "confirmed": o valor extraído é o mais recente e está certo;
+      - "corrected": está errado ou desatualizado; traga o value certo e evidence com
+        message_id e uma citação literal curta copiada da mensagem;
+      - "uncertain": a conversa é ambígua (ex.: duas opções de valor sem escolha do cliente,
+        endereço incompleto, data não confirmada); explique em reason.
+      Em reason, escreva em português, curto, o motivo que o atendente precisa saber.
+      Nunca invente: sem evidência literal, use "uncertain".
+
+      Formato:
+      {"fields": {"budget_value": {"verdict": "confirmed", "value": null, "evidence": null, "reason": "..."}}}
+    PROMPT
   end
 
   def system_prompt
@@ -141,6 +258,20 @@ class ConversationAi::ProfileService
       Leia toda a cronologia. Quando houver versões conflitantes de um dado, use a declaração
       explícita mais recente do cliente ou da equipe. Não substitua um dado atual por vazio,
       "não informado" ou uma inferência. Se um campo não tiver evidência explícita, retorne null.
+      origin e destination são só "Cidade/UF". origin_address e destination_address são o
+      endereço completo mais recente que o cliente (ou a equipe, confirmando o cliente) informou:
+      logradouro, número, complemento, bairro, cidade/UF e CEP, como aparecem na conversa. Se o
+      cliente mudou o endereço depois, use o mais novo. Uma cidade, bairro ou "Cidade/UF" sozinho
+      não é endereço completo: nesse caso retorne null.
+      budget_value é o valor do frete mais recente que vale para este cliente: o que ele aceitou
+      ou o último orçamento/recálculo enviado depois de mudanças na lista. Se houver opções (com e
+      sem ajudante, com e sem montagem), use a que o cliente escolheu; se ele não escolheu, use a
+      do último orçamento e cite essa mensagem. Valores de desconto recusados ou orçamentos
+      anteriores a um recálculo não valem.
+      move_date é a data de coleta combinada mais recente. collection_window descreve a
+      flexibilidade da coleta como foi combinada: a janela (ex.: "coleta entre 27 e 31/12") ou
+      "sem flexibilidade, só no dia 29/12" quando o cliente disse que só pode naquele dia.
+      items é a lista completa e atual, com quantidades, depois de todas as inclusões e retiradas.
       Para cada campo não nulo, informe em evidence uma mensagem existente e uma citação literal
       curta dessa mensagem. A citação precisa ser copiável do conteúdo da mensagem.
       O nome só pode ser alterado quando o nome real estiver explicitamente informado na conversa.
@@ -162,7 +293,10 @@ class ConversationAi::ProfileService
         "profile": {
           "origin": string|null,
           "destination": string|null,
+          "origin_address": string|null,
+          "destination_address": string|null,
           "move_date": string|null,
+          "collection_window": string|null,
           "budget_value": string|null,
           "items": string|null,
           "observations": string|null,
@@ -220,7 +354,7 @@ class ConversationAi::ProfileService
       current_valid = normalise_field(field, result['profile'][field]) &&
                       valid_evidence?(field, current_evidence, messages)
       if current_valid
-        return unless ROUTE_FIELDS.include?(field)
+        return unless ROUTE_FIELDS.include?(field) || ADDRESS_FIELDS.include?(field)
 
         current_index = messages.index { |item| item[:id].to_s == current_evidence['message_id'].to_s }
         return if current_index > messages.index(message)
@@ -275,6 +409,13 @@ class ConversationAi::ProfileService
       fill_profile.call(field, match[:value], message, match[:quote])
     end
 
+    { 'origin_address' => ORIGIN_LABEL, 'destination_address' => DESTINATION_LABEL }.each do |field, label|
+      next unless (found = latest_message_with.call { |content| labelled_address(content, label) })
+
+      message, match = found
+      fill_profile.call(field, match[:value], message, match[:quote])
+    end
+
     if (found = latest_message_with.call { |content| content.match(/Carga \(origem\):\s*Por conta do cliente/i) })
       message, = found
       fill_profile.call('helpers_origin', 0, message, message[:content].to_s.lines.find { |line| line.match?(/Carga \(origem\):\s*Por conta do cliente/i) }&.strip || message[:content])
@@ -305,9 +446,29 @@ class ConversationAi::ProfileService
     { value: value, quote: match[0].strip }
   end
 
+  # "Origem: Avenida Blumenau, 891, Rota do Sol, Sorriso/MT", "Anotei a origem: ...",
+  # "Endereço de destino: ...". The quote summaries ("Origem: Sorriso/MT") are
+  # not full addresses and never match.
+  def labelled_address(content, label)
+    content.to_s.each_line do |line|
+      plain = line.gsub(/[*_~]/, ' ').squish
+      match = plain.match(/(?:\A|[\s(\d.)-])#{label.source}\s*:\s*(.+)\z/i)
+      next unless match
+
+      value = match[1].split(/\.\s+(?=(?:Agora|Me |E |Só |Pode|Qualquer|Assim|Vou|Segue|Obrigad))/).first.to_s
+      value = value.sub(/[\s.,;]+\z/, '').squish
+      next unless self.class.full_address?(value)
+
+      quote = line.strip
+      return { value: value.truncate(300), quote: quote } if quote.present?
+    end
+    nil
+  end
+
   def deterministic_profile_complete?(extracted, messages)
     profile = extracted['profile'] || {}
     fields = @route_only ? ROUTE_FIELDS : CORE_PROFILE_FIELDS
+    fields += ADDRESS_FIELDS if @with_addresses
     fields.all? do |field|
       normalise_field(field, profile[field]).present? && valid_evidence?(field, extracted['evidence'][field], messages)
     end

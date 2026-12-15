@@ -7,14 +7,19 @@ class Rotta::ClosedRouteJob < ApplicationJob
   LABEL = 'clientes-fechados'.freeze
   PROFILE_KEY = 'rotta_move_profile'.freeze
   ROUTE_FIELDS = %w[origin destination].freeze
+  ADDRESS_FIELDS = %w[origin_address destination_address].freeze
   ATTEMPT_TTL = 7.days.to_i
 
-  def perform(conversation_id = nil)
+  # address_changed: a closed client sent what looks like an address; the full
+  # addresses are read again even when the profile already has some.
+  def perform(conversation_id = nil, address_changed = false)
     return unless defined?(ConversationAi::ProfileService)
     return pending.each { |conversation| self.class.perform_later(conversation.id) } if conversation_id.nil?
 
     conversation = Conversation.find_by(id: conversation_id)
-    fill(conversation) if conversation&.label_list&.include?(LABEL) && route_missing?(conversation)
+    return unless conversation&.label_list&.include?(LABEL)
+
+    fill(conversation) if address_changed || route_missing?(conversation)
   end
 
   private
@@ -26,7 +31,7 @@ class Rotta::ClosedRouteJob < ApplicationJob
 
   def route_missing?(conversation)
     profile = conversation.contact&.custom_attributes.to_h[PROFILE_KEY].to_h
-    conversation.contact.present? && ROUTE_FIELDS.any? { |field| profile[field].blank? }
+    conversation.contact.present? && (ROUTE_FIELDS + ADDRESS_FIELDS).any? { |field| profile[field].blank? }
   end
 
   # A conversation that did not confirm the route is only read again after a
@@ -37,7 +42,8 @@ class Rotta::ClosedRouteJob < ApplicationJob
     return if Redis::Alfred.get(key) == last_message_id
 
     Redis::Alfred.set(key, last_message_id, ex: ATTEMPT_TTL)
-    result = ConversationAi::ProfileService.new(conversation: conversation, user: nil, route_only: true, only_missing: true).call
+    result = ConversationAi::ProfileService.new(conversation: conversation, user: nil, route_only: true, only_missing: true,
+                                                with_addresses: true).call
     Redis::Alfred.delete(key) if result[:partial]
   rescue StandardError => e
     Redis::Alfred.delete(key) if key

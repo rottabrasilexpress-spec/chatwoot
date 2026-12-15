@@ -102,7 +102,7 @@
       "FILL_ITEMS": "Lista de itens",
       "FILL_HELPERS": "Ajudantes",
       "FILL_VALUE": "Valor atual",
-      "SAFE": "Nada é salvo nem enviado para assinatura sem você. Confira as datas no hub antes de salvar.",
+      "SAFE": "Nada é salvo nem enviado para assinatura sem você. Confira no hub os dados amarelos e vermelhos antes de salvar.",
       "WORKING": "Lendo a conversa e enviando o documento ao hub. Leva alguns segundos.",
       "PREPARING": "Preparando...",
       "CONFIRM": "Abrir no hub",
@@ -112,7 +112,45 @@
       "STEP_CHAT": "Lendo a conversa e enviando o documento",
       "STEP_OPEN": "Abrindo o cadastro no hub",
       "STEP_READ": "Lendo o documento do cliente",
-      "STEP_DATES": "Conferir as datas no chat"
+      "STEP_DATES": "Conferir as datas no chat",
+      "CHECK_LABEL": "Conferência antes do contrato",
+      "CHECK_READING": "A IA está lendo a conversa inteira e conferindo cada dado. Pode levar até 2 minutos.",
+      "CHECK_ELAPSED": "{s} s",
+      "CHECK_FAILED": "Não deu para conferir a conversa agora. O hub abre com o que já está salvo: confira tudo lá.",
+      "CHECK_PARTIAL": "A IA não respondeu: os dados vieram das regras fixas. Confira tudo no hub.",
+      "CHECK_SUMMARY": "{ok} confirmados · {check} para conferir · {missing} faltando",
+      "CHECK_HINT": "Confira os itens amarelos e vermelhos no hub antes de salvar e enviar.",
+      "SKIP_WAIT": "Abrir sem esperar",
+      "STATUS": {
+        "ok": "Confirmado",
+        "check": "Confira",
+        "missing": "Falta"
+      },
+      "ROWS": {
+        "origin_address": "Endereço de coleta",
+        "destination_address": "Endereço de entrega",
+        "collection_date": "Data da coleta",
+        "collection_window": "Janela de coleta",
+        "delivery_date": "Data de entrega",
+        "freight_value": "Valor do frete",
+        "items": "Lista de itens"
+      },
+      "NOTES": {
+        "client": "O cliente informou no chat.",
+        "team": "Anotado pela equipe. Confira com o cliente.",
+        "city_only": "Só há a cidade na conversa. Peça o endereço completo.",
+        "scheduled": "Agendada no chat.",
+        "chat_text": "Combinado na conversa; confira.",
+        "none": "Não encontrado na conversa.",
+        "latest": "Último valor combinado.",
+        "several": "Outros valores depois desse: {others}.",
+        "unverified": "A IA não achou a mensagem de origem; confira.",
+        "count": "{n} itens",
+        "audit": "A IA ficou em dúvida.",
+        "window_none": "Nenhuma janela combinada."
+      },
+      "AI_SAYS": "IA: {reason}",
+      "SHOW_ITEMS": "Ver itens"
     },
     "INVENTORY": {
       "TITLE": "Inventário",
