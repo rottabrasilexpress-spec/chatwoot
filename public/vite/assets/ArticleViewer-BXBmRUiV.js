@@ -1,0 +1,2 @@
+import{_ as r}from"./IframeLoader-DkSFxm2L.js";import{_ as t,j as n,o as s,e as a,k as c}from"./_plugin-vue_export-helper-Bf91QvGc.js";import"./useBranding-Dcp0vlle.js";import"./utils.esm-DWpnpIsO.js";const i={name:"ArticleViewer",components:{IframeLoader:r}},l={class:"bg-n-solid-1 h-full"};function m(e,_,p,f,d,u){const o=n("IframeLoader");return s(),a("div",l,[c(o,{url:e.$route.query.link},null,8,["url"])])}const L=t(i,[["render",m]]);export{L as default};
+//# sourceMappingURL=ArticleViewer-BXBmRUiV.js.map
