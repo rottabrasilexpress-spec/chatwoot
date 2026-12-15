@@ -146,8 +146,39 @@ const itemStyle = computed(() =>
   font-weight: 600;
 }
 
+.rotta-nav-item :deep([data-test-id='sidebar-unread-badge']) {
+  min-width: 1.5rem;
+  height: 1.25rem;
+  padding: 0 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: rgb(var(--slate-12));
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08);
+}
+
+/* O número leva a cor da etapa, escurecida para ler bem no fundo areia */
 .rotta-nav-item.has-color :deep([data-test-id='sidebar-unread-badge']) {
-  color: var(--rotta-nav-color);
-  background: color-mix(in srgb, var(--rotta-nav-color) 13%, transparent);
+  color: color-mix(in srgb, var(--rotta-nav-color) 58%, #241a10);
+}
+
+:global(.dark) .rotta-nav-item :deep([data-test-id='sidebar-unread-badge']) {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+:global(.dark)
+  .rotta-nav-item.has-color
+  :deep([data-test-id='sidebar-unread-badge']) {
+  color: color-mix(in srgb, var(--rotta-nav-color) 55%, #ffffff);
+}
+
+/* No item aberto (terracota) o número fica branco */
+.rotta-nav-item.is-active :deep([data-test-id='sidebar-unread-badge']),
+.rotta-nav-item.active :deep([data-test-id='sidebar-unread-badge']) {
+  color: #fff !important;
+  background: rgb(255 255 255 / 0.24) !important;
+  box-shadow: none;
 }
 </style>

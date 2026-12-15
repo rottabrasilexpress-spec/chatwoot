@@ -99,95 +99,243 @@ const timing = ({ days_until: days, reminder_kind: kind }) =>
     <dialog
       ref="dialog"
       aria-labelledby="pickup-reminder-title"
-      class="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-n-amber-6 bg-n-surface-1 text-n-slate-12 shadow-2xl backdrop:bg-black/50"
+      class="rotta-mac-alert m-auto w-[calc(100%-2rem)] max-w-[25rem] text-n-slate-12"
       @cancel.prevent
     >
-      <div class="p-5 sm:p-6">
-        <div class="mb-4 flex items-center gap-3">
-          <span
-            class="grid size-11 shrink-0 place-items-center rounded-xl bg-n-amber-4 text-n-amber-11"
-          >
-            <Icon icon="i-lucide-bell-ring" class="size-5" />
+      <div class="px-5 pb-5 pt-6">
+        <div class="flex flex-col items-center text-center">
+          <span class="rotta-mac-alert__icon">
+            <Icon icon="i-lucide-bell-ring" class="size-6" />
           </span>
-          <div>
-            <h2 id="pickup-reminder-title" class="text-lg font-semibold">
-              {{ $t('ROTTA_PICKUP.REMINDER') }}
-            </h2>
-            <p class="text-sm text-n-slate-11">
-              {{ $t('ROTTA_PICKUP.REMINDER_DESCRIPTION') }}
-            </p>
-          </div>
+          <h2
+            id="pickup-reminder-title"
+            class="mt-3 text-[15px] font-semibold tracking-[-0.01em]"
+          >
+            {{ $t('ROTTA_PICKUP.REMINDER') }}
+          </h2>
+          <p class="mt-1 text-[13px] leading-snug text-n-slate-11">
+            {{ $t('ROTTA_PICKUP.REMINDER_DESCRIPTION') }}
+          </p>
         </div>
-        <ul class="max-h-[45vh] space-y-2 overflow-auto">
+        <ul class="rotta-mac-alert__list mt-4 max-h-[45vh] overflow-auto">
           <li
             v-for="item in reminders"
             :key="item.id + '-' + (item.reminder_kind || 'pickup')"
-            class="rounded-xl border px-3 py-2.5"
+            class="rotta-mac-alert__row"
             :class="
-              item.reminder_kind === 'delivery'
-                ? 'border-n-blue-5 bg-n-blue-2'
-                : 'border-n-amber-5 bg-n-amber-2'
+              item.reminder_kind === 'delivery' ? 'is-delivery' : 'is-pickup'
             "
           >
-            <div
-              class="flex flex-wrap items-center justify-between gap-1 text-xs font-semibold"
-              :class="
-                item.reminder_kind === 'delivery'
-                  ? 'text-n-blue-11'
-                  : 'text-n-amber-11'
-              "
-            >
-              <span class="flex items-center gap-1.5">
-                <Icon
-                  :icon="
-                    item.reminder_kind === 'delivery'
-                      ? 'i-lucide-package-check'
-                      : 'i-lucide-calendar-days'
-                  "
-                  class="size-4"
-                />
+            <span class="rotta-mac-alert__glyph" aria-hidden="true">
+              <Icon
+                :icon="
+                  item.reminder_kind === 'delivery'
+                    ? 'i-lucide-package-check'
+                    : 'i-lucide-truck'
+                "
+                class="size-4"
+              />
+            </span>
+            <div class="min-w-0 flex-1">
+              <p class="truncate text-[13px] font-semibold">
+                {{ splitPickupName(item.name, item.date_label)[0] }}
+              </p>
+              <p class="text-xs tabular-nums text-n-slate-11">
                 {{
                   item.reminder_kind === 'delivery'
                     ? $t('ROTTA_PICKUP.DELIVERY_DATE')
                     : $t('ROTTA_PICKUP.DATE')
                 }}
-              </span>
-              <span>{{ timing(item) }}</span>
+                {{ '·' }}
+                {{
+                  item.reminder_kind === 'delivery'
+                    ? pickupDateLabel(item.reminder_on)
+                    : pickupDateLabel(item.starts_on, item.ends_on)
+                }}
+              </p>
+              <p
+                v-if="item.note"
+                class="mt-0.5 break-words text-xs text-n-slate-11"
+              >
+                {{ item.note }}
+              </p>
             </div>
-            <p class="mt-1 break-words text-sm font-semibold">
-              {{ splitPickupName(item.name, item.date_label)[0] }}
-            </p>
-            <p class="text-xs tabular-nums text-n-slate-11">
-              {{
-                item.reminder_kind === 'delivery'
-                  ? pickupDateLabel(item.reminder_on)
-                  : pickupDateLabel(item.starts_on, item.ends_on)
-              }}
-            </p>
-            <p
-              v-if="item.note"
-              class="mt-1 break-words text-xs text-n-slate-11"
-            >
-              {{ item.note }}
-            </p>
+            <span class="rotta-mac-alert__when">{{ timing(item) }}</span>
           </li>
         </ul>
-        <p v-if="error" role="alert" class="mt-3 text-sm text-n-ruby-11">
+        <p
+          v-if="error"
+          role="alert"
+          class="mt-3 text-center text-[13px] text-n-ruby-11"
+        >
           {{ $t('ROTTA_PICKUP.ACK_ERROR') }}
         </p>
-        <div class="mt-5 flex justify-end">
-          <button
-            type="button"
-            :disabled="acknowledging"
-            class="rounded-lg bg-n-brand px-5 py-2 text-sm font-semibold text-white disabled:opacity-50"
-            @click="acknowledge"
-          >
-            {{
-              acknowledging ? $t('ROTTA_PICKUP.ACKING') : $t('ROTTA_PICKUP.OK')
-            }}
-          </button>
-        </div>
+        <button
+          type="button"
+          :disabled="acknowledging"
+          class="rotta-mac-alert__button mt-5"
+          @click="acknowledge"
+        >
+          {{
+            acknowledging ? $t('ROTTA_PICKUP.ACKING') : $t('ROTTA_PICKUP.OK')
+          }}
+        </button>
       </div>
     </dialog>
   </Teleport>
 </template>
+
+<style scoped>
+/* Alerta no padrão do macOS 26: vidro, ícone no topo, lista agrupada e
+   botão em cápsula. Coleta em verde e entrega em vermelho, como na rota. */
+.rotta-mac-alert {
+  border: 0;
+  border-radius: 26px;
+  padding: 0;
+  background: var(--mac-glass-strong, rgb(var(--solid-1)));
+  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.5),
+    0 0 0 0.5px rgb(0 0 0 / 0.12),
+    0 24px 60px rgb(0 0 0 / 0.22);
+}
+
+.rotta-mac-alert[open] {
+  animation: rotta-alert-in 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rotta-mac-alert::backdrop {
+  background: rgb(0 0 0 / 0.28);
+  backdrop-filter: blur(2px);
+}
+
+.rotta-mac-alert__icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 14px;
+  color: #fff;
+  background: rgb(var(--brand));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.rotta-mac-alert__list {
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.65);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08);
+}
+
+.rotta-mac-alert__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.rotta-mac-alert__row + .rotta-mac-alert__row {
+  box-shadow: inset 0 0.5px 0 rgb(0 0 0 / 0.08);
+}
+
+.rotta-mac-alert__glyph {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  color: #fff;
+}
+
+.is-pickup .rotta-mac-alert__glyph {
+  background: #3f8a5a;
+}
+
+.is-delivery .rotta-mac-alert__glyph {
+  background: #b5473d;
+}
+
+.rotta-mac-alert__when {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.is-pickup .rotta-mac-alert__when {
+  color: #2f6b45;
+  background: rgb(63 138 90 / 0.13);
+}
+
+.is-delivery .rotta-mac-alert__when {
+  color: #94372f;
+  background: rgb(181 71 61 / 0.12);
+}
+
+.rotta-mac-alert__button {
+  display: block;
+  width: 100%;
+  height: 2.25rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgb(var(--brand));
+  transition: filter 120ms ease;
+}
+
+.rotta-mac-alert__button:active {
+  filter: brightness(0.9);
+}
+
+.rotta-mac-alert__button:disabled {
+  opacity: 0.5;
+}
+
+.rotta-mac-alert__button:focus-visible {
+  outline: 3px solid var(--mac-focus, rgb(var(--brand) / 0.4));
+  outline-offset: 2px;
+}
+
+:global(.dark) .rotta-mac-alert {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 0 0 0.5px rgb(255 255 255 / 0.1),
+    0 24px 60px rgb(0 0 0 / 0.5);
+}
+
+:global(.dark) .rotta-mac-alert__list {
+  background: rgb(255 255 255 / 0.06);
+  box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+:global(.dark) .rotta-mac-alert__row + .rotta-mac-alert__row {
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.08);
+}
+
+:global(.dark) .is-pickup .rotta-mac-alert__when {
+  color: #8fd3a6;
+  background: rgb(63 138 90 / 0.25);
+}
+
+:global(.dark) .is-delivery .rotta-mac-alert__when {
+  color: #f0a69d;
+  background: rgb(181 71 61 / 0.25);
+}
+
+@keyframes rotta-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-mac-alert[open] {
+    animation: none;
+  }
+}
+</style>
