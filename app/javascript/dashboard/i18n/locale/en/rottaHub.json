@@ -355,7 +355,9 @@
         "FOUR_HINT": "Pick the Rotta Controller WhatsApp folder.",
         "FIVE": "Reload the chat (F5)",
         "FIVE_HINT": "The card then shows \"Extension on\". Keep WhatsApp Web logged in on that browser."
-      }
+      },
+      "WELCOME_SAVED": "Saved: used for every next group. The driver's name and the cities change by themselves.",
+      "WELCOME_HINT": "Edit freely: the text is saved and used for every group."
     }
   },
   "ROTTA_MESSAGE": {

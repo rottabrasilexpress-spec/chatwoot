@@ -7,6 +7,8 @@ import {
   defaultWelcome,
   normalizePhone,
   parseMoney,
+  welcomeToTemplate,
+  fillWelcome,
 } from '../driverGroup';
 
 const decodeLink = link => {
@@ -78,5 +80,26 @@ describe('driverGroup', () => {
     });
     expect(text).toContain('Olá, Ademir!');
     expect(text).toContain('Irecê - BA ▶️ Diadema - SP');
+  });
+
+  it('keeps an edited welcome as a template for the next groups', () => {
+    const first = {
+      driverName: 'DERMIR SOUZA',
+      origin: 'João Pessoa/PB',
+      destination: 'Palhoça/SC',
+    };
+    const edited =
+      'Fala, Dermir! Frete João Pessoa - PB ▶️ Palhoça - SC. Dermirson não muda.';
+    const template = welcomeToTemplate(edited, first);
+    expect(template).toBe(
+      'Fala, {motorista}! Frete {origem} ▶️ {destino}. Dermirson não muda.'
+    );
+    expect(
+      fillWelcome(template, {
+        driverName: 'ANA LIMA',
+        origin: 'Irecê/BA',
+        destination: 'Diadema/SP',
+      })
+    ).toBe('Fala, Ana! Frete Irecê - BA ▶️ Diadema - SP. Dermirson não muda.');
   });
 });

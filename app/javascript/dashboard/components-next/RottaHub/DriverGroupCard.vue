@@ -6,6 +6,10 @@ import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useRottaWhatsApp } from 'dashboard/composables/useRottaWhatsApp';
 import {
   defaultWelcome,
+  fillWelcome,
+  savedWelcome,
+  saveWelcome,
+  welcomeToTemplate,
   formatMoney,
   groupJob,
   groupLink,
@@ -42,8 +46,16 @@ const destination = computed(() => profile.value.destination || '');
 const value = ref(formatMoney(profile.value.driver_value) || '');
 const nameEdited = ref(false);
 const name = ref('');
-const welcomeEdited = ref(false);
+// The saved welcome (edited once, used for every group) wins over the
+// default; the driver's name and the cities are filled in for this group.
+const welcomeTemplate = ref(savedWelcome());
+const welcomeEdited = ref(Boolean(welcomeTemplate.value));
 const welcome = ref('');
+const welcomeContext = computed(() => ({
+  driverName: props.driverName,
+  origin: origin.value,
+  destination: destination.value,
+}));
 
 const suggestedName = computed(() =>
   groupName({
@@ -67,12 +79,28 @@ watch(
   { immediate: true }
 );
 watch(
-  suggestedWelcome,
-  next => {
-    if (!welcomeEdited.value) welcome.value = next;
+  [suggestedWelcome, welcomeContext],
+  ([next]) => {
+    welcome.value = welcomeTemplate.value
+      ? fillWelcome(welcomeTemplate.value, welcomeContext.value)
+      : next;
   },
   { immediate: true }
 );
+const welcomeSaved = ref(false);
+let welcomeSaveTimer = null;
+const onWelcomeInput = () => {
+  welcomeEdited.value = true;
+  welcomeTemplate.value = welcomeToTemplate(
+    welcome.value,
+    welcomeContext.value
+  );
+  clearTimeout(welcomeSaveTimer);
+  welcomeSaveTimer = setTimeout(() => {
+    saveWelcome(welcomeTemplate.value);
+    welcomeSaved.value = true;
+  }, 500);
+};
 
 const phone = computed(() => normalizePhone(props.driverPhone));
 const money = computed(() => parseMoney(value.value));
@@ -169,11 +197,19 @@ const resetName = () => {
   name.value = suggestedName.value;
 };
 const resetWelcome = () => {
+  clearTimeout(welcomeSaveTimer);
   welcomeEdited.value = false;
+  welcomeSaved.value = false;
+  welcomeTemplate.value = '';
+  saveWelcome('');
   welcome.value = suggestedWelcome.value;
 };
 
 onBeforeUnmount(() => {
+  if (welcomeSaveTimer) {
+    clearTimeout(welcomeSaveTimer);
+    if (welcomeEdited.value) saveWelcome(welcomeTemplate.value);
+  }
   clearTimeout(silenceTimer);
   clearTimeout(copiedTimer);
 });
@@ -346,8 +382,15 @@ onBeforeUnmount(() => {
           rows="5"
           maxlength="4000"
           class="rotta-group-input !mb-0 !h-auto resize-y leading-relaxed"
-          @input="welcomeEdited = true"
+          @input="onWelcomeInput"
         />
+        <span class="text-xs text-n-slate-10" role="status">
+          {{
+            welcomeEdited
+              ? t('ROTTA_HUB.GROUP.WELCOME_SAVED')
+              : t('ROTTA_HUB.GROUP.WELCOME_HINT')
+          }}
+        </span>
       </label>
 
       <div

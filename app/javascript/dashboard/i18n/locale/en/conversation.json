@@ -442,7 +442,10 @@
         "REMOVE_PREVIEW": "Remove quoted email thread",
         "COLLAPSE": "Collapse preview",
         "EXPAND": "Expand preview"
-      }
+      },
+      "REPLY_TO_YOU": "You",
+      "RESIZE": "Message box height",
+      "RESIZE_HINT": "Drag to change the height · double-click to reset"
     },
     "VISIBLE_TO_AGENTS": "Private Note: Only visible to you and your team",
     "CHANGE_STATUS": "Conversation status changed",

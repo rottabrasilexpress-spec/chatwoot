@@ -355,7 +355,9 @@
         "FOUR_HINT": "No Edge: \"Carregar descompactada\". Escolha a pasta Rotta Controller WhatsApp.",
         "FIVE": "Recarregue o chat (F5)",
         "FIVE_HINT": "O cartão passa a mostrar \"Extensão ativa\". Deixe o WhatsApp Web conectado nesse navegador."
-      }
+      },
+      "WELCOME_SAVED": "Salva: usada em todos os próximos grupos. O nome do motorista e as cidades mudam sozinhos.",
+      "WELCOME_HINT": "Edite à vontade: o texto fica salvo e passa a ser usado em todos os grupos."
     }
   },
   "ROTTA_MESSAGE": {

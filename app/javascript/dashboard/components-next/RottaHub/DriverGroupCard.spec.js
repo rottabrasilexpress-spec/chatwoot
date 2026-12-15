@@ -57,6 +57,7 @@ const button = (wrapper, label) =>
 describe('DriverGroupCard', () => {
   let posted;
   beforeEach(() => {
+    localStorage.clear();
     delete document.documentElement.dataset.rottaWa;
     posted = [];
     vi.spyOn(window, 'postMessage').mockImplementation(message => {
@@ -99,7 +100,11 @@ describe('DriverGroupCard', () => {
     expect(phones).not.toContain('5511900001111');
     expect(request.job.welcome).toContain('Olá, Dermir!');
 
-    fromExtension({ type: 'rotta-wa:status', id: request.id, status: 'creating' });
+    fromExtension({
+      type: 'rotta-wa:status',
+      id: request.id,
+      status: 'creating',
+    });
     await flushPromises();
     expect(wrapper.text()).toContain('ROTTA_HUB.GROUP.STEP.CREATING');
 
@@ -152,5 +157,32 @@ describe('DriverGroupCard', () => {
   it('says when the driver WhatsApp is missing', () => {
     const wrapper = mountCard({ driverPhone: '' });
     expect(wrapper.text()).toContain('ROTTA_HUB.GROUP.NEED_PHONE');
+  });
+
+  it('saves an edited welcome and uses it for the next driver', async () => {
+    vi.useFakeTimers();
+    const wrapper = mountCard();
+    const box = wrapper.find('textarea');
+    await box.setValue('Oi Dermir, frete João Pessoa - PB ▶️ Palhoça - SC.');
+    vi.advanceTimersByTime(600);
+    wrapper.unmount();
+    vi.useRealTimers();
+
+    const next = mountCard({
+      driverName: 'ANA LIMA',
+      contact: {
+        custom_attributes: {
+          rotta_move_profile: {
+            origin: 'Irecê/BA',
+            destination: 'Diadema/SP',
+            driver_value: '3000',
+          },
+        },
+      },
+    });
+    expect(next.find('textarea').element.value).toBe(
+      'Oi Ana, frete Irecê - BA ▶️ Diadema - SP.'
+    );
+    expect(next.text()).toContain('ROTTA_HUB.GROUP.WELCOME_SAVED');
   });
 });

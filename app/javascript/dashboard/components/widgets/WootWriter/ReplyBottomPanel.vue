@@ -424,9 +424,8 @@ export default {
       <NextButton
         v-if="showMicInsteadOfSend"
         v-tooltip.top-end="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
-        icon="i-ph-microphone"
-        slate
-        ghost
+        icon="i-ph-microphone-fill"
+        teal
         md
         class="rotta-mic-send flex-shrink-0"
         data-test="audio-recorder-button"
@@ -435,12 +434,15 @@ export default {
       />
       <NextButton
         v-else-if="showSendButton"
-        :label="sendButtonText"
+        v-tooltip.top-end="sendButtonText"
+        icon="i-ph-paper-plane-right-fill"
         type="submit"
-        sm
-        :color="isNote ? 'amber' : 'blue'"
+        md
+        :color="isNote ? 'amber' : 'teal'"
         :disabled="isSendDisabled"
-        class="flex-shrink-0"
+        :aria-label="sendButtonText"
+        class="rotta-send flex-shrink-0"
+        data-test="send-button"
         @click="onSend"
       />
     </div>
@@ -448,20 +450,101 @@ export default {
 </template>
 
 <style lang="scss" scoped>
+/* macOS toolbar: the tools sit in one soft capsule; send and the
+   microphone are one round accent button on the right, like WhatsApp. */
 .left-wrap {
-  @apply items-center flex gap-1;
+  @apply items-center flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  background: rgb(var(--slate-12) / 0.045);
+  border-radius: 999px;
 }
 
-.right-wrap {
-  @apply flex ms-auto;
+.left-wrap > button,
+.left-wrap :deep(.rotta-attach__trigger) {
+  display: grid;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  place-items: center;
+  color: rgb(var(--slate-11));
+  border-radius: 999px;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.left-wrap,
-.right-wrap {
-  :deep(button) {
-    min-width: 3rem;
-    min-height: 3rem;
+.left-wrap > button :deep([class*='i-ph-']),
+.left-wrap :deep(.rotta-attach__trigger [class*='i-']) {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .left-wrap > button:hover:enabled,
+  .left-wrap :deep(.rotta-attach__trigger:hover:enabled) {
+    color: rgb(var(--slate-12));
+    background: rgb(var(--slate-12) / 0.08);
   }
+}
+
+.left-wrap > button:active:enabled,
+.left-wrap :deep(.rotta-attach__trigger:active:enabled) {
+  transform: scale(0.94);
+}
+
+@media (pointer: coarse) {
+  .left-wrap > button,
+  .left-wrap :deep(.rotta-attach__trigger) {
+    width: 2.75rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    min-height: 2.75rem;
+  }
+}
+
+.right-wrap {
+  @apply flex items-center ms-auto;
+}
+
+.right-wrap > :is(.rotta-mic-send, .rotta-send) {
+  width: 2.75rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  transition:
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms ease;
+}
+
+.right-wrap > .rotta-mic-send {
+  color: #fff;
+  background: rgb(var(--teal-9));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .right-wrap > .rotta-mic-send:hover {
+    background: rgb(var(--teal-10));
+  }
+}
+
+.right-wrap > :is(.rotta-mic-send, .rotta-send):active:enabled {
+  transform: scale(0.94);
+}
+
+.right-wrap > :is(.rotta-mic-send, .rotta-send) :deep([class*='i-ph-']) {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+.right-wrap > .rotta-send:disabled {
+  opacity: 0.45;
 }
 
 :deep(.file-uploads) {
@@ -472,10 +555,6 @@ export default {
   &:hover button {
     @apply enabled:bg-n-slate-9/20;
   }
-}
-
-.right-wrap :deep(.rotta-mic-send) {
-  border-radius: 9999px;
 }
 
 .rotta-hidden-upload {

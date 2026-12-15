@@ -351,7 +351,10 @@
         "REMOVE_PREVIEW": "Remover o encadeamento de e-mails citado",
         "COLLAPSE": "Recolher a prévia",
         "EXPAND": "Expandir a prévia"
-      }
+      },
+      "REPLY_TO_YOU": "Você",
+      "RESIZE": "Altura do campo de mensagem",
+      "RESIZE_HINT": "Arraste para mudar a altura · duplo clique volta ao normal"
     },
     "VISIBLE_TO_AGENTS": "Mensagem Privada: Apenas visível para você e seu time",
     "CHANGE_STATUS": "Estado da conversa mudou",

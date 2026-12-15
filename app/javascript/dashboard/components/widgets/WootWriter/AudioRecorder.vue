@@ -577,8 +577,8 @@ defineExpose({
 }
 
 .rotta-voice-bar__btn {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   color: rgb(var(--slate-11));
   background: transparent;
 }
@@ -598,18 +598,20 @@ defineExpose({
 }
 
 .rotta-voice-bar__send {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   color: #fff;
-  background: rgb(var(--brand));
+  background: rgb(var(--teal-9));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 .rotta-voice-bar__send:hover:enabled {
-  background: rgb(var(--brand) / 0.92);
+  background: rgb(var(--teal-10));
 }
 
 .rotta-voice-bar__send:active:enabled {
-  background: rgb(var(--brand) / 0.82);
+  background: rgb(var(--teal-10));
+  transform: scale(0.94);
 }
 
 .rotta-voice-bar__btn:focus-visible,

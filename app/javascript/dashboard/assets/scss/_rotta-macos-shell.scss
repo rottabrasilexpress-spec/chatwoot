@@ -112,6 +112,12 @@
         0 0 0 2px var(--mac-focus),
         var(--mac-shadow);
     }
+
+    // Height picked with the grab bar on the composer's top edge
+    &.rotta-composer--sized .ProseMirror-woot-style {
+      min-height: var(--rotta-editor-height) !important;
+      max-height: var(--rotta-editor-height) !important;
+    }
   }
 }
 

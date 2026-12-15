@@ -82,6 +82,61 @@ export const defaultWelcome = ({ driverName, origin, destination }) => {
   ].join('\n');
 };
 
+// The welcome the team saved: written once, used for every group. The
+// driver's first name and the cities are kept as {motorista}, {origem} and
+// {destino}, so each new group gets its own.
+const WELCOME_KEY = 'rotta.groupWelcome';
+const TOKENS = ['motorista', 'origem', 'destino'];
+
+const welcomeValues = ({ driverName, origin, destination }) => ({
+  motorista: firstName(driverName),
+  origem: place(origin),
+  destino: place(destination),
+});
+
+export const welcomeToTemplate = (text, context) => {
+  const values = welcomeValues(context);
+  let template = String(text || '');
+  // Longest first, so "São Paulo - SP" is not cut by a shorter value.
+  const escape = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  TOKENS.filter(key => values[key] && values[key].length >= 3)
+    .sort((a, b) => values[b].length - values[a].length)
+    .forEach(key => {
+      // Whole words only: "Ana" must not turn "Ananias" into "{motorista}nias".
+      const word = new RegExp(
+        `(?<![\\p{L}\\p{N}])${escape(values[key])}(?![\\p{L}\\p{N}])`,
+        'gu'
+      );
+      template = template.replace(word, `{${key}}`);
+    });
+  return template;
+};
+
+export const fillWelcome = (template, context) => {
+  const values = welcomeValues(context);
+  return String(template || '').replace(
+    /\{(motorista|origem|destino)\}/g,
+    (_, key) => values[key] || ''
+  );
+};
+
+export const savedWelcome = () => {
+  try {
+    return localStorage.getItem(WELCOME_KEY) || '';
+  } catch (error) {
+    return '';
+  }
+};
+
+export const saveWelcome = template => {
+  try {
+    if (template) localStorage.setItem(WELCOME_KEY, template);
+    else localStorage.removeItem(WELCOME_KEY);
+  } catch (error) {
+    // Private mode: the text lasts until the page reloads.
+  }
+};
+
 export const groupParticipants = ({ driverPhone, driverName }) => [
   {
     label: driverName ? `Motorista (${firstName(driverName)})` : 'Motorista',

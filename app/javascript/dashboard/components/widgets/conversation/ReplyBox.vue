@@ -7,6 +7,7 @@ import { useTrack } from 'dashboard/composables';
 import keyboardEventListenerMixins from 'shared/mixins/keyboardEventListenerMixins';
 
 import ReplyToMessage from './ReplyToMessage.vue';
+import ComposerResizeHandle from './ComposerResizeHandle.vue';
 import AttachmentPreview from 'dashboard/components/widgets/AttachmentsPreview.vue';
 import ReplyTopPanel from 'dashboard/components/widgets/WootWriter/ReplyTopPanel.vue';
 import ReplyEmailHead from './ReplyEmailHead.vue';
@@ -85,6 +86,7 @@ export default {
     ReplyBottomPanel,
     ReplyEmailHead,
     ReplyToMessage,
+    ComposerResizeHandle,
     ReplyTopPanel,
     ContentTemplates,
     WhatsappTemplates,
@@ -1693,6 +1695,7 @@ export default {
 <template>
   <ReplyBoxBanner />
   <div ref="replyEditor" class="reply-box" :class="replyBoxClass">
+    <ComposerResizeHandle />
     <ReplyTopPanel
       :mode="replyType"
       :conversation-id="conversationId"

@@ -142,7 +142,7 @@ const handleSeeOriginal = () => {
     v-else
     :class="[
       isMediaOnly ? 'overflow-hidden p-1' : 'px-2.5 pb-1.5 pt-1.5',
-      { 'rotta-bubble--media': hasMedia },
+      { 'rotta-bubble--media': hasMedia, 'rotta-bubble--link': previewLink },
     ]"
     :inline-meta="inlineMeta"
     :data-bubble-name="bubbleName"
@@ -216,6 +216,11 @@ p:last-child {
 /* WhatsApp: a photo's bubble is as wide as the photo; the caption wraps. */
 .rotta-bubble--media {
   max-width: calc(330px + 0.5rem);
+}
+
+/* WhatsApp: a link preview sets the bubble's width; the text wraps under it. */
+.rotta-bubble--link {
+  max-width: calc(340px + 1.25rem);
 }
 
 /* Media sits flush with a 4px frame above the caption. */
