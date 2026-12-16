@@ -107,7 +107,13 @@ class ConversationFinder
   def find_conversation_by_inbox
     @conversations = current_account.conversations
 
-    return unless params[:inbox_id]
+    # Rotta: without an inbox, the lists are WhatsApp only; e-mails are read in
+    # the Gmail tab, which always asks for its e-mail inbox.
+    unless params[:inbox_id]
+      email_inboxes = current_account.inboxes.where(channel_type: 'Channel::Email').select(:id)
+      @conversations = @conversations.where.not(inbox_id: email_inboxes)
+      return
+    end
 
     @conversations = @conversations.where(inbox_id: @inbox_ids)
   end

@@ -481,6 +481,14 @@ const conversationList = computed(() => {
     localConversationList = [...chatLists.value];
   }
 
+  // Rotta: e-mails live only in the Gmail tab; the conversation lists are
+  // for WhatsApp. A screen opened on a specific inbox still shows it.
+  if (!props.conversationInbox) {
+    localConversationList = localConversationList.filter(
+      conversation => conversation.meta?.channel !== 'Channel::Email'
+    );
+  }
+
   if (activeFolder.value) {
     const { payload } = activeFolder.value.query;
     localConversationList = localConversationList.filter(conversation => {
