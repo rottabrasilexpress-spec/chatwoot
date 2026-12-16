@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image, :route, :route_insights]
+  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status]
   before_action :set_contact, only: [:contact_photo, :refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
@@ -202,6 +202,16 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     response.headers['Cache-Control'] = 'no-store'
     render json: { pending: true }, status: :accepted
   rescue ActionController::ParameterMissing, ArgumentError => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Situacao do RNTRC do motorista (lido na ANTT do pop-up do inventario), pela
+  # lista aberta e gratuita da ANTT guardada no banco do chat.
+  def antt_status
+    data = RottaHub::RntrcRegistry.new.lookup(params.require(:rntrc).to_s.first(30))
+    response.headers['Cache-Control'] = data['status'] == 'found' ? 'private, max-age=600' : 'no-store'
+    render json: data
+  rescue ActionController::ParameterMissing => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
 

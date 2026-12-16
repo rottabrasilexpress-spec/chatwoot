@@ -61,6 +61,11 @@ class RottaHubAPI extends ApiClient {
     return axios.get(`${this.url}/route`, { params: { origin, destination } });
   }
 
+  // Situacao do RNTRC na lista aberta da ANTT (found / not_found / error).
+  anttStatus(rntrc) {
+    return axios.get(`${this.url}/antt_status`, { params: { rntrc } });
+  }
+
   routeInsights(origin, destination) {
     return axios.get(`${this.url}/route_insights`, {
       params: { origin, destination },

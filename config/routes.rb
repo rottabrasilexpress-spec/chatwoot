@@ -75,6 +75,7 @@ Rails.application.routes.draw do
           get 'rotta_hub/link_preview', to: 'rotta_hub#link_preview'
           get 'rotta_hub/route', to: 'rotta_hub#route'
           get 'rotta_hub/route_insights', to: 'rotta_hub#route_insights'
+          get 'rotta_hub/antt_status', to: 'rotta_hub#antt_status'
           get 'rotta_hub/link_preview/image', to: 'rotta_hub#link_preview_image'
           resource :calculator, only: [], controller: :calculator do
             post :calculate

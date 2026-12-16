@@ -309,6 +309,24 @@
         "ERROR": "Não foi possível desvincular o motorista. Tente de novo.",
         "LOADING": "Buscando o motorista deste frete…",
         "FILES": "{n} documento neste frete | {n} documentos neste frete"
+      },
+      "ANTT": {
+        "LOADING": "Consultando a lista da ANTT…",
+        "ERROR": "A ANTT não respondeu agora",
+        "RETRY": "Tentar de novo",
+        "ACTIVE": "Ativo na ANTT",
+        "PENDING": "Pendente na ANTT",
+        "OTHER": "{status} na ANTT",
+        "NOT_FOUND": "Não encontrado na ANTT",
+        "HOLDER": "Titular",
+        "SINCE": "desde {date}",
+        "TAC_LABEL": "Autônomo (TAC)",
+        "ETC_LABEL": "Empresa (ETC)",
+        "CTC_LABEL": "Cooperativa (CTC)",
+        "PENDING_NOTE": "A ANTT registra alguma pendência neste cadastro.",
+        "PREVIOUS": "Constava como {status} na lista de {month}.",
+        "SOURCE_LIST": "Lista oficial da ANTT de {month}",
+        "SOURCE_API": "API aberta da ANTT, lista de {month}"
       }
     },
     "GROUP": {

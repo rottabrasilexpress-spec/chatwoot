@@ -309,6 +309,24 @@
         "ERROR": "Could not unlink the driver. Try again.",
         "LOADING": "Looking up this freight's driver…",
         "FILES": "{n} document on this freight | {n} documents on this freight"
+      },
+      "ANTT": {
+        "LOADING": "Checking the ANTT list…",
+        "ERROR": "ANTT didn't answer right now",
+        "RETRY": "Try again",
+        "ACTIVE": "Active at ANTT",
+        "PENDING": "Pending at ANTT",
+        "OTHER": "{status} at ANTT",
+        "NOT_FOUND": "Not found at ANTT",
+        "HOLDER": "Holder",
+        "SINCE": "since {date}",
+        "TAC_LABEL": "Self-employed (TAC)",
+        "ETC_LABEL": "Company (ETC)",
+        "CTC_LABEL": "Cooperative (CTC)",
+        "PENDING_NOTE": "ANTT records a pending issue on this registration.",
+        "PREVIOUS": "Listed as {status} in the {month} list.",
+        "SOURCE_LIST": "Official ANTT list, {month}",
+        "SOURCE_API": "ANTT open API, {month} list"
       }
     },
     "GROUP": {

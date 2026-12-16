@@ -228,6 +228,119 @@ const groupDriverName = computed(
 );
 const usingMatch = computed(() => Boolean(match.value && reuse.value));
 
+// The RNTRC on the free ANTT list (stored on the chat server), checked as
+// soon as the number is read. Not found is shown as such, never as a block.
+const ANTT_CATEGORY = {
+  TAC: 'TAC_LABEL',
+  ETC: 'ETC_LABEL',
+  CTC: 'CTC_LABEL',
+};
+const anttRntrc = computed(() => {
+  const read = slotDoc('rntrc')?.result?.fields?.driverRNTRC;
+  const known = usingMatch.value ? match.value?.record?.driverRNTRC : '';
+  return String(read || known || '').replace(/\D/g, '');
+});
+const antt = ref({ rntrc: '', state: '', data: null });
+const checkAntt = async rntrc => {
+  if (rntrc.length < 6) {
+    antt.value = { rntrc: '', state: '', data: null };
+    return;
+  }
+  antt.value = { rntrc, state: 'loading', data: null };
+  try {
+    const { data } = await RottaHubAPI.anttStatus(rntrc);
+    if (antt.value.rntrc !== rntrc) return;
+    const failed = !data || ['error', 'invalid'].includes(data.status);
+    antt.value = { rntrc, state: failed ? 'error' : 'done', data };
+  } catch {
+    if (antt.value.rntrc === rntrc) {
+      antt.value = { rntrc, state: 'error', data: null };
+    }
+  }
+};
+watch(anttRntrc, value => checkAntt(value), { immediate: true });
+const anttView = computed(() => {
+  const { state, data } = antt.value;
+  if (!state) return null;
+  if (state === 'loading') {
+    return { tone: 'wait', title: t('ROTTA_HUB.INVENTORY.ANTT.LOADING') };
+  }
+  if (state === 'error') {
+    return {
+      tone: 'muted',
+      icon: 'i-lucide-cloud-off',
+      title: t('ROTTA_HUB.INVENTORY.ANTT.ERROR'),
+      retry: true,
+    };
+  }
+  const month = data.source || '';
+  const source = month
+    ? t(
+        data.origin === 'api'
+          ? 'ROTTA_HUB.INVENTORY.ANTT.SOURCE_API'
+          : 'ROTTA_HUB.INVENTORY.ANTT.SOURCE_LIST',
+        { month }
+      )
+    : '';
+  if (data.status !== 'found') {
+    const before = data.previous;
+    return {
+      tone: 'muted',
+      icon: 'i-lucide-search-x',
+      title: t('ROTTA_HUB.INVENTORY.ANTT.NOT_FOUND'),
+      note: before
+        ? t('ROTTA_HUB.INVENTORY.ANTT.PREVIOUS', {
+            status: String(before.situacao || '').toLowerCase(),
+            month: before.source,
+          })
+        : '',
+      source,
+    };
+  }
+  const status = data.situacao;
+  let tone = 'muted';
+  let title = t('ROTTA_HUB.INVENTORY.ANTT.OTHER', {
+    status: status.charAt(0) + status.slice(1).toLowerCase(),
+  });
+  if (status === 'ATIVO') {
+    tone = 'ok';
+    title = t('ROTTA_HUB.INVENTORY.ANTT.ACTIVE');
+  } else if (status === 'PENDENTE') {
+    tone = 'warn';
+    title = t('ROTTA_HUB.INVENTORY.ANTT.PENDING');
+  }
+  const category = ANTT_CATEGORY[data.categoria];
+  const town = String(data.municipio || '')
+    .toLowerCase()
+    .replace(
+      /(^|[\s'-])(\p{L})/gu,
+      (_, sep, letter) => sep + letter.toUpperCase()
+    )
+    .replace(/\s(D[aeo]s?|E)\s/g, word => word.toLowerCase());
+  const place = [town, data.uf].filter(Boolean).join('/');
+  return {
+    tone,
+    icon: {
+      ok: 'i-lucide-badge-check',
+      warn: 'i-lucide-triangle-alert',
+      muted: 'i-lucide-info',
+    }[tone],
+    title,
+    holder: data.nome,
+    detail: [
+      category ? t(`ROTTA_HUB.INVENTORY.ANTT.${category}`) : data.categoria,
+      place,
+      data.desde
+        ? t('ROTTA_HUB.INVENTORY.ANTT.SINCE', { date: data.desde })
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' · '),
+    note: tone === 'warn' ? t('ROTTA_HUB.INVENTORY.ANTT.PENDING_NOTE') : '',
+    source,
+  };
+});
+
 const clientName = computed(() => props.contact?.name || '');
 const subtitle = computed(() => {
   const day = hubDayLabel(freight.value?.collection_date);
@@ -1219,6 +1332,45 @@ defineExpose({ open });
                       <dd>{{ field.value }}</dd>
                     </template>
                   </dl>
+                  <div
+                    v-if="slot === 'rntrc' && anttView"
+                    class="inv-antt inv-appear"
+                    :class="`is-${anttView.tone}`"
+                    role="status"
+                    aria-live="polite"
+                  >
+                    <span class="inv-antt-icon" aria-hidden="true">
+                      <span
+                        v-if="anttView.tone === 'wait'"
+                        class="inv-antt-spin"
+                      />
+                      <span v-else :class="anttView.icon" class="size-[15px]" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="inv-antt-title">{{ anttView.title }}</span>
+                      <span v-if="anttView.holder" class="inv-antt-line">
+                        {{ t('ROTTA_HUB.INVENTORY.ANTT.HOLDER') }}:
+                        <strong>{{ anttView.holder }}</strong>
+                      </span>
+                      <span v-if="anttView.detail" class="inv-antt-line">
+                        {{ anttView.detail }}
+                      </span>
+                      <span v-if="anttView.note" class="inv-antt-line">
+                        {{ anttView.note }}
+                      </span>
+                      <span v-if="anttView.source" class="inv-antt-source">
+                        {{ anttView.source }}
+                      </span>
+                      <button
+                        v-if="anttView.retry"
+                        type="button"
+                        class="inv-antt-retry"
+                        @click="checkAntt(anttRntrc)"
+                      >
+                        {{ t('ROTTA_HUB.INVENTORY.ANTT.RETRY') }}
+                      </button>
+                    </span>
+                  </div>
                 </div>
               </li>
             </ul>
@@ -1518,6 +1670,8 @@ defineExpose({ open });
   --accent-2: #b0623a;
   --sage: #408078;
   --sage-soft: rgb(64 128 120 / 0.14);
+  --amber: #9a6a1f;
+  --amber-soft: rgb(176 124 40 / 0.13);
   --brick: #a25353;
   --brick-soft: rgb(162 83 83 / 0.1);
   --focus: rgb(176 98 58 / 0.45);
@@ -1542,6 +1696,8 @@ defineExpose({ open });
   --accent-2: #e6aa87;
   --sage: #80b6ae;
   --sage-soft: rgb(128 182 174 / 0.16);
+  --amber: #e0b46a;
+  --amber-soft: rgb(224 180 106 / 0.14);
   --brick: #d69292;
   --brick-soft: rgb(214 146 146 / 0.13);
   --focus: rgb(230 170 135 / 0.5);
@@ -2013,6 +2169,110 @@ defineExpose({ open });
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
+}
+/* ANTT status: a small grouped row under the RNTRC, tinted by the result */
+.inv-antt {
+  --tone: var(--ink-3);
+  --tone-soft: var(--g-hover);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--tone-soft);
+  box-shadow: inset 0 0 0 0.5px var(--g-line);
+  font-size: 12px;
+  line-height: 1.4;
+  transition: background-color 200ms ease;
+}
+.inv-antt.is-ok {
+  --tone: var(--sage);
+  --tone-soft: var(--sage-soft);
+}
+.inv-antt.is-warn {
+  --tone: var(--amber);
+  --tone-soft: var(--amber-soft);
+}
+.inv-antt-icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: 1px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--tone);
+  box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.3);
+}
+.inv-antt.is-wait .inv-antt-icon,
+.inv-antt.is-muted .inv-antt-icon {
+  color: var(--ink-2);
+  background: var(--g-card);
+  box-shadow: inset 0 0 0 0.5px var(--g-line);
+}
+.inv-antt-spin {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid var(--g-line);
+  border-top-color: var(--ink-2);
+  border-radius: 999px;
+  animation: inv-spin 800ms linear infinite;
+}
+.inv-antt-title {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+.inv-antt.is-ok .inv-antt-title,
+.inv-antt.is-warn .inv-antt-title {
+  color: var(--tone);
+}
+.inv-antt-line {
+  display: block;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+.inv-antt-line strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+.inv-antt-source {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--ink-3);
+}
+.inv-antt-retry {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--g-card);
+  box-shadow: inset 0 0 0 0.5px var(--g-line);
+  transition: background-color 150ms ease;
+}
+.inv-antt-retry:hover {
+  background: var(--g-press);
+}
+.inv-antt-retry:active {
+  transform: scale(0.97);
+}
+@keyframes inv-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-antt-spin {
+    animation-duration: 2.4s;
+  }
 }
 /* Remove sits on the picture, like the delete control on a Finder preview */
 .inv-remove {
