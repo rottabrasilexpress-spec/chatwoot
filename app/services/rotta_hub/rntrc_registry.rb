@@ -18,8 +18,10 @@ module RottaHub
     MONTHS = %w[jan fev mar abr mai jun jul ago set out nov dez].freeze
     MONTH_NAMES = %w[janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro].freeze
     PACKAGE_KEY = 'rotta_hub:rntrc:package:v1'.freeze
-    CHECK_KEY = 'rotta_hub:rntrc:checked:v1'.freeze
-    LOCK_KEY = 'rotta_hub:rntrc:importing:v1'.freeze
+    CHECK_KEY = 'rotta_hub:rntrc:checked:v2'.freeze
+    LOCK_KEY = 'rotta_hub:rntrc:importing:v2'.freeze
+    PROGRESS_KEY = 'rotta_hub:rntrc:progress:v2'.freeze
+    ERROR_KEY = 'rotta_hub:rntrc:error:v2'.freeze
     MIN_ROWS = 500_000
 
     def self.normalize(value)
@@ -35,7 +37,7 @@ module RottaHub
 
       refresh_in_background
       meta = imported_meta
-      return api_lookup(number) || { 'status' => 'not_found', 'importing' => importing? } unless meta
+      return (api_lookup(number) || { 'status' => 'not_found' }).merge('import' => import_state) unless meta
 
       row = connection.select_one("SELECT #{COLUMNS} FROM #{TABLE} WHERE rntrc = #{number.to_i} LIMIT 1")
       return found(row, meta['label']) if row
@@ -51,7 +53,23 @@ module RottaHub
 
     def import(resource)
       rows = 0
+      Rails.cache.delete(ERROR_KEY)
       ActiveRecord::Base.connection_pool.with_connection do |conn|
+        # The chat caps every statement at a few seconds; the monthly load
+        # takes minutes, so this connection lifts the cap and puts it back.
+        previous_timeout = conn.select_value('SHOW statement_timeout')
+        conn.execute('SET statement_timeout = 0')
+        import_rows(conn, resource) { |count| rows = count }
+      ensure
+        conn.execute("SET statement_timeout = #{conn.quote(previous_timeout || '14s')}")
+      end
+      Rails.logger.info("[RottaHub] rntrc: #{rows} transportadores (#{resource['label']})")
+      rows
+    end
+
+    def import_rows(conn, resource)
+      rows = 0
+      begin
         conn.execute("DROP TABLE IF EXISTS #{NEW_TABLE}")
         conn.execute("CREATE TABLE #{NEW_TABLE} (rntrc bigint NOT NULL, nome text, situacao text, categoria text, " \
                      'municipio text, uf text, desde text, situacao_em text)')
@@ -64,7 +82,10 @@ module RottaHub
             values = [fields[0], fields[3], fields[5], fields[7], fields[8], fields[2], fields[10]]
             raw.put_copy_data("#{number},#{values.map { |value| quote(value) }.join(',')}\n")
             rows += 1
-            Thread.pass if (rows % 20_000).zero?
+            if (rows % 100_000).zero?
+              Rails.cache.write(PROGRESS_KEY, rows, expires_in: 2.hours)
+              Thread.pass
+            end
           end
         end
         raise "lista curta: #{rows} linhas" if rows < MIN_ROWS
@@ -81,8 +102,15 @@ module RottaHub
                        "(1, #{conn.quote(resource['id'])}, #{conn.quote(resource['label'])}, #{rows.to_i}, now())")
         end
       end
-      Rails.logger.info("[RottaHub] rntrc: #{rows} transportadores (#{resource['label']})")
-      rows
+      yield rows
+    end
+
+    def import_state
+      {
+        'running' => importing?,
+        'rows' => Rails.cache.read(PROGRESS_KEY).to_i,
+        'error' => Rails.cache.read(ERROR_KEY)
+      }.compact
     end
 
     # The newest monthly list, then the older ones.
@@ -121,6 +149,7 @@ module RottaHub
         Rails.application.executor.wrap { import(latest) }
       rescue StandardError => e
         Rails.logger.warn("[RottaHub] rntrc import: #{e.class} #{e.message.to_s.first(120)}")
+        Rails.cache.write(ERROR_KEY, "#{e.class}: #{e.message.to_s.first(160)}", expires_in: 1.day)
       ensure
         Rails.cache.delete(LOCK_KEY)
       end
