@@ -182,18 +182,22 @@ onMounted(loadLabelOrder);
       class="rotta-labels-visible"
       :aria-label="$t('CONVERSATION.CARD.SHOW_LABELS')"
     >
-      <span
+      <button
         v-for="label in selectedLabels"
         :key="label.title"
+        type="button"
         class="rotta-label-visible"
         :class="`rotta-label-visible--${presentation}`"
         :style="{
           '--label-color': getLabelPresentationColor(label),
         }"
-        :title="getLabelPresentationTitle(label)"
+        :title="`${getLabelPresentationTitle(label)} · Editar etiquetas`"
+        aria-haspopup="menu"
+        :aria-expanded="isOpen"
+        @click.stop="toggle"
       >
         {{ getLabelPresentationTitle(label) }}
-      </span>
+      </button>
     </div>
     <Button
       v-tooltip="'Etiquetas'"
@@ -332,6 +336,10 @@ onMounted(loadLabelOrder);
 }
 
 .rotta-label-visible {
+  cursor: pointer;
+  transition:
+    filter 150ms ease,
+    transform 100ms ease;
   display: inline-flex;
   min-width: 0;
   max-width: 12rem;

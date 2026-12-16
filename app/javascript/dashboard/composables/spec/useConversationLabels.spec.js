@@ -2,6 +2,7 @@ import { useConversationLabels } from '../useConversationLabels';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { emitter } from 'shared/helpers/mitt';
 import { beginConversationLabelMutation } from 'dashboard/helper/conversationLabelMutationQueue';
+import { labelToasts } from 'dashboard/helper/rottaLabelToast';
 
 vi.mock('dashboard/composables/store');
 
@@ -10,6 +11,7 @@ describe('useConversationLabels', () => {
   let getters;
 
   beforeEach(() => {
+    labelToasts.items.splice(0);
     store = {
       getters: {
         'conversationLabels/getConversationLabels': vi.fn(),
@@ -77,9 +79,12 @@ describe('useConversationLabels', () => {
     await onUpdateLabels(['Label 1', 'Label 3']);
 
     emitter.off('newToastMessage', collectAlert);
-    expect(alerts).toEqual([
-      'Etiqueta "Label 3" adicionada à conversa.',
-      'Etiqueta "Label 2" removida da conversa.',
+    expect(alerts).toEqual([]);
+    expect(
+      labelToasts.items.map(item => [item.action, item.title]).reverse()
+    ).toEqual([
+      ['added', 'Label 3'],
+      ['removed', 'Label 2'],
     ]);
   });
 
@@ -110,6 +115,7 @@ describe('useConversationLabels', () => {
     emitter.off('newToastMessage', collectAlert);
 
     expect(alerts).toEqual([]);
+    expect(labelToasts.items).toEqual([]);
   });
 
   it('uses labels from the selected conversation until the cache is hydrated', () => {
@@ -182,10 +188,9 @@ describe('useConversationLabels', () => {
       conversationId: 1,
       labels: ['[1] arquivado'],
     });
-    expect(alerts).toContainEqual({
-      message: 'Etiqueta "[1] arquivado" adicionada à conversa.',
-      action: { variant: 'danger' },
-    });
+    expect(labelToasts.items).toContainEqual(
+      expect.objectContaining({ action: 'added', danger: true })
+    );
   });
 
   it('uses the latest local intent when labels are clicked before the first request finishes', async () => {

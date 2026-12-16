@@ -1,7 +1,11 @@
 import { computed, ref } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
-import { useAlert } from 'dashboard/composables';
 import { CLOSED_PICKUP_LABEL } from 'dashboard/helper/rottaPickup';
+import { showLabelToast } from 'dashboard/helper/rottaLabelToast';
+import {
+  getLabelPresentationColor,
+  getLabelPresentationTitle,
+} from 'dashboard/helper/rottaLabelPresentation';
 import {
   isConversationLabelMutationCurrent,
   withIdempotentConversationLabelMutation,
@@ -168,14 +172,21 @@ export function useConversationLabels() {
             label => !normalizedSelectedLabels.includes(label)
           );
 
-          addedLabels.forEach(label => {
-            useAlert(`Etiqueta "${label}" adicionada à conversa.`, {
-              ...(isArchivedLabel(label) ? { variant: 'danger' } : {}),
+          // Manual change: a macOS-style notice with the label's own name
+          // and colour (the automatic flows never pass through here).
+          const toast = (label, action) => {
+            const found = accountLabels.value.find(
+              item => item.title === label
+            ) || { title: label };
+            showLabelToast({
+              action,
+              title: getLabelPresentationTitle(found),
+              color: getLabelPresentationColor(found),
+              danger: action === 'added' && isArchivedLabel(label),
             });
-          });
-          removedLabels.forEach(label =>
-            useAlert(`Etiqueta "${label}" removida da conversa.`)
-          );
+          };
+          addedLabels.forEach(label => toast(label, 'added'));
+          removedLabels.forEach(label => toast(label, 'removed'));
 
           return result;
         }
