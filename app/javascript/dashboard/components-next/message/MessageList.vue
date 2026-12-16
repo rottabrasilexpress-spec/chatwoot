@@ -2,6 +2,7 @@
 import { computed, reactive } from 'vue';
 import Message from './Message.vue';
 import { MESSAGE_TYPES } from './constants.js';
+import { isViewOnceNotice } from './helpers/messageContent';
 import { useCamelCase } from 'dashboard/composables/useTransformKeys';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
@@ -99,11 +100,26 @@ const toCamelCaseMessage = message => {
   return result;
 };
 
+// Uazapi reports one "view once" item twice (the error event and the
+// message itself): keep the first notice from the same person.
+const dropRepeatedViewOnce = messages => {
+  let last = null;
+  return messages.filter(message => {
+    if (!isViewOnceNotice(message?.content)) return true;
+    const sender = message?.sender?.id ?? message?.sender_id ?? '';
+    const at = Number(message?.created_at) || 0;
+    const repeated =
+      last && last.sender === sender && Math.abs(at - last.at) <= 120;
+    last = { sender, at };
+    return !repeated;
+  });
+};
+
 const allMessages = computed(() =>
   foldReactionMessages(
-    props.messages
-      .filter(message => !isLabelActivity(message))
-      .map(toCamelCaseMessage)
+    dropRepeatedViewOnce(
+      props.messages.filter(message => !isLabelActivity(message))
+    ).map(toCamelCaseMessage)
   )
 );
 

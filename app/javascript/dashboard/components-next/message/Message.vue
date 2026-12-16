@@ -43,6 +43,8 @@ import FallbackBubble from './bubbles/Fallback.vue';
 import InstagramStoryBubble from './bubbles/InstagramStory.vue';
 import EmailBubble from './bubbles/Email/Index.vue';
 import UnsupportedBubble from './bubbles/Unsupported.vue';
+import ViewOnceBubble from './bubbles/ViewOnce.vue';
+import { isViewOnceNotice } from './helpers/messageContent';
 import ContactBubble from './bubbles/Contact.vue';
 import DyteBubble from './bubbles/Dyte.vue';
 import LocationBubble from './bubbles/Location.vue';
@@ -358,6 +360,10 @@ const componentToRender = computed(() => {
 
   if (props.contentAttributes?.isUnsupported) {
     return UnsupportedBubble;
+  }
+
+  if (isViewOnceNotice(props.content)) {
+    return ViewOnceBubble;
   }
 
   if (props.contentAttributes.type === 'dyte') {

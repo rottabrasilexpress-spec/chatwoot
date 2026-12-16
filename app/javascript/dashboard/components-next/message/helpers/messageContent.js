@@ -36,10 +36,18 @@ export const replaceRawMediaJson = content =>
 // Na lista de conversas basta a resposta.
 const QUOTED_REPLY_PATTERN = /^[\s\S]*?\n-{3,}\s*\n+\s*\*\*Reply:\*\*\s*\n?/;
 
-export const getPreviewContent = content =>
-  typeof content === 'string'
+// "View once" media never reaches a linked device such as the Uazapi API:
+// only an "[Undecryptable] [media] [view_once] …" notice arrives.
+const VIEW_ONCE_PATTERN = /^\s*\[Undecryptable\][^\n]*\[view_once\]/i;
+export const isViewOnceNotice = content =>
+  typeof content === 'string' && VIEW_ONCE_PATTERN.test(content);
+
+export const getPreviewContent = content => {
+  if (isViewOnceNotice(content)) return '⓵ Mídia de visualização única';
+  return typeof content === 'string'
     ? content.replace(QUOTED_REPLY_PATTERN, '')
     : content;
+};
 
 export const getMessageDisplayContent = (content, attachments = []) => {
   if (typeof content !== 'string') return '';
