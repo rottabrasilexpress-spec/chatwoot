@@ -248,13 +248,14 @@ module RottaHub
                    else
                      HTTParty.get(endpoint, query: { data: query }, headers: overpass_headers, timeout: timeout)
                    end
-        payload = response.body.to_s
-        if response.code.to_i == 200 && payload.lstrip.start_with?('{')
+        payload = response.parsed_response
+        payload = JSON.parse(payload.to_s.sub(/\A\xEF\xBB\xBF/, '').strip) if payload.is_a?(String)
+        if response.code.to_i == 200 && payload.is_a?(Hash) && payload.key?('elements')
           @osm_status = 'ok'
-          return Array(JSON.parse(payload)['elements']).select { |element| element['type'] == 'way' }
+          return Array(payload['elements']).select { |element| element['type'] == 'way' }
         end
 
-        osm_note("#{host} HTTP #{response.code}")
+        osm_note("#{host} HTTP #{response.code} #{response.headers['content-type']} #{payload.class} #{response.body.to_s[0, 60].inspect}")
       rescue StandardError => e
         osm_note("#{host} #{e.class}")
       end
