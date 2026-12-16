@@ -138,8 +138,9 @@ const onWindowKey = event => {
   event.preventDefault();
   closeContactWindow();
 };
-onMounted(() => window.addEventListener('keydown', onWindowKey));
-onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey));
+// Capture phase: runs before a menu or popover above the window closes itself.
+onMounted(() => window.addEventListener('keydown', onWindowKey, true));
+onBeforeUnmount(() => window.removeEventListener('keydown', onWindowKey, true));
 
 const panelStyle = computed(() =>
   panelWidth.value && !isNarrowScreen.value
@@ -170,7 +171,7 @@ const closeContactPanel = () => {
           class="rotta-contact-window"
           role="dialog"
           aria-modal="true"
-          :aria-label="t('CONVERSATION.SIDEBAR.CONTACT')"
+          :aria-label="t('CONVERSATION.SIDEBAR.PROFILE_TITLE')"
           tabindex="-1"
         >
           <header class="rotta-contact-window__bar">
@@ -186,7 +187,7 @@ const closeContactPanel = () => {
               </button>
             </div>
             <p class="rotta-contact-window__title">
-              {{ t('CONVERSATION.SIDEBAR.CONTACT') }}
+              {{ t('CONVERSATION.SIDEBAR.PROFILE_TITLE') }}
             </p>
             <button
               type="button"

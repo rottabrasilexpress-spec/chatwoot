@@ -454,7 +454,8 @@
       "WINDOW_CLOSE": "Fechar perfil",
       "PIN_SIDE": "Fixar na lateral",
       "PIN_SIDE_HINT": "Deixa o perfil ao lado da conversa, para conferir enquanto conversa",
-      "OPEN_WINDOW": "Abrir em janela"
+      "OPEN_WINDOW": "Abrir em janela",
+      "PROFILE_TITLE": "Perfil do cliente"
     },
     "VOICE_WIDGET": {
       "INCOMING_CALL": "Chamada recebida",

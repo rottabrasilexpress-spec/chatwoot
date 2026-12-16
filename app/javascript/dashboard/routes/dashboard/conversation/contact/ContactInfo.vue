@@ -407,9 +407,9 @@ export default {
         <ComposeConversation :contact-id="String(contact.id)">
           <template #trigger>
             <NextButton
-              v-tooltip.top-end="$t('CONTACT_PANEL.NEW_MESSAGE')"
-              icon="i-ph-chat-circle-dots"
-              slate
+              :label="$t('CONTACT_PANEL.NEW_MESSAGE')"
+              icon="i-ph-whatsapp-logo"
+              teal
               faded
               sm
             />

@@ -167,3 +167,16 @@
 #app .rotta-conversation-header {
   background-color: var(--chat-header) !important;
 }
+
+/* New conversation: a centred window over a soft scrim, never a popover
+   hanging off the small button (it ran off the screen). */
+[data-popover-content]:has(.rotta-new-conversation) {
+  position: fixed !important;
+  inset: 50% auto auto 50% !important;
+  z-index: 9999 !important;
+  max-height: none !important;
+  transform: translate(-50%, -50%) !important;
+  box-shadow:
+    0 0 0 100vmax rgb(var(--slate-12) / 0.18),
+    0 30px 80px rgb(0 0 0 / 0.28) !important;
+}

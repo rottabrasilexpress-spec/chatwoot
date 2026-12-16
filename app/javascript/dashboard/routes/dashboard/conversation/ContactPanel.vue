@@ -26,7 +26,6 @@ import SharedFiles from './SharedFiles.vue';
 import Draggable from 'vuedraggable';
 import MacrosList from './Macros/List.vue';
 import ShopifyOrdersList from 'dashboard/components/widgets/conversation/ShopifyOrdersList.vue';
-import SidebarActionsHeader from 'dashboard/components-next/SidebarActionsHeader.vue';
 import LinearIssuesList from 'dashboard/components/widgets/conversation/linear/IssuesList.vue';
 import LinearSetupCTA from 'dashboard/components/widgets/conversation/linear/LinearSetupCTA.vue';
 
@@ -137,13 +136,6 @@ const onDragEnd = () => {
 
 const { t } = useI18n();
 // The side panel can go back to the large contact window.
-const sideButtons = computed(() => [
-  {
-    key: 'open-window',
-    icon: 'i-lucide-app-window',
-    tooltip: t('CONVERSATION.SIDEBAR.OPEN_WINDOW'),
-  },
-]);
 const onSideButton = key => {
   if (key === 'open-window') updateUISettings({ rotta_contact_mode: 'window' });
 };
@@ -166,13 +158,29 @@ onMounted(() => {
 
 <template>
   <div class="w-full" :class="`rotta-contact-panel--${layout}`">
-    <SidebarActionsHeader
-      v-if="layout === 'side'"
-      :title="$t('CONVERSATION.SIDEBAR.CONTACT')"
-      :buttons="sideButtons"
-      @click="onSideButton"
-      @close="closeContactPanel"
-    />
+    <div v-if="layout === 'side'" class="rotta-side-head">
+      <span class="rotta-side-head__title">
+        {{ $t('CONVERSATION.SIDEBAR.CONTACT') }}
+      </span>
+      <button
+        type="button"
+        class="rotta-side-head__window"
+        :title="t('CONVERSATION.SIDEBAR.OPEN_WINDOW')"
+        @click="onSideButton('open-window')"
+      >
+        <span class="i-lucide-app-window size-4" aria-hidden="true" />
+        {{ t('CONVERSATION.SIDEBAR.OPEN_WINDOW') }}
+      </button>
+      <button
+        type="button"
+        class="rotta-side-head__close"
+        :aria-label="t('CONVERSATION.SIDEBAR.WINDOW_CLOSE')"
+        :title="t('CONVERSATION.SIDEBAR.WINDOW_CLOSE')"
+        @click="closeContactPanel"
+      >
+        <span class="i-lucide-x size-4" aria-hidden="true" />
+      </button>
+    </div>
     <div class="rotta-contact-panel__grid">
       <div class="rotta-contact-panel__main">
         <ContactInfo :contact="contact" :channel-type="channelType" />
@@ -417,6 +425,50 @@ onMounted(() => {
 </template>
 
 <style lang="scss" scoped>
+.rotta-side-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 3rem;
+  padding: 0 0.75rem 0 1rem;
+  border-bottom: 1px solid rgb(var(--slate-12) / 0.08);
+}
+
+.rotta-side-head__title {
+  flex: 1 1 auto;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgb(var(--slate-12));
+}
+
+.rotta-side-head__window {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  height: 1.875rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgb(var(--slate-12));
+  background: rgb(var(--solid-1));
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(var(--slate-12) / 0.12);
+}
+
+.rotta-side-head__close {
+  display: grid;
+  width: 1.875rem;
+  height: 1.875rem;
+  place-items: center;
+  color: rgb(var(--slate-11));
+  border-radius: 999px;
+}
+
+.rotta-side-head__window:hover,
+.rotta-side-head__close:hover {
+  background: rgb(var(--slate-3));
+}
+
 @media (min-width: 900px) {
   .rotta-contact-panel--window .rotta-contact-panel__grid {
     display: grid;

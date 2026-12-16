@@ -126,7 +126,7 @@ const toggleContactProfile = () => {
 // Like WhatsApp, a click anywhere on the header bar opens the contact,
 // except on its own controls (buttons, links, route, documents, menus).
 const HEADER_CONTROLS =
-  'button, a, input, select, textarea, label, [role="button"], [role="menu"], [role="menuitem"], [role="dialog"], [data-popover-content], .header-actions-wrap';
+  'button, a, input, select, textarea, label, [role="button"], [role="menu"], [role="menuitem"], [role="dialog"], [data-popover-content]';
 const onHeaderClick = event => {
   if (event.defaultPrevented || event.button !== 0) return;
   if (event.target.closest?.(HEADER_CONTROLS)) return;
@@ -361,10 +361,6 @@ const copyConversationId = async () => {
 
 .rotta-conversation-header {
   cursor: pointer;
-}
-
-.rotta-conversation-header :is(.header-actions-wrap, [role='button']) {
-  cursor: default;
 }
 
 .rotta-header-name {
