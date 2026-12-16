@@ -249,7 +249,7 @@ module RottaHub
                      HTTParty.get(endpoint, query: { data: query }, headers: overpass_headers, timeout: timeout)
                    end
         payload = response.parsed_response
-        payload = JSON.parse(payload.to_s.sub(/\A\xEF\xBB\xBF/, '').strip) if payload.is_a?(String)
+        payload = JSON.parse(payload.to_s.delete_prefix("\uFEFF").strip) if payload.is_a?(String)
         if response.code.to_i == 200 && payload.is_a?(Hash) && payload.key?('elements')
           @osm_status = 'ok'
           return Array(payload['elements']).select { |element| element['type'] == 'way' }
