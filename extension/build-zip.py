@@ -6,5 +6,7 @@ out.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
     for f in sorted(root.rglob('*')):
         if f.is_file():
-            z.write(f, 'Rotta Controller WhatsApp/' + f.relative_to(root).as_posix())
+            # Files at the root: Windows "Extract all" makes the folder itself,
+            # so the folder the agent picks has manifest.json right inside.
+            z.write(f, f.relative_to(root).as_posix())
 print(out, out.stat().st_size)

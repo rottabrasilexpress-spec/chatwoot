@@ -9,6 +9,16 @@ export const localPhone = phone => {
   return digits;
 };
 
+// "(83) 99972-7929" for a Brazilian number; other numbers as they came.
+export const formatLocalPhone = phone => {
+  const digits = localPhone(phone);
+  if (digits.length === 11)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length === 10)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return String(phone || '');
+};
+
 // "558399…@s.whatsapp.net" says the same as the phone number: not worth a row.
 export const isWhatsappJid = value =>
   /@(s\.whatsapp\.net|c\.us)$/i.test(String(value || ''));

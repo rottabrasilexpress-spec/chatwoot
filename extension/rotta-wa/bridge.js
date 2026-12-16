@@ -20,7 +20,7 @@
     }
     if (data.type === 'rotta-wa:create' && data.id && data.job) {
       try {
-        chrome.runtime.sendMessage({ type: 'create', id: String(data.id), job: data.job });
+        chrome.runtime.sendMessage({ type: 'create', id: String(data.id), job: data.job }).catch(() => {});
       } catch (error) {
         window.postMessage({
           source: FROM_EXT,

@@ -18,8 +18,11 @@
     }
   });
 
-  chrome.runtime.onMessage.addListener(message => {
-    if (message?.type === 'run') toMain({ type: 'run', id: message.id, job: message.job });
+  chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id || message?.type !== 'run') return false;
+    toMain({ type: 'run', id: message.id, job: message.job });
+    sendResponse({ ok: true });
+    return false;
   });
 
   toMain({ type: 'hello' });

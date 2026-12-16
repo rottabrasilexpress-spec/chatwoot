@@ -10,7 +10,7 @@ import { dynamicTime } from 'shared/helpers/timeHelper';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import ContactInfoRow from './ContactInfoRow.vue';
 import Avatar from 'next/avatar/Avatar.vue';
-import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
+import ContactPhotoViewer from 'dashboard/components-next/Contacts/ContactPhotoViewer.vue';
 import { useContactPhoto } from 'dashboard/composables/useContactPhoto';
 import SocialIcons from './SocialIcons.vue';
 import EditContact from './EditContact.vue';
@@ -25,7 +25,11 @@ import PickupContactName from 'dashboard/components-next/Conversation/Pickups/Pi
 import PickupContactActions from 'dashboard/components-next/Conversation/Pickups/PickupContactActions.vue';
 import PickupScheduleDates from 'dashboard/components-next/Conversation/Pickups/PickupScheduleDates.vue';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
-import { isWhatsappJid, localPhone } from 'dashboard/helper/rottaPhone';
+import {
+  formatLocalPhone,
+  isWhatsappJid,
+  localPhone,
+} from 'dashboard/helper/rottaPhone';
 
 export default {
   components: {
@@ -33,7 +37,7 @@ export default {
     ContactInfoRow,
     EditContact,
     Avatar,
-    GalleryView,
+    ContactPhotoViewer,
     ComposeConversation,
     SocialIcons,
     ContactMergeModal,
@@ -115,6 +119,9 @@ export default {
         telegram,
       };
     },
+    phoneDisplay() {
+      return formatLocalPhone(this.contact.phone_number);
+    },
     phoneForTeam() {
       return localPhone(this.contact.phone_number);
     },
@@ -125,15 +132,6 @@ export default {
       return getOriginalAvatarUrl(
         this.contact.avatar_url || this.contact.thumbnail
       );
-    },
-    photoAttachment() {
-      return {
-        id: `contact-photo-${this.contact.id}`,
-        file_type: 'image',
-        data_url: this.fullPhotoUrl || this.avatarUrl,
-        thumb_url: this.contact.thumbnail || '',
-        sender: { name: this.contact.name || '' },
-      };
     },
   },
   watch: {
@@ -228,7 +226,7 @@ export default {
 <template>
   <div class="relative items-center w-full p-4">
     <div class="flex flex-col w-full gap-2 text-left rtl:text-right">
-      <div class="flex flex-row justify-between">
+      <div class="rotta-profile-hero">
         <button
           v-if="showAvatar"
           type="button"
@@ -245,15 +243,21 @@ export default {
             :src="avatarUrl"
             :name="contact.name"
             :status="contact.availability_status"
-            :size="56"
+            :size="96"
+            rounded-full
             hide-offline-status
           />
         </button>
       </div>
 
       <div class="flex flex-col items-start gap-1.5 min-w-0 w-full">
-        <div v-if="showAvatar" class="flex items-center w-full min-w-0 gap-2">
-          <div class="group/name flex items-center min-w-0 gap-2">
+        <div
+          v-if="showAvatar"
+          class="rotta-profile-identity flex flex-col items-center w-full min-w-0 gap-1"
+        >
+          <div
+            class="group/name flex items-center justify-center min-w-0 gap-2"
+          >
             <InlineInput
               v-if="isEditingName"
               ref="nameInput"
@@ -299,6 +303,9 @@ export default {
               @click="startEditingName"
             />
           </div>
+          <span v-if="phoneDisplay" class="rotta-profile-phone">
+            {{ phoneDisplay }}
+          </span>
           <div class="flex flex-row items-center gap-2">
             <span
               v-if="contact.created_at"
@@ -462,12 +469,12 @@ export default {
         @cancel="toggleEditModal"
       />
 
-      <GalleryView
+      <ContactPhotoViewer
         v-if="showAvatarModal"
-        v-model:show="showAvatarModal"
-        :attachment="photoAttachment"
-        :all-attachments="[photoAttachment]"
-        :caption="$t('CONVERSATION.HEADER.PROFILE_PHOTO')"
+        :preview="contact.thumbnail || avatarUrl"
+        :full="fullPhotoUrl"
+        :name="contact.name"
+        :phone="contact.phone_number"
         @close="closeAvatar"
       />
     </div>
@@ -484,11 +491,39 @@ export default {
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
 }
 
+.rotta-profile-hero {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.5rem;
+}
+
 .rotta-profile-avatar-button {
   padding: 0;
   background: transparent;
   border: 0;
-  border-radius: 0.75rem;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 3px rgb(var(--solid-1)),
+    0 0 0 4px rgb(var(--slate-12) / 0.08),
+    0 8px 24px rgb(0 0 0 / 0.12);
+  transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rotta-profile-avatar-button--clickable:hover {
+    transform: scale(1.03);
+  }
+}
+
+.rotta-profile-identity {
+  padding-bottom: 0.5rem;
+  text-align: center;
+}
+
+.rotta-profile-phone {
+  font-size: 0.9375rem;
+  color: rgb(var(--slate-11));
+  font-variant-numeric: tabular-nums;
 }
 
 .rotta-profile-avatar-button--clickable {

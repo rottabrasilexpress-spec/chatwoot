@@ -10,21 +10,43 @@
   const NAME_LIMIT = 100;
   const WELCOME_LIMIT = 4000;
 
+  const STARTED_KEY = 'rottaWaStarted';
+
   // WhatsApp Web may rewrite the address while it loads: keep the link now.
-  const initialHash = location.hash;
+  let pendingHash = location.hash;
   const seen = new Set();
   const queue = [];
   let ready = false;
-  let loginNoticeSent = false;
+  let draining = false;
+
+  // Jobs that already reached WhatsApp survive a page reload here, so a
+  // request handed out again after a reload never creates a second group.
+  const startedIds = () => {
+    try {
+      const list = JSON.parse(sessionStorage.getItem(STARTED_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (error) {
+      return [];
+    }
+  };
+  const markStarted = id => {
+    try {
+      sessionStorage.setItem(STARTED_KEY, JSON.stringify([...startedIds().filter(item => item !== id), id].slice(-50)));
+    } catch (error) {
+      // Storage off: the in-memory list still covers this page.
+    }
+  };
 
   const post = (type, payload) => window.postMessage({ source: TO_RELAY, type, payload }, location.origin);
   const status = (id, value, extra = {}) => {
     if (!String(id).startsWith('link-')) post('status', { id, status: value, ...extra });
   };
 
-  // Brazilian numbers: 55 + DDD + 8 or 9 digits.
+  // Brazilian numbers: 55 + DDD + 8 or 9 digits. "0 21 11 9..." (trunk zero
+  // plus carrier code) loses the zero and the carrier first.
   const normalizePhone = value => {
-    let digits = String(value || '').replace(/\D/g, '');
+    let digits = String(value || '').replace(/\D/g, '').replace(/^0+/, '');
+    if ((digits.length === 12 || digits.length === 13) && !digits.startsWith('55')) digits = digits.slice(2);
     if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
     return /^55[1-9][1-9]\d{8,9}$/.test(digits) ? digits : '';
   };
@@ -35,12 +57,20 @@
     const job = raw && typeof raw === 'object' ? raw : {};
     const name = String(job.name || '').replace(/\s+/g, ' ').trim().slice(0, NAME_LIMIT);
     const welcome = String(job.welcome || '').trim().slice(0, WELCOME_LIMIT);
-    const people = (Array.isArray(job.participants) ? job.participants : [])
-      .slice(0, MAX_PARTICIPANTS)
-      .map(person => ({
-        label: String(person?.label || '').slice(0, 60),
-        phone: normalizePhone(person?.phone),
-      }));
+    const list = Array.isArray(job.participants) ? job.participants : [];
+    if (list.length > MAX_PARTICIPANTS) throw new Error(`No máximo ${MAX_PARTICIPANTS} participantes por grupo.`);
+    const keys = new Set();
+    const people = [];
+    list.forEach(person => {
+      const entry = { label: String(person?.label || '').slice(0, 60), phone: normalizePhone(person?.phone) };
+      // The same person twice (with and without the ninth digit) goes in once.
+      if (entry.phone) {
+        const key = personKey(entry.phone);
+        if (keys.has(key)) return;
+        keys.add(key);
+      }
+      people.push(entry);
+    });
     return { name, welcome, people };
   };
 
@@ -67,22 +97,42 @@
     for (const person of others) {
       // eslint-disable-next-line no-await-in-loop
       const exists = await WPP.contact.queryExists(`${person.phone}@c.us`);
-      if (exists?.wid) found.push({ ...person, wid: exists.wid.toString() });
-      else missing.push(person.label || person.phone);
+      if (exists?.wid) {
+        found.push({ ...person, wid: exists.wid.toString(), lid: exists.lid ? exists.lid.toString() : '' });
+      } else missing.push(person.label || person.phone);
     }
     if (!found.length) throw new Error(`Nenhum número tem WhatsApp: ${missing.join(', ')}.`);
 
     status(id, 'creating');
+    markStarted(id);
     const created = await WPP.group.create(job.name, found.map(person => person.wid));
     const groupId = created.gid.toString();
-    const results = created.participants || created;
+    const results = created.participants || {};
     const added = [];
-    const invited = [];
+    const blocked = [];
+    const unknown = [];
+    const nameOf = person => person.label || person.phone;
     found.forEach(person => {
-      const result = results[person.wid] || {};
-      if (Number(result.code) === 200 || !result.code) added.push(person.label || person.phone);
-      else invited.push(person.label || person.phone);
+      // WhatsApp may answer by phone (@c.us) or by LID (@lid).
+      const result = results[person.wid] || (person.lid && results[person.lid]) || null;
+      if (!result) unknown.push(person);
+      else if (Number(result.code) === 200) added.push(nameOf(person));
+      else blocked.push(person);
     });
+    if (unknown.length) {
+      let members = null;
+      try {
+        members = new Set((await WPP.group.getParticipants(groupId)).map(member => member.id.toString()));
+      } catch (error) {
+        members = null;
+      }
+      unknown.forEach(person => {
+        // Without the member list, the group was created with them: count as added.
+        if (!members || members.has(person.wid) || (person.lid && members.has(person.lid))) added.push(nameOf(person));
+        else blocked.push(person);
+      });
+    }
+    const invited = blocked.map(nameOf);
 
     let link = '';
     try {
@@ -102,8 +152,7 @@
       }
     }
     // Someone whose privacy blocks being added gets the invite in private.
-    if (link && invited.length) {
-      const blocked = found.filter(person => invited.includes(person.label || person.phone));
+    if (link && blocked.length) {
       for (const person of blocked) {
         // eslint-disable-next-line no-await-in-loop
         await WPP.chat.sendTextMessage(person.wid, `Entre no grupo ${job.name}: ${link}`).catch(() => {});
@@ -150,8 +199,23 @@
     primary ? 'background:#b06240;color:#fff' : 'background:#ece5d8;color:#2b2620',
   ].join(';'));
 
+  const showMessage = message => {
+    const host = card();
+    host.replaceChildren(el('div', message));
+    const close = button('Fechar', false);
+    close.style.marginTop = '10px';
+    close.onclick = () => host.remove();
+    host.append(close);
+  };
+
   const showConfirm = task => {
-    const job = cleanJob(task.job);
+    let job;
+    try {
+      job = cleanJob(task.job);
+    } catch (error) {
+      showMessage(errorText(error));
+      return;
+    }
     const host = card();
     host.replaceChildren();
     host.append(el('div', 'Rotta Controller WhatsApp', 'font-size:12px;color:#7a6f60;margin-bottom:4px'));
@@ -202,41 +266,66 @@
     host.append(actions);
   };
 
-  const readLink = () => {
-    if (!initialHash.startsWith(LINK_KEY)) return;
-    const encoded = initialHash.slice(LINK_KEY.length);
+  const readLink = hash => {
+    if (!hash || !hash.startsWith(LINK_KEY)) return;
+    const encoded = hash.slice(LINK_KEY.length);
     if (location.hash.startsWith(LINK_KEY)) history.replaceState(null, '', location.pathname + location.search);
     try {
       const json = decodeURIComponent(escape(atob(encoded.replace(/-/g, '+').replace(/_/g, '/'))));
       enqueue(`link-${Date.now()}`, JSON.parse(json), true);
     } catch (error) {
-      const host = card();
-      host.replaceChildren(el('div', 'Este link do grupo está incompleto. Copie o link de novo no chat da Rotta.'));
-      const close = button('Fechar', false);
-      close.style.marginTop = '10px';
-      close.onclick = () => host.remove();
-      host.append(close);
+      showMessage('Este link do grupo está incompleto. Copie o link de novo no chat da Rotta.');
     }
   };
 
   // ---- Queue ----
+  // One job at a time: two groups are never created in parallel.
   const drain = async () => {
-    if (!ready) return;
-    while (queue.length) {
-      const task = queue.shift();
-      if (task.fromLink) showConfirm(task);
-      // eslint-disable-next-line no-await-in-loop
-      else await execute(task).catch(() => {});
+    if (!ready || draining) return;
+    draining = true;
+    try {
+      while (queue.length) {
+        const task = queue.shift();
+        if (task.fromLink) showConfirm(task);
+        // eslint-disable-next-line no-await-in-loop
+        else await execute(task).catch(() => {});
+      }
+    } finally {
+      draining = false;
+    }
+  };
+
+  const loggedOut = () => {
+    const WPP = window.WPP;
+    try {
+      return Boolean(WPP?.isReady && !WPP.conn.isAuthenticated());
+    } catch (error) {
+      return false;
     }
   };
 
   function enqueue(id, job, fromLink) {
     if (!id || seen.has(id)) return;
     seen.add(id);
-    queue.push({ id, job, fromLink });
-    if (!fromLink) status(id, ready ? 'checking' : 'waiting_whatsapp');
+    if (!fromLink && startedIds().includes(id)) return;
+    const task = { id, job, fromLink, loginNotified: false };
+    queue.push(task);
+    if (!fromLink) {
+      if (ready) status(id, 'checking');
+      else if (loggedOut()) {
+        task.loginNotified = true;
+        status(id, 'login_required');
+      } else status(id, 'waiting_whatsapp');
+    }
     drain();
   }
+
+  // Links opened while WhatsApp Web is already open (only the hash changes).
+  window.addEventListener('hashchange', () => {
+    if (!location.hash.startsWith(LINK_KEY)) return;
+    if (ready) readLink(location.hash);
+    else pendingHash = location.hash;
+  });
 
   window.addEventListener('message', event => {
     if (event.source !== window || event.origin !== location.origin) return;
@@ -250,17 +339,19 @@
     const WPP = window.WPP;
     if (!WPP?.isReady) return;
     if (!WPP.conn.isAuthenticated()) {
-      if (!loginNoticeSent && queue.length) {
-        loginNoticeSent = true;
-        queue.filter(task => !task.fromLink).forEach(task => status(task.id, 'login_required'));
-      }
+      queue.filter(task => !task.fromLink && !task.loginNotified).forEach(task => {
+        task.loginNotified = true;
+        status(task.id, 'login_required');
+      });
       return;
     }
     if (!WPP.isFullReady) return;
     clearInterval(watch);
     ready = true;
     post('ready');
-    readLink();
+    const hash = pendingHash;
+    pendingHash = '';
+    readLink(hash);
     drain();
   }, 800);
 })();

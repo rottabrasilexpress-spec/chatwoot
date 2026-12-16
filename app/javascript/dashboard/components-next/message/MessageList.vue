@@ -246,12 +246,47 @@ const getInReplyToMessage = parentMessage => {
 
   return null;
 };
+
+// Pressing inside text that is already selected makes the browser drag the
+// letters instead of starting a new selection. Like WhatsApp Web, a new press
+// always starts a new selection; double and triple clicks still work.
+const selectionHit = event => {
+  const selection = window.getSelection?.();
+  if (!selection || selection.isCollapsed || !selection.rangeCount)
+    return false;
+  const range = selection.getRangeAt(0);
+  return [...range.getClientRects()].some(
+    rect =>
+      event.clientX >= rect.left &&
+      event.clientX <= rect.right &&
+      event.clientY >= rect.top &&
+      event.clientY <= rect.bottom
+  );
+};
+
+const startFreshSelection = event => {
+  if (event.button !== 0 || event.detail > 1 || event.shiftKey) return;
+  if (event.target.closest?.('a, button, input, textarea, img, video, audio'))
+    return;
+  if (selectionHit(event)) window.getSelection().removeAllRanges();
+};
+
+const blockTextDrag = event => {
+  // Selected text is never dragged out of a bubble; files and images keep
+  // their own drag behaviour.
+  const node = event.target;
+  const el = node?.nodeType === 3 ? node.parentElement : node;
+  if (!el?.closest?.('[draggable="true"], img, a, video'))
+    event.preventDefault();
+};
 </script>
 
 <template>
   <ul
     class="rotta-message-list bg-n-surface-1 px-2.5 sm:px-3"
     :class="{ 'rotta-message-list--email': isAnEmailChannel }"
+    @mousedown="startFreshSelection"
+    @dragstart="blockTextDrag"
   >
     <slot name="beforeAll" />
     <li

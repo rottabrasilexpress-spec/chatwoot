@@ -59,7 +59,17 @@
       "DRIVER_FALLBACK": "The driver",
       "DRIVER_DONE": "{name} left this freight. The inventory already sent stays in ClickSign; redo it with the new driver.",
       "DRIVER_NEW": "Add the new driver",
-      "DRIVER_SENT_NOTE": "An inventory already sent to ClickSign is not cancelled here."
+      "DRIVER_SENT_NOTE": "An inventory already sent to ClickSign is not cancelled here.",
+      "SUMMARY": {
+        "CODE": "Freight",
+        "ROUTE": "Route",
+        "PICKUP": "Pickup",
+        "DELIVERY": "Delivery",
+        "DRIVER_VALUE": "Driver price"
+      },
+      "DRIVER_TRIPS": "{count} trip with Rotta | {count} trips with Rotta",
+      "DRIVER_FIRST_TRIP": "First trip with Rotta",
+      "DRIVER_FILES": "No documents on this freight | {count} document on this freight | {count} documents on this freight"
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 move",
@@ -346,13 +356,13 @@
         "DESCRIPTION": "Once, in Chrome or Edge. Takes a minute.",
         "OK": "Got it",
         "ONE": "Download and unzip",
-        "ONE_HINT": "Extract the .zip to a folder you will keep, such as Documents.",
+        "ONE_HINT": "Right-click the .zip and choose \"Extract all\". Keep the folder somewhere you won't delete, such as Documents.",
         "TWO": "Open the extensions page",
         "TWO_HINT": "Copy your browser's address and paste it in the address bar.",
         "THREE": "Turn on developer mode",
         "THREE_HINT": "Chrome: switch at the top right. Edge: switch in the left menu.",
         "FOUR": "Click \"Load unpacked\"",
-        "FOUR_HINT": "Pick the Rotta Controller WhatsApp folder.",
+        "FOUR_HINT": "Pick the rotta-controller-whatsapp folder (the one with manifest.json inside).",
         "FIVE": "Reload the chat (F5)",
         "FIVE_HINT": "The card then shows \"Extension on\". Keep WhatsApp Web logged in on that browser."
       },

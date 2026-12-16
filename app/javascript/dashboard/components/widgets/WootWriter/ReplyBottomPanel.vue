@@ -213,10 +213,12 @@ export default {
     showMicInsteadOfSend() {
       if (this.isNote || this.isOnPrivateNote) return false;
       if (this.isAudioRecorderVisible || this.isRecordingAudio) return false;
-      return this.showAudioRecorderButton && this.isComposerEmpty;
+      return this.showAudioRecorderButton;
     },
+    // The labelled send button stays next to the microphone, like the
+    // team's layout: mic on the left, a wide "Enviar" on the right.
     showSendButton() {
-      return !this.isAudioRecorderVisible && !this.showMicInsteadOfSend;
+      return !this.isAudioRecorderVisible && !this.isRecordingAudio;
     },
     showDictationButton() {
       if (this.isEditorDisabled) return false;
@@ -432,19 +434,22 @@ export default {
         :aria-label="$t('CONVERSATION.REPLYBOX.TIP_AUDIORECORDER_ICON')"
         @click="toggleAudioRecorder"
       />
-      <NextButton
-        v-else-if="showSendButton"
-        v-tooltip.top-end="sendButtonText"
-        icon="i-ph-paper-plane-right-fill"
+      <button
+        v-if="showSendButton"
         type="submit"
-        md
-        :color="isNote ? 'amber' : 'teal'"
-        :disabled="isSendDisabled"
+        class="rotta-send"
+        :class="{ 'rotta-send--note': isNote }"
+        :disabled="isSendDisabled || isComposerEmpty"
         :aria-label="sendButtonText"
-        class="rotta-send flex-shrink-0"
         data-test="send-button"
         @click="onSend"
-      />
+      >
+        <span>{{ sendButtonText }}</span>
+        <span
+          class="i-ph-paper-plane-right-fill size-[18px]"
+          aria-hidden="true"
+        />
+      </button>
     </div>
   </div>
 </template>
@@ -508,9 +513,52 @@ export default {
 
 .right-wrap {
   @apply flex items-center ms-auto;
+  gap: 0.5rem;
 }
 
-.right-wrap > :is(.rotta-mic-send, .rotta-send) {
+.right-wrap > .rotta-send {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.25rem 0 1.375rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+  background: rgb(var(--teal-9));
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+  transition:
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .right-wrap > .rotta-send:hover:enabled {
+    background: rgb(var(--teal-10));
+  }
+}
+
+.right-wrap > .rotta-send--note {
+  color: rgb(var(--amber-12));
+  background: rgb(var(--amber-9));
+}
+
+.right-wrap > .rotta-send:disabled {
+  color: rgb(var(--slate-11));
+  background: rgb(var(--slate-12) / 0.07);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.right-wrap > .rotta-send:focus-visible {
+  outline: 2px solid var(--mac-focus, rgb(var(--brand)));
+  outline-offset: 2px;
+}
+
+.right-wrap > .rotta-mic-send {
   width: 2.75rem;
   min-width: 2.75rem;
   height: 2.75rem;
@@ -541,10 +589,6 @@ export default {
 .right-wrap > :is(.rotta-mic-send, .rotta-send) :deep([class*='i-ph-']) {
   width: 1.375rem;
   height: 1.375rem;
-}
-
-.right-wrap > .rotta-send:disabled {
-  opacity: 0.45;
 }
 
 :deep(.file-uploads) {

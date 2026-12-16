@@ -192,7 +192,10 @@
       },
       "OPEN_PHOTO": "View profile photo",
       "OPEN_CONTACT": "Contact info",
-      "PROFILE_PHOTO": "Profile photo"
+      "PROFILE_PHOTO": "Profile photo",
+      "DOWNLOAD_PHOTO": "Download photo",
+      "CLOSE_PHOTO": "Close photo",
+      "PROFILE_BUTTON": "Profile"
     },
     "RESOLVE_DROPDOWN": {
       "MARK_PENDING": "Mark as pending",
@@ -536,7 +539,13 @@
     },
     "SIDEBAR": {
       "CONTACT": "Contact",
-      "COPILOT": "Copilot"
+      "COPILOT": "Copilot",
+      "RESIZE": "Contact panel width",
+      "RESIZE_HINT": "Drag to change the width · double-click to reset",
+      "WINDOW_CLOSE": "Close profile",
+      "PIN_SIDE": "Pin to side",
+      "PIN_SIDE_HINT": "Keep the profile beside the conversation",
+      "OPEN_WINDOW": "Open as window"
     },
     "VOICE_WIDGET": {
       "INCOMING_CALL": "Incoming call",

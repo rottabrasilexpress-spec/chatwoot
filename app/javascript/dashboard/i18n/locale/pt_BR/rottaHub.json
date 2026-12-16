@@ -59,7 +59,17 @@
       "DRIVER_FALLBACK": "O motorista",
       "DRIVER_DONE": "{name} saiu deste frete. O inventário já enviado continua no ClickSign; refaça com o novo motorista.",
       "DRIVER_NEW": "Cadastrar o novo motorista",
-      "DRIVER_SENT_NOTE": "Um inventário já enviado ao ClickSign não é cancelado aqui."
+      "DRIVER_SENT_NOTE": "Um inventário já enviado ao ClickSign não é cancelado aqui.",
+      "SUMMARY": {
+        "CODE": "Frete",
+        "ROUTE": "Rota",
+        "PICKUP": "Coleta",
+        "DELIVERY": "Entrega",
+        "DRIVER_VALUE": "Valor do motorista"
+      },
+      "DRIVER_TRIPS": "{count} viagem com a Rotta | {count} viagens com a Rotta",
+      "DRIVER_FIRST_TRIP": "Primeira viagem com a Rotta",
+      "DRIVER_FILES": "Nenhum documento neste frete | {count} documento neste frete | {count} documentos neste frete"
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 frete",
@@ -346,13 +356,13 @@
         "DESCRIPTION": "Uma vez só, no Chrome ou no Edge. Leva 1 minuto.",
         "OK": "Entendi",
         "ONE": "Baixe e descompacte",
-        "ONE_HINT": "Extraia o .zip numa pasta que não vai apagar, como Documentos.",
+        "ONE_HINT": "Clique com o botão direito no .zip e escolha \"Extrair tudo\". Guarde a pasta num lugar que não vai apagar, como Documentos.",
         "TWO": "Abra a página de extensões",
         "TWO_HINT": "Copie o endereço do seu navegador e cole na barra de endereços.",
         "THREE": "Ligue o modo do desenvolvedor",
         "THREE_HINT": "Chrome: chave no canto superior direito. Edge: chave no menu da esquerda.",
         "FOUR": "Clique em \"Carregar sem compactação\"",
-        "FOUR_HINT": "No Edge: \"Carregar descompactada\". Escolha a pasta Rotta Controller WhatsApp.",
+        "FOUR_HINT": "No Edge: \"Carregar descompactada\". Escolha a pasta rotta-controller-whatsapp (a que tem o arquivo manifest.json dentro).",
         "FIVE": "Recarregue o chat (F5)",
         "FIVE_HINT": "O cartão passa a mostrar \"Extensão ativa\". Deixe o WhatsApp Web conectado nesse navegador."
       },

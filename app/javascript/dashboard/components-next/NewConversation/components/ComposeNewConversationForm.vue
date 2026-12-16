@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onMounted } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useVuelidate } from '@vuelidate/core';
 import { required, requiredIf } from '@vuelidate/validators';
 import { INBOX_TYPES, isVoiceCallEnabled } from 'dashboard/helper/inbox';
@@ -147,6 +148,22 @@ const newMessagePayload = () => {
 const contactableInboxesList = computed(() => {
   return buildContactableInboxesList(props.selectedContact?.contactInboxes);
 });
+
+// The Rotta has one WhatsApp number: pick it at once instead of asking the
+// agent to open a list of "inboxes" first, so the message box shows right away.
+const pickOnlyInbox = () => {
+  if (props.targetInbox || !contactableInboxesList.value.length) return;
+  // eslint-disable-next-line no-use-before-define
+  handleInboxAction(contactableInboxesList.value[0]);
+};
+watch(
+  () => [props.selectedContact?.id, contactableInboxesList.value.length],
+  pickOnlyInbox,
+  { flush: 'post' }
+);
+onMounted(pickOnlyInbox);
+
+const { t } = useI18n();
 
 const showNoInboxAlert = computed(() => {
   return (
@@ -368,6 +385,19 @@ useKeyboardEvents({
   <div
     class="rotta-new-conversation w-full divide-y divide-n-strong overflow-visible transition-all duration-300 ease-in-out top-full flex flex-col bg-n-alpha-3 border border-n-strong shadow-sm backdrop-blur-[100px] rounded-xl min-w-0"
   >
+    <header class="rotta-new-conversation__head">
+      <span class="rotta-new-conversation__icon" aria-hidden="true">
+        <span class="i-ph-whatsapp-logo-fill size-5" />
+      </span>
+      <div class="min-w-0">
+        <p class="rotta-new-conversation__title">
+          {{ t('COMPOSE_NEW_CONVERSATION.FORM.HEADER.TITLE') }}
+        </p>
+        <p class="rotta-new-conversation__subtitle">
+          {{ t('COMPOSE_NEW_CONVERSATION.FORM.HEADER.SUBTITLE') }}
+        </p>
+      </div>
+    </header>
     <div class="flex-1 overflow-y-auto divide-y divide-n-strong">
       <ContactSelector
         :contacts="contacts"
@@ -469,6 +499,38 @@ useKeyboardEvents({
 </template>
 
 <style scoped>
+.rotta-new-conversation__head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+}
+
+.rotta-new-conversation__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  color: rgb(255 255 255);
+  background: #25a35a;
+  border-radius: 0.75rem;
+}
+
+.rotta-new-conversation__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: rgb(var(--slate-12));
+}
+
+.rotta-new-conversation__subtitle {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: rgb(var(--slate-11));
+}
+
 .rotta-new-conversation {
   width: min(48rem, calc(100vw - 2rem));
   height: min(42rem, calc(100vh - 4rem));

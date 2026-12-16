@@ -175,7 +175,10 @@
       },
       "OPEN_PHOTO": "Ver foto do perfil",
       "OPEN_CONTACT": "Dados do contato",
-      "PROFILE_PHOTO": "Foto do perfil"
+      "PROFILE_PHOTO": "Foto do perfil",
+      "DOWNLOAD_PHOTO": "Baixar foto",
+      "CLOSE_PHOTO": "Fechar foto",
+      "PROFILE_BUTTON": "Perfil"
     },
     "RESOLVE_DROPDOWN": {
       "MARK_PENDING": "Deixar pendente",
@@ -445,7 +448,13 @@
     },
     "SIDEBAR": {
       "CONTACT": "Contatos",
-      "COPILOT": "Copiloto"
+      "COPILOT": "Copiloto",
+      "RESIZE": "Largura do painel do contato",
+      "RESIZE_HINT": "Arraste para mudar a largura · duplo clique volta ao normal",
+      "WINDOW_CLOSE": "Fechar perfil",
+      "PIN_SIDE": "Fixar na lateral",
+      "PIN_SIDE_HINT": "Deixa o perfil ao lado da conversa, para conferir enquanto conversa",
+      "OPEN_WINDOW": "Abrir em janela"
     },
     "VOICE_WIDGET": {
       "INCOMING_CALL": "Chamada recebida",
