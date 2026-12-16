@@ -27,7 +27,6 @@ import {
   findSidebarLabel,
 } from '../../store/modules/labels';
 import { canViewCalculator } from 'dashboard/routes/dashboard/settings/calculator/calculatorVisibility';
-import { canViewGlobalAi } from 'dashboard/routes/dashboard/settings/globalAi/globalAiVisibility';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useRottaFollowUpAlerts } from 'dashboard/composables/useRottaFollowUpAlerts';
 
@@ -66,7 +65,6 @@ const isMobile = computed(() => windowWidth.value < 768);
 
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
-const currentUser = useMapGetter('getCurrentUser');
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
@@ -105,13 +103,6 @@ const { isAdmin: isFollowUpAdmin } = useAdmin();
 const { alertCount: followUpAlertCount } = useRottaFollowUpAlerts({
   enabled: isFollowUpAdmin,
 });
-
-const showGlobalAi = computed(() =>
-  canViewGlobalAi({
-    settings: currentAccount.value?.settings || {},
-    currentUser: currentUser.value || {},
-  })
-);
 
 const fetchConversationUnreadCounts = ([currentAccountId, isEnabled]) => {
   const isRottaAccount = Number(currentAccountId) === 1;
@@ -407,22 +398,6 @@ const allMenuItems = computed(() => {
           to: accountScopedRoute('home'),
         },
         {
-          name: 'Unread',
-          label: 'Não lidas',
-          description: 'Só conversas com mensagens ainda não lidas',
-          icon: 'i-lucide-mail-open',
-          badgeCount: allUnreadCount.value,
-          activeOn: ['conversation_unread', 'conversation_through_unread'],
-          to: accountScopedRoute('conversation_unread'),
-        },
-        {
-          name: 'UpcomingPickups',
-          label: 'Próximas Mudanças',
-          icon: 'i-lucide-truck',
-          to: accountScopedRoute('rotta_upcoming_pickups'),
-          activeOn: ['rotta_upcoming_pickups'],
-        },
-        {
           name: 'Archived',
           label: 'Arquivados',
           icon: 'i-lucide-archive',
@@ -511,17 +486,6 @@ const allMenuItems = computed(() => {
       to: accountScopedRoute('rotta_quote_pdf'),
       activeOn: ['rotta_quote_pdf'],
     },
-    ...(showGlobalAi.value
-      ? [
-          {
-            name: 'GlobalAi',
-            label: 'Pergunte para IA',
-            icon: 'i-lucide-sparkles',
-            to: accountScopedRoute('global_ai_assistant'),
-            activeOn: ['global_ai_assistant'],
-          },
-        ]
-      : []),
     ...(isCallsAvailable.value
       ? [
           {
@@ -640,12 +604,6 @@ const allMenuItems = computed(() => {
           label: t('SIDEBAR.LABELS'),
           icon: 'i-lucide-tags',
           to: accountScopedRoute('labels_list'),
-        },
-        {
-          name: 'Settings Integrations',
-          label: t('SIDEBAR.INTEGRATIONS'),
-          icon: 'i-lucide-blocks',
-          to: accountScopedRoute('settings_applications'),
         },
         ...(hasDataImport.value
           ? [
