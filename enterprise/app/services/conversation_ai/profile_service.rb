@@ -457,10 +457,11 @@ class ConversationAi::ProfileService
   # never a highway or the country.
   def clean_route(value)
     route = value.sub(/,?\s*Brasil\z/i, '').sub(/\A(?:(?:BR|[A-Z]{2})-\d{2,3}(?:\s*km\s*\d+)?\s*,\s*)+/i, '').strip
-    return route unless route.match?(/\d/) || route.include?(',')
+    return route unless route.match?(/[\d,(]/)
 
     # A street address in the route field: keep only "Cidade - UF".
-    city = route.scan(/(?:\A|,)\s*([^,\d]+?)\s*[-\/,]\s*([A-Z]{2})\s*(?=,|\z)/).last
+    city = route.scan(/([\p{L}][\p{L} '.’]*?)\s*[-\/]\s*([A-Z]{2})(?!\p{L})/).last ||
+           route.scan(/(?:\A|,)\s*([^,\d]+?)\s*,\s*([A-Z]{2})\s*(?=,|\z)/).last
     city ? "#{city[0].strip} - #{city[1]}" : route
   end
 
@@ -547,6 +548,8 @@ class ConversationAi::ProfileService
 
     text = value.to_s.strip
     return nil if text.blank? || EMPTY_VALUES.include?(text.downcase)
+
+    text = clean_route(text) if ROUTE_FIELDS.include?(field)
 
     text.truncate(8000)
   end
