@@ -18,7 +18,7 @@ COPY config/sidekiq-uazapi.yml /app/config/sidekiq-uazapi.yml
 COPY config/routes.rb /app/config/routes.rb
 # One layer for both initializers: the build stage is at its layer limit.
 # filter_parameter_logging keeps driver documents (inventory pop-up) out of the logs.
-COPY config/initializers/filter_parameter_logging.rb config/initializers/permissions_policy.rb /app/config/initializers/
+COPY config/initializers/filter_parameter_logging.rb config/initializers/permissions_policy.rb config/initializers/rotta_global_config_env.rb /app/config/initializers/
 # Group explicit migrations to stay below the build stage layer limit.
 COPY \
   db/migrate/20261006120000_create_conversation_review_states.rb \
