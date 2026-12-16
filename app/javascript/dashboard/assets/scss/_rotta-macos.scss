@@ -218,7 +218,15 @@ body {
 }
 
 ::selection {
-  background: rgba(var(--blue-9), 0.22);
+  background: rgb(var(--blue-9) / 0.28);
+}
+
+// Google Maps pin in the sidebar: a touch taller than the line icons, so its
+// drop shape reads at the same visual weight.
+.rotta-gmaps-pin {
+  width: 0.875rem !important;
+  height: 1.125rem !important;
+  flex: 0 0 auto;
 }
 
 input,
