@@ -303,15 +303,27 @@ const closeContactPanel = () => {
 }
 
 .rotta-light {
-  display: grid;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
   width: 1.5rem;
   height: 1.5rem;
-  place-items: center;
+  padding: 0;
+  margin: 0;
+  line-height: 0;
   font-size: 0.875rem;
   color: rgb(255 255 255);
   background: #e0574f;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+.rotta-light > span {
+  display: block;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  margin: 0;
 }
 
 .rotta-contact-window__title {

@@ -5,6 +5,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useStore } from 'dashboard/composables/store';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
+import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
+import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 
 const props = defineProps({
   contact: {
@@ -18,6 +20,17 @@ const props = defineProps({
 });
 
 const PROFILE_KEY = 'rotta_move_profile';
+
+// Google Maps shortcut: the fullest address typed (street, else city), so
+// the route opens already filled with the client's origin and destination.
+const mapOrigin = computed(() =>
+  // eslint-disable-next-line no-use-before-define
+  bestAddress(form.origin_address, form.origin)
+);
+const mapDestination = computed(() =>
+  // eslint-disable-next-line no-use-before-define
+  bestAddress(form.destination_address, form.destination)
+);
 
 const store = useStore();
 const isSaving = ref(false);
@@ -285,25 +298,51 @@ const fillWithAi = async () => {
         O valor do motorista fica só aqui no chat. Não aparece no contrato nem
         no inventário.
       </p>
+      <div class="rotta-contact-profile__maps">
+        <GoogleMapsButton
+          :origin="mapOrigin"
+          :destination="mapDestination"
+          :title="contact.name"
+          label="Ver rota no Google Maps"
+        />
+      </div>
 
-      <label class="rotta-contact-profile__field">
-        <span>Endereço completo de coleta</span>
-        <input
-          v-model="form.origin_address"
-          type="text"
-          placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
-          autocomplete="off"
-        />
-      </label>
-      <label class="rotta-contact-profile__field">
-        <span>Endereço completo de entrega</span>
-        <input
-          v-model="form.destination_address"
-          type="text"
-          placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
-          autocomplete="off"
-        />
-      </label>
+      <div class="rotta-contact-profile__field">
+        <label for="rotta-origin-address">Endereço completo de coleta</label>
+        <div class="rotta-contact-profile__with-map">
+          <input
+            id="rotta-origin-address"
+            v-model="form.origin_address"
+            type="text"
+            placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+            autocomplete="off"
+          />
+          <GoogleMapsButton
+            variant="icon"
+            :origin="mapOrigin"
+            :title="`Coleta · ${contact.name || ''}`"
+          />
+        </div>
+      </div>
+      <div class="rotta-contact-profile__field">
+        <label for="rotta-destination-address">
+          Endereço completo de entrega
+        </label>
+        <div class="rotta-contact-profile__with-map">
+          <input
+            id="rotta-destination-address"
+            v-model="form.destination_address"
+            type="text"
+            placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+            autocomplete="off"
+          />
+          <GoogleMapsButton
+            variant="icon"
+            :destination="mapDestination"
+            :title="`Entrega · ${contact.name || ''}`"
+          />
+        </div>
+      </div>
       <label class="rotta-contact-profile__field">
         <span>Janela de coleta</span>
         <input
@@ -550,6 +589,17 @@ const fillWithAi = async () => {
   gap: 0.75rem;
 }
 
+.rotta-contact-profile__maps {
+  display: flex;
+  margin: 0.25rem 0 0.5rem;
+}
+
+.rotta-contact-profile__with-map {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .rotta-contact-profile__field {
   display: flex;
   flex-direction: column;
@@ -558,6 +608,7 @@ const fillWithAi = async () => {
 }
 
 .rotta-contact-profile__field > span,
+.rotta-contact-profile__field > label,
 .rotta-contact-profile__helper > span,
 .rotta-contact-profile__metadata dt {
   @apply text-n-slate-11;

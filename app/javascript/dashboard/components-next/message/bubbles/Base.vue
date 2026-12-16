@@ -408,7 +408,9 @@ const removeReaction = async () => {
 
 .rotta-bubble--inline-meta > .rotta-message-meta {
   position: relative;
+  width: fit-content;
   margin-top: -16px;
+  margin-inline-start: auto;
   height: 16px;
 }
 

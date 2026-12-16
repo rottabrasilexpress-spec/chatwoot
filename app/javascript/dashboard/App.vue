@@ -25,6 +25,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import CaioAttentionAlertHost from './components-next/CaioAttentionAlert/CaioAttentionAlertHost.vue';
 import { ensureDashboardLocale } from './i18n/localeLoader';
 import { defineAsyncComponent } from 'vue';
+import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
 import { isRottaTourActive } from './components-next/RottaTour/tourConfig';
 
 export default {
@@ -44,6 +45,9 @@ export default {
     RottaUpdateTour: defineAsyncComponent(
       () => import('./components-next/RottaTour/RottaUpdateTour.vue')
     ),
+    RouteMapWindow: defineAsyncComponent(
+      () => import('./components-next/RottaMap/RouteMapWindow.vue')
+    ),
   },
   setup() {
     const router = useRouter();
@@ -54,6 +58,7 @@ export default {
     const { uiSettings } = useUISettings();
 
     return {
+      routeMapWindow,
       router,
       store,
       currentAccountId: accountId,
@@ -169,6 +174,7 @@ export default {
     <WootSnackbarBox />
     <NetworkNotification />
     <CaioAttentionAlertHost v-if="currentAccountId" />
+    <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
     <RottaUpdateTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaTour"
     />

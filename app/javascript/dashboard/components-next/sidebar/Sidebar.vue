@@ -480,6 +480,13 @@ const allMenuItems = computed(() => {
       activeOn: ['labels_list', 'labels_wrapper'],
     },
     {
+      name: 'RouteMap',
+      label: 'Mapa',
+      icon: 'i-lucide-map',
+      to: accountScopedRoute('rotta_route_map'),
+      activeOn: ['rotta_route_map'],
+    },
+    {
       name: 'QuotePdf',
       label: 'PDF',
       icon: 'i-lucide-file-text',

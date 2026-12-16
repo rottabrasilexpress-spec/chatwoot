@@ -26,6 +26,8 @@ import {
   readHubTrail,
 } from 'dashboard/helper/rottaHubTrail';
 import { formatMoney } from 'dashboard/helper/driverGroup';
+import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
+import { routeFromProfile } from 'dashboard/helper/rottaRouteMap';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
 import { formatLocalPhone, localPhone } from 'dashboard/helper/rottaPhone';
 
@@ -121,6 +123,7 @@ const meta = computed(() => {
 const profile = computed(
   () => props.contact?.custom_attributes?.rotta_move_profile || {}
 );
+const mapRoute = computed(() => routeFromProfile(profile.value));
 const summary = computed(() => {
   const rows = [];
   const route = [profile.value.origin, profile.value.destination]
@@ -349,12 +352,20 @@ defineExpose({ open, close });
             :class="row.icon"
             aria-hidden="true"
           />
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <dt class="text-xs text-n-slate-11">{{ row.label }}</dt>
             <dd class="m-0 truncate text-sm font-medium text-n-slate-12">
               {{ row.value }}
             </dd>
           </div>
+          <GoogleMapsButton
+            v-if="row.key === 'route'"
+            variant="icon"
+            :origin="mapRoute.origin"
+            :destination="mapRoute.destination"
+            :title="contact.name"
+            class="self-center"
+          />
         </div>
       </dl>
       <div

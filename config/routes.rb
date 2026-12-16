@@ -73,6 +73,8 @@ Rails.application.routes.draw do
           post 'rotta_hub/driver_whatsapp', to: 'rotta_hub#driver_whatsapp'
           get 'rotta_hub/contacts/:contact_id/photo', to: 'rotta_hub#contact_photo'
           get 'rotta_hub/link_preview', to: 'rotta_hub#link_preview'
+          get 'rotta_hub/route', to: 'rotta_hub#route'
+          get 'rotta_hub/route_insights', to: 'rotta_hub#route_insights'
           get 'rotta_hub/link_preview/image', to: 'rotta_hub#link_preview_image'
           resource :calculator, only: [], controller: :calculator do
             post :calculate

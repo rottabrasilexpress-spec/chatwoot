@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image]
+  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image, :route, :route_insights]
   before_action :set_contact, only: [:contact_photo, :refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
@@ -158,6 +158,45 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
     response.headers['Cache-Control'] = 'private, max-age=3600'
     render json: preview.except(:image).merge(has_image: preview[:image].present?)
+  end
+
+  # Route map (sidebar "Mapa" and the map window): the same Google Routes call
+  # the calculator uses, by car, without toll data. Cached for a few hours.
+  def route
+    origin = params.require(:origin).to_s.strip.first(300)
+    destination = params.require(:destination).to_s.strip.first(300)
+    raise ArgumentError, 'Origem e destino são obrigatórios' if origin.blank? || destination.blank?
+
+    cache_key = "rotta_hub:route:v1:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
+    data = Rails.cache.fetch(cache_key, expires_in: 6.hours) do
+      ::RottaCalculator::GoogleRoutesClient.new.call(origin: origin, destination: destination)
+    end
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    render json: data
+  rescue ActionController::ParameterMissing, ArgumentError => e
+    render json: { error: e.message }, status: :unprocessable_entity
+  rescue ::RottaCalculator::ConfigurationError
+    render json: { error: 'A rota ainda não está configurada neste ambiente.' }, status: :service_unavailable
+  rescue ::RottaCalculator::UpstreamError => e
+    Rails.logger.warn("[RottaHub] route: #{e.message}")
+    render json: { error: 'Não foi possível traçar essa rota agora. Confira os endereços.' }, status: :bad_gateway
+  end
+
+  # Smart warnings for the route (ferry, dirt road, no-parking street, truck
+  # restrictions). Loaded after the map, so the route itself never waits.
+  def route_insights
+    origin = params.require(:origin).to_s.strip.first(300)
+    destination = params.require(:destination).to_s.strip.first(300)
+    raise ArgumentError, 'Origem e destino são obrigatórios' if origin.blank? || destination.blank?
+
+    cache_key = "rotta_hub:route_insights:v1:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
+    data = Rails.cache.fetch(cache_key, expires_in: 24.hours) do
+      RottaHub::RouteInsights.new(origin: origin, destination: destination).call
+    end
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    render json: data
+  rescue ActionController::ParameterMissing, ArgumentError => e
+    render json: { error: e.message }, status: :unprocessable_entity
   end
 
   def link_preview_image

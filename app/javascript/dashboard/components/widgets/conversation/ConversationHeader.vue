@@ -30,6 +30,8 @@ import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { getOriginalAvatarUrl } from 'dashboard/helper/avatarUrl';
 import ContactPhotoViewer from 'dashboard/components-next/Contacts/ContactPhotoViewer.vue';
 import { useContactPhoto } from 'dashboard/composables/useContactPhoto';
+import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
+import { routeFromProfile } from 'dashboard/helper/rottaRouteMap';
 
 const props = defineProps({
   chat: {
@@ -122,6 +124,11 @@ const toggleContactProfile = () => {
     is_copilot_panel_open: false,
   });
 };
+
+// Google Maps shortcut: the route already filled from the move profile.
+const headerRoute = computed(() =>
+  routeFromProfile(currentContact.value?.custom_attributes?.rotta_move_profile)
+);
 
 // Like WhatsApp, a click anywhere on the header bar opens the contact,
 // except on its own controls (buttons, links, route, documents, menus).
@@ -319,6 +326,13 @@ const copyConversationId = async () => {
         show-extended-info
         :parent-width="width"
         class="hidden md:flex"
+      />
+      <GoogleMapsButton
+        v-if="headerRoute.origin || headerRoute.destination"
+        variant="icon"
+        :origin="headerRoute.origin"
+        :destination="headerRoute.destination"
+        :title="currentContact.name"
       />
       <button
         type="button"

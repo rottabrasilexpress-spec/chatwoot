@@ -56,6 +56,17 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // Driving route (distance, time and line) for the map window.
+  route(origin, destination) {
+    return axios.get(`${this.url}/route`, { params: { origin, destination } });
+  }
+
+  routeInsights(origin, destination) {
+    return axios.get(`${this.url}/route_insights`, {
+      params: { origin, destination },
+    });
+  }
+
   // WhatsApp-style preview of a link (204 when the page has none).
   linkPreview(url) {
     return axios.get(`${this.url}/link_preview`, { params: { url } });
