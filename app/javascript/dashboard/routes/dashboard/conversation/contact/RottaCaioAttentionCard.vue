@@ -22,6 +22,15 @@ const SOURCE_TITLES = {
 const info = computed(() => props.attributes?.rotta_caio_attention || null);
 const hasLabel = computed(() => hasCaioLabel(props.labels));
 const visible = computed(() => hasLabel.value && info.value?.reason);
+// A WhatsApp reply arrives as "> citação --- **Reply:** resposta": show the answer.
+const excerpt = computed(() => {
+  const text = String(info.value?.excerpt || '');
+  const reply = text.split(/\*\*Reply:\*\*/).pop();
+  return reply
+    .replace(/^[\s>-]+/, '')
+    .replace(/[*_~]/g, '')
+    .trim();
+});
 
 const formatDate = value => {
   const date = new Date(value);
@@ -61,7 +70,7 @@ const sourceLabel = computed(() => {
 
     <p class="rotta-caio-card__reason">{{ info.reason }}</p>
     <p v-if="info.detail" class="rotta-caio-card__detail">{{ info.detail }}</p>
-    <blockquote v-if="info.excerpt">{{ info.excerpt }}</blockquote>
+    <blockquote v-if="excerpt">{{ excerpt }}</blockquote>
 
     <footer>
       <span>{{ sourceLabel }}</span>

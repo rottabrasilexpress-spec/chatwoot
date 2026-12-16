@@ -29,6 +29,7 @@ class ConversationAi::ProfileService
   ORIGIN_LABEL = /(?:endere[cç]o\s+(?:de\s+|da\s+|do\s+)?)?(?:origem|coleta|retirada|sa[ií]da)/i
   DESTINATION_LABEL = /(?:endere[cç]o\s+(?:de\s+|da\s+|do\s+)?)?(?:destino|entrega)/i
   INTEGER_FIELDS = %w[helpers_origin helpers_destination].freeze
+  TEAM_FIELDS = %w[budget_value items].freeze
   CORE_PROFILE_FIELDS = %w[
     origin destination move_date budget_value items
     helpers_origin helpers_destination
@@ -234,8 +235,9 @@ class ConversationAi::ProfileService
       Campos: origin_address e destination_address (endereço completo mais recente: logradouro,
       número, complemento, bairro, cidade/UF, CEP); move_date (data de coleta combinada mais
       recente); collection_window (janela ou falta de flexibilidade da coleta); budget_value (valor
-      do frete que vale agora: o aceito pelo cliente ou o último orçamento depois de mudanças na
-      lista, na opção escolhida); items (lista completa e atual, com quantidades).
+      do frete que vale agora: o último valor enviado pela equipe, na opção escolhida; a verdade
+      é sempre a da equipe, e o cliente insistir num valor antigo ou citar uma mensagem antiga
+      não muda o valor); items (última lista completa enviada pela equipe, com quantidades).
 
       Para cada campo responda um verdict:
       - "confirmed": o valor extraído é o mais recente e está certo;
@@ -265,16 +267,19 @@ class ConversationAi::ProfileService
       logradouro, número, complemento, bairro, cidade/UF e CEP, como aparecem na conversa. Se o
       cliente mudou o endereço depois, use o mais novo. Uma cidade, bairro ou "Cidade/UF" sozinho
       não é endereço completo: nesse caso retorne null.
-      budget_value é o valor do frete mais recente que vale para este cliente: o que ele aceitou
-      ou o último orçamento/recálculo enviado depois de mudanças na lista. Se houver opções (com e
-      sem ajudante, com e sem montagem), use a que o cliente escolheu; se ele não escolheu, use a
-      do último orçamento e cite essa mensagem. Valores de desconto recusados ou orçamentos
-      anteriores a um recálculo não valem.
+      budget_value é o valor do frete que vale agora, e a verdade é sempre a da equipe: é o
+      último valor enviado pela equipe (orçamento, recálculo ou valor confirmado pela equipe),
+      citado de uma mensagem da equipe. Se houver opções (com e sem ajudante, com e sem
+      montagem), use a que o cliente escolheu; se ele não escolheu, use a do último orçamento.
+      O cliente pedir ou insistir num valor antigo não muda o valor. Citações de mensagens
+      antigas dentro da resposta do cliente ("> ..." ou "Reply:") não são valores novos.
+      Valores de desconto recusados ou orçamentos anteriores a um recálculo não valem.
       move_date é a data de coleta combinada mais recente. collection_window descreve a
       flexibilidade da coleta como foi combinada: a janela (ex.: "coleta entre 27 e 31/12") ou
       "sem flexibilidade, só no dia 29/12" quando o cliente disse que só pode naquele dia.
       items é a lista completa e atual, com quantidades, depois de todas as inclusões e retiradas,
-      um item por linha no formato "• [quantidade] item" (ex.: "• [2] Cadeiras").
+      um item por linha no formato "• [quantidade] item" (ex.: "• [2] Cadeiras"). Vale a última
+      lista enviada pela equipe; cite uma mensagem da equipe.
       Para cada campo não nulo, informe em evidence uma mensagem existente e uma citação literal
       curta dessa mensagem. A citação precisa ser copiável do conteúdo da mensagem.
       O nome só pode ser alterado quando o nome real estiver explicitamente informado na conversa.
@@ -345,7 +350,7 @@ class ConversationAi::ProfileService
 
     latest_message_with = lambda do |&matcher|
       messages.reverse_each do |message|
-        match = matcher.call(message[:content].to_s)
+        match = matcher.call(message[:content].to_s, message)
         return [message, match] if match
       end
       nil
@@ -367,13 +372,17 @@ class ConversationAi::ProfileService
       result['evidence'][field] = { 'message_id' => message[:id], 'quote' => quote }
     end
 
-    if (found = latest_message_with.call { |content| content.match(/R\$[\s\u00a0]*[\d.]+,\d{2}/) })
+    if (found = latest_message_with.call do |content, message|
+      team_message?(message) && content.match(/R\$[\s\u00a0]*[\d.]+,\d{2}/)
+    end)
       message, match = found
       quote = message[:content].to_s.lines.find { |line| line.include?(match[0]) }&.strip || match[0]
       fill_profile.call('budget_value', match[0], message, quote)
     end
 
-    if (found = latest_message_with.call do |content|
+    if (found = latest_message_with.call do |content, message|
+      next nil unless team_message?(message)
+
       item_pattern = /^\s*(?:[•*-]\s*)?\[\s*0*(\d+)\s*\]\s*(.+?)\s*$/
       entries = content.lines.filter_map do |line|
         line.match(item_pattern)
@@ -567,10 +576,18 @@ class ConversationAi::ProfileService
     message = messages.find { |item| item[:id].to_s == evidence['message_id'].to_s }
     quote = evidence['quote'].to_s.strip
     return false if message.blank? || quote.blank?
+    return false if TEAM_FIELDS.include?(field) && !team_message?(message)
 
     collapsed_quote = collapse_text(quote)
     collapsed_content = collapse_text(message[:content])
     collapsed_content.include?(collapsed_quote)
+  end
+
+  # Value and item list are what the team sent: a client asking for an old value,
+  # or quoting an old message, never sets them.
+  def team_message?(message)
+    sender = message[:sender].to_s
+    sender.present? && sender != 'cliente' && !sender.start_with?('nota privada')
   end
 
   def collapse_text(value)
