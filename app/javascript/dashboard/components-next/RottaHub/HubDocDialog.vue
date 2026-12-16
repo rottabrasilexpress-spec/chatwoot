@@ -561,9 +561,20 @@ defineExpose({ open, close });
               </div>
             </div>
           </template>
-          <p v-else class="m-0 text-sm text-n-slate-11">
-            {{ t('ROTTA_HUB.INVENTORY.LINKED.NONE') }}
-          </p>
+          <template v-else>
+            <p class="m-0 text-sm text-n-slate-11">
+              {{ t('ROTTA_HUB.INVENTORY.LINKED.NONE') }}
+            </p>
+            <Button
+              type="button"
+              variant="faded"
+              color="blue"
+              icon="i-lucide-user-plus"
+              :label="t('ROTTA_HUB.DIALOG.DRIVER_NEW')"
+              class="self-start"
+              @click="openInventory"
+            />
+          </template>
         </section>
       </div>
       <DriverGroupCard

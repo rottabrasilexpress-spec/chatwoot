@@ -38,8 +38,7 @@ const apiKey = computed(() => {
   const config = window.chatwootConfig || {};
   return (
     config.rottaGoogleMapsApiKey ||
-    document.querySelector('meta[name="rotta-google-maps-api-key"]')
-      ?.content ||
+    document.querySelector('meta[name="rotta-google-maps-api-key"]')?.content ||
     ''
   );
 });
@@ -54,7 +53,9 @@ const useLiveMap = computed(
 );
 const embedSrc = computed(() => embedLink(props.origin, props.destination));
 const distance = computed(() => formatKm(route.value?.distance_km));
-const driveTime = computed(() => formatDriveTime(route.value?.duration_minutes));
+const driveTime = computed(() =>
+  formatDriveTime(route.value?.duration_minutes)
+);
 // Street View: the yellow pegman on the live map, plus one-click buttons to
 // see the street at the pickup (A) and the delivery (B). Without the browser
 // key the buttons open Google Maps' own Street View in a new tab.
@@ -167,7 +168,9 @@ const draw = async () => {
         },
         zoomControl: true,
         streetViewControl: true,
-        streetViewControlOptions: { position: maps.ControlPosition.RIGHT_BOTTOM },
+        streetViewControlOptions: {
+          position: maps.ControlPosition.RIGHT_BOTTOM,
+        },
         fullscreenControl: false,
         clickableIcons: false,
         gestureHandling: 'greedy',
@@ -208,7 +211,8 @@ const draw = async () => {
 };
 
 const load = async () => {
-  const id = ++request;
+  request += 1;
+  const id = request;
   route.value = null;
   error.value = '';
   if (!hasBoth.value) return;
@@ -242,12 +246,25 @@ const loadInsights = async () => {
   const ticket = insightsTicket;
   insightsLoading.value = true;
   try {
-    const { data } = await RottaHubAPI.routeInsights(
-      props.origin,
-      props.destination
-    );
-    if (ticket === insightsTicket) insights.value = data?.warnings || [];
-  } catch (error) {
+    // The server reads the map data in the background: ask again until ready.
+    for (let attempt = 0; attempt < 30; attempt += 1) {
+      // eslint-disable-next-line no-await-in-loop
+      const { data } = await RottaHubAPI.routeInsights(
+        props.origin,
+        props.destination
+      );
+      if (ticket !== insightsTicket) return;
+      if (!data?.pending) {
+        insights.value = data?.warnings || [];
+        break;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise(resolve => {
+        setTimeout(resolve, 3000);
+      });
+      if (ticket !== insightsTicket) return;
+    }
+  } catch (insightsError) {
     if (ticket === insightsTicket) insights.value = [];
   } finally {
     if (ticket === insightsTicket) insightsLoading.value = false;
@@ -293,7 +310,9 @@ onBeforeUnmount(() => {
   <div class="rotta-route-map" :class="{ 'is-compact': compact }">
     <div class="rotta-route-map__places">
       <p v-if="origin" class="rotta-route-map__place">
-        <span class="rotta-route-map__dot is-collect" aria-hidden="true">A</span>
+        <span class="rotta-route-map__dot is-collect" aria-hidden="true">
+          A
+        </span>
         <span class="min-w-0">
           <span class="rotta-route-map__label">Coleta</span>
           <span class="rotta-route-map__address">{{ origin }}</span>
@@ -387,11 +406,16 @@ onBeforeUnmount(() => {
         </span>
         <span
           class="ms-auto size-4"
-          :class="insightsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
+          :class="
+            insightsOpen ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'
+          "
           aria-hidden="true"
         />
       </button>
-      <ul v-if="insightsOpen && insights.length" class="rotta-route-map__insight-list">
+      <ul
+        v-if="insightsOpen && insights.length"
+        class="rotta-route-map__insight-list"
+      >
         <li
           v-for="(item, index) in insights"
           :key="index"
@@ -406,7 +430,9 @@ onBeforeUnmount(() => {
           <div class="min-w-0">
             <p class="rotta-route-map__insight-title">
               {{ item.title }}
-              <span class="rotta-route-map__tag">{{ PLACE_LABEL[item.place] || 'Rota' }}</span>
+              <span class="rotta-route-map__tag">{{
+                PLACE_LABEL[item.place] || 'Rota'
+              }}</span>
               <span class="rotta-route-map__tag is-sure">
                 {{ item.source || 'Google Maps' }}
               </span>
@@ -417,7 +443,10 @@ onBeforeUnmount(() => {
           </div>
         </li>
       </ul>
-      <p v-if="insightsOpen && insights.length" class="rotta-route-map__insight-note">
+      <p
+        v-if="insightsOpen && insights.length"
+        class="rotta-route-map__insight-note"
+      >
         Dados do Google Maps e do OpenStreetMap. Um trecho sem aviso pode não
         estar mapeado: na dúvida, confirme com o cliente.
       </p>
@@ -689,7 +718,8 @@ onBeforeUnmount(() => {
   width: 0.75rem;
   height: 1rem;
   background: #fbbc04;
-  -webkit-mask: radial-gradient(circle at 50% 22%, #000 0 0.22rem, transparent 0.23rem),
+  -webkit-mask:
+    radial-gradient(circle at 50% 22%, #000 0 0.22rem, transparent 0.23rem),
     linear-gradient(#000, #000) 50% 100% / 0.5rem 0.62rem no-repeat;
   mask:
     radial-gradient(circle at 50% 22%, #000 0 0.22rem, transparent 0.23rem),

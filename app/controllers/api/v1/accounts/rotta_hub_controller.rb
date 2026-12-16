@@ -189,15 +189,38 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     destination = params.require(:destination).to_s.strip.first(300)
     raise ArgumentError, 'Origem e destino são obrigatórios' if origin.blank? || destination.blank?
 
-    cache_key = "rotta_hub:route_insights:v3:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
-    data = Rails.cache.fetch(cache_key, expires_in: 24.hours) do
-      RottaHub::RouteInsights.new(origin: origin, destination: destination).call
+    cache_key = "rotta_hub:route_insights:v4:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
+    data = Rails.cache.read(cache_key)
+    if data
+      response.headers['Cache-Control'] = 'private, max-age=600'
+      return render json: data
     end
-    response.headers['Cache-Control'] = 'private, max-age=3600'
-    render json: data
+
+    # The map data can take longer than a web request may last, so it runs in
+    # the background and the page asks again until it is ready.
+    start_route_insights(cache_key, origin, destination)
+    response.headers['Cache-Control'] = 'no-store'
+    render json: { pending: true }, status: :accepted
   rescue ActionController::ParameterMissing, ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
+
+  def start_route_insights(cache_key, origin, destination)
+    return unless Rails.cache.write("#{cache_key}:running", true, expires_in: 2.minutes, unless_exist: true)
+
+    Thread.new do
+      Rails.application.executor.wrap do
+        data = RottaHub::RouteInsights.new(origin: origin, destination: destination).call
+        Rails.cache.write(cache_key, data, expires_in: data['osm'] == 'ok' ? 24.hours : 10.minutes)
+      rescue StandardError => e
+        Rails.logger.warn("[RottaHub] route_insights: #{e.class} #{e.message.first(80)}")
+        Rails.cache.write(cache_key, { 'warnings' => [], 'error' => e.class.name }, expires_in: 2.minutes)
+      ensure
+        Rails.cache.delete("#{cache_key}:running")
+      end
+    end
+  end
+  private :start_route_insights
 
   def link_preview_image
     picture = RottaHub::LinkPreview.new.image(params.require(:url))
