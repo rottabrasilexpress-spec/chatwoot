@@ -4,6 +4,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useStore } from 'vuex';
 import { emitter } from 'shared/helpers/mitt';
 import { Letter } from 'vue-letter';
 import { allowedCssProperties } from 'lettersanitizer';
@@ -37,10 +38,14 @@ const FOLDERS = [
 const LETTER_CSS = [...allowedCssProperties, 'transform', 'transform-origin'];
 
 const router = useRouter();
+const store = useStore();
 const route = useRoute();
 const { accountId } = useAccount();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const mailbox = computed(() => (inboxes.value || []).find(isEmailInbox));
+// The inbox list is only fetched by other screens: when Gmail is the first
+// page opened, fetch it here, and say "loading" instead of "connect".
+const inboxesReady = ref((inboxes.value || []).length > 0);
 
 const folder = ref('open');
 const threads = ref([]);
@@ -388,7 +393,18 @@ const onIncoming = data => {
   }
 };
 
-onMounted(() => {
+watch(mailbox, (value, previous) => {
+  if (value && !previous) loadThreads();
+});
+
+onMounted(async () => {
+  if (!inboxesReady.value) {
+    try {
+      await store.dispatch('inboxes/get');
+    } finally {
+      inboxesReady.value = true;
+    }
+  }
   loadThreads();
   refreshTimer = setInterval(() => loadThreads({ quiet: true }), 60000);
   emitter.on('rotta:following-message', onIncoming);
@@ -420,7 +436,11 @@ onBeforeUnmount(() => {
       </p>
     </header>
 
-    <div v-if="!mailbox" class="gm-card gm-empty">
+    <div v-if="!mailbox && !inboxesReady" class="gm-card gm-empty">
+      <p>Carregando e-mails…</p>
+    </div>
+
+    <div v-else-if="!mailbox" class="gm-card gm-empty">
       <span class="rotta-icon-gmail gm-empty-logo" aria-hidden="true" />
       <h2>Conecte o Gmail da Rotta</h2>
       <p>

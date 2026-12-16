@@ -35,9 +35,19 @@ const schedule = id => {
 
 const pause = id => clearTimeout(timers.get(id));
 
-const onMessage = data => {
+let inboxesFetch = null;
+const findInbox = async id => {
+  const known = store.getters['inboxes/getInbox']?.(id);
+  if (known?.id) return known;
+  // The inbox list may not be loaded yet (first page opened was not a chat).
+  inboxesFetch = inboxesFetch || store.dispatch('inboxes/get').catch(() => {});
+  await inboxesFetch;
+  return store.getters['inboxes/getInbox']?.(id);
+};
+
+const onMessage = async data => {
   if (!data || data.message_type !== 0 || data.private) return;
-  const inbox = store.getters['inboxes/getInbox']?.(data.inbox_id);
+  const inbox = await findInbox(data.inbox_id);
   if (!isEmailInbox(inbox)) return;
   const sender = data.sender || {};
   const email = data.content_attributes?.email || {};
