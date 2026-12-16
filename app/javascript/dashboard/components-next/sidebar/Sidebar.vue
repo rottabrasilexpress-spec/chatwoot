@@ -487,6 +487,13 @@ const allMenuItems = computed(() => {
       activeOn: ['rotta_route_map'],
     },
     {
+      name: 'Gmail',
+      label: 'Gmail',
+      icon: 'rotta-icon-gmail',
+      to: accountScopedRoute('rotta_gmail'),
+      activeOn: ['rotta_gmail'],
+    },
+    {
       name: 'QuotePdf',
       label: 'PDF',
       icon: 'i-lucide-file-text',
