@@ -456,7 +456,12 @@ class ConversationAi::ProfileService
   # "BR-376, Apucarana - PR, Brasil" -> "Apucarana - PR": the route is a city,
   # never a highway or the country.
   def clean_route(value)
-    value.sub(/,?\s*Brasil\z/i, '').sub(/\A(?:(?:BR|[A-Z]{2})-\d{2,3}(?:\s*km\s*\d+)?\s*,\s*)+/i, '').strip
+    route = value.sub(/,?\s*Brasil\z/i, '').sub(/\A(?:(?:BR|[A-Z]{2})-\d{2,3}(?:\s*km\s*\d+)?\s*,\s*)+/i, '').strip
+    return route unless route.match?(/\d/) || route.include?(',')
+
+    # A street address in the route field: keep only "Cidade - UF".
+    city = route.scan(/(?:\A|,)\s*([^,\d]+?)\s*[-\/,]\s*([A-Z]{2})\s*(?=,|\z)/).last
+    city ? "#{city[0].strip} - #{city[1]}" : route
   end
 
   # "Origem: Avenida Blumenau, 891, Rota do Sol, Sorriso/MT", "Anotei a origem: ...",
