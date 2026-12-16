@@ -18,7 +18,11 @@ module RottaHub
       routes.polyline.encodedPolyline
       routes.legs.steps.navigationInstruction
     ].join(',').freeze
-    OVERPASS_ENDPOINT = 'https://overpass-api.de/api/interpreter'.freeze
+    OVERPASS_ENDPOINTS = %w[
+      https://overpass-api.de/api/interpreter
+      https://overpass.private.coffee/api/interpreter
+      https://overpass.kumi.systems/api/interpreter
+    ].freeze
     FERRY = /\b(balsa|ferry|travessia|barca)\b/i
     UNPAVED = 'unpaved|dirt|gravel|fine_gravel|ground|earth|sand|mud|compacted|grass|pebblestone|rock'.freeze
     MAIN_ROADS = %w[motorway trunk primary secondary motorway_link trunk_link primary_link].freeze
@@ -45,7 +49,7 @@ module RottaHub
       steps, google_warnings, polyline = google_route
       warnings = google_facts(steps, google_warnings)
       warnings += osm_facts(polyline) if polyline.size >= 2
-      { 'warnings' => warnings.first(10), 'sources' => %w[Google OpenStreetMap] }
+      { 'warnings' => warnings.first(10), 'sources' => %w[Google OpenStreetMap], 'osm' => @osm_status || 'skipped' }
     end
 
     private
@@ -83,12 +87,21 @@ module RottaHub
       facts = []
       ferry = steps.find { |step| step['maneuver'].start_with?('FERRY') || step['text'].match?(FERRY) }
       if ferry
+        crossing = ferry['text'].split(/(?<=[.!])\s+|\s+(?=Estrada com ped)/).first.to_s
+        crossing = crossing.sub(/\APegue (o|a) (barco|balsa)\s*/i, '').gsub(/\s*Estrada com ped[aá]gio\.?/i, '').strip
+        detail = crossing.present? ? "Travessia: #{crossing}. " : ''
         facts << warning('ferry', 'alert', 'rota', 'A rota tem travessia de balsa',
-                         "#{ferry['text'].presence || 'Travessia de balsa no caminho'}. Confira horários, fila " \
-                         'e se a balsa leva o tamanho do caminhão.', 'Google Maps')
+                         "#{detail}Confira horários, fila e se a balsa leva o tamanho do caminhão.", 'Google Maps')
       end
-      google_warnings.reject { |text| text.match?(/ped[aá]gio|toll/i) }.first(2).each do |text|
-        facts << warning('other', 'info', 'rota', 'Aviso do Google Maps', text, 'Google Maps')
+      google_warnings.reject do |text|
+        text.match?(/ped[aá]gio|toll/i) || (ferry && text.match?(FERRY))
+      end.first(2).each do |text|
+        facts << if text.match?(/restri[cç](ão|ões|oes) de placa/i)
+                   warning('truck_restriction', 'attention', 'rota', 'Rodízio de placas no trajeto',
+                           "#{text} Confira o final da placa do caminhão para o dia da mudança.", 'Google Maps')
+                 else
+                   warning('other', 'info', 'rota', 'Aviso do Google Maps', text, 'Google Maps')
+                 end
       end
       facts
     end
@@ -226,13 +239,23 @@ module RottaHub
     end
 
     def overpass(query, timeout: 30)
-      response = HTTParty.post(OVERPASS_ENDPOINT, body: { data: query },
-                                                  headers: { 'User-Agent' => USER_AGENT }, timeout: timeout)
-      payload = response.parsed_response
-      payload = JSON.parse(payload) if payload.is_a?(String)
-      return [] unless response.success? && payload.is_a?(Hash)
+      OVERPASS_ENDPOINTS.each do |endpoint|
+        response = HTTParty.post(endpoint, body: { data: query },
+                                           headers: { 'User-Agent' => USER_AGENT, 'Accept' => 'application/json' },
+                                           timeout: timeout)
+        payload = response.parsed_response
+        payload = JSON.parse(payload) if payload.is_a?(String) && payload.lstrip.start_with?('{')
+        if response.success? && payload.is_a?(Hash)
+          @osm_status = 'ok'
+          return Array(payload['elements']).select { |element| element['type'] == 'way' }
+        end
 
-      Array(payload['elements']).select { |element| element['type'] == 'way' }
+        Rails.logger.warn("[RottaHub::RouteInsights] overpass #{URI(endpoint).host}: HTTP #{response.code}")
+      rescue StandardError => e
+        Rails.logger.warn("[RottaHub::RouteInsights] overpass #{URI(endpoint).host}: #{e.class} #{e.message.first(80)}")
+      end
+      @osm_status ||= 'unavailable'
+      []
     end
 
     # Dense near the two addresses (where a dirt road or a restriction matters
