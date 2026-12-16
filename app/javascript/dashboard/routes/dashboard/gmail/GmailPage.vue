@@ -3,7 +3,8 @@
 /* global axios */
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
+import { emitter } from 'shared/helpers/mitt';
 import { Letter } from 'vue-letter';
 import { allowedCssProperties } from 'lettersanitizer';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -36,6 +37,7 @@ const FOLDERS = [
 const LETTER_CSS = [...allowedCssProperties, 'transform', 'transform-origin'];
 
 const router = useRouter();
+const route = useRoute();
 const { accountId } = useAccount();
 const inboxes = useMapGetter('inboxes/getInboxes');
 const mailbox = computed(() => (inboxes.value || []).find(isEmailInbox));
@@ -97,6 +99,7 @@ const loadThreads = async ({ quiet = false } = {}) => {
       if (payload.length < 25) break;
     }
     threads.value = all;
+    openFromRoute();
   } catch {
     listError.value = true;
   } finally {
@@ -361,11 +364,39 @@ watch(mailbox, (value, old) => {
 });
 
 let refreshTimer = null;
+// Opened from the "new e-mail" notification: /gmail?c=<conversation id>.
+function openFromRoute() {
+  const id = Number(route.query.c);
+  if (!id) return;
+  const thread = threads.value.find(item => item.id === id);
+  if (!thread) return;
+  router.replace({ query: {} });
+  openThread(thread);
+}
+
+watch(
+  () => route.query.c,
+  value => {
+    if (value) openFromRoute();
+  }
+);
+
+// A new e-mail arrived: refresh the list right away instead of waiting.
+const onIncoming = data => {
+  if (data?.inbox_id && data.inbox_id === mailbox.value?.id) {
+    loadThreads({ quiet: true });
+  }
+};
+
 onMounted(() => {
   loadThreads();
   refreshTimer = setInterval(() => loadThreads({ quiet: true }), 60000);
+  emitter.on('rotta:following-message', onIncoming);
 });
-onBeforeUnmount(() => clearInterval(refreshTimer));
+onBeforeUnmount(() => {
+  clearInterval(refreshTimer);
+  emitter.off('rotta:following-message', onIncoming);
+});
 </script>
 
 <template>

@@ -24,6 +24,7 @@ import ReconnectService from 'dashboard/helper/ReconnectService';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import CaioAttentionAlertHost from './components-next/CaioAttentionAlert/CaioAttentionAlertHost.vue';
 import RottaLabelToastHost from './components-next/RottaLabelToast/RottaLabelToastHost.vue';
+import RottaMailToastHost from './components-next/RottaMailToast/RottaMailToastHost.vue';
 import { ensureDashboardLocale } from './i18n/localeLoader';
 import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
@@ -44,6 +45,7 @@ export default {
     RottaFollowUpAlertsBanner,
     CaioAttentionAlertHost,
     RottaLabelToastHost,
+    RottaMailToastHost,
     RottaUpdateTour: defineAsyncComponent(
       () => import('./components-next/RottaTour/RottaUpdateTour.vue')
     ),
@@ -177,6 +179,7 @@ export default {
     <NetworkNotification />
     <CaioAttentionAlertHost v-if="currentAccountId" />
     <RottaLabelToastHost v-if="currentAccountId" />
+    <RottaMailToastHost v-if="currentAccountId" />
     <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
     <RottaUpdateTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaTour"
