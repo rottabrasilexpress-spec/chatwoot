@@ -189,7 +189,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     destination = params.require(:destination).to_s.strip.first(300)
     raise ArgumentError, 'Origem e destino são obrigatórios' if origin.blank? || destination.blank?
 
-    cache_key = "rotta_hub:route_insights:v1:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
+    cache_key = "rotta_hub:route_insights:v2:#{Digest::SHA256.hexdigest("#{origin.downcase}|#{destination.downcase}")}"
     data = Rails.cache.fetch(cache_key, expires_in: 24.hours) do
       RottaHub::RouteInsights.new(origin: origin, destination: destination).call
     end

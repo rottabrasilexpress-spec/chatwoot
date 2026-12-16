@@ -160,6 +160,7 @@ const draw = async () => {
           position: maps.ControlPosition.TOP_LEFT,
           mapTypeIds: ['roadmap', 'hybrid'],
         },
+        zoomControl: true,
         streetViewControl: true,
         streetViewControlOptions: { position: maps.ControlPosition.RIGHT_BOTTOM },
         fullscreenControl: false,
@@ -371,7 +372,7 @@ onBeforeUnmount(() => {
         :aria-expanded="insightsOpen"
         @click="insightsOpen = !insightsOpen"
       >
-        <span class="i-lucide-sparkles size-4" aria-hidden="true" />
+        <span class="i-lucide-shield-alert size-4" aria-hidden="true" />
         <span v-if="insightsLoading">Analisando a rota…</span>
         <span v-else>
           Avisos da rota ({{ insights.length }})
@@ -401,11 +402,8 @@ onBeforeUnmount(() => {
             <p class="rotta-route-map__insight-title">
               {{ item.title }}
               <span class="rotta-route-map__tag">{{ PLACE_LABEL[item.place] || 'Rota' }}</span>
-              <span
-                class="rotta-route-map__tag"
-                :class="item.certainty === 'confirmado' ? 'is-sure' : 'is-check'"
-              >
-                {{ item.certainty === 'confirmado' ? 'Google Maps' : 'Conferir' }}
+              <span class="rotta-route-map__tag is-sure">
+                {{ item.source || 'Google Maps' }}
               </span>
             </p>
             <p v-if="item.detail" class="rotta-route-map__insight-detail">
@@ -414,6 +412,10 @@ onBeforeUnmount(() => {
           </div>
         </li>
       </ul>
+      <p v-if="insightsOpen && insights.length" class="rotta-route-map__insight-note">
+        Dados do Google Maps e do OpenStreetMap. Um trecho sem aviso pode não
+        estar mapeado: na dúvida, confirme com o cliente.
+      </p>
     </section>
 
     <div class="rotta-route-map__canvas">
@@ -659,6 +661,13 @@ onBeforeUnmount(() => {
   color: rgb(var(--slate-11));
   background: rgb(var(--slate-12) / 0.07);
   border-radius: 999px;
+}
+
+.rotta-route-map__insight-note {
+  margin: 0;
+  padding: 0 0.75rem 0.625rem;
+  font-size: 0.6875rem;
+  color: rgb(var(--slate-10));
 }
 
 .rotta-route-map__tag.is-sure {
