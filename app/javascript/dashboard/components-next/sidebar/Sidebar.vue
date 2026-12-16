@@ -1,13 +1,5 @@
 <script setup>
-import {
-  ref,
-  computed,
-  onMounted,
-  onBeforeUnmount,
-  watch,
-  h as renderVNode,
-} from 'vue';
-import GoogleMapsPin from 'dashboard/components-next/RottaMap/GoogleMapsPin.vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
@@ -490,7 +482,7 @@ const allMenuItems = computed(() => {
     {
       name: 'RouteMap',
       label: 'Mapa',
-      icon: () => renderVNode(GoogleMapsPin, { class: 'rotta-gmaps-pin' }),
+      icon: 'rotta-icon-gmaps',
       to: accountScopedRoute('rotta_route_map'),
       activeOn: ['rotta_route_map'],
     },
