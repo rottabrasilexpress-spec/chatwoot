@@ -111,17 +111,19 @@ class ConversationAi::ProfileService
   def save_profile(extracted, messages, original_profile, original_name)
     @contact.with_lock do
       profile = existing_profile
+      repaired = repair_stored!(profile)
       fields = @route_only ? ROUTE_FIELDS + ADDRESS_FIELDS : PROFILE_FIELDS
       changed_fields = fields.filter_map do |field|
         value = normalise_field(field, extracted.dig('profile', field))
         next if value.nil? || !valid_evidence?(field, extracted.dig('evidence', field), messages)
-        next unless profile[field] == original_profile[field]
+        next unless profile[field] == original_profile[field] || repaired.include?(field)
         next if @only_missing && profile[field].present? && !ADDRESS_FIELDS.include?(field)
         next if profile[field].to_s == value.to_s
 
         profile[field] = value
         field
       end
+      changed_fields = (repaired + changed_fields).uniq
 
       contact_name = normalise_name(extracted['contact_name'])
       current_base_name = @contact.name.to_s.sub(RottaPickup::LEGACY_SUFFIX, '').strip
@@ -442,9 +444,19 @@ class ConversationAi::ProfileService
     return unless match
 
     value = match[1].strip.sub(/\A\*+\s*/, '').sub(/\s*\*+\z/, '')
-    return if ROUTE_FIELDS.include?(field) && value.match?(/\A(?:a definir|pendente|a confirmar|\[?\d+\]?|[-–—]+)\z/i)
+    # "COLETA: Data:* A definir": a repeated label is formatting, not the value.
+    value = value.sub(/\A(?:(?:data|coleta|origem|destino)\s*\*{0,3}\s*:\s*\*{0,3}\s*)+/i, '').strip
+    return if value.blank? || value.match?(/\A(?:a definir|pendente|a confirmar|\[?\d+\]?|[-–—]+)\z/i)
+
+    value = clean_route(value) if ROUTE_FIELDS.include?(field)
 
     { value: value, quote: match[0].strip }
+  end
+
+  # "BR-376, Apucarana - PR, Brasil" -> "Apucarana - PR": the route is a city,
+  # never a highway or the country.
+  def clean_route(value)
+    value.sub(/,?\s*Brasil\z/i, '').sub(/\A(?:(?:BR|[A-Z]{2})-\d{2,3}(?:\s*km\s*\d+)?\s*,\s*)+/i, '').strip
   end
 
   # "Origem: Avenida Blumenau, 891, Rota do Sol, Sorriso/MT", "Anotei a origem: ...",
@@ -467,12 +479,49 @@ class ConversationAi::ProfileService
   end
 
   def deterministic_profile_complete?(extracted, messages)
+    return false if client_wrote_after_summary?(extracted, messages)
+
     profile = extracted['profile'] || {}
     fields = @route_only ? ROUTE_FIELDS : CORE_PROFILE_FIELDS
     fields += ADDRESS_FIELDS if @with_addresses
     fields.all? do |field|
       normalise_field(field, profile[field]).present? && valid_evidence?(field, extracted['evidence'][field], messages)
     end
+  end
+
+  # Values saved by the older fixed rules: "Data:* A definir" is no date, and a
+  # route is "Cidade - UF", not "BR-376, Apucarana - PR, Brasil".
+  def repair_stored!(profile)
+    repaired = []
+    date = profile['move_date'].to_s
+    if date.match?(/\A(?:data|coleta)\s*\*{0,3}\s*:/i)
+      cleaned = date.sub(/\A(?:(?:data|coleta)\s*\*{0,3}\s*:\s*\*{0,3}\s*)+/i, '').strip
+      cleaned = nil if cleaned.blank? || cleaned.match?(/\A(?:a definir|pendente|a confirmar)\z/i)
+      cleaned.nil? ? profile.delete('move_date') : profile['move_date'] = cleaned
+      repaired << 'move_date'
+    end
+    ROUTE_FIELDS.each do |field|
+      next if profile[field].blank?
+
+      cleaned = clean_route(profile[field].to_s)
+      next if cleaned == profile[field] || cleaned.blank?
+
+      profile[field] = cleaned
+      repaired << field
+    end
+    repaired
+  end
+
+  # A client who wrote after the structured summary may have corrected the city
+  # or the date ("a cidade é Califórnia-PR"): the AI reads the whole chat then.
+  def client_wrote_after_summary?(extracted, messages)
+    ids = %w[origin destination move_date].filter_map { |field| extracted.dig('evidence', field, 'message_id').to_s.presence }
+    return false if ids.empty?
+
+    last_index = ids.filter_map { |id| messages.index { |message| message[:id].to_s == id } }.max
+    return false if last_index.nil?
+
+    messages[(last_index + 1)..].to_a.any? { |message| message[:sender] == 'cliente' }
   end
 
   def existing_profile
