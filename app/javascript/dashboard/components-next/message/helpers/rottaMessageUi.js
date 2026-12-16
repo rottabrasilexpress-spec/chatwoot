@@ -281,3 +281,64 @@ export const foldReactionMessages = messages => {
     };
   });
 };
+
+// Uazapi delivers a WhatsApp reply as plain text, without the id of the
+// quoted message: "> Autor\n> trecho citado\n\n---\n\n**Reply:**\nresposta".
+// We show it as WhatsApp does (quote card above the answer, no "Reply:") and
+// find the quoted message in the conversation by its text, so a click on the
+// card jumps to it.
+const QUOTED_REPLY_RE =
+  /^((?:[ \t]*>[^\n]*(?:\n|$))+)\s*-{3,}\s*\n+\s*\*\*Reply:\*\*[ \t]*\n?([\s\S]*)$/;
+
+const plainText = value =>
+  String(value || '')
+    .normalize('NFKD')
+    .replace(/\p{M}/gu, '')
+    .replace(/[*_~`>]/g, ' ')
+    .replace(/^\s*\d+\.\s+/gm, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+
+export const parseQuotedReply = content => {
+  if (typeof content !== 'string') return null;
+  const match = content.match(QUOTED_REPLY_RE);
+  if (!match) return null;
+  const lines = match[1]
+    .split('\n')
+    .map(line => line.replace(/^[ \t]*>[ \t]?/, ''))
+    .filter((line, index, all) => line.trim() || index < all.length - 1);
+  const [author = '', ...rest] = lines;
+  const quote = rest.join('\n').trim();
+  return { author: author.trim(), quote, reply: match[2].trim() };
+};
+
+const findQuotedMessage = (messages, index, quote) => {
+  const needle = plainText(quote).slice(0, 80);
+  if (needle.length < 2) return null;
+  for (let i = index - 1; i >= 0; i -= 1) {
+    const candidate = messages[i];
+    const usable = !candidate?.private && candidate?.messageType !== 2;
+    const text = usable ? plainText(candidate?.content) : '';
+    if (text && (text.includes(needle) || needle.startsWith(text.slice(0, 80))))
+      return candidate;
+  }
+  return null;
+};
+
+export const unfoldQuotedReplies = messages =>
+  messages.map((message, index) => {
+    if (message?.contentAttributes?.inReplyTo) return message;
+    const parsed = parseQuotedReply(message?.content);
+    if (!parsed || /reagiu a uma mensagem/i.test(parsed.reply)) return message;
+    const original = findQuotedMessage(messages, index, parsed.quote);
+    return {
+      ...message,
+      content: parsed.reply,
+      contentAttributes: {
+        ...message.contentAttributes,
+        ...(original ? { inReplyTo: original.id } : {}),
+        rottaQuote: { author: parsed.author, content: parsed.quote },
+      },
+    };
+  });

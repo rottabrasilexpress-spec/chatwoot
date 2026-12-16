@@ -8,6 +8,7 @@ import { useMapGetter } from 'dashboard/composables/store.js';
 import MessageApi from 'dashboard/api/inbox/message.js';
 import {
   foldReactionMessages,
+  unfoldQuotedReplies,
   groupMessagesByDay,
   messageDayKey,
 } from './helpers/rottaMessageUi';
@@ -116,10 +117,12 @@ const dropRepeatedViewOnce = messages => {
 };
 
 const allMessages = computed(() =>
-  foldReactionMessages(
-    dropRepeatedViewOnce(
-      props.messages.filter(message => !isLabelActivity(message))
-    ).map(toCamelCaseMessage)
+  unfoldQuotedReplies(
+    foldReactionMessages(
+      dropRepeatedViewOnce(
+        props.messages.filter(message => !isLabelActivity(message))
+      ).map(toCamelCaseMessage)
+    )
   )
 );
 
@@ -247,6 +250,12 @@ const getInReplyToMessage = parentMessage => {
   const inReplyToMessageId =
     parentMessage.contentAttributes?.inReplyTo ??
     parentMessage.content_attributes?.in_reply_to;
+
+  // A quoted WhatsApp reply whose original is not loaded: show the quote text.
+  const quote = parentMessage.contentAttributes?.rottaQuote;
+  if (!inReplyToMessageId && quote) {
+    return { content: quote.content, senderName: quote.author };
+  }
 
   if (!inReplyToMessageId) return null;
 
