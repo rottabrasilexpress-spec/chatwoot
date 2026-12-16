@@ -49,7 +49,7 @@ module RottaHub
       steps, google_warnings, polyline = google_route
       warnings = google_facts(steps, google_warnings)
       warnings += osm_facts(polyline) if polyline.size >= 2
-      { 'warnings' => warnings.first(10), 'sources' => %w[Google OpenStreetMap], 'osm' => @osm_status || 'skipped' }
+      { 'warnings' => warnings.first(10), 'sources' => %w[Google OpenStreetMap], 'osm' => @osm_status || 'skipped', 'osm_notes' => Array(@osm_notes).uniq.first(6) }
     end
 
     private
@@ -240,22 +240,35 @@ module RottaHub
 
     def overpass(query, timeout: 30)
       OVERPASS_ENDPOINTS.each do |endpoint|
-        response = HTTParty.post(endpoint, body: { data: query },
-                                           headers: { 'User-Agent' => USER_AGENT, 'Accept' => 'application/json' },
-                                           timeout: timeout)
-        payload = response.parsed_response
-        payload = JSON.parse(payload) if payload.is_a?(String) && payload.lstrip.start_with?('{')
-        if response.success? && payload.is_a?(Hash)
+        host = URI(endpoint).host
+        response = if query.bytesize > 6000
+                     HTTParty.post(endpoint, body: URI.encode_www_form(data: query),
+                                             headers: overpass_headers.merge('Content-Type' => 'application/x-www-form-urlencoded'),
+                                             timeout: timeout)
+                   else
+                     HTTParty.get(endpoint, query: { data: query }, headers: overpass_headers, timeout: timeout)
+                   end
+        payload = response.body.to_s
+        if response.code.to_i == 200 && payload.lstrip.start_with?('{')
           @osm_status = 'ok'
-          return Array(payload['elements']).select { |element| element['type'] == 'way' }
+          return Array(JSON.parse(payload)['elements']).select { |element| element['type'] == 'way' }
         end
 
-        Rails.logger.warn("[RottaHub::RouteInsights] overpass #{URI(endpoint).host}: HTTP #{response.code}")
+        osm_note("#{host} HTTP #{response.code}")
       rescue StandardError => e
-        Rails.logger.warn("[RottaHub::RouteInsights] overpass #{URI(endpoint).host}: #{e.class} #{e.message.first(80)}")
+        osm_note("#{host} #{e.class}")
       end
       @osm_status ||= 'unavailable'
       []
+    end
+
+    def overpass_headers
+      { 'User-Agent' => USER_AGENT, 'Accept' => '*/*' }
+    end
+
+    def osm_note(text)
+      Rails.logger.warn("[RottaHub::RouteInsights] overpass #{text}")
+      (@osm_notes ||= []) << text
     end
 
     # Dense near the two addresses (where a dirt road or a restriction matters
