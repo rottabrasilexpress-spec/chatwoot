@@ -45,7 +45,12 @@ const apiKey = computed(() => {
 });
 const hasBoth = computed(() => Boolean(props.origin && props.destination));
 const useLiveMap = computed(
-  () => Boolean(apiKey.value) && hasBoth.value && !mapFailed.value
+  () =>
+    Boolean(apiKey.value) &&
+    hasBoth.value &&
+    !mapFailed.value &&
+    // eslint-disable-next-line no-use-before-define
+    !error.value
 );
 const embedSrc = computed(() => embedLink(props.origin, props.destination));
 const distance = computed(() => formatKm(route.value?.distance_km));

@@ -470,10 +470,8 @@ onMounted(load);
 
 .rotta-map-page__head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 0.875rem;
 }
 
 .rotta-map-page__title {
@@ -496,6 +494,14 @@ onMounted(load);
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  padding: 0.5rem;
+  background: var(--rotta-contact-panel-bg, rgb(var(--solid-2)));
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(var(--slate-12) / 0.08);
+}
+
+.rotta-map-page__manual > input {
+  flex: 1 1 14rem;
 }
 
 .rotta-map-page__manual input,
@@ -511,7 +517,7 @@ onMounted(load);
 }
 
 .rotta-map-page__manual input {
-  width: 14rem;
+  min-width: 0;
 }
 
 .rotta-map-page__who {
@@ -826,7 +832,13 @@ onMounted(load);
     min-height: 32rem;
   }
 
-  .rotta-map-page__manual input {
+  .rotta-map-page__manual {
+    border-radius: 1.125rem;
+  }
+
+  .rotta-map-page__manual input,
+  .rotta-map-page__link,
+  .rotta-map-page__link-field input {
     width: 100%;
   }
 }
