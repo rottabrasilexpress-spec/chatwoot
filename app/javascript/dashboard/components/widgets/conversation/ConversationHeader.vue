@@ -176,7 +176,7 @@ const inbox = computed(() => {
 const hasMultipleInboxes = computed(
   () =>
     store.getters['inboxes/getInboxes'].filter(
-      inbox => inbox.channel_type !== 'Channel::Email'
+      item => item.channel_type !== 'Channel::Email'
     ).length > 1
 );
 

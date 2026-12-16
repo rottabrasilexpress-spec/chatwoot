@@ -148,7 +148,7 @@ const inbox = computed(() => {
 const showInboxName = computed(
   () =>
     !activeInbox.value &&
-    inboxesList.value.filter(inbox => inbox.channel_type !== 'Channel::Email')
+    inboxesList.value.filter(item => item.channel_type !== 'Channel::Email')
       .length > 1
 );
 const isInboxView = computed(() => !!activeInbox.value);

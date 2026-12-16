@@ -35,7 +35,7 @@ const inboxesList = useMapGetter('inboxes/getInboxes');
 const showInboxName = computed(
   () =>
     !activeInbox.value &&
-    inboxesList.value.filter(inbox => inbox.channel_type !== 'Channel::Email')
+    inboxesList.value.filter(item => item.channel_type !== 'Channel::Email')
       .length > 1
 );
 
