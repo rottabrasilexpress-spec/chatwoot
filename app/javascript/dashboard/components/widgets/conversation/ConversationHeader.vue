@@ -172,8 +172,12 @@ const inbox = computed(() => {
   return store.getters['inboxes/getInbox'](inboxId);
 });
 
+// Rotta: the Gmail inbox lives in its own tab, so it does not count here.
 const hasMultipleInboxes = computed(
-  () => store.getters['inboxes/getInboxes'].length > 1
+  () =>
+    store.getters['inboxes/getInboxes'].filter(
+      inbox => inbox.channel_type !== 'Channel::Email'
+    ).length > 1
 );
 
 const hasSlaPolicyId = computed(

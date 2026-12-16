@@ -31,8 +31,12 @@ const inboxGetter = useMapGetter('inboxes/getInbox');
 
 const activeInbox = useMapGetter('getSelectedInbox');
 const inboxesList = useMapGetter('inboxes/getInboxes');
+// Rotta: the Gmail inbox lives in its own tab, so it does not count here.
 const showInboxName = computed(
-  () => !activeInbox.value && inboxesList.value.length > 1
+  () =>
+    !activeInbox.value &&
+    inboxesList.value.filter(inbox => inbox.channel_type !== 'Channel::Email')
+      .length > 1
 );
 
 const contactConversationGetter = useMapGetter(

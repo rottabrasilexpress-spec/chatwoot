@@ -144,8 +144,12 @@ const inbox = computed(() => {
   return inboxId ? store.getters['inboxes/getInbox'](inboxId) : {};
 });
 
+// Rotta: the Gmail inbox lives in its own tab, so it does not count here.
 const showInboxName = computed(
-  () => !activeInbox.value && inboxesList.value.length > 1
+  () =>
+    !activeInbox.value &&
+    inboxesList.value.filter(inbox => inbox.channel_type !== 'Channel::Email')
+      .length > 1
 );
 const isInboxView = computed(() => !!activeInbox.value);
 const showAssigneeForExpandedCard = computed(
