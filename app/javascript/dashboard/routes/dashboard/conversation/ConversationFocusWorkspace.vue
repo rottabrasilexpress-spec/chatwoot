@@ -10,6 +10,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useStore } from 'vuex';
+import { isEmailConversation } from 'dashboard/helper/emailConversation';
 import { getLastMessage } from 'dashboard/helper/conversationHelper';
 import wootConstants from 'dashboard/constants/globals';
 import {
@@ -41,7 +42,11 @@ const copy = {
   resize: 'Arraste a borda direita para ajustar a largura',
 };
 
-const conversations = computed(() => store.getters.getAllConversations || []);
+const conversations = computed(() =>
+  (store.getters.getAllConversations || []).filter(
+    conversation => !isEmailConversation(conversation)
+  )
+);
 const filteredConversations = computed(() => {
   const needle = query.value.trim().toLocaleLowerCase('pt-BR');
   if (!needle) return conversations.value;

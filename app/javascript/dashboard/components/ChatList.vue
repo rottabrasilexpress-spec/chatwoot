@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import { useStore } from 'vuex';
 import { useRoute, useRouter } from 'vue-router';
+import { isEmailConversation } from 'dashboard/helper/emailConversation';
 import {
   useMapGetter,
   useFunctionGetter,
@@ -485,7 +486,7 @@ const conversationList = computed(() => {
   // for WhatsApp. A screen opened on a specific inbox still shows it.
   if (!props.conversationInbox) {
     localConversationList = localConversationList.filter(
-      conversation => conversation.meta?.channel !== 'Channel::Email'
+      conversation => !isEmailConversation(conversation)
     );
   }
 
