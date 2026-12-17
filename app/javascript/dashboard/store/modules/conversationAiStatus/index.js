@@ -4,7 +4,11 @@ import types from 'dashboard/store/mutation-types';
 const STATUS_TTL_MS = 20000;
 const BATCH_SIZE = 100;
 const BATCH_DELAY_MS = 40;
-const MESSAGE_REFRESH_DELAY_MS = 1000;
+// A message changes the pause only after WhatsApp echoes it to the automation
+// (any human message pauses the AI, "att, Rotta" turns it back on), which
+// takes from a second to several seconds: read again a few times, keeping the
+// switch as it is meanwhile.
+export const MESSAGE_REFRESH_DELAYS_MS = [1500, 4000, 9000, 18000, 35000];
 // After a change is confirmed the switch stays locked a moment, so a double
 // click or a click on another copy of the switch cannot flip it straight back.
 export const CHANGE_COOLDOWN_MS = 1500;
@@ -199,11 +203,13 @@ export const actions = {
       else release();
     }
   },
+  // Reads again without blanking the switch (no "?" flash while it loads).
   refresh({ state: currentState, commit, dispatch }, conversationId) {
     queueConversation(
       { state: currentState, commit, dispatch },
       conversationId,
-      true
+      true,
+      false
     );
   },
   async fetchBatch({ commit, state: currentState }, conversationIds) {
@@ -268,20 +274,24 @@ export const conversationAiStatusPlugin = store => {
       store.commit('conversationAiStatus/INVALIDATE_STATUS', id);
       return;
     }
-    clearTimeout(refreshTimers.get(id));
+    (refreshTimers.get(id) || []).forEach(clearTimeout);
     refreshTimers.set(
       id,
-      setTimeout(() => {
-        refreshTimers.delete(id);
-        if (
-          !document.hidden &&
-          store.state.conversationAiStatus.subscribers[id]
-        ) {
-          store.dispatch('conversationAiStatus/refresh', id);
-        } else {
-          store.commit('conversationAiStatus/INVALIDATE_STATUS', id);
-        }
-      }, MESSAGE_REFRESH_DELAY_MS)
+      MESSAGE_REFRESH_DELAYS_MS.map((delay, index) =>
+        setTimeout(() => {
+          if (index === MESSAGE_REFRESH_DELAYS_MS.length - 1) {
+            refreshTimers.delete(id);
+          }
+          if (
+            !document.hidden &&
+            store.state.conversationAiStatus.subscribers[id]
+          ) {
+            store.dispatch('conversationAiStatus/refresh', id);
+          } else {
+            store.commit('conversationAiStatus/INVALIDATE_STATUS', id);
+          }
+        }, delay)
+      )
     );
   });
 };

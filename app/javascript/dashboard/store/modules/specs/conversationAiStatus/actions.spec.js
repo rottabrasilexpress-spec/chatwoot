@@ -16,7 +16,40 @@ describe('conversationAiStatus store module', () => {
   });
 
   afterEach(() => {
+    vi.clearAllTimers();
     vi.useRealTimers();
+  });
+
+  it('keeps reading after a message until the pause written by WhatsApp shows up', async () => {
+    ConversationApi.getAiStatuses
+      .mockResolvedValueOnce({
+        data: { statuses: [{ conversation_id: '31', state: 'active' }] },
+      })
+      .mockResolvedValueOnce({
+        data: { statuses: [{ conversation_id: '31', state: 'active' }] },
+      })
+      .mockResolvedValue({
+        data: { statuses: [{ conversation_id: '31', state: 'blocked' }] },
+      });
+    const store = createStore({
+      mutations: { [types.ADD_MESSAGE]: () => {} },
+      modules: { conversationAiStatus },
+      plugins: [conversationAiStatusPlugin],
+    });
+    const status = () =>
+      store.getters['conversationAiStatus/getStatus'](31).state;
+    store.dispatch('conversationAiStatus/subscribe', 31);
+    store.dispatch('conversationAiStatus/ensure', 31);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(status()).toBe('active');
+
+    store.commit(types.ADD_MESSAGE, { conversation_id: 31, message_type: 1 });
+    await vi.advanceTimersByTimeAsync(1550);
+    // Still on while the automation has not paused it: no "?" in between.
+    expect(status()).toBe('active');
+    await vi.advanceTimersByTimeAsync(2550);
+    expect(status()).toBe('blocked');
+    store.dispatch('conversationAiStatus/unsubscribe', 31);
   });
 
   it('batches visible cards into one read and keeps failed status unknown', async () => {
@@ -53,7 +86,7 @@ describe('conversationAiStatus store module', () => {
     });
     store.dispatch('conversationAiStatus/subscribe', 21);
     store.commit(types.ADD_MESSAGE, { conversation_id: 21 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
 
     expect(ConversationApi.getAiStatuses).toHaveBeenCalledWith(['21']);
     expect(store.getters['conversationAiStatus/getStatus'](21).state).toBe(
@@ -82,7 +115,7 @@ describe('conversationAiStatus store module', () => {
       plugins: [conversationAiStatusPlugin],
     });
     store.commit(types.ADD_MESSAGE, { conversation_id: 99 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
   });
 
@@ -97,12 +130,12 @@ describe('conversationAiStatus store module', () => {
     store.dispatch('conversationAiStatus/subscribe', 98);
     store.dispatch('conversationAiStatus/unsubscribe', 98);
     store.commit(types.ADD_MESSAGE, { conversation_id: 98 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).toHaveBeenCalledTimes(1);
     store.dispatch('conversationAiStatus/unsubscribe', 98);
     ConversationApi.getAiStatuses.mockClear();
     store.commit(types.ADD_MESSAGE, { conversation_id: 98 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
   });
 
@@ -116,7 +149,7 @@ describe('conversationAiStatus store module', () => {
     store.dispatch('conversationAiStatus/subscribe', 97);
     store.commit(types.ADD_MESSAGE, { conversation_id: 97 });
     store.dispatch('conversationAiStatus/unsubscribe', 97);
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
   });
 
@@ -133,7 +166,7 @@ describe('conversationAiStatus store module', () => {
     await vi.advanceTimersByTimeAsync(50);
     ConversationApi.getAiStatuses.mockClear();
     store.commit(types.ADD_MESSAGE, { conversation_id: 96 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
     expect(store.getters['conversationAiStatus/getStatus'](96).state).toBe(
       'unknown'
@@ -175,7 +208,7 @@ describe('conversationAiStatus store module', () => {
     });
     store.dispatch('conversationAiStatus/subscribe', 94);
     store.commit(types.ADD_MESSAGE, { conversation_id: 94 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     const calls = ConversationApi.getAiStatuses.mock.calls.length;
     store.dispatch('conversationAiStatus/unsubscribe', 94);
     hidden.mockRestore();
@@ -198,7 +231,7 @@ describe('conversationAiStatus store module', () => {
     ConversationApi.getAiStatuses.mockClear();
     store.commit(types.ADD_MESSAGE, { conversation_id: 93 });
     hidden.mockReturnValue(true);
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
     expect(store.getters['conversationAiStatus/getStatus'](93).fetchedAt).toBe(
       0
@@ -365,7 +398,7 @@ describe('conversationAiStatus store module', () => {
     });
     store.dispatch('conversationAiStatus/subscribe', 40);
     store.commit(types.ADD_MESSAGE, { conversation_id: 40, message_type: 2 });
-    await vi.advanceTimersByTimeAsync(1050);
+    await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
     store.dispatch('conversationAiStatus/unsubscribe', 40);
   });
