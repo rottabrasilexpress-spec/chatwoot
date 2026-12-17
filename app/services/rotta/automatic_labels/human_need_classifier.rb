@@ -22,7 +22,10 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     'pre_quote' => 'O cliente ainda não recebeu o orçamento final.',
     'post_quote' => 'O cliente já recebeu um orçamento com valores (fase de fechamento).',
     'closed' => 'O cliente já fechou ou o serviço já foi finalizado.',
-    'archived' => 'A conversa estava arquivada e o cliente voltou a escrever.'
+    'archived' => 'A conversa estava ARQUIVADA (o cliente tinha recusado, desistido ou parado de responder) e o ' \
+                  'cliente escreveu de novo. Só é retorno se ele pede, pergunta ou retoma algo concreto. ' \
+                  'Agradecimento, votos de boas festas, emoji, "igualmente" ou despedida em resposta à ' \
+                  'despedida da empresa NÃO são retorno: marque needs_human=false.'
   }.freeze
   IMAGE_PROMPT = <<~PROMPT.freeze
     A imagem foi enviada no WhatsApp por um cliente da Rotta Brasil Express, empresa de mudanças.

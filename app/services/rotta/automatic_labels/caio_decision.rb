@@ -261,7 +261,10 @@ class Rotta::AutomaticLabels::CaioDecision
   def archived_outcome
     return skip('arquivado_sem_pedido', 'archived') if archived_idle?
 
-    applied(recovery_category, 'archived', recovered: true,
+    refusal = archived_ai_refusal
+    return refusal if refusal
+
+    applied(recovery_category, 'archived', source: @archived_ai_source || 'regra', recovered: true,
                                            archived_at: @conversation.additional_attributes.to_h['rotta_archived_at'],
                                            archived_conversation_id: @conversation.display_id)
   end
@@ -269,9 +272,32 @@ class Rotta::AutomaticLabels::CaioDecision
   def recovery_outcome(sibling)
     return skip('arquivado_sem_pedido', 'archived') if archived_idle?
 
-    applied(recovery_category, 'archived', recovered: true,
+    refusal = archived_ai_refusal
+    return refusal if refusal
+
+    applied(recovery_category, 'archived', source: @archived_ai_source || 'regra', recovered: true,
                                            archived_at: sibling.additional_attributes.to_h['rotta_archived_at'],
                                            archived_conversation_id: sibling.display_id)
+  end
+
+  # Before taking a client out of the archive, the AI reads the conversation:
+  # a thanks, a holiday wish or a goodbye answering our farewell is not a
+  # return. Documents and voice notes waiting for transcription skip the check;
+  # if the AI is down, the rule decides, so a real return is never lost.
+  def archived_ai_refusal
+    return unless @llm
+    return if @audio_pending || attachments_of('file').any?
+
+    hint = @analysis.categories(Rules::ANY, Rules::POST).first
+    decision = @classifier.call(llm_context('archived', hint))
+    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+      @archived_ai_source = 'ia'
+      return
+    end
+
+    skip('ia_sem_retorno', 'archived', detail: decision.reason, confidence: decision.confidence)
+  rescue Classifier::Error
+    nil
   end
 
   def recovery_category
