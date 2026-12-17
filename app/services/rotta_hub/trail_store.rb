@@ -65,7 +65,7 @@ module RottaHub
       compact = freight.to_h.slice(*FREIGHT_FIELDS)
       compact['docs'] = DOC_TYPES.index_with do |type|
         doc = freight.to_h.dig('docs', type).to_h.slice(*DOC_FIELDS)
-        doc['signers'] = Array(doc['signers']).map { |signer| signer.to_h.slice('role', 'status', 'signed_at') }
+        doc['signers'] = Array(doc['signers']).map { |signer| signer.to_h.slice('role', 'status', 'signed_at', 'phone') }
         doc
       end
       compact

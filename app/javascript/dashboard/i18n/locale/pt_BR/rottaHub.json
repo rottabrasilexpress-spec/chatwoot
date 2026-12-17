@@ -79,7 +79,9 @@
       "CANCEL_KEEP": "Manter",
       "CANCEL_CONFIRM": "Cancelar envio",
       "CANCELED": "{doc}: envio cancelado no ClickSign.",
-      "CANCEL_FAILED": "O envio não foi cancelado. Tente pelo hub."
+      "CANCEL_FAILED": "O envio não foi cancelado. Tente pelo hub.",
+      "SENT_TO": "WhatsApp {phone}",
+      "WRONG_NUMBER": "O convite do cliente foi para {sent}, que não é o WhatsApp desta conversa ({contact}). Confira se o número está certo antes de cobrar a assinatura."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 frete",

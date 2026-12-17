@@ -38,6 +38,39 @@ export const readHubTrail = contact => {
   };
 };
 
+// Area code + last eight digits: +55 and the mobile ninth digit do not matter.
+export const hubPhoneKey = value => {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
+  if (digits.length < 10 || digits.length > 11) return '';
+  return `${digits.slice(0, 2)}${digits.slice(-8)}`;
+};
+
+export const formatHubPhone = value => {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.length >= 12 && digits.startsWith('55')) digits = digits.slice(2);
+  if (digits.length === 11)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
+  if (digits.length === 10)
+    return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+  return '';
+};
+
+// The customer's invitation went to a WhatsApp that is not this
+// conversation's. Canceled and archived documents no longer matter.
+export const hubWrongNumber = (doc, contactPhone) => {
+  if (!doc || ['missing', 'canceled', 'archived'].includes(doc.state))
+    return null;
+  const signer = (doc.signers || []).find(item => item.role === 'customer');
+  const sentKey = hubPhoneKey(signer?.phone);
+  const contactKey = hubPhoneKey(contactPhone);
+  if (!sentKey || !contactKey || sentKey === contactKey) return null;
+  return {
+    sent: formatHubPhone(signer.phone),
+    contact: formatHubPhone(contactPhone),
+  };
+};
+
 export const hubDoc = (freight, key) =>
   freight?.docs?.[key] || { state: 'missing', signers: [] };
 

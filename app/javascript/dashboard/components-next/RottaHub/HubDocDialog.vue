@@ -17,9 +17,11 @@ import {
   signerTone,
 } from './hubText';
 import {
+  formatHubPhone,
   hubDayLabel,
   hubDoc,
   hubDocUrl,
+  hubWrongNumber,
   hubTimeLabel,
   hubTone,
   openHub,
@@ -88,10 +90,14 @@ const freight = computed(
 );
 const doc = computed(() => hubDoc(freight.value, docKey.value));
 const tone = computed(() => hubTone(doc.value.state));
-const canRemind = computed(() =>
+const wrongNumber = computed(() =>
+  hubWrongNumber(doc.value, props.contact?.phone_number)
+);
+const canCancel = computed(() =>
   Boolean(doc.value.can_remind && doc.value.envelope_id)
 );
-const canCancel = canRemind;
+// A reminder would go to the same wrong number again: cancel and re-send.
+const canRemind = computed(() => canCancel.value && !wrongNumber.value);
 const canDownload = computed(() =>
   Boolean(doc.value.envelope_id && doc.value.state !== 'archived')
 );
@@ -480,8 +486,31 @@ defineExpose({ open, close });
                   />
                   {{ signerText(t, signer) }}
                 </span>
+                <span
+                  v-if="formatHubPhone(signer.phone)"
+                  class="basis-full text-xs tabular-nums text-n-slate-10"
+                >
+                  {{
+                    t('ROTTA_HUB.DIALOG.SENT_TO', {
+                      phone: formatHubPhone(signer.phone),
+                    })
+                  }}
+                </span>
               </li>
             </ul>
+            <div
+              v-if="wrongNumber"
+              role="alert"
+              class="mt-3 flex gap-2 rounded-lg bg-n-ruby-2 p-3 text-sm leading-snug text-n-ruby-11 ring-1 ring-inset ring-n-ruby-5"
+            >
+              <span
+                class="i-lucide-phone-off mt-0.5 size-4 shrink-0"
+                aria-hidden="true"
+              />
+              <span class="min-w-0 break-words">
+                {{ t('ROTTA_HUB.DIALOG.WRONG_NUMBER', wrongNumber) }}
+              </span>
+            </div>
             <p
               v-if="meta.length"
               class="m-0 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs tabular-nums text-n-slate-11"

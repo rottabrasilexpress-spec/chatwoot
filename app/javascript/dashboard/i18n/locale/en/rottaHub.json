@@ -79,7 +79,9 @@
       "CANCEL_KEEP": "Keep",
       "CANCEL_CONFIRM": "Cancel sending",
       "CANCELED": "{doc}: sending canceled in ClickSign.",
-      "CANCEL_FAILED": "The sending was not canceled. Try from the hub."
+      "CANCEL_FAILED": "The sending was not canceled. Try from the hub.",
+      "SENT_TO": "WhatsApp {phone}",
+      "WRONG_NUMBER": "The customer's invitation went to {sent}, which is not this conversation's WhatsApp ({contact}). Check the number before asking for the signature."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 move",
