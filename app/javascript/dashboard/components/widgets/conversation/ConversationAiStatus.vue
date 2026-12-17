@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, watch } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
+import { useAlert } from 'dashboard/composables';
 
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
@@ -22,16 +23,66 @@ const record = computed(() =>
   store.getters['conversationAiStatus/getStatus'](props.conversationId)
 );
 const state = computed(() => record.value?.state || 'unknown');
+const busy = computed(() =>
+  store.getters['conversationAiStatus/isBusy'](props.conversationId)
+);
+const canToggle = computed(
+  () =>
+    ['active', 'blocked'].includes(state.value) &&
+    record.value?.toggleable === true &&
+    !busy.value
+);
 const label = computed(() => {
   if (state.value === 'blocked') return t('CONVERSATION.AI_STATUS.OFF');
   if (state.value === 'active') return t('CONVERSATION.AI_STATUS.ON');
   return t('CONVERSATION.AI_STATUS.UNKNOWN_SHORT');
 });
 const description = computed(() => {
-  if (state.value === 'blocked') return t('CONVERSATION.AI_STATUS.BLOCKED');
-  if (state.value === 'active') return t('CONVERSATION.AI_STATUS.ACTIVE');
+  if (busy.value) return t('CONVERSATION.AI_STATUS.SAVING');
+  if (state.value === 'blocked') {
+    return `${t('CONVERSATION.AI_STATUS.BLOCKED')}. ${t('CONVERSATION.AI_STATUS.TURN_ON')}`;
+  }
+  if (state.value === 'active') {
+    return `${t('CONVERSATION.AI_STATUS.ACTIVE')}. ${t('CONVERSATION.AI_STATUS.TURN_OFF')}`;
+  }
   return t('CONVERSATION.AI_STATUS.UNKNOWN');
 });
+const clientName = () => {
+  const conversation = store.getters.getConversationById?.(
+    Number(props.conversationId)
+  );
+  return (
+    conversation?.meta?.sender?.name?.trim() ||
+    t('CONVERSATION.AI_STATUS.THIS_CLIENT')
+  );
+};
+
+// The switch lives inside clickable rows (the conversation list), so a click
+// on it must never open or select the conversation.
+const toggle = async () => {
+  if (!canToggle.value) return;
+  const desired = state.value === 'active' ? 'blocked' : 'active';
+  const name = clientName();
+  try {
+    const result = await store.dispatch('conversationAiStatus/setState', {
+      conversationId: props.conversationId,
+      desired,
+    });
+    if (result?.ignored) return;
+    useAlert(
+      result.state === 'active'
+        ? t('CONVERSATION.AI_STATUS.TURNED_ON', { name })
+        : t('CONVERSATION.AI_STATUS.TURNED_OFF', { name })
+    );
+  } catch (error) {
+    useAlert(
+      error?.response?.status === 409
+        ? t('CONVERSATION.AI_STATUS.BUSY')
+        : t('CONVERSATION.AI_STATUS.FAILED')
+    );
+    store.dispatch('conversationAiStatus/refresh', props.conversationId);
+  }
+};
 // Text colour stays on the root so the state reads in any surface; the
 // switch itself carries the macOS look (Control Center toggle).
 const statusClass = computed(() => {
@@ -68,13 +119,25 @@ watch(
 </script>
 
 <template>
-  <span
+  <button
+    type="button"
+    role="switch"
+    :aria-checked="state === 'active' ? 'true' : 'false'"
+    :aria-busy="busy ? 'true' : 'false'"
+    :aria-disabled="canToggle ? 'false' : 'true'"
     :data-ai-status="state"
     :data-density="density"
+    :data-busy="busy ? 'true' : undefined"
     :aria-label="description"
     :title="description"
     class="rotta-ai-switch"
     :class="statusClass"
+    @click.stop.prevent="toggle"
+    @mousedown.stop
+    @contextmenu.stop
+    @touchstart.stop.passive
+    @keydown.enter.stop
+    @keydown.space.stop
   >
     <span class="rotta-ai-switch__glyph" aria-hidden="true">
       <span class="i-lucide-bot size-full" />
@@ -84,7 +147,7 @@ watch(
       <span class="rotta-ai-switch__knob" />
     </span>
     <span class="rotta-ai-switch__label">{{ label }}</span>
-  </span>
+  </button>
 </template>
 
 <style scoped>
@@ -92,7 +155,20 @@ watch(
    when Isabela answers, grey and knob left when she is paused for this
    client. The word stays for screen readers and the header. */
 .rotta-ai-switch {
+  position: relative;
   display: inline-flex;
+  margin: 0;
+  font-family: inherit;
+  cursor: pointer;
+  border: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition:
+    background-color 150ms ease,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    opacity 150ms ease;
   flex-shrink: 0;
   align-items: center;
   gap: 0.3125rem;
@@ -206,7 +282,67 @@ watch(
   white-space: nowrap;
 }
 
+/* A bigger touch target than the drawn switch (44 px on phones). */
+.rotta-ai-switch::after {
+  position: absolute;
+  inset: -0.5rem -0.375rem;
+  content: '';
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rotta-ai-switch:not([aria-disabled='true']):hover {
+    background: rgb(var(--slate-12) / 0.08);
+  }
+
+  .rotta-ai-switch[data-density='card']:not([aria-disabled='true']):hover {
+    background: transparent;
+  }
+
+  .rotta-ai-switch:not([aria-disabled='true']):hover .rotta-ai-switch__track {
+    filter: brightness(1.06);
+  }
+}
+
+.rotta-ai-switch:not([aria-disabled='true']):active {
+  transform: scale(0.94);
+}
+
+.rotta-ai-switch:focus-visible {
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px rgb(var(--brand) / 0.55);
+}
+
+.rotta-ai-switch[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Waiting for n8n to confirm: the knob breathes and nothing else reacts. */
+.rotta-ai-switch[data-busy='true'] {
+  cursor: progress;
+}
+
+.rotta-ai-switch[data-busy='true'] .rotta-ai-switch__knob {
+  animation: rotta-ai-switch-wait 900ms ease-in-out infinite;
+}
+
+@keyframes rotta-ai-switch-wait {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (pointer: coarse) {
+  .rotta-ai-switch[data-density='card']::after {
+    inset: -0.75rem -0.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .rotta-ai-switch[data-busy='true'] .rotta-ai-switch__knob {
+    animation: none;
+    opacity: 0.6;
+  }
+
   .rotta-ai-switch__knob,
   .rotta-ai-switch__track {
     transition: none;

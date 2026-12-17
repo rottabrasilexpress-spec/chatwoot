@@ -52,9 +52,46 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     render json: {
       statuses: ids.map do |id|
         remote_jid = remote_jids.find { |record, _jid| record.display_id.to_s == id }&.last
-        { conversation_id: id, state: remote_jid ? statuses.fetch(remote_jid, 'unknown') : 'unknown' }
+        { conversation_id: id, state: remote_jid ? statuses.fetch(remote_jid, 'unknown') : 'unknown',
+          toggleable: ai_pause_jid?(remote_jid) }
       end
     }
+  end
+
+  # The AI switch of the chat: turns the assistant on ('active') or off
+  # ('blocked') for this client, with the same effect as "att, Rotta". One
+  # change at a time per conversation; the same request_id never applies twice.
+  AI_PAUSE_LOCK_SECONDS = 20
+
+  def ai_pause
+    state = params[:state].to_s
+    request_id = params[:request_id].to_s
+    unless RottaAiStatus::PauseClient::STATES.include?(state) && request_id.match?(/\A[a-f0-9-]{16,64}\z/)
+      return render json: { error: 'Pedido inválido' }, status: :unprocessable_entity
+    end
+
+    remote_jid = whatsapp_remote_jid(@conversation)
+    unless ai_pause_jid?(remote_jid)
+      return render json: { error: 'Esta conversa não é de um cliente no WhatsApp' }, status: :unprocessable_entity
+    end
+
+    lock_key = "rotta:ai_pause:#{@conversation.id}"
+    unless Redis::Alfred.set(lock_key, request_id, nx: true, ex: AI_PAUSE_LOCK_SECONDS)
+      return render json: { error: 'A IA desta conversa já está sendo alterada' }, status: :conflict
+    end
+
+    begin
+      result = RottaAiStatus::PauseClient.new.set(conversation_id: @conversation.display_id, remote_jid: remote_jid,
+                                                  state: state, request_id: request_id)
+    ensure
+      release_ai_pause_lock(lock_key, request_id)
+    end
+
+    record_ai_pause_activity(result[:state]) if result[:applied]
+    render json: { conversation_id: @conversation.display_id.to_s, state: result[:state] }
+  rescue RottaAiStatus::PauseClient::Error => e
+    Rails.logger.warn("[RottaAiPause] #{@conversation.display_id}: #{e.message}")
+    render json: { error: 'Não foi possível alterar a IA agora. Tente de novo.' }, status: :bad_gateway
   end
 
   def attachments
@@ -192,6 +229,28 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def whatsapp_remote_jid(conversation)
     RottaAiStatus::RemoteJid.for(conversation)
+  end
+
+  # Only a person's WhatsApp chat (not groups or @lid ids) can be paused.
+  def ai_pause_jid?(remote_jid)
+    remote_jid.to_s.match?(/\A\d{10,15}@s\.whatsapp\.net\z/)
+  end
+
+  # The lock expires by itself; a Redis hiccup here must not hide a change
+  # n8n already applied.
+  def release_ai_pause_lock(lock_key, request_id)
+    Redis::Alfred.delete_if_equals(lock_key, request_id)
+  rescue StandardError => e
+    Rails.logger.warn("[RottaAiPause] lock release failed (#{e.class})")
+  end
+
+  def record_ai_pause_activity(state)
+    name = Current.user&.available_name.presence || Current.user&.name.presence || 'Atendente'
+    content = state == 'blocked' ? "#{name} desligou a IA para este cliente" : "#{name} ligou a IA para este cliente"
+    ::Conversations::ActivityMessageJob.perform_later(
+      @conversation,
+      { account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :activity, content: content }
+    )
   end
 
   def permitted_update_params

@@ -32,6 +32,13 @@ class ConversationApi extends ApiClient {
       conversation_ids: conversationIds,
     });
   }
+
+  setAiPause(conversationId, { state, requestId }) {
+    return axios.post(`${this.url}/${conversationId}/ai_pause`, {
+      state,
+      request_id: requestId,
+    });
+  }
 }
 
 export default new ConversationApi();

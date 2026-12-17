@@ -473,6 +473,22 @@
       "GO_TO_CONVERSATION": "Ir para a conversa",
       "ANSWER_ON_PHONE": "Atenda no celular da Rotta",
       "REJECT_ON_WHATSAPP": "Recusar no WhatsApp"
+    },
+    "AI_STATUS": {
+      "ACTIVE": "IA ligada: ela responde este cliente",
+      "BLOCKED": "IA desligada: ela não responde este cliente",
+      "UNKNOWN": "Não foi possível conferir a IA desta conversa",
+      "ON": "ON",
+      "OFF": "OFF",
+      "UNKNOWN_SHORT": "?",
+      "TURN_OFF": "Clique para desligar a IA para este cliente",
+      "TURN_ON": "Clique para ligar a IA para este cliente",
+      "SAVING": "Salvando…",
+      "TURNED_OFF": "IA desligada para {name}",
+      "TURNED_ON": "IA ligada para {name}",
+      "THIS_CLIENT": "este cliente",
+      "BUSY": "A IA desta conversa já está sendo alterada. Aguarde um instante.",
+      "FAILED": "Não foi possível confirmar a mudança da IA. Conferindo o estado real…"
     }
   },
   "EMAIL_TRANSCRIPT": {

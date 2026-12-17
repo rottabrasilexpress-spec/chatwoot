@@ -17,7 +17,15 @@
       "UNKNOWN": "AI assistant status could not be verified",
       "ON": "ON",
       "OFF": "OFF",
-      "UNKNOWN_SHORT": "?"
+      "UNKNOWN_SHORT": "?",
+      "TURN_OFF": "Turn the AI assistant off for this client",
+      "TURN_ON": "Turn the AI assistant on for this client",
+      "SAVING": "Saving…",
+      "TURNED_OFF": "AI turned off for {name}",
+      "TURNED_ON": "AI turned on for {name}",
+      "THIS_CLIENT": "this client",
+      "BUSY": "This conversation's AI is already being changed. Wait a moment.",
+      "FAILED": "Could not confirm the AI change. Checking the real state…"
     },
     "CSAT_REPLY_MESSAGE": "Please rate the conversation",
     "404": "Sorry, we cannot find the conversation. Please try again",

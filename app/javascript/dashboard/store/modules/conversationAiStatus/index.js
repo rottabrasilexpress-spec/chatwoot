@@ -5,10 +5,21 @@ const STATUS_TTL_MS = 20000;
 const BATCH_SIZE = 100;
 const BATCH_DELAY_MS = 40;
 const MESSAGE_REFRESH_DELAY_MS = 1000;
+// After a change is confirmed the switch stays locked a moment, so a double
+// click or a click on another copy of the switch cannot flip it straight back.
+export const CHANGE_COOLDOWN_MS = 1500;
 
 const state = {
   records: {},
   subscribers: {},
+  busy: {},
+};
+
+const newRequestId = () => {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  window.crypto.getRandomValues(bytes);
+  return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 };
 
 export const mutations = {
@@ -41,11 +52,30 @@ export const mutations = {
       };
     });
   },
-  SET_STATUS(currentState, { conversationId, status, requestId }) {
+  SET_BUSY(currentState, { conversationId, busy }) {
+    if (busy) currentState.busy[conversationId] = true;
+    else delete currentState.busy[conversationId];
+  },
+  // A state confirmed by a change: newer than any read already in flight.
+  SET_CONFIRMED(currentState, { conversationId, status }) {
+    const previous = currentState.records[conversationId];
+    currentState.records[conversationId] = {
+      state: status,
+      toggleable: true,
+      fetchedAt: Date.now(),
+      isFetching: false,
+      requestId: (previous?.requestId || 0) + 1,
+    };
+  },
+  SET_STATUS(
+    currentState,
+    { conversationId, status, requestId, toggleable = false }
+  ) {
     if (currentState.records[conversationId]?.requestId !== requestId) return;
 
     currentState.records[conversationId] = {
       state: status,
+      toggleable,
       fetchedAt: Date.now(),
       isFetching: false,
       requestId,
@@ -56,6 +86,8 @@ export const mutations = {
 export const getters = {
   getStatus: currentState => conversationId =>
     currentState.records[String(conversationId)] || { state: 'unknown' },
+  isBusy: currentState => conversationId =>
+    Boolean(currentState.busy[String(conversationId)]),
 };
 
 let queuedConversationIds = new Set();
@@ -119,6 +151,37 @@ export const actions = {
       false
     );
   },
+  // Turns the assistant on ('active') or off ('blocked') for one client.
+  // Only one change per conversation at a time, shared by every copy of the
+  // switch (list, header, profile); resolves with the confirmed state, or
+  // { ignored: true } when a change is already running.
+  async setState({ state: currentState, commit }, { conversationId, desired }) {
+    const id = String(conversationId || '');
+    if (!/^\d+$/.test(id) || !['active', 'blocked'].includes(desired)) {
+      throw new Error('invalid');
+    }
+    if (currentState.busy[id]) return { ignored: true };
+
+    commit('SET_BUSY', { conversationId: id, busy: true });
+    let confirmed = false;
+    try {
+      const { data = {} } = await ConversationApi.setAiPause(id, {
+        state: desired,
+        requestId: newRequestId(),
+      });
+      if (!['active', 'blocked'].includes(data.state)) {
+        throw new Error('unconfirmed');
+      }
+      commit('SET_CONFIRMED', { conversationId: id, status: data.state });
+      confirmed = true;
+      return { state: data.state };
+    } finally {
+      const release = () =>
+        commit('SET_BUSY', { conversationId: id, busy: false });
+      if (confirmed) setTimeout(release, CHANGE_COOLDOWN_MS);
+      else release();
+    }
+  },
   refresh({ state: currentState, commit, dispatch }, conversationId) {
     queueConversation(
       { state: currentState, commit, dispatch },
@@ -136,14 +199,21 @@ export const actions = {
       const statuses = new Map(
         (data.statuses || []).map(item => [
           String(item.conversation_id),
-          ['active', 'blocked'].includes(item.state) ? item.state : 'unknown',
+          {
+            state: ['active', 'blocked'].includes(item.state)
+              ? item.state
+              : 'unknown',
+            toggleable: item.toggleable === true,
+          },
         ])
       );
 
       conversationIds.forEach(conversationId => {
+        const found = statuses.get(conversationId);
         commit('SET_STATUS', {
           conversationId,
-          status: statuses.get(conversationId) || 'unknown',
+          status: found?.state || 'unknown',
+          toggleable: Boolean(found?.toggleable),
           requestId: requestIds.get(conversationId),
         });
       });
@@ -165,7 +235,8 @@ export const conversationAiStatusPlugin = store => {
   store.subscribe(mutation => {
     const payload = mutation.payload;
     let conversationId;
-    if (mutation.type === types.ADD_MESSAGE) {
+    // An activity note ("Fulano ligou a IA") changes nothing on WhatsApp.
+    if (mutation.type === types.ADD_MESSAGE && payload?.message_type !== 2) {
       conversationId = payload?.conversation_id;
     } else if (
       mutation.type === types.UPDATE_CONVERSATION &&

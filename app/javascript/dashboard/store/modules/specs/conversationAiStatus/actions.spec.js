@@ -6,7 +6,7 @@ import conversationAiStatus, {
 import ConversationApi from 'dashboard/api/conversations';
 
 vi.mock('dashboard/api/conversations', () => ({
-  default: { getAiStatuses: vi.fn() },
+  default: { getAiStatuses: vi.fn(), setAiPause: vi.fn() },
 }));
 
 describe('conversationAiStatus store module', () => {
@@ -243,6 +243,151 @@ describe('conversationAiStatus store module', () => {
 
     expect(store.getters['conversationAiStatus/getStatus'](23).state).toBe(
       'blocked'
+    );
+  });
+
+  describe('setState (the AI switch)', () => {
+    it('sends one change for a burst of clicks and locks every copy until the cooldown ends', async () => {
+      let answer;
+      ConversationApi.setAiPause.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            answer = resolve;
+          })
+      );
+      const store = createStore({ modules: { conversationAiStatus } });
+      const first = store.dispatch('conversationAiStatus/setState', {
+        conversationId: 31,
+        desired: 'blocked',
+      });
+      const clicks = await Promise.all(
+        Array.from({ length: 20 }, () =>
+          store.dispatch('conversationAiStatus/setState', {
+            conversationId: 31,
+            desired: 'active',
+          })
+        )
+      );
+      expect(clicks.every(result => result.ignored)).toBe(true);
+      expect(store.getters['conversationAiStatus/isBusy'](31)).toBe(true);
+      answer({ data: { state: 'blocked' } });
+      await expect(first).resolves.toEqual({ state: 'blocked' });
+      expect(ConversationApi.setAiPause).toHaveBeenCalledTimes(1);
+      expect(ConversationApi.setAiPause.mock.calls[0][1].state).toBe('blocked');
+      expect(ConversationApi.setAiPause.mock.calls[0][1].requestId).toMatch(
+        /^[a-f0-9-]{16,64}$/
+      );
+      expect(store.getters['conversationAiStatus/getStatus'](31).state).toBe(
+        'blocked'
+      );
+      expect(store.getters['conversationAiStatus/isBusy'](31)).toBe(true);
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(store.getters['conversationAiStatus/isBusy'](31)).toBe(false);
+    });
+
+    it('keeps the confirmed state over a read that was already in flight', async () => {
+      let readAnswer;
+      ConversationApi.getAiStatuses.mockImplementation(
+        () =>
+          new Promise(resolve => {
+            readAnswer = resolve;
+          })
+      );
+      ConversationApi.setAiPause.mockResolvedValue({
+        data: { state: 'active' },
+      });
+      const store = createStore({ modules: { conversationAiStatus } });
+      store.dispatch('conversationAiStatus/ensure', 32);
+      await vi.advanceTimersByTimeAsync(50);
+      await store.dispatch('conversationAiStatus/setState', {
+        conversationId: 32,
+        desired: 'active',
+      });
+      readAnswer({
+        data: { statuses: [{ conversation_id: '32', state: 'blocked' }] },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getters['conversationAiStatus/getStatus'](32).state).toBe(
+        'active'
+      );
+    });
+
+    it('releases the switch at once and keeps the old state when the change fails', async () => {
+      ConversationApi.setAiPause.mockRejectedValue(new Error('offline'));
+      const store = createStore({ modules: { conversationAiStatus } });
+      await expect(
+        store.dispatch('conversationAiStatus/setState', {
+          conversationId: 33,
+          desired: 'blocked',
+        })
+      ).rejects.toThrow('offline');
+      expect(store.getters['conversationAiStatus/isBusy'](33)).toBe(false);
+      expect(store.getters['conversationAiStatus/getStatus'](33).state).toBe(
+        'unknown'
+      );
+    });
+
+    it('refuses an answer without a confirmed state', async () => {
+      ConversationApi.setAiPause.mockResolvedValue({ data: { ok: true } });
+      const store = createStore({ modules: { conversationAiStatus } });
+      await expect(
+        store.dispatch('conversationAiStatus/setState', {
+          conversationId: 34,
+          desired: 'blocked',
+        })
+      ).rejects.toThrow('unconfirmed');
+      expect(store.getters['conversationAiStatus/isBusy'](34)).toBe(false);
+    });
+
+    it('keeps two conversations independent', async () => {
+      ConversationApi.setAiPause.mockResolvedValue({
+        data: { state: 'blocked' },
+      });
+      const store = createStore({ modules: { conversationAiStatus } });
+      await store.dispatch('conversationAiStatus/setState', {
+        conversationId: 35,
+        desired: 'blocked',
+      });
+      const other = await store.dispatch('conversationAiStatus/setState', {
+        conversationId: 36,
+        desired: 'blocked',
+      });
+      expect(other).toEqual({ state: 'blocked' });
+      expect(ConversationApi.setAiPause).toHaveBeenCalledTimes(2);
+    });
+  });
+  it('does not refresh the switch for an activity note', async () => {
+    ConversationApi.getAiStatuses.mockResolvedValue({ data: { statuses: [] } });
+    const store = createStore({
+      mutations: { [types.ADD_MESSAGE]: () => {} },
+      modules: { conversationAiStatus },
+      plugins: [conversationAiStatusPlugin],
+    });
+    store.dispatch('conversationAiStatus/subscribe', 40);
+    store.commit(types.ADD_MESSAGE, { conversation_id: 40, message_type: 2 });
+    await vi.advanceTimersByTimeAsync(1050);
+    expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
+    store.dispatch('conversationAiStatus/unsubscribe', 40);
+  });
+
+  it('keeps whether the chat can be paused', async () => {
+    ConversationApi.getAiStatuses.mockResolvedValue({
+      data: {
+        statuses: [
+          { conversation_id: '41', state: 'active', toggleable: true },
+          { conversation_id: '42', state: 'active', toggleable: false },
+        ],
+      },
+    });
+    const store = createStore({ modules: { conversationAiStatus } });
+    store.dispatch('conversationAiStatus/ensure', 41);
+    store.dispatch('conversationAiStatus/ensure', 42);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(store.getters['conversationAiStatus/getStatus'](41).toggleable).toBe(
+      true
+    );
+    expect(store.getters['conversationAiStatus/getStatus'](42).toggleable).toBe(
+      false
     );
   });
 });

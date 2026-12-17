@@ -235,6 +235,7 @@ Rails.application.routes.draw do
               post :transcript
               post :toggle_status
               post :toggle_priority
+              post :ai_pause
               post :toggle_typing_status
               post :request_attention
               post :update_last_seen
