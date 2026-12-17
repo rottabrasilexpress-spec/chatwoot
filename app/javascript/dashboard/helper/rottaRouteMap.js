@@ -1,4 +1,4 @@
-import { reactive } from 'vue';
+import { reactive, ref } from 'vue';
 
 // One map window for the whole chat: any shortcut (profile, header route,
 // sidebar page) opens it with an origin, a destination or both.
@@ -39,6 +39,22 @@ export const routeFromProfile = profile => ({
   origin: bestAddress(profile?.origin_address, profile?.origin),
   destination: bestAddress(profile?.destination_address, profile?.destination),
 });
+
+// True once Google refused the browser key on this site: every map window
+// then uses the keyless embedded map until the page reloads.
+export const mapAuthState = ref(false);
+
+// Address text as people type it ("Rua X, 334. Vila Y - Itatiba/SP. Cep:
+// 13256-050") made easier for Google's keyless map to find.
+export const cleanAddress = value =>
+  clean(value)
+    .replace(/[-–,.;\s]*\bcep\b\s*[:.]?\s*\d{5}-?\d{3}/gi, '')
+    .replace(/[-–,.;\s]*\bcep\b\s*[:.]?\s*\.{0,3}$/gi, '')
+    .replace(/(\d)\.\s+/g, '$1, ')
+    .replace(/\s*-\s*/g, ' - ')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/[\s,.;-]+$/, '')
+    .trim();
 
 const encode = value => encodeURIComponent(clean(value));
 

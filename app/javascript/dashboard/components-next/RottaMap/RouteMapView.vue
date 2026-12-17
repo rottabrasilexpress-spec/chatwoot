@@ -5,9 +5,11 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { decodeGooglePolyline } from 'dashboard/routes/dashboard/settings/calculator/googleMapHelpers';
 import {
+  cleanAddress,
   embedLink,
   formatDriveTime,
   formatKm,
+  mapAuthState,
 } from 'dashboard/helper/rottaRouteMap';
 
 // A route between two addresses (or one place) on Google Maps. The line,
@@ -42,16 +44,32 @@ const apiKey = computed(() => {
     ''
   );
 });
+// Shared by every map window: the key either works on this site or not.
+const mapAuthFailed = mapAuthState;
 const hasBoth = computed(() => Boolean(props.origin && props.destination));
 const useLiveMap = computed(
   () =>
     Boolean(apiKey.value) &&
     hasBoth.value &&
     !mapFailed.value &&
+    !mapAuthFailed.value &&
     // eslint-disable-next-line no-use-before-define
     !error.value
 );
-const embedSrc = computed(() => embedLink(props.origin, props.destination));
+// Google's keyless map misreads long addresses ("334. Vila ... Cep: ...")
+// and falls back to the world map: once the route is known, use its exact
+// start and end points instead of the text.
+const routeEnds = computed(() => {
+  const path = decodeGooglePolyline(route.value?.polyline || '');
+  if (!path.length) return null;
+  const at = point => `${point.lat.toFixed(6)},${point.lng.toFixed(6)}`;
+  return { from: at(path[0]), to: at(path[path.length - 1]) };
+});
+const embedSrc = computed(() =>
+  routeEnds.value
+    ? embedLink(routeEnds.value.from, routeEnds.value.to)
+    : embedLink(cleanAddress(props.origin), cleanAddress(props.destination))
+);
 const distance = computed(() => formatKm(route.value?.distance_km));
 const driveTime = computed(() =>
   formatDriveTime(route.value?.duration_minutes)
@@ -106,6 +124,13 @@ const loadGoogleMaps = () => {
       }
       return;
     }
+    // A key that refuses this site (RefererNotAllowedMapError) loads fine
+    // and then paints "Ops! Algo deu errado": fall back to the keyless map.
+    const previousAuthFailure = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      mapAuthFailed.value = true;
+      if (typeof previousAuthFailure === 'function') previousAuthFailure();
+    };
     const callback = '__rottaRouteMapReady';
     window[callback] = () => {
       delete window[callback];
@@ -233,6 +258,19 @@ const load = async () => {
 
 watch(() => [props.origin, props.destination], load, { immediate: true });
 
+// "Recalcular rota": ask Google again from scratch (route, map, warnings).
+const recalculating = computed(() => loading.value);
+const recalculate = () => {
+  if (!hasBoth.value || loading.value) return;
+  mapFailed.value = false;
+  leaveStreet();
+  clearOverlays();
+  map = null;
+  load();
+  // eslint-disable-next-line no-use-before-define
+  loadInsights();
+};
+
 // Smart warnings (ferry, dirt road, no-parking or main street, truck rules),
 // loaded after the route so the map never waits for them.
 const insights = ref([]);
@@ -351,6 +389,22 @@ onBeforeUnmount(() => {
         </span>
       </div>
       <div class="rotta-route-map__actions">
+        <button
+          v-if="hasBoth"
+          type="button"
+          class="rotta-route-map__button"
+          :class="{ 'is-primary': error }"
+          :disabled="recalculating"
+          title="Calcular a rota de novo no Google Maps"
+          @click="recalculate"
+        >
+          <span
+            class="i-lucide-refresh-cw size-4"
+            :class="{ 'animate-spin': recalculating }"
+            aria-hidden="true"
+          />
+          Recalcular rota
+        </button>
         <template v-if="endpoints">
           <button
             v-if="streetView"
@@ -724,6 +778,11 @@ onBeforeUnmount(() => {
   mask:
     radial-gradient(circle at 50% 22%, #000 0 0.22rem, transparent 0.23rem),
     linear-gradient(#000, #000) 50% 100% / 0.5rem 0.62rem no-repeat;
+}
+
+.rotta-route-map__button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .rotta-route-map__button.is-primary {
