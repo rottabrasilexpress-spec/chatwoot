@@ -135,7 +135,7 @@ const allowedMenuItems = computed(() => {
   >
     <template #trigger="{ toggle, isOpen }">
       <button
-        class="flex gap-2 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1"
+        class="rotta-profile-card flex gap-2.5 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1"
         :class="[
           { 'bg-n-alpha-1': isOpen },
           isCollapsed ? 'justify-center' : 'w-full',
@@ -148,7 +148,7 @@ const allowedMenuItems = computed(() => {
           :name="currentUser.available_name"
           :src="currentUser.avatar_url"
           :status="currentUserAvailability"
-          class="flex-shrink-0"
+          class="rotta-profile-card__avatar flex-shrink-0"
         />
         <div v-if="!isCollapsed" class="min-w-0">
           <div class="text-sm font-medium leading-4 truncate text-n-slate-12">
@@ -158,6 +158,11 @@ const allowedMenuItems = computed(() => {
             {{ currentUser.email }}
           </div>
         </div>
+        <span
+          v-if="!isCollapsed"
+          class="i-lucide-chevrons-up-down ms-auto size-3.5 flex-shrink-0 text-n-slate-10"
+          aria-hidden="true"
+        />
       </button>
     </template>
     <DropdownBody class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0">

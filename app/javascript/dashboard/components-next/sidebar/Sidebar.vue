@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, h, onMounted, onBeforeUnmount, watch } from 'vue';
 import { provideSidebarContext, useSidebarResize } from './provider';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useConfig } from 'dashboard/composables/useConfig';
@@ -16,6 +16,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import WhatsAppAppIcon from './WhatsAppAppIcon.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
@@ -379,7 +380,7 @@ const allMenuItems = computed(() => {
     {
       name: 'Conversation',
       label: 'Conversas',
-      icon: 'i-lucide-message-circle',
+      icon: h(WhatsAppAppIcon),
       children: [
         {
           name: 'FollowingClients',

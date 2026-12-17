@@ -160,7 +160,7 @@ const formattedAllCount = computed(() => formatNumber(allCount.value));
           />
         </div>
       </div>
-      <div class="flex items-center gap-1 shrink-0">
+      <div class="rotta-toolbar-group flex items-center gap-0.5 shrink-0">
         <template v-if="hasAppliedFilters && !hasActiveFolders">
           <div class="relative">
             <NextButton

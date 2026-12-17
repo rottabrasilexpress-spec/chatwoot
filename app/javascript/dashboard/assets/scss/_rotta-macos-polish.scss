@@ -1,0 +1,151 @@
+// macOS polish layer: Finder tags for labels, the conversation-list toolbar
+// and the profile card. Loaded after the macOS shell so it wins on equal
+// specificity; component-scoped rules are matched with doubled classes.
+
+// ---------- Labels as Finder tags ----------
+// A capsule washed with the label's own colour, a lit dot in front and the
+// name in the regular text colour, so every label reads the same weight.
+.rotta-conversation-labels .label.label,
+.rotta-label-visible.rotta-label-visible {
+  --tag: var(--rotta-label-color, var(--label-color, rgb(var(--slate-9))));
+
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  height: 1.25rem;
+  padding: 0 0.5rem 0 0.375rem;
+  color: rgb(var(--slate-12));
+  font-size: 0.6875rem;
+  font-weight: 590;
+  letter-spacing: -0.005em;
+  line-height: 1;
+  background: color-mix(in srgb, var(--tag) 13%, transparent);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--tag) 38%, transparent);
+}
+
+.rotta-conversation-labels .label.label .label-color-dot,
+.rotta-label-visible.rotta-label-visible::before {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  flex-shrink: 0;
+  background: var(--tag);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--tag) 22%, transparent),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.45);
+}
+
+.rotta-label-visible.rotta-label-visible {
+  height: 1.5rem;
+  padding: 0 0.625rem 0 0.5rem;
+  font-size: 0.75rem;
+  transition:
+    background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rotta-label-visible.rotta-label-visible::before {
+  content: '';
+}
+
+.rotta-label-visible.rotta-label-visible:hover {
+  background: color-mix(in srgb, var(--tag) 20%, transparent);
+  filter: none;
+}
+
+.rotta-label-visible.rotta-label-visible:active {
+  transform: scale(0.97);
+}
+
+.dark .rotta-conversation-labels .label.label,
+.dark .rotta-label-visible.rotta-label-visible {
+  background: color-mix(in srgb, var(--tag) 20%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--tag) 45%, transparent);
+}
+
+// ---------- Conversation list toolbar ----------
+// Title and count on the left; the tools on the right gathered in one glass
+// capsule, like a Finder toolbar group.
+.rotta-chat-list-header h1 {
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+
+.rotta-toolbar-group {
+  padding: 0.1875rem;
+  background: rgb(var(--slate-12) / 0.04);
+  border-radius: 0.75rem;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(var(--slate-12) / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.rotta-toolbar-group button {
+  border-radius: 0.5625rem !important;
+}
+
+.dark .rotta-toolbar-group {
+  background: rgb(255 255 255 / 0.05);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+// ---------- Profile card (bottom of the sidebar) ----------
+.rotta-profile-card {
+  position: relative;
+  padding: 0.375rem 0.5rem 0.375rem 0.375rem !important;
+  background: rgb(var(--slate-12) / 0.035);
+  border-radius: 0.875rem !important;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(var(--slate-12) / 0.1),
+    inset 0 1px 0 rgb(255 255 255 / 0.4);
+  transition:
+    background-color 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rotta-profile-card:hover {
+  background: rgb(var(--slate-12) / 0.06) !important;
+}
+
+.rotta-profile-card:active {
+  transform: scale(0.985);
+}
+
+.dark .rotta-profile-card {
+  background: rgb(255 255 255 / 0.045);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.08);
+}
+
+.rotta-profile-card__avatar {
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1.5px rgb(var(--solid-1)),
+    0 0 0 2.5px rgb(var(--slate-12) / 0.1),
+    0 2px 6px rgb(0 0 0 / 0.12);
+}
+
+// ---------- WhatsApp app icon in the sidebar ----------
+.rotta-wa-appicon.rotta-wa-appicon {
+  display: inline-grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  flex-shrink: 0;
+  background: linear-gradient(180deg, #5fd776 0%, #2bb24c 100%);
+  // Squircle-ish radius, like a macOS app icon at small size.
+  border-radius: 0.3125rem;
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.5),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 1px 2px rgb(15 80 35 / 0.3);
+}
+
+.rotta-wa-appicon svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  fill: #fff;
+  filter: drop-shadow(0 0.5px 0 rgb(0 0 0 / 0.12));
+}
