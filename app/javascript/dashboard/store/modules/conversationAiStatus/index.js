@@ -113,7 +113,8 @@ const scheduleBatch = dispatch => {
 const queueConversation = (
   { state: currentState, commit, dispatch },
   id,
-  force
+  force,
+  clear = force
 ) => {
   const conversationId = String(id || '');
   if (!/^\d+$/.test(conversationId)) return;
@@ -128,7 +129,7 @@ const queueConversation = (
     return;
   }
 
-  commit('SET_LOADING', { conversationIds: [conversationId], clear: force });
+  commit('SET_LOADING', { conversationIds: [conversationId], clear });
   queuedConversationIds.add(conversationId);
   scheduleBatch(dispatch);
 };
@@ -155,7 +156,10 @@ export const actions = {
   // Only one change per conversation at a time, shared by every copy of the
   // switch (list, header, profile); resolves with the confirmed state, or
   // { ignored: true } when a change is already running.
-  async setState({ state: currentState, commit }, { conversationId, desired }) {
+  async setState(
+    { state: currentState, commit, dispatch },
+    { conversationId, desired }
+  ) {
     const id = String(conversationId || '');
     if (!/^\d+$/.test(id) || !['active', 'blocked'].includes(desired)) {
       throw new Error('invalid');
@@ -174,6 +178,19 @@ export const actions = {
       }
       commit('SET_CONFIRMED', { conversationId: id, status: data.state });
       confirmed = true;
+      // The pause belongs to the client's phone: other conversations of the
+      // same client on screen change with it, so they are read again (one
+      // batched request).
+      Object.keys(currentState.subscribers)
+        .filter(otherId => otherId !== id)
+        .forEach(otherId =>
+          queueConversation(
+            { state: currentState, commit, dispatch },
+            otherId,
+            true,
+            false
+          )
+        );
       return { state: data.state };
     } finally {
       const release = () =>

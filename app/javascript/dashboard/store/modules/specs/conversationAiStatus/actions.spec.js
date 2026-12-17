@@ -390,4 +390,28 @@ describe('conversationAiStatus store module', () => {
       false
     );
   });
+  it('re-reads the other conversations on screen after a change (same client, other chat)', async () => {
+    ConversationApi.getAiStatuses.mockResolvedValue({
+      data: {
+        statuses: [
+          { conversation_id: '51', state: 'active', toggleable: true },
+        ],
+      },
+    });
+    ConversationApi.setAiPause.mockResolvedValue({ data: { state: 'active' } });
+    const store = createStore({ modules: { conversationAiStatus } });
+    store.dispatch('conversationAiStatus/subscribe', 50);
+    store.dispatch('conversationAiStatus/subscribe', 51);
+    await store.dispatch('conversationAiStatus/setState', {
+      conversationId: 50,
+      desired: 'active',
+    });
+    await vi.advanceTimersByTimeAsync(50);
+    expect(ConversationApi.getAiStatuses).toHaveBeenCalledWith(['51']);
+    expect(store.getters['conversationAiStatus/getStatus'](51).state).toBe(
+      'active'
+    );
+    store.dispatch('conversationAiStatus/unsubscribe', 50);
+    store.dispatch('conversationAiStatus/unsubscribe', 51);
+  });
 });
