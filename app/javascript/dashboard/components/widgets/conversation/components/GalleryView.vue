@@ -154,6 +154,14 @@ const caption = computed(() => {
     : text;
 });
 
+// Title over the photo: the caption, or the file name when it means
+// something. WhatsApp names files with a long hash, which is hidden.
+const displayTitle = computed(() => {
+  if (caption.value) return caption.value;
+  const name = fileNameFromDataUrl.value || '';
+  return /^[0-9a-f]{20,}\.[a-z0-9]+$/i.test(name) ? '' : name;
+});
+
 const originalUrl = computed(() =>
   activeAttachment.value?.data_url
     ? sameOriginStorageUrl(activeAttachment.value.data_url)
@@ -260,11 +268,8 @@ onMounted(() => {
               </div>
             </div>
 
-            <p
-              class="rotta-lightbox__caption"
-              :title="caption || fileNameFromDataUrl"
-            >
-              {{ caption || fileNameFromDataUrl }}
+            <p class="rotta-lightbox__caption" :title="displayTitle">
+              {{ displayTitle }}
             </p>
 
             <div class="rotta-lightbox__tools" @click.stop>
@@ -373,7 +378,7 @@ onMounted(() => {
                   :key="activeAttachment.id || activeAttachment.message_id"
                   :src="activeAttachment.data_url"
                   :style="imageStyle"
-                  :alt="caption || fileNameFromDataUrl"
+                  :alt="displayTitle"
                   class="rotta-lightbox__photo max-h-full max-w-full object-contain duration-150 ease-out transform select-none"
                   @click.stop="onDoubleClickZoomImage"
                   @wheel.prevent.stop="onWheelImageZoom"
