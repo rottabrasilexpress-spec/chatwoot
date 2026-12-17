@@ -41,6 +41,29 @@ module RottaHub
       post('/api/integrations/chatwoot/remind', envelope_id: envelope_id, agent: agent)
     end
 
+    def cancel(envelope_id:, agent:)
+      post('/api/integrations/chatwoot/cancel', envelope_id: envelope_id, agent: agent)
+    end
+
+    # [pdf_bytes, file_name] of a trail document ("original" or "signed").
+    def download(envelope_id:, kind:)
+      raise Error, 'Integração com o hub não configurada.' unless self.class.configured?
+
+      response = @connection.run_request(
+        :post, "#{self.class.base_url}/api/integrations/chatwoot/download",
+        JSON.generate(envelope_id: envelope_id, kind: kind), headers.merge('Accept' => 'application/pdf, application/json')
+      )
+      unless response.success? && response.headers['content-type'].to_s.include?('application/pdf')
+        message = (JSON.parse(response.body.presence || '{}')['error'] rescue nil)
+        raise Error, message.presence || "Hub respondeu HTTP #{response.status}."
+      end
+
+      name = response.headers['content-disposition'].to_s[/filename="?([^";]+)"?/, 1].presence || 'documento.pdf'
+      [response.body, name]
+    rescue Faraday::Error => e
+      raise Error, "Hub indisponível (#{e.class.name.demodulize})."
+    end
+
     def create_draft(payload)
       post('/api/integrations/chatwoot/drafts', payload)
     end

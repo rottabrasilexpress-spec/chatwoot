@@ -69,7 +69,17 @@
       },
       "DRIVER_TRIPS": "{count} trip with Rotta | {count} trips with Rotta",
       "DRIVER_FIRST_TRIP": "First trip with Rotta",
-      "DRIVER_FILES": "No documents on this freight | {count} document on this freight | {count} documents on this freight"
+      "DRIVER_FILES": "No documents on this freight | {count} document on this freight | {count} documents on this freight",
+      "DOWNLOAD_ORIGINAL": "Download sent PDF",
+      "DOWNLOAD_SIGNED": "Download signed PDF",
+      "DOWNLOAD_FAILED": "The PDF could not be downloaded. Try from the hub.",
+      "CANCEL_SEND": "Cancel sending",
+      "CANCEL_ASK": "Cancel this signature request?",
+      "CANCEL_DETAIL": "ClickSign cancels the document and the signing link stops working for everyone. This cannot be undone: to fix it, send a new one.",
+      "CANCEL_KEEP": "Keep",
+      "CANCEL_CONFIRM": "Cancel sending",
+      "CANCELED": "{doc}: sending canceled in ClickSign.",
+      "CANCEL_FAILED": "The sending was not canceled. Try from the hub."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 move",

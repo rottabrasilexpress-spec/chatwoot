@@ -17,6 +17,22 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  cancelDocument(contactId, envelopeId) {
+    return axios.post(`${this.url}/cancel_document`, {
+      contact_id: contactId,
+      envelope_id: envelopeId,
+    });
+  }
+
+  // The PDF as a Blob: kind "original" (as sent) or "signed".
+  downloadDocument(contactId, envelopeId, kind) {
+    return axios.post(
+      `${this.url}/download_document`,
+      { contact_id: contactId, envelope_id: envelopeId, kind },
+      { responseType: 'blob' }
+    );
+  }
+
   // "Fazer contrato": what the contract will get, each with its status.
   contractPreview(conversationId, messageId) {
     return axios.post(`${this.url}/contract_preview`, {

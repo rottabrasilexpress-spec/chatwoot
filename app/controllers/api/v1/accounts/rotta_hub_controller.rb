@@ -14,7 +14,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
-  before_action :set_contact, only: [:contact_photo, :refresh, :remind, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
+  before_action :set_contact, only: [:contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
   rescue_from RottaHub::Client::Error do |error|
@@ -35,6 +35,32 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
     RottaHub::Client.new.remind(envelope_id: envelope_id, agent: Current.user.name)
     render json: { ok: true }
+  end
+
+  # Cancels a document still waiting for signatures (the same check as the
+  # reminder: only one shown on this contact's trail), then reads the trail
+  # again so every copy of it in the chat shows "cancelado" at once.
+  def cancel_document
+    envelope_id = params.require(:envelope_id).to_s
+    unless trail_docs.any? { |doc| doc['envelope_id'] == envelope_id && doc['can_remind'] }
+      return render json: { error: 'Este documento não está aguardando assinatura.' }, status: :unprocessable_entity
+    end
+
+    RottaHub::Client.new.cancel(envelope_id: envelope_id, agent: Current.user.name)
+    RottaHub::Sync.new(Current.account).sync_contact!(@contact)
+    render json: { ok: true, contact: @contact.reload.push_event_data }
+  end
+
+  # The PDF of a trail document: kind "original" (as sent) or "signed".
+  def download_document
+    envelope_id = params.require(:envelope_id).to_s
+    kind = params[:kind].to_s
+    return render json: { error: 'Download inválido.' }, status: :unprocessable_entity unless %w[original signed].include?(kind)
+    return render json: { error: 'Documento não encontrado na trilha deste cliente.' }, status: :not_found unless trail_docs.any? { |doc| doc['envelope_id'] == envelope_id }
+
+    bytes, file_name = RottaHub::Client.new.download(envelope_id: envelope_id, kind: kind)
+    response.headers['Cache-Control'] = 'private, no-store'
+    send_data bytes, type: 'application/pdf', disposition: 'attachment', filename: file_name
   end
 
   def drafts
@@ -270,6 +296,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # Scoped to the agent who sent the file: nobody else can read its result.
   def driver_document_key(job_id)
     "rotta_hub:driver_document:#{Current.account.id}:#{Current.user.id}:#{job_id}"
+  end
+
+  def trail_docs
+    Array(RottaHub::TrailStore.value_for(@contact)&.dig('freights')).flat_map { |freight| freight['docs'].to_h.values }
   end
 
   # Only a freight the hub already shows on this contact's trail.

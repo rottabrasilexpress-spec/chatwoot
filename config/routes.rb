@@ -61,6 +61,8 @@ Rails.application.routes.draw do
           end
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
+          post 'rotta_hub/cancel_document', to: 'rotta_hub#cancel_document'
+          post 'rotta_hub/download_document', to: 'rotta_hub#download_document'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
           post 'rotta_hub/contract_drafts', to: 'rotta_hub#contract_drafts'
           post 'rotta_hub/contract_preview', to: 'rotta_hub#contract_preview'

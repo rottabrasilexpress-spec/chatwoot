@@ -51,6 +51,11 @@ const sheetMounted = ref(false);
 const freightId = ref('');
 const docKey = ref('contract');
 const reminding = ref(false);
+// Cancel a document still waiting for signatures (asks first) and download
+// its PDF as sent or, once everyone signed, the signed one.
+const cancelAsk = ref(false);
+const canceling = ref(false);
+const downloading = ref('');
 // The driver linked to this freight, for "Desvincular" on the OS and inventory.
 const linked = ref(null);
 const linkedLoading = ref(false);
@@ -85,6 +90,13 @@ const doc = computed(() => hubDoc(freight.value, docKey.value));
 const tone = computed(() => hubTone(doc.value.state));
 const canRemind = computed(() =>
   Boolean(doc.value.can_remind && doc.value.envelope_id)
+);
+const canCancel = canRemind;
+const canDownload = computed(() =>
+  Boolean(doc.value.envelope_id && doc.value.state !== 'archived')
+);
+const canDownloadSigned = computed(
+  () => canDownload.value && doc.value.state === 'signed'
 );
 
 const title = computed(() => dialogTitle(t, docKey.value));
@@ -247,6 +259,7 @@ const loadLinked = async () => {
 // Switching to the OS or the inventory inside the dialog loads the driver once.
 watch(docKey, () => {
   unlinkAsk.value = false;
+  cancelAsk.value = false;
   if (showsDriver.value && linked.value === null && !linkedLoading.value) {
     loadLinked();
   }
@@ -285,6 +298,7 @@ const open = (nextFreightId, nextDocKey) => {
   freightId.value = nextFreightId || '';
   docKey.value = nextDocKey || 'contract';
   unlinkAsk.value = false;
+  cancelAsk.value = false;
   unlinkedName.value = '';
   linked.value = null;
   if (fillsInChat.value) openSheet();
@@ -313,6 +327,60 @@ const remind = async () => {
     );
   } finally {
     reminding.value = false;
+  }
+};
+
+const cancelDocument = async () => {
+  if (!canCancel.value || canceling.value) return;
+  canceling.value = true;
+  try {
+    await RottaHubAPI.cancelDocument(props.contact.id, doc.value.envelope_id);
+    cancelAsk.value = false;
+    useAlert(
+      t('ROTTA_HUB.DIALOG.CANCELED', { doc: docName(t, docKey.value, true) })
+    );
+  } catch (error) {
+    useAlert(
+      error?.response?.data?.error || t('ROTTA_HUB.DIALOG.CANCEL_FAILED')
+    );
+  } finally {
+    canceling.value = false;
+  }
+};
+
+const blobError = async error => {
+  try {
+    const text = await error?.response?.data?.text?.();
+    return JSON.parse(text || '{}').error || '';
+  } catch (parseError) {
+    return '';
+  }
+};
+
+const download = async kind => {
+  if (!canDownload.value || downloading.value) return;
+  downloading.value = kind;
+  try {
+    const response = await RottaHubAPI.downloadDocument(
+      props.contact.id,
+      doc.value.envelope_id,
+      kind
+    );
+    const header = response.headers?.['content-disposition'] || '';
+    const name =
+      header.match(/filename="?([^";]+)"?/)?.[1] || `${docKey.value}.pdf`;
+    const url = URL.createObjectURL(response.data);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  } catch (error) {
+    useAlert((await blobError(error)) || t('ROTTA_HUB.DIALOG.DOWNLOAD_FAILED'));
+  } finally {
+    downloading.value = '';
   }
 };
 
@@ -420,6 +488,85 @@ defineExpose({ open, close });
             >
               <span v-for="item in meta" :key="item">{{ item }}</span>
             </p>
+            <div
+              v-if="canDownload || canCancel"
+              class="mt-3 flex flex-wrap gap-2 border-t border-n-weak pt-3"
+            >
+              <Button
+                v-if="canDownload"
+                type="button"
+                variant="faded"
+                color="slate"
+                size="sm"
+                icon="i-lucide-file-down"
+                :label="t('ROTTA_HUB.DIALOG.DOWNLOAD_ORIGINAL')"
+                :is-loading="downloading === 'original'"
+                :disabled="Boolean(downloading)"
+                @click="download('original')"
+              />
+              <Button
+                v-if="canDownloadSigned"
+                type="button"
+                variant="faded"
+                color="teal"
+                size="sm"
+                icon="i-lucide-file-check-2"
+                :label="t('ROTTA_HUB.DIALOG.DOWNLOAD_SIGNED')"
+                :is-loading="downloading === 'signed'"
+                :disabled="Boolean(downloading)"
+                @click="download('signed')"
+              />
+              <Button
+                v-if="canCancel && !cancelAsk"
+                type="button"
+                variant="ghost"
+                color="ruby"
+                size="sm"
+                icon="i-lucide-file-x-2"
+                :label="t('ROTTA_HUB.DIALOG.CANCEL_SEND')"
+                @click="cancelAsk = true"
+              />
+            </div>
+            <div
+              v-if="canCancel && cancelAsk"
+              role="alertdialog"
+              aria-labelledby="hub-cancel-ask"
+              aria-describedby="hub-cancel-detail"
+              class="mt-3 flex flex-col gap-2 rounded-lg bg-n-ruby-2 p-3 ring-1 ring-inset ring-n-ruby-5"
+            >
+              <p
+                id="hub-cancel-ask"
+                class="m-0 text-sm font-semibold text-n-ruby-12"
+              >
+                {{ t('ROTTA_HUB.DIALOG.CANCEL_ASK') }}
+              </p>
+              <p
+                id="hub-cancel-detail"
+                class="m-0 text-xs leading-relaxed text-n-slate-12"
+              >
+                {{ t('ROTTA_HUB.DIALOG.CANCEL_DETAIL') }}
+              </p>
+              <div class="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="faded"
+                  color="slate"
+                  size="sm"
+                  :label="t('ROTTA_HUB.DIALOG.CANCEL_KEEP')"
+                  :disabled="canceling"
+                  @click="cancelAsk = false"
+                />
+                <Button
+                  type="button"
+                  color="ruby"
+                  size="sm"
+                  :label="t('ROTTA_HUB.DIALOG.CANCEL_CONFIRM')"
+                  :is-loading="canceling"
+                  :disabled="canceling"
+                  @click="cancelDocument"
+                />
+              </div>
+            </div>
           </div>
         </section>
         <section

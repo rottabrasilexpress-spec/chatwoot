@@ -69,7 +69,17 @@
       },
       "DRIVER_TRIPS": "{count} viagem com a Rotta | {count} viagens com a Rotta",
       "DRIVER_FIRST_TRIP": "Primeira viagem com a Rotta",
-      "DRIVER_FILES": "Nenhum documento neste frete | {count} documento neste frete | {count} documentos neste frete"
+      "DRIVER_FILES": "Nenhum documento neste frete | {count} documento neste frete | {count} documentos neste frete",
+      "DOWNLOAD_ORIGINAL": "Baixar PDF enviado",
+      "DOWNLOAD_SIGNED": "Baixar PDF assinado",
+      "DOWNLOAD_FAILED": "Não foi possível baixar o PDF. Tente pelo hub.",
+      "CANCEL_SEND": "Cancelar envio",
+      "CANCEL_ASK": "Cancelar o envio para assinatura?",
+      "CANCEL_DETAIL": "O ClickSign cancela o documento e o link de assinatura para de funcionar para todos. Isso não pode ser desfeito: para corrigir, envie um novo.",
+      "CANCEL_KEEP": "Manter",
+      "CANCEL_CONFIRM": "Cancelar envio",
+      "CANCELED": "{doc}: envio cancelado no ClickSign.",
+      "CANCEL_FAILED": "O envio não foi cancelado. Tente pelo hub."
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 frete",
