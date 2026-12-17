@@ -56,24 +56,32 @@ const showAutomationConfirmation = ref(false);
 const automationOptions = [
   {
     key: 'first_contact',
+    icon: 'i-ph-hand-waving-fill',
+    color: '#34a86b',
     title: 'Primeiro contato',
     description:
       'Identifica a primeira mensagem do cliente e inicia a trilha de contato.',
   },
   {
     key: 'kelvin',
+    icon: 'i-ph-user-circle-fill',
+    color: '#3a82f6',
     title: 'KELVIN',
     description:
       'Após o pré-orçamento confirmado, aplica KELVIN e encerra Primeiro contato.',
   },
   {
     key: 'caio_attention',
+    icon: 'i-ph-bell-ringing-fill',
+    color: '#f08a24',
     title: 'Caio Atenção',
     description:
       'Na trilha de orçamento, sinaliza pedidos que precisam de atendimento humano.',
   },
   {
     key: 'rejection_archive',
+    icon: 'i-ph-tray-arrow-down-fill',
+    color: '#8e8e93',
     title: 'Arquivar recusas',
     description:
       'Quando o cliente recusa de forma clara, envia uma despedida e arquiva a conversa.',
@@ -449,6 +457,13 @@ onBeforeMount(async () => {
             :key="option.key"
             class="rotta-automation-option"
           >
+            <span
+              class="rotta-automation-option__icon"
+              :style="{ '--tile': option.color }"
+              aria-hidden="true"
+            >
+              <span :class="option.icon" />
+            </span>
             <div class="rotta-automation-option__copy">
               <strong>{{ option.title }}</strong>
               <p>{{ option.description }}</p>
@@ -461,8 +476,12 @@ onBeforeMount(async () => {
               :aria-label="`${automationSettings[option.key] ? 'Desativar' : 'Ativar'} ${option.title}`"
               @click="requestAutomationChange(option)"
             >
-              <span />
-              {{ automationSettings[option.key] ? 'Ativada' : 'Desativada' }}
+              <span class="rotta-automation-switch__text">
+                {{ automationSettings[option.key] ? 'Ativada' : 'Desativada' }}
+              </span>
+              <span class="rotta-automation-switch__track">
+                <span class="rotta-automation-switch__knob" />
+              </span>
             </button>
           </article>
         </div>
@@ -660,7 +679,10 @@ onBeforeMount(async () => {
             >
               <template #default>
                 <BaseTableCell>
-                  <span class="text-body-main text-n-slate-12">
+                  <span
+                    class="rotta-label-tag"
+                    :style="{ '--tag': label.color }"
+                  >
                     {{ label.title }}
                   </span>
                 </BaseTableCell>
@@ -674,10 +696,10 @@ onBeforeMount(async () => {
                 <BaseTableCell>
                   <div class="flex items-center">
                     <span
-                      class="w-4 h-4 ltr:mr-2 rtl:ml-2 border border-solid rounded border-n-weak"
+                      class="rotta-label-swatch ltr:mr-2 rtl:ml-2"
                       :style="{ backgroundColor: label.color }"
                     />
-                    <span class="text-body-main text-n-slate-12">
+                    <span class="rotta-label-hex">
                       {{ label.color }}
                     </span>
                   </div>
@@ -830,18 +852,6 @@ onBeforeMount(async () => {
   font-size: 0.72rem;
   font-weight: 650;
   @apply bg-n-slate-3 text-n-slate-11;
-}
-.rotta-automation-switch span {
-  width: 0.65rem;
-  height: 0.65rem;
-  border-radius: 50%;
-  @apply bg-n-slate-8;
-}
-.rotta-automation-switch.is-active {
-  @apply bg-n-teal-3 text-n-teal-11;
-}
-.rotta-automation-switch.is-active span {
-  @apply bg-n-teal-9;
 }
 .rotta-automation-switch:focus-visible {
   outline: 2px solid rgb(var(--blue-9));
@@ -1295,6 +1305,194 @@ onBeforeMount(async () => {
 
   .rotta-config-row :deep(button) {
     width: 100%;
+  }
+}
+/* ---- macOS System Settings look ---- */
+/* Automations: one grouped list, a coloured tile per rule and a real switch,
+   like a System Settings pane. */
+.rotta-automation-panel.rotta-automation-panel {
+  padding: 1.125rem;
+  background: rgb(var(--solid-1) / 0.7);
+  border: 0;
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(var(--slate-12) / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.rotta-automation-options.rotta-automation-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  background: rgb(var(--solid-1));
+  border-radius: 0.75rem;
+  box-shadow: inset 0 0 0 0.5px rgb(var(--slate-12) / 0.1);
+}
+
+.rotta-automation-option.rotta-automation-option {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.rotta-automation-option + .rotta-automation-option {
+  box-shadow: inset 0 0.5px 0 rgb(var(--slate-12) / 0.1);
+}
+
+.rotta-automation-option__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  color: #fff;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--tile) 80%, #fff),
+    color-mix(in oklab, var(--tile) 88%, #000)
+  );
+  border-radius: 0.5rem;
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.45),
+    0 1px 2px rgb(0 0 0 / 0.16);
+}
+
+.rotta-automation-option__icon span {
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+.rotta-automation-option__copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rotta-automation-option__copy strong {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rotta-automation-option__copy p {
+  margin-top: 0.125rem;
+}
+
+.rotta-automation-switch.rotta-automation-switch {
+  flex-shrink: 0;
+  align-self: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.rotta-automation-switch .rotta-automation-switch__text {
+  width: auto;
+  height: auto;
+  background: none;
+  border-radius: 0;
+  font-size: 0.71875rem;
+  font-weight: 500;
+  @apply text-n-slate-10;
+}
+
+.rotta-automation-switch .rotta-automation-switch__track {
+  position: relative;
+  display: block;
+  width: 2.375rem;
+  height: 1.375rem;
+  background: rgb(var(--slate-9) / 0.4);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.15);
+  transition: background-color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rotta-automation-switch .rotta-automation-switch__knob {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  background: linear-gradient(180deg, #fff, #f2f1ef);
+  border-radius: 999px;
+  box-shadow:
+    0 1px 3px rgb(0 0 0 / 0.25),
+    0 0 0 0.5px rgb(0 0 0 / 0.05);
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rotta-automation-switch.is-active .rotta-automation-switch__track {
+  background: linear-gradient(180deg, #4fae7c, #3c9468);
+}
+
+.rotta-automation-switch.is-active .rotta-automation-switch__knob {
+  transform: translateX(1rem);
+}
+
+.rotta-automation-switch.is-active .rotta-automation-switch__text {
+  @apply text-n-teal-11;
+}
+
+/* Label list: each name as a Finder tag, the colour as a round swatch. */
+.rotta-labels-table-shell.rotta-labels-table-shell {
+  border: 0;
+  border-radius: 0.875rem;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(var(--slate-12) / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+.rotta-label-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4375rem;
+  height: 1.5rem;
+  padding: 0 0.625rem 0 0.5rem;
+  font-size: 0.78125rem;
+  font-weight: 590;
+  @apply text-n-slate-12;
+  background: color-mix(in srgb, var(--tag) 13%, transparent);
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--tag) 38%, transparent);
+}
+
+.rotta-label-tag::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  flex-shrink: 0;
+  background: var(--tag);
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1.5px color-mix(in srgb, var(--tag) 22%, transparent),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.45);
+}
+
+.rotta-label-swatch {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.15),
+    inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+.rotta-label-hex {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  @apply text-n-slate-11;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-automation-switch .rotta-automation-switch__track,
+  .rotta-automation-switch .rotta-automation-switch__knob {
+    transition: none;
   }
 }
 </style>

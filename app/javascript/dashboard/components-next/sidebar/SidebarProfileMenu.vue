@@ -29,6 +29,15 @@ const { t } = useI18n();
 
 const currentUser = useMapGetter('getCurrentUser');
 const currentUserAvailability = useMapGetter('getCurrentUserAvailability');
+// Status line under the name, in the words agents use.
+const AVAILABILITY_LABELS = {
+  online: 'Disponível',
+  busy: 'Ocupado',
+  offline: 'Offline',
+};
+const availabilityLabel = computed(
+  () => AVAILABILITY_LABELS[currentUserAvailability.value] || 'Offline'
+);
 const accountId = useMapGetter('getCurrentAccountId');
 const globalConfig = useMapGetter('globalConfig/get');
 const isFeatureEnabledonAccount = useMapGetter(
@@ -135,34 +144,47 @@ const allowedMenuItems = computed(() => {
   >
     <template #trigger="{ toggle, isOpen }">
       <button
-        class="rotta-profile-card flex gap-2.5 items-center p-1 text-left rounded-lg cursor-pointer hover:bg-n-alpha-1"
+        class="rotta-profile-card group"
         :class="[
-          { 'bg-n-alpha-1': isOpen },
-          isCollapsed ? 'justify-center' : 'w-full',
+          { 'is-open': isOpen },
+          isCollapsed ? 'is-collapsed' : 'w-full',
         ]"
-        :title="isCollapsed ? currentUser.available_name : undefined"
+        :title="
+          isCollapsed
+            ? currentUser.available_name
+            : `${currentUser.available_name} · ${currentUser.email}`
+        "
         @click="toggle"
       >
-        <Avatar
-          :size="32"
-          :name="currentUser.available_name"
-          :src="currentUser.avatar_url"
-          :status="currentUserAvailability"
-          class="rotta-profile-card__avatar flex-shrink-0"
-        />
-        <div v-if="!isCollapsed" class="min-w-0">
-          <div class="text-sm font-medium leading-4 truncate text-n-slate-12">
+        <span class="rotta-profile-card__photo">
+          <Avatar
+            :size="34"
+            :name="currentUser.available_name"
+            :src="currentUser.avatar_url"
+            rounded-full
+            class="flex-shrink-0"
+          />
+          <span
+            class="rotta-profile-card__presence"
+            :data-status="currentUserAvailability || 'offline'"
+            aria-hidden="true"
+          />
+        </span>
+        <span v-if="!isCollapsed" class="rotta-profile-card__text">
+          <span class="rotta-profile-card__name">
             {{ currentUser.available_name }}
-          </div>
-          <div class="text-xs truncate text-n-slate-11">
-            {{ currentUser.email }}
-          </div>
-        </div>
+          </span>
+          <span class="rotta-profile-card__status">
+            {{ availabilityLabel }}
+          </span>
+        </span>
         <span
           v-if="!isCollapsed"
-          class="i-lucide-chevrons-up-down ms-auto size-3.5 flex-shrink-0 text-n-slate-10"
+          class="rotta-profile-card__chevron"
           aria-hidden="true"
-        />
+        >
+          <span class="i-ph-caret-up-down-bold size-3" />
+        </span>
       </button>
     </template>
     <DropdownBody class="bottom-12 z-50 mb-2 w-80 ltr:left-0 rtl:right-0">

@@ -204,9 +204,9 @@ onMounted(loadLabelOrder);
       size="sm"
       variant="ghost"
       color="slate"
-      icon="i-lucide-tags"
+      icon="i-ph-tag-fill"
       label="Etiquetas"
-      class="whitespace-nowrap rounded-md"
+      class="rotta-toolbar-btn whitespace-nowrap rounded-md"
       :class="{
         'rotta-labels-shortcut--priority': hasKelvinCaio,
       }"

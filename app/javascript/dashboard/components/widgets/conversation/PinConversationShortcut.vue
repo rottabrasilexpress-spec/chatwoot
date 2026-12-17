@@ -41,9 +41,9 @@ const togglePin = async () => {
     size="sm"
     variant="ghost"
     color="slate"
-    :icon="isPinned ? 'i-lucide-pin-off' : 'i-lucide-pin'"
+    :icon="isPinned ? 'i-ph-push-pin-slash-fill' : 'i-ph-push-pin-fill'"
     :label="isPinned ? 'Desafixar' : 'Fixar'"
-    class="rotta-pin-shortcut rounded-md"
+    class="rotta-toolbar-btn rotta-pin-shortcut rounded-md"
     :class="{ 'rotta-pin-shortcut--active': isPinned }"
     :is-loading="isSaving"
     :aria-pressed="isPinned"
@@ -52,14 +52,10 @@ const togglePin = async () => {
 </template>
 
 <style scoped>
-.rotta-pin-shortcut--active {
-  color: #c026d3;
-  outline: 1px solid rgb(192 38 211 / 45%);
-  box-shadow: 0 0 0 2px rgb(192 38 211 / 10%);
-}
-
-.rotta-pin-shortcut--active:hover {
-  background: rgb(192 38 211 / 12%);
+.rotta-pin-shortcut--active.rotta-pin-shortcut--active {
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.12);
+  box-shadow: inset 0 0 0 0.5px rgb(var(--brand) / 0.35);
 }
 
 @media (max-width: 640px) {

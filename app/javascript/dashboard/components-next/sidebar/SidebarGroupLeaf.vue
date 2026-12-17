@@ -53,7 +53,11 @@ const itemStyle = computed(() =>
       />
       <template v-else>
         <span v-if="icon" class="rotta-nav-icon">
-          <Icon :icon="icon" class="size-[15px] inline-block" />
+          <Icon
+            :icon="icon"
+            class="inline-block"
+            :class="color ? 'size-[13px]' : 'size-[15px]'"
+          />
         </span>
         <div class="flex-1 truncate min-w-0 rotta-nav-label">{{ label }}</div>
         <SidebarUnreadBadge :count="badgeCount" />

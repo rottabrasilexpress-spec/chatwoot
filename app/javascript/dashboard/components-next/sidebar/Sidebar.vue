@@ -385,7 +385,8 @@ const allMenuItems = computed(() => {
         {
           name: 'FollowingClients',
           label: 'Acompanhar clientes',
-          icon: 'i-lucide-eye',
+          icon: 'i-ph-eye-fill',
+          color: '#30a8c4',
           to: accountScopedRoute('conversation_following_clients'),
           activeOn: ['conversation_following_clients'],
         },
@@ -393,7 +394,8 @@ const allMenuItems = computed(() => {
           name: 'All',
           label: 'Todas as conversas',
           description: 'Todas as conversas da caixa de entrada',
-          icon: 'i-lucide-inbox',
+          icon: 'i-ph-tray-fill',
+          color: '#3a82f6',
           badgeCount: allUnreadCount.value,
           activeOn: ['inbox_conversation'],
           to: accountScopedRoute('home'),
@@ -401,8 +403,8 @@ const allMenuItems = computed(() => {
         {
           name: 'Archived',
           label: 'Arquivados',
-          icon: 'i-lucide-archive',
-          color: '#dc2626',
+          icon: 'i-ph-trash-fill',
+          color: '#8e8e93',
           activeOn: ['archived_conversations', 'archived_conversation'],
           to: accountScopedRoute('archived_conversations'),
           badgeCount: archivedUnreadCount.value,
@@ -411,7 +413,7 @@ const allMenuItems = computed(() => {
           name: 'Budgets',
           label: 'Orçamentos',
           sectionLabel: 'Etapas do atendimento',
-          icon: 'i-lucide-clipboard-list',
+          icon: 'i-ph-clipboard-text-fill',
           color: budgetLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: budgetLabelTitle.value,
@@ -422,7 +424,7 @@ const allMenuItems = computed(() => {
         {
           name: 'CaioAttention',
           label: 'Caio Atenção',
-          icon: 'i-lucide-bell-ring',
+          icon: 'i-ph-bell-ringing-fill',
           color: caioAttentionLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: caioAttentionLabelTitle.value,
@@ -433,7 +435,7 @@ const allMenuItems = computed(() => {
         {
           name: 'ContractIssuance',
           label: 'Emitir Contrato',
-          icon: 'i-lucide-file-signature',
+          icon: 'i-ph-pen-nib-fill',
           color: contractIssuanceLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: contractIssuanceLabelTitle.value,
@@ -444,7 +446,7 @@ const allMenuItems = computed(() => {
         {
           name: 'ClosedClients',
           label: 'Clientes Fechados',
-          icon: 'i-lucide-badge-check',
+          icon: 'i-ph-seal-check-fill',
           color: closedClientsLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: closedClientsLabelTitle.value,
@@ -455,7 +457,7 @@ const allMenuItems = computed(() => {
         {
           name: 'Finalized',
           label: 'Finalizados',
-          icon: 'i-lucide-circle-check-big',
+          icon: 'i-ph-flag-checkered-fill',
           color: finalizedLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: finalizedLabelTitle.value,
