@@ -412,9 +412,7 @@
       "ZOOM_OUT": "Afastar",
       "ROTATE": "Girar",
       "YOU": "Você",
-      "POSITION": "{current} de {total}",
-      "MAXIMIZE": "Ampliar janela",
-      "RESTORE": "Restaurar janela"
+      "POSITION": "{current} de {total}"
     },
     "DOCUMENT": {
       "OPEN": "Abrir {name}",

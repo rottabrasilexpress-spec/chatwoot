@@ -7,18 +7,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, user-scalable=0"/>
     <% if @global_config['DISPLAY_MANIFEST'] %>
       <meta name="msapplication-TileColor" content="#2781F6">
-      <meta name="msapplication-TileImage" content="/brand-assets/rottabrasil-mark.png">
+      <meta name="msapplication-TileImage" content="/brand-assets/rottabrasil-mark.png?v=2">
       <meta name="theme-color" content="#0b1f3a">
       <meta name="description" content="<%= @global_config['INSTALLATION_NAME'] %> is a customer support solution that helps companies engage customers over Messenger, Twitter, Telegram, WeChat, Whatsapp. Simply connect your channels and converse with your customers from a single place. Easily add new agents to your system and have them own and resolve conversations with customers. <%= @global_config['INSTALLATION_NAME'] %> also gives you real-time reports to measure your team's performance, canned responses to easily respond to frequently asked questions and private notes for agents to collaborate among themselves.">
       <% if ENV['IOS_APP_IDENTIFIER'].present? %>
         <meta name="apple-itunes-app" content='app-id=<%= ENV['IOS_APP_IDENTIFIER'] %>'>
       <% end %>
-      <link rel="apple-touch-icon" sizes="180x180" href="/brand-assets/rottabrasil-mark.png">
-      <link rel="icon" type="image/png" sizes="192x192" href="/brand-assets/rottabrasil-mark.png">
-      <link class="favicon" rel="icon" type="image/png" sizes="512x512" href="/brand-assets/rottabrasil-mark.png">
+      <link rel="apple-touch-icon" sizes="180x180" href="/brand-assets/rottabrasil-mark.png?v=2">
+      <link rel="icon" type="image/png" sizes="192x192" href="/brand-assets/rottabrasil-mark.png?v=2">
+      <link class="favicon" rel="icon" type="image/png" sizes="512x512" href="/brand-assets/rottabrasil-mark.png?v=2">
       <link rel="manifest" href="/manifest.json">
     <% end %>
-    <link rel="icon" type="image/png" sizes="512x512" href="/brand-assets/rottabrasil-mark-transparent.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/brand-assets/rottabrasil-mark.png?v=2">
     <%= csrf_meta_tags %>
     <meta name="rotta-google-maps-api-key" content="<%= (ENV['NEXT_PUBLIC_GOOGLE_MAPS_API_KEY'].presence || ENV['GOOGLE_MAPS_BROWSER_API_KEY'].presence || '').to_s %>">
     <script>

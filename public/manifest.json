@@ -3,9 +3,9 @@
   "short_name": "Rotta Brasil",
   "icons": [{
     "src": "/brand-assets/rottabrasil-mark.png",
-    "sizes": "716x716",
+    "sizes": "512x512",
     "type": "image/png",
-    "purpose": "any maskable"
+    "purpose": "any"
   }],
   "start_url": "/",
   "display": "standalone",

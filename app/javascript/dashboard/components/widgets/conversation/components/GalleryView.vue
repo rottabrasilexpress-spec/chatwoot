@@ -145,7 +145,13 @@ const caption = computed(() => {
   if (!messageId) return '';
   const messages = getters.getSelectedChat?.value?.messages || [];
   const message = messages.find(item => item.id === messageId);
-  return (message?.content || '').trim();
+  const text = (message?.content || '').trim();
+  // WhatsApp sends "[image]" and similar when a photo has no caption.
+  return /^\[(image|imagem|video|vídeo|audio|áudio|sticker|figurinha|document|documento|file|arquivo)\]$/i.test(
+    text
+  )
+    ? ''
+    : text;
 });
 
 const originalUrl = computed(() =>
@@ -155,9 +161,6 @@ const originalUrl = computed(() =>
 );
 
 const onClose = () => emit('close');
-// Quick Look window: the green light toggles between a centred window and
-// one that fills the screen.
-const isMaximized = ref(false);
 
 const setImageAndVideoSrc = attachment => {
   const { file_type: type } = attachment;
@@ -238,46 +241,8 @@ onMounted(() => {
       :on-close="onClose"
     >
       <div class="rotta-lightbox" @click="onClose">
-        <div
-          class="rotta-lightbox__window"
-          :class="{ 'is-max': isMaximized }"
-          @click.stop
-        >
-          <header class="rotta-lightbox__header">
-            <div class="rotta-lightbox__lights">
-              <button
-                type="button"
-                class="rotta-lightbox__light is-close"
-                :title="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
-                :aria-label="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
-                @click="onClose"
-              >
-                <span class="i-lucide-x" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                class="rotta-lightbox__light is-zoom"
-                :title="
-                  isMaximized
-                    ? t('ROTTA_MESSAGE.GALLERY.RESTORE')
-                    : t('ROTTA_MESSAGE.GALLERY.MAXIMIZE')
-                "
-                :aria-label="
-                  isMaximized
-                    ? t('ROTTA_MESSAGE.GALLERY.RESTORE')
-                    : t('ROTTA_MESSAGE.GALLERY.MAXIMIZE')
-                "
-                :aria-pressed="isMaximized"
-                @click="isMaximized = !isMaximized"
-              >
-                <span
-                  :class="
-                    isMaximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'
-                  "
-                  aria-hidden="true"
-                />
-              </button>
-            </div>
+        <div class="rotta-lightbox__window">
+          <header class="rotta-lightbox__header" @click.stop>
             <div class="rotta-lightbox__who">
               <Avatar
                 v-if="senderDetails.name || senderDetails.avatar"
@@ -302,7 +267,7 @@ onMounted(() => {
               {{ caption || fileNameFromDataUrl }}
             </p>
 
-            <div class="rotta-lightbox__tools">
+            <div class="rotta-lightbox__tools" @click.stop>
               <template v-if="isImage">
                 <button
                   type="button"
@@ -361,6 +326,15 @@ onMounted(() => {
                 />
               </button>
             </div>
+            <button
+              type="button"
+              class="rotta-lightbox__close"
+              :title="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
+              :aria-label="t('ROTTA_MESSAGE.GALLERY.CLOSE')"
+              @click.stop="onClose"
+            >
+              <span class="i-lucide-x size-[1.125rem]" aria-hidden="true" />
+            </button>
           </header>
 
           <main class="rotta-lightbox__stage">
@@ -400,7 +374,7 @@ onMounted(() => {
                   :src="activeAttachment.data_url"
                   :style="imageStyle"
                   :alt="caption || fileNameFromDataUrl"
-                  class="max-h-full max-w-full object-contain duration-150 ease-out transform select-none"
+                  class="rotta-lightbox__photo max-h-full max-w-full object-contain duration-150 ease-out transform select-none"
                   @click.stop="onDoubleClickZoomImage"
                   @wheel.prevent.stop="onWheelImageZoom"
                   @mousemove="onMouseMove"
@@ -415,7 +389,7 @@ onMounted(() => {
                 controls
                 playsInline
                 :autoplay="autoPlay"
-                class="max-h-full max-w-full object-contain"
+                class="rotta-lightbox__photo max-h-full max-w-full object-contain"
                 @click.stop
               />
 
@@ -451,7 +425,7 @@ onMounted(() => {
             v-if="hasMoreThanOneAttachment"
             class="rotta-lightbox__footer"
           >
-            <span class="rotta-lightbox__counter">
+            <span class="rotta-lightbox__counter" @click.stop>
               {{
                 t('ROTTA_MESSAGE.GALLERY.POSITION', {
                   current: activeImageIndex + 1,
@@ -467,155 +441,87 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* macOS Quick Look: the app stays visible behind a frosted veil and the
-   media floats in a window with its own title bar. Light and dark follow
-   the app theme; the photo area is always neutral so colours stay true. */
+/* Apple Photos viewer: the chat stays behind a frosted veil, the photo floats
+   in the middle with soft corners and depth, and every control sits on small
+   glass capsules that keep out of the photo's way. Light and dark follow the
+   app theme. */
 .rotta-lightbox {
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-line: rgb(0 0 0 / 0.08);
+  --ink: #1d1d1f;
+  --ink-soft: rgb(29 29 31 / 0.6);
+  --hover: rgb(0 0 0 / 0.06);
+
   display: flex;
   width: inherit;
   height: inherit;
-  align-items: center;
-  justify-content: center;
-  padding: clamp(0.75rem, 3vw, 2.5rem);
   overflow: hidden;
-  background: rgb(236 233 227 / 0.42);
-  backdrop-filter: blur(22px) saturate(1.2);
-  -webkit-backdrop-filter: blur(22px) saturate(1.2);
+  color: var(--ink);
+  /* The frosted veil lives on the modal mask (see _rotta-macos-polish). */
+  background: transparent;
   user-select: none;
-  animation: rotta-lightbox-veil 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: rotta-lightbox-veil 200ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .dark .rotta-lightbox {
-  background: rgb(18 18 17 / 0.5);
+  --glass: rgb(44 43 41 / 0.72);
+  --glass-line: rgb(255 255 255 / 0.1);
+  --ink: #f2f1ef;
+  --ink-soft: rgb(242 241 239 / 0.62);
+  --hover: rgb(255 255 255 / 0.1);
 }
 
 .rotta-lightbox__window {
-  --ql-bg: rgb(251 250 248 / 0.94);
-  --ql-bar: rgb(255 255 255 / 0.72);
-  --ql-ink: #1d1d1f;
-  --ql-ink-soft: rgb(29 29 31 / 0.6);
-  --ql-hover: rgb(0 0 0 / 0.06);
-  --ql-stage: rgb(0 0 0 / 0.035);
-
   display: flex;
-  width: min(72rem, 100%);
-  height: min(48rem, 100%);
-  flex-direction: column;
-  overflow: hidden;
-  color: var(--ql-ink);
-  background: var(--ql-bg);
-  border-radius: 1rem;
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.14),
-    inset 0 0.5px 0 rgb(255 255 255 / 0.7),
-    0 24px 70px rgb(0 0 0 / 0.28),
-    0 8px 20px rgb(0 0 0 / 0.12);
-  animation: rotta-lightbox-in 240ms cubic-bezier(0.23, 1, 0.32, 1);
-  transition:
-    width 260ms cubic-bezier(0.32, 0.72, 0, 1),
-    height 260ms cubic-bezier(0.32, 0.72, 0, 1),
-    border-radius 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.dark .rotta-lightbox__window {
-  --ql-bg: rgb(40 39 37 / 0.94);
-  --ql-bar: rgb(52 51 48 / 0.8);
-  --ql-ink: #f0efed;
-  --ql-ink-soft: rgb(240 239 237 / 0.6);
-  --ql-hover: rgb(255 255 255 / 0.08);
-  --ql-stage: rgb(0 0 0 / 0.22);
-
-  box-shadow:
-    0 0 0 0.5px rgb(255 255 255 / 0.1),
-    inset 0 0.5px 0 rgb(255 255 255 / 0.08),
-    0 24px 70px rgb(0 0 0 / 0.55);
-}
-
-.rotta-lightbox__window.is-max {
   width: 100%;
   height: 100%;
-  border-radius: 0.75rem;
+  flex-direction: column;
 }
 
 .rotta-lightbox__header {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 0.875rem;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.75rem 0.5rem 0.875rem;
-  background: var(--ql-bar);
-  border-bottom: 0.5px solid rgb(0 0 0 / 0.08);
-  backdrop-filter: blur(20px);
+  gap: 0.75rem;
+  padding: 1rem 1.25rem 0.5rem;
 }
 
-.dark .rotta-lightbox__header {
-  border-bottom-color: rgb(255 255 255 / 0.06);
-}
-
-/* Traffic lights: red closes, green zooms the window. The glyphs stay
-   visible so it is always clear which does what. */
-.rotta-lightbox__lights {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.rotta-lightbox__light {
-  display: grid;
-  width: 0.875rem;
-  height: 0.875rem;
-  place-items: center;
-  padding: 0;
-  color: rgb(0 0 0 / 0.55);
-  border: 0;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.18);
-  transition: filter 120ms ease;
-}
-
-.rotta-lightbox__light span {
-  width: 0.5625rem;
-  height: 0.5625rem;
-}
-
-.rotta-lightbox__light.is-close {
-  background: #ff5f57;
-}
-
-.rotta-lightbox__light.is-zoom {
-  background: #28c840;
-}
-
-.rotta-lightbox__light:hover {
-  filter: brightness(0.92);
-}
-
-.rotta-lightbox__light:focus-visible {
-  outline: 2px solid rgb(var(--brand));
-  outline-offset: 2px;
+.rotta-lightbox__who,
+.rotta-lightbox__tools,
+.rotta-lightbox__close,
+.rotta-lightbox__nav,
+.rotta-lightbox__counter {
+  background: var(--glass);
+  box-shadow:
+    inset 0 0 0 0.5px var(--glass-line),
+    0 6px 20px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
 }
 
 .rotta-lightbox__who {
   display: flex;
-  flex: 0 1 16rem;
+  flex: 0 1 auto;
+  max-width: 18rem;
   min-width: 0;
   align-items: center;
   gap: 0.625rem;
+  padding: 0.3125rem 1rem 0.3125rem 0.3125rem;
+  border-radius: 999px;
 }
 
 .rotta-lightbox__name {
   overflow: hidden;
-  font-size: 0.9375rem;
+  font-size: 0.875rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
 .rotta-lightbox__time {
-  color: var(--ql-ink-soft);
-  font-size: 0.75rem;
+  color: var(--ink-soft);
+  font-size: 0.71875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -625,8 +531,9 @@ onMounted(() => {
   min-width: 0;
   margin: 0;
   overflow: hidden;
-  color: var(--ql-ink-soft);
+  color: var(--ink);
   font-size: 0.875rem;
+  font-weight: 500;
   text-align: center;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -636,51 +543,64 @@ onMounted(() => {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.125rem;
+  padding: 0.25rem;
+  border-radius: 999px;
 }
 
 .rotta-lightbox__btn,
-.rotta-lightbox__nav {
+.rotta-lightbox__nav,
+.rotta-lightbox__close {
   display: grid;
   place-items: center;
-  color: var(--ql-ink);
-  background: transparent;
+  color: var(--ink);
   border: 0;
-  border-radius: 0.5rem;
+  border-radius: 999px;
   transition:
-    background-color 150ms var(--mac-ease, ease),
-    color 150ms var(--mac-ease, ease);
+    background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 120ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rotta-lightbox__btn {
-  width: 2rem;
-  height: 2rem;
-  opacity: 0.8;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: transparent;
+}
+
+.rotta-lightbox__close {
+  flex: 0 0 auto;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 .rotta-lightbox__nav {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 999px;
-  background: var(--ql-bar);
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 0.1),
-    0 2px 8px rgb(0 0 0 / 0.12);
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
-.rotta-lightbox__btn:hover,
-.rotta-lightbox__nav:hover:not(:disabled) {
-  opacity: 1;
-  background: var(--ql-hover);
+.rotta-lightbox__btn:hover {
+  background: var(--hover);
+}
+
+.rotta-lightbox__nav:hover:not(:disabled),
+.rotta-lightbox__close:hover {
+  filter: brightness(1.05);
+}
+
+.rotta-lightbox__btn:active,
+.rotta-lightbox__nav:active:not(:disabled),
+.rotta-lightbox__close:active {
+  transform: scale(0.94);
 }
 
 .rotta-lightbox__nav:disabled {
-  opacity: 0.3;
-  cursor: default;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .rotta-lightbox__btn:focus-visible,
-.rotta-lightbox__nav:focus-visible {
+.rotta-lightbox__nav:focus-visible,
+.rotta-lightbox__close:focus-visible {
   outline: 2px solid rgb(var(--brand));
   outline-offset: 2px;
 }
@@ -691,60 +611,74 @@ onMounted(() => {
   min-height: 0;
   align-items: stretch;
   overflow: hidden;
-  padding: 0.75rem 0;
-  background: var(--ql-stage);
+  padding: 0.5rem 0 1rem;
 }
 
 .rotta-lightbox__side {
   display: flex;
-  flex: 0 0 4.5rem;
+  flex: 0 0 5rem;
   align-items: center;
   justify-content: center;
+}
+
+/* The photo: soft corners and depth, like a card lifted off the page. */
+.rotta-lightbox__photo {
+  border-radius: 0.875rem;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.08),
+    0 30px 80px rgb(0 0 0 / 0.28),
+    0 10px 24px rgb(0 0 0 / 0.14);
+  animation: rotta-lightbox-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .rotta-lightbox__footer {
   display: flex;
-  height: 2.75rem;
-  background: var(--ql-bar);
-  border-top: 0.5px solid rgb(0 0 0 / 0.06);
-  align-items: center;
+  height: 3.25rem;
+  align-items: flex-start;
   justify-content: center;
 }
 
 .rotta-lightbox__counter {
-  padding: 0.25rem 0.75rem;
-  color: var(--ql-ink-soft);
-  font-size: 0.8125rem;
+  padding: 0.3125rem 0.875rem;
+  color: var(--ink);
+  font-size: 0.78125rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  background: var(--ql-hover);
   border-radius: 999px;
 }
 
 @media (max-width: 767px) {
-  .rotta-lightbox {
-    padding: 0;
-  }
-
-  .rotta-lightbox__window {
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-  }
-
   .rotta-lightbox__header {
     flex-wrap: wrap;
     gap: 0.5rem;
-    padding: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .rotta-lightbox__who {
+    max-width: calc(100% - 3.5rem);
+  }
+
+  .rotta-lightbox__close {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  .rotta-lightbox__tools {
+    order: 3;
   }
 
   .rotta-lightbox__caption {
-    order: 3;
+    order: 4;
     flex-basis: 100%;
     text-align: start;
   }
 
   .rotta-lightbox__side {
-    flex-basis: 3rem;
+    flex-basis: 3.25rem;
+  }
+
+  .rotta-lightbox__photo {
+    border-radius: 0.625rem;
   }
 }
 
@@ -757,19 +691,19 @@ onMounted(() => {
 @keyframes rotta-lightbox-in {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: scale(0.94);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rotta-lightbox,
-  .rotta-lightbox__window {
+  .rotta-lightbox__photo {
     animation: none;
-    transition: none;
   }
 
   .rotta-lightbox__btn,
-  .rotta-lightbox__nav {
+  .rotta-lightbox__nav,
+  .rotta-lightbox__close {
     transition: none;
   }
 }

@@ -412,9 +412,7 @@
       "ZOOM_OUT": "Zoom out",
       "ROTATE": "Rotate",
       "YOU": "You",
-      "POSITION": "{current} of {total}",
-      "MAXIMIZE": "Zoom window",
-      "RESTORE": "Restore window"
+      "POSITION": "{current} of {total}"
     },
     "DOCUMENT": {
       "OPEN": "Open {name}",
