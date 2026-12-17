@@ -60,7 +60,10 @@ const onMessage = async data => {
       conversationId: data.conversation_id,
       name,
       initials: initialsOf(name),
-      subject: email.subject || data.conversation?.additional_attributes?.mail_subject || '',
+      subject:
+        email.subject ||
+        data.conversation?.additional_attributes?.mail_subject ||
+        '',
       snippet: plainSnippet(
         email.text_content?.full || email.html_content?.full || data.content,
         110
@@ -236,7 +239,9 @@ onBeforeUnmount(() => {
   height: 20px;
   border-radius: 50%;
   background: rgb(246 246 248 / 0.95);
-  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.15), 0 2px 6px rgb(0 0 0 / 0.15);
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.15),
+    0 2px 6px rgb(0 0 0 / 0.15);
   color: #3a3a3c;
   opacity: 0;
   transition: opacity 120ms ease;
@@ -247,18 +252,18 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
-:global(.dark) .rmt-card {
+.dark .rmt-card {
   background: rgb(40 40 44 / 0.78);
   border-color: rgb(255 255 255 / 0.1);
   color: #f5f5f7;
 }
 
-:global(.dark) .rmt-time,
-:global(.dark) .rmt-snippet {
+.dark .rmt-time,
+.dark .rmt-snippet {
   color: rgb(235 235 245 / 0.6);
 }
 
-:global(.dark) .rmt-close {
+.dark .rmt-close {
   background: rgb(58 58 60 / 0.95);
   color: #f5f5f7;
 }

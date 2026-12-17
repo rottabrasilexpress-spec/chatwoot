@@ -7,10 +7,7 @@ import ConversationAPI from 'dashboard/api/inbox/conversation';
 import ContactAPI from 'dashboard/api/contacts';
 import { useAccount } from 'dashboard/composables/useAccount';
 import RouteMapView from 'dashboard/components-next/RottaMap/RouteMapView.vue';
-import {
-  openRouteMap,
-  routeFromProfile,
-} from 'dashboard/helper/rottaRouteMap';
+import { openRouteMap, routeFromProfile } from 'dashboard/helper/rottaRouteMap';
 
 // Sidebar "Mapa": every closed client with its route, and a free search to
 // trace any origin → destination. The map uses the same Google route as the
@@ -237,7 +234,10 @@ onMounted(load);
             <span v-else class="rotta-map-page__avatar is-small">
               {{ initials(linked.name) }}
             </span>
-            <span class="i-lucide-link size-3.5 text-n-slate-10" aria-hidden="true" />
+            <span
+              class="i-lucide-link size-3.5 text-n-slate-10"
+              aria-hidden="true"
+            />
             {{ linked.name }}
             <button
               type="button"
@@ -260,11 +260,7 @@ onMounted(load);
               @keydown.esc="linkOpen = false"
             />
           </label>
-          <ul
-            v-if="linkOpen"
-            class="rotta-map-page__results"
-            role="listbox"
-          >
+          <ul v-if="linkOpen" class="rotta-map-page__results" role="listbox">
             <li v-if="linking" class="rotta-map-page__result is-note">
               Procurando…
             </li>
@@ -316,7 +312,10 @@ onMounted(load);
           placeholder="Origem (endereço ou cidade)"
           aria-label="Origem"
         />
-        <span class="i-lucide-arrow-right size-4 text-n-slate-10" aria-hidden="true" />
+        <span
+          class="i-lucide-arrow-right size-4 text-n-slate-10"
+          aria-hidden="true"
+        />
         <input
           v-model="manualDestination"
           type="text"
@@ -344,7 +343,11 @@ onMounted(load);
           />
         </label>
         <p class="rotta-map-page__count">
-          {{ loading ? 'Carregando clientes fechados…' : `${filtered.length} clientes fechados` }}
+          {{
+            loading
+              ? 'Carregando clientes fechados…'
+              : `${filtered.length} clientes fechados`
+          }}
         </p>
         <p v-if="failed" class="rotta-map-page__empty">
           Não foi possível carregar os clientes.
@@ -406,7 +409,10 @@ onMounted(load);
                 class="rotta-map-page__avatar"
                 @error="markBroken(current.photo)"
               />
-              <span v-else-if="current.photo !== undefined" class="rotta-map-page__avatar">
+              <span
+                v-else-if="current.photo !== undefined"
+                class="rotta-map-page__avatar"
+              >
                 {{ initials(current.name) }}
               </span>
               <div class="min-w-0">
@@ -423,7 +429,10 @@ onMounted(load);
                 class="rotta-map-page__ghost"
                 @click="openConversation(current)"
               >
-                <span class="i-lucide-message-circle size-4" aria-hidden="true" />
+                <span
+                  class="i-lucide-message-circle size-4"
+                  aria-hidden="true"
+                />
                 Abrir conversa
               </button>
               <button
@@ -431,7 +440,10 @@ onMounted(load);
                 class="rotta-map-page__ghost"
                 @click="openWindow"
               >
-                <span class="i-lucide-picture-in-picture-2 size-4" aria-hidden="true" />
+                <span
+                  class="i-lucide-picture-in-picture-2 size-4"
+                  aria-hidden="true"
+                />
                 Abrir em janela
               </button>
             </div>
@@ -816,16 +828,19 @@ onMounted(load);
 
 @media (max-width: 900px) {
   .rotta-map-page {
-    padding: 1rem;
+    padding: 1rem 1rem 6rem;
     overflow-y: auto;
   }
 
   .rotta-map-page__body {
+    flex: none;
     grid-template-columns: 1fr;
   }
 
+  /* The page scrolls as a whole on small screens: give the client list a
+     real height instead of letting the grid squeeze it to a sliver. */
   .rotta-map-page__list {
-    max-height: 18rem;
+    height: 18rem;
   }
 
   .rotta-map-page__map {
@@ -837,9 +852,19 @@ onMounted(load);
   }
 
   .rotta-map-page__manual input,
-  .rotta-map-page__link,
-  .rotta-map-page__link-field input {
+  .rotta-map-page__link {
     width: 100%;
+  }
+
+  .rotta-map-page__link-field input {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* Origem and Destino stack, so the arrow between them has nothing to point at. */
+  .rotta-map-page__manual > .i-lucide-arrow-right {
+    display: none;
   }
 }
 </style>

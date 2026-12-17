@@ -30,7 +30,7 @@ const isRottaWideSettings = computed(() =>
 
 <template>
   <div
-    class="flex flex-col w-full h-full m-0 pb-8 pt-4 px-6 overflow-auto bg-n-surface-1"
+    class="flex flex-col w-full h-full m-0 pb-24 md:pb-8 pt-4 px-6 overflow-auto bg-n-surface-1"
   >
     <div
       class="flex items-start w-full max-w-5xl mx-auto"

@@ -102,7 +102,7 @@ const onImageLoad = event => {
   transition: background-color 150ms ease;
 }
 
-:global(.dark) .rotta-link-preview {
+.dark .rotta-link-preview {
   background: rgb(255 255 255 / 0.06);
 }
 
@@ -111,7 +111,7 @@ const onImageLoad = event => {
     background: rgb(0 0 0 / 0.08);
   }
 
-  :global(.dark) .rotta-link-preview:hover {
+  .dark .rotta-link-preview:hover {
     background: rgb(255 255 255 / 0.1);
   }
 }

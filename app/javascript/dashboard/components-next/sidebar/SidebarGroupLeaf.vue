@@ -163,14 +163,12 @@ const itemStyle = computed(() =>
   color: color-mix(in srgb, var(--rotta-nav-color) 58%, #241a10);
 }
 
-:global(.dark) .rotta-nav-item :deep([data-test-id='sidebar-unread-badge']) {
+.dark .rotta-nav-item :deep([data-test-id='sidebar-unread-badge']) {
   background: rgb(255 255 255 / 0.1);
   box-shadow: none;
 }
 
-:global(.dark)
-  .rotta-nav-item.has-color
-  :deep([data-test-id='sidebar-unread-badge']) {
+.dark .rotta-nav-item.has-color :deep([data-test-id='sidebar-unread-badge']) {
   color: color-mix(in srgb, var(--rotta-nav-color) 55%, #ffffff);
 }
 

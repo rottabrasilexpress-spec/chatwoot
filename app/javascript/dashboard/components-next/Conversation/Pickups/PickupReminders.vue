@@ -303,28 +303,28 @@ const timing = ({ days_until: days, reminder_kind: kind }) =>
   outline-offset: 2px;
 }
 
-:global(.dark) .rotta-mac-alert {
+.dark .rotta-mac-alert {
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.08),
     0 0 0 0.5px rgb(255 255 255 / 0.1),
     0 24px 60px rgb(0 0 0 / 0.5);
 }
 
-:global(.dark) .rotta-mac-alert__list {
+.dark .rotta-mac-alert__list {
   background: rgb(255 255 255 / 0.06);
   box-shadow: 0 0 0 0.5px rgb(255 255 255 / 0.08);
 }
 
-:global(.dark) .rotta-mac-alert__row + .rotta-mac-alert__row {
+.dark .rotta-mac-alert__row + .rotta-mac-alert__row {
   box-shadow: inset 0 0.5px 0 rgb(255 255 255 / 0.08);
 }
 
-:global(.dark) .is-pickup .rotta-mac-alert__when {
+.dark .is-pickup .rotta-mac-alert__when {
   color: #8fd3a6;
   background: rgb(63 138 90 / 0.25);
 }
 
-:global(.dark) .is-delivery .rotta-mac-alert__when {
+.dark .is-delivery .rotta-mac-alert__when {
   color: #f0a69d;
   background: rgb(181 71 61 / 0.25);
 }

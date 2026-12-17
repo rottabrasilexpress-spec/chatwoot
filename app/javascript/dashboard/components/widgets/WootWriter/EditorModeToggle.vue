@@ -107,6 +107,20 @@ const selectMode = mode => {
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
+  /* On a phone the three tabs are wider than the row: scroll them sideways
+     instead of running under the buttons on the right. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.rotta-mode-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .rotta-mode-tab {
+    padding: 0 0.5rem;
+  }
 }
 
 .rotta-mode-tab {

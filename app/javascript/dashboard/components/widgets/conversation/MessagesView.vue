@@ -863,7 +863,7 @@ export default {
   background-clip: padding-box;
 }
 
-:global(.dark) .rotta-jump-bottom {
+.dark .rotta-jump-bottom {
   color: rgb(var(--slate-11));
   background: rgb(var(--solid-3));
 }

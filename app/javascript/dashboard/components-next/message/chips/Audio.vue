@@ -656,7 +656,7 @@ const onWaveformKeydown = event => {
   --rotta-audio-mic: rgb(var(--blue-9));
 }
 
-:global(.dark) .rotta-audio:not(.rotta-audio--outgoing) {
+.dark .rotta-audio:not(.rotta-audio--outgoing) {
   --rotta-audio-bubble: rgb(var(--solid-2));
 }
 

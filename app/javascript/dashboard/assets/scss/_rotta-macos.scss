@@ -272,3 +272,11 @@ body,
     --mac-glass-strong: rgb(33 33 33);
   }
 }
+
+/* Dropdown menus opened inside a glass bar (conversation header, list header)
+   cannot blur what is behind them: a parent with backdrop-filter stops the
+   nested blur, so message text showed through the menu. Keep them solid. */
+.rotta-conversation-header .bg-n-alpha-3.backdrop-blur-\[100px\],
+.rotta-conversation-header .n-dropdown-body {
+  background-color: rgb(var(--solid-2));
+}

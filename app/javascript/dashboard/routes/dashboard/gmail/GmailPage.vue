@@ -332,7 +332,9 @@ const setStatus = async status => {
     });
     threads.value = threads.value.filter(item => item.id !== thread.id);
     closeThread();
-    useAlert(status === 'resolved' ? 'Arquivado.' : 'Movido para a caixa de entrada.');
+    useAlert(
+      status === 'resolved' ? 'Arquivado.' : 'Movido para a caixa de entrada.'
+    );
   } catch {
     useAlert('Não foi possível mudar este e-mail agora.');
   }
@@ -431,7 +433,11 @@ onBeforeUnmount(() => {
           aria-label="Pesquisar e-mail"
         />
       </label>
-      <p v-if="mailbox" class="gm-account" :title="mailbox.email || mailbox.name">
+      <p
+        v-if="mailbox"
+        class="gm-account"
+        :title="mailbox.email || mailbox.name"
+      >
         {{ mailbox.email || mailbox.name }}
       </p>
     </header>
@@ -510,7 +516,11 @@ onBeforeUnmount(() => {
               </button>
             </p>
             <p v-else-if="!visibleThreads.length" class="gm-hint">
-              {{ search ? 'Nenhum e-mail encontrado.' : 'Nenhum e-mail nesta pasta.' }}
+              {{
+                search
+                  ? 'Nenhum e-mail encontrado.'
+                  : 'Nenhum e-mail nesta pasta.'
+              }}
             </p>
             <button
               v-for="thread in visibleThreads"
@@ -527,7 +537,9 @@ onBeforeUnmount(() => {
                   - {{ threadSnippet(thread) }}
                 </span>
               </span>
-              <span class="gm-row-date">{{ gmailDate(thread.last_activity_at) }}</span>
+              <span class="gm-row-date">{{
+                gmailDate(thread.last_activity_at)
+              }}</span>
             </button>
           </div>
         </template>
@@ -535,8 +547,16 @@ onBeforeUnmount(() => {
         <!-- Conversa aberta -->
         <template v-if="selected">
           <div class="gm-toolbar">
-            <button type="button" class="gm-icon-btn" title="Voltar" @click="closeThread">
-              <span class="i-lucide-arrow-left size-[18px]" aria-hidden="true" />
+            <button
+              type="button"
+              class="gm-icon-btn"
+              title="Voltar"
+              @click="closeThread"
+            >
+              <span
+                class="i-lucide-arrow-left size-[18px]"
+                aria-hidden="true"
+              />
             </button>
             <button
               v-if="folder !== 'resolved'"
@@ -556,11 +576,24 @@ onBeforeUnmount(() => {
             >
               <span class="i-lucide-inbox size-[18px]" aria-hidden="true" />
             </button>
-            <button type="button" class="gm-icon-btn" title="Marcar como não lido" @click="markUnread">
+            <button
+              type="button"
+              class="gm-icon-btn"
+              title="Marcar como não lido"
+              @click="markUnread"
+            >
               <span class="i-lucide-mail size-[18px]" aria-hidden="true" />
             </button>
-            <button type="button" class="gm-icon-btn" title="Abrir no chat" @click="openInChat">
-              <span class="i-lucide-message-square size-[18px]" aria-hidden="true" />
+            <button
+              type="button"
+              class="gm-icon-btn"
+              title="Abrir no chat"
+              @click="openInChat"
+            >
+              <span
+                class="i-lucide-message-square size-[18px]"
+                aria-hidden="true"
+              />
             </button>
           </div>
           <div class="gm-thread">
@@ -572,23 +605,40 @@ onBeforeUnmount(() => {
               class="gm-msg"
               :class="{ 'is-collapsed': !expanded.has(message.id) }"
             >
-              <button type="button" class="gm-msg-head" @click="toggleExpand(message.id)">
+              <button
+                type="button"
+                class="gm-msg-head"
+                @click="toggleExpand(message.id)"
+              >
                 <span class="gm-avatar" aria-hidden="true">
                   {{ initialsOf(messageFrom(message, selected).name) }}
                 </span>
                 <span class="gm-msg-who">
                   <span class="gm-msg-line">
                     <strong>{{ messageFrom(message, selected).name }}</strong>
-                    <span v-if="messageFrom(message, selected).email" class="gm-muted">
+                    <span
+                      v-if="messageFrom(message, selected).email"
+                      class="gm-muted"
+                    >
                       &lt;{{ messageFrom(message, selected).email }}&gt;
                     </span>
                   </span>
-                  <span v-if="!expanded.has(message.id)" class="gm-muted gm-ellipsis">
-                    {{ plainSnippet(messageBody(message).html || messageBody(message).text, 120) }}
+                  <span
+                    v-if="!expanded.has(message.id)"
+                    class="gm-muted gm-ellipsis"
+                  >
+                    {{
+                      plainSnippet(
+                        messageBody(message).html || messageBody(message).text,
+                        120
+                      )
+                    }}
                   </span>
                   <span v-else class="gm-muted">para mim</span>
                 </span>
-                <span class="gm-muted gm-msg-date">{{ fullDate(message.created_at) }}</span>
+                <span class="gm-muted gm-msg-date">{{
+                  fullDate(message.created_at)
+                }}</span>
               </button>
               <div v-if="expanded.has(message.id)" class="gm-msg-body">
                 <Letter
@@ -597,7 +647,9 @@ onBeforeUnmount(() => {
                   :html="messageBody(message).html"
                   :allowed-css-properties="LETTER_CSS"
                 />
-                <p v-else class="whitespace-pre-wrap">{{ messageBody(message).text }}</p>
+                <p v-else class="whitespace-pre-wrap">
+                  {{ messageBody(message).text }}
+                </p>
                 <div v-if="message.attachments?.length" class="gm-files">
                   <a
                     v-for="file in message.attachments"
@@ -607,21 +659,41 @@ onBeforeUnmount(() => {
                     rel="noopener noreferrer"
                     class="gm-file"
                   >
-                    <span class="i-lucide-paperclip size-3.5" aria-hidden="true" />
-                    {{ (file.data_url || '').split('/').pop().split('?')[0] || 'Anexo' }}
+                    <span
+                      class="i-lucide-paperclip size-3.5"
+                      aria-hidden="true"
+                    />
+                    {{
+                      (file.data_url || '').split('/').pop().split('?')[0] ||
+                      'Anexo'
+                    }}
                   </a>
                 </div>
               </div>
             </div>
             <div v-if="!composer && messages.length" class="gm-actions">
-              <button type="button" class="gm-pill" @click="startReply('reply')">
-                <span class="i-lucide-reply size-[18px]" aria-hidden="true" /> Responder
+              <button
+                type="button"
+                class="gm-pill"
+                @click="startReply('reply')"
+              >
+                <span class="i-lucide-reply size-[18px]" aria-hidden="true" />
+                Responder
               </button>
               <button type="button" class="gm-pill" @click="startReply('all')">
-                <span class="i-lucide-reply-all size-[18px]" aria-hidden="true" /> Responder a todos
+                <span
+                  class="i-lucide-reply-all size-[18px]"
+                  aria-hidden="true"
+                />
+                Responder a todos
               </button>
-              <button type="button" class="gm-pill" @click="startReply('forward')">
-                <span class="i-lucide-forward size-[18px]" aria-hidden="true" /> Encaminhar
+              <button
+                type="button"
+                class="gm-pill"
+                @click="startReply('forward')"
+              >
+                <span class="i-lucide-forward size-[18px]" aria-hidden="true" />
+                Encaminhar
               </button>
             </div>
           </div>
@@ -639,7 +711,12 @@ onBeforeUnmount(() => {
                 }[composer.mode]
               }}
             </span>
-            <button type="button" class="gm-icon-btn gm-icon-btn--sm" title="Fechar" @click="composer = null">
+            <button
+              type="button"
+              class="gm-icon-btn gm-icon-btn--sm"
+              title="Fechar"
+              @click="composer = null"
+            >
               <span class="i-lucide-x size-4" aria-hidden="true" />
             </button>
           </div>
@@ -656,12 +733,23 @@ onBeforeUnmount(() => {
             <span>Cc</span>
             <input v-model="composer.cc" type="text" />
           </label>
-          <label v-if="composer.mode === 'new' || composer.mode === 'forward'" class="gm-field">
-            <input v-model="composer.subject" type="text" placeholder="Assunto" />
+          <label
+            v-if="composer.mode === 'new' || composer.mode === 'forward'"
+            class="gm-field"
+          >
+            <input
+              v-model="composer.subject"
+              type="text"
+              placeholder="Assunto"
+            />
           </label>
           <textarea v-model="composer.body" class="gm-textarea" rows="10" />
           <div v-if="composer.files.length" class="gm-files gm-files--compose">
-            <span v-for="(file, index) in composer.files" :key="index" class="gm-file">
+            <span
+              v-for="(file, index) in composer.files"
+              :key="index"
+              class="gm-file"
+            >
               <span class="i-lucide-paperclip size-3.5" aria-hidden="true" />
               {{ file.name }}
               <button type="button" title="Remover" @click="removeFile(index)">
@@ -673,12 +761,28 @@ onBeforeUnmount(() => {
             <button type="submit" class="gm-send" :disabled="sending">
               {{ sending ? 'Enviando…' : 'Enviar' }}
             </button>
-            <button type="button" class="gm-icon-btn" title="Anexar arquivos" @click="fileInput.click()">
+            <button
+              type="button"
+              class="gm-icon-btn"
+              title="Anexar arquivos"
+              @click="fileInput.click()"
+            >
               <span class="i-lucide-paperclip size-[18px]" aria-hidden="true" />
             </button>
-            <input ref="fileInput" type="file" multiple hidden @change="pickFiles" />
+            <input
+              ref="fileInput"
+              type="file"
+              multiple
+              hidden
+              @change="pickFiles"
+            />
             <span class="flex-1" />
-            <button type="button" class="gm-icon-btn" title="Descartar rascunho" @click="composer = null">
+            <button
+              type="button"
+              class="gm-icon-btn"
+              title="Descartar rascunho"
+              @click="composer = null"
+            >
               <span class="i-lucide-trash-2 size-[18px]" aria-hidden="true" />
             </button>
           </div>
@@ -712,8 +816,16 @@ onBeforeUnmount(() => {
   min-width: 0;
   background: var(--gm-bg);
   color: var(--gm-text);
-  font-family: 'Google Sans', Roboto, -apple-system, BlinkMacSystemFont,
-    'SF Pro Text', 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-family:
+    'Google Sans',
+    Roboto,
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Segoe UI',
+    Helvetica,
+    Arial,
+    sans-serif;
 }
 
 .gm-top {
@@ -753,12 +865,16 @@ onBeforeUnmount(() => {
   border-radius: 24px;
   background: var(--gm-search);
   color: #444746;
-  transition: background 150ms ease, box-shadow 150ms ease;
+  transition:
+    background 150ms ease,
+    box-shadow 150ms ease;
 }
 
 .gm-search:focus-within {
   background: #fff;
-  box-shadow: 0 1px 1px 0 rgb(65 69 73 / 0.3), 0 1px 3px 1px rgb(65 69 73 / 0.15);
+  box-shadow:
+    0 1px 1px 0 rgb(65 69 73 / 0.3),
+    0 1px 3px 1px rgb(65 69 73 / 0.15);
 }
 
 .gm .gm-search input,
@@ -823,7 +939,9 @@ onBeforeUnmount(() => {
 }
 
 .gm-compose:hover {
-  box-shadow: 0 1px 2px 0 rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  box-shadow:
+    0 1px 2px 0 rgb(60 64 67 / 0.3),
+    0 1px 3px 1px rgb(60 64 67 / 0.15);
 }
 
 .gm-folder {
@@ -925,8 +1043,11 @@ onBeforeUnmount(() => {
 .gm-row:hover {
   position: relative;
   z-index: 1;
-  box-shadow: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0,
-    0 1px 2px 0 rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  box-shadow:
+    inset 1px 0 0 #dadce0,
+    inset -1px 0 0 #dadce0,
+    0 1px 2px 0 rgb(60 64 67 / 0.3),
+    0 1px 3px 1px rgb(60 64 67 / 0.15);
 }
 
 .gm-row-from {
@@ -1121,7 +1242,9 @@ onBeforeUnmount(() => {
   margin: 0 24px 24px 72px;
   border-radius: 16px;
   background: #fff;
-  box-shadow: 0 1px 2px 0 rgb(60 64 67 / 0.3), 0 2px 6px 2px rgb(60 64 67 / 0.15);
+  box-shadow:
+    0 1px 2px 0 rgb(60 64 67 / 0.3),
+    0 2px 6px 2px rgb(60 64 67 / 0.15);
   overflow: hidden;
 }
 
@@ -1179,7 +1302,9 @@ onBeforeUnmount(() => {
 }
 
 .gm-send:hover:not(:disabled) {
-  box-shadow: 0 1px 2px 0 rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  box-shadow:
+    0 1px 2px 0 rgb(60 64 67 / 0.3),
+    0 1px 3px 1px rgb(60 64 67 / 0.15);
 }
 
 .gm-send:disabled {
@@ -1215,7 +1340,7 @@ onBeforeUnmount(() => {
   font-size: 64px;
 }
 
-:global(.dark) .gm {
+.dark .gm {
   --gm-bg: #1b1b1b;
   --gm-card: #2d2e30;
   --gm-text: #e3e3e3;
@@ -1231,20 +1356,20 @@ onBeforeUnmount(() => {
   --gm-blue: #a8c7fa;
 }
 
-:global(.dark) .gm-send {
+.dark .gm-send {
   color: #062e6f;
 }
 
-:global(.dark) .gm-composer,
-:global(.dark) .gm-search:focus-within {
+.dark .gm-composer,
+.dark .gm-search:focus-within {
   background: #2d2e30;
 }
 
-:global(.dark) .gm-composer-title {
+.dark .gm-composer-title {
   background: #37393b;
 }
 
-:global(.dark) .gm-msg-body {
+.dark .gm-msg-body {
   color: #e3e3e3;
 }
 
@@ -1284,8 +1409,41 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 640px) {
+  /* Phone: Escrever and the folders become one row above the list. */
+  .gm-body {
+    flex-direction: column;
+  }
+
   .gm-nav {
-    display: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 12px 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .gm-compose {
+    width: auto;
+    height: 40px;
+    margin: 0 4px 0 0;
+    padding: 0 16px 0 12px;
+    font-size: 14px;
+    flex: none;
+  }
+
+  .gm-folder {
+    flex: none;
+    height: 36px;
+    margin: 0;
+    padding: 0 12px;
+    gap: 8px;
+    border-radius: 18px;
+  }
+
+  .gm-folder-label {
+    display: inline;
   }
 
   .gm-card {
@@ -1301,8 +1459,13 @@ onBeforeUnmount(() => {
     width: 110px;
   }
 
+  /* Room for the round menu button that floats over the bottom-left corner. */
+  .gm-list {
+    padding-bottom: 5.5rem;
+  }
+
   .gm-thread {
-    padding: 4px 14px 24px;
+    padding: 4px 14px 5.5rem;
   }
 
   .gm-msg-head {

@@ -146,13 +146,13 @@ const open = event => {
   white-space: nowrap;
 }
 
-:global(.dark) .rotta-gmaps {
+.dark .rotta-gmaps {
   color: #e8eaed;
   background: #303134;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
-:global(.dark) .rotta-gmaps:hover:not(:disabled) {
+.dark .rotta-gmaps:hover:not(:disabled) {
   background: #3c4043;
 }
 </style>

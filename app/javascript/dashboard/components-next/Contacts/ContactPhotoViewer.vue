@@ -153,7 +153,7 @@ onBeforeUnmount(() => {
   animation: rotta-look-fade 200ms ease-out;
 }
 
-:global(.dark) .rotta-photo-look {
+.dark .rotta-photo-look {
   background: rgb(20 20 22 / 0.5);
 }
 
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
     transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-:global(.dark) .rotta-photo-look__tool {
+.dark .rotta-photo-look__tool {
   background: rgb(60 60 64 / 0.7);
 }
 
@@ -191,7 +191,7 @@ onBeforeUnmount(() => {
   background: rgb(255 255 255 / 0.92);
 }
 
-:global(.dark) .rotta-photo-look__tool:hover {
+.dark .rotta-photo-look__tool:hover {
   background: rgb(80 80 86 / 0.85);
 }
 

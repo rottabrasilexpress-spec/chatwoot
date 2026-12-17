@@ -390,6 +390,11 @@ const closeContactPanel = () => {
     padding: 0;
   }
 
+  /* No room for a side panel on a phone, and the button covered the title. */
+  .rotta-contact-window__pin {
+    display: none;
+  }
+
   .rotta-contact-window {
     width: 100%;
     height: 100%;
