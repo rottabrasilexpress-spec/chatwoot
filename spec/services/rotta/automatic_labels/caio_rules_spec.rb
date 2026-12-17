@@ -35,7 +35,9 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
      'Obrigada pessoal. Forte abraço.', 'Obrigado por tudo, boa sorte pra vocês',
      'Bom dia, podemos estar encerrando', 'Oii não vou acabar precisando mais, mas muito obrigada',
      'Boom dia! Tudo bem? Vamos vender os móveis ao invés de fazer a mudança. Muito obrigada',
-     'Obrigada mesmo pelo carinho. Bom trabalho pra vc'].each do |text|
+     'Obrigada mesmo pelo carinho. Bom trabalho pra vc',
+     'Eu agradeço sua paciência e compreensão, tenha um bom natal e ano novo 🌲', 'Feliz Natal e boas festas! 🙏🏻',
+     'Igualmente, feliz ano novo pra vcs'].each do |text|
       expect(analysis(text)).to be_idle, text
     end
   end
