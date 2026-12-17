@@ -394,7 +394,7 @@ const allMenuItems = computed(() => {
           name: 'All',
           label: 'Todas as conversas',
           description: 'Todas as conversas da caixa de entrada',
-          icon: 'i-ph-tray-fill',
+          icon: 'i-ph-chats-circle-fill',
           color: '#3a82f6',
           badgeCount: allUnreadCount.value,
           activeOn: ['inbox_conversation'],
@@ -403,6 +403,8 @@ const allMenuItems = computed(() => {
         {
           name: 'Archived',
           label: 'Arquivados',
+          description:
+            'Conversas arquivadas: recusas e clientes que pararam de responder',
           icon: 'i-ph-trash-fill',
           color: '#8e8e93',
           activeOn: ['archived_conversations', 'archived_conversation'],
@@ -413,7 +415,8 @@ const allMenuItems = computed(() => {
           name: 'Budgets',
           label: 'Orçamentos',
           sectionLabel: 'Etapas do atendimento',
-          icon: 'i-ph-clipboard-text-fill',
+          description: 'Já receberam o orçamento e estão decidindo',
+          icon: 'i-ph-receipt-fill',
           color: budgetLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: budgetLabelTitle.value,
@@ -424,7 +427,8 @@ const allMenuItems = computed(() => {
         {
           name: 'CaioAttention',
           label: 'Caio Atenção',
-          icon: 'i-ph-bell-ringing-fill',
+          description: 'Precisam de atendimento humano do Caio',
+          icon: 'i-ph-headset-fill',
           color: caioAttentionLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: caioAttentionLabelTitle.value,
@@ -435,7 +439,8 @@ const allMenuItems = computed(() => {
         {
           name: 'ContractIssuance',
           label: 'Emitir Contrato',
-          icon: 'i-ph-pen-nib-fill',
+          description: 'Fecharam: falta emitir e enviar o contrato',
+          icon: 'i-ph-signature-bold',
           color: contractIssuanceLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: contractIssuanceLabelTitle.value,
@@ -446,7 +451,8 @@ const allMenuItems = computed(() => {
         {
           name: 'ClosedClients',
           label: 'Clientes Fechados',
-          icon: 'i-ph-seal-check-fill',
+          description: 'Contrato fechado, mudança agendada',
+          icon: 'i-ph-handshake-fill',
           color: closedClientsLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {
             label: closedClientsLabelTitle.value,
@@ -457,6 +463,7 @@ const allMenuItems = computed(() => {
         {
           name: 'Finalized',
           label: 'Finalizados',
+          description: 'Mudança concluída e entregue',
           icon: 'i-ph-flag-checkered-fill',
           color: finalizedLabelDefinition.color,
           to: accountScopedRoute('label_conversations', {

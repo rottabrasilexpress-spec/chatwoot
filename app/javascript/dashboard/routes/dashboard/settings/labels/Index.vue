@@ -1469,6 +1469,7 @@ onBeforeMount(async () => {
   border-radius: 999px;
   box-shadow:
     0 0 0 1.5px color-mix(in srgb, var(--tag) 22%, transparent),
+    inset 0 0 0 0.5px rgb(0 0 0 / 0.18),
     inset 0 0.5px 0 rgb(255 255 255 / 0.45);
 }
 

@@ -340,13 +340,13 @@ const copyConversationId = async () => {
       />
       <button
         type="button"
-        class="rotta-profile-toggle"
+        class="rotta-toolbar-btn rotta-profile-toggle"
         :class="{ 'is-open': isProfileOpen }"
         :aria-pressed="isProfileOpen"
         :title="$t('CONVERSATION.HEADER.OPEN_CONTACT')"
         @click="toggleContactProfile"
       >
-        <span class="i-lucide-user-round size-4" aria-hidden="true" />
+        <span class="i-ph-user-circle-fill size-4" aria-hidden="true" />
         <span>{{ $t('CONVERSATION.HEADER.PROFILE_BUTTON') }}</span>
       </button>
       <ConversationCallButton :inbox="inbox" :chat="currentChat" />
