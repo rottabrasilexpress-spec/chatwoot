@@ -156,4 +156,35 @@ describe('RottaContactProfile', () => {
       wrapper.findAll('input[autocomplete="address-level2"]')[1].element.value
     ).toBe('Salvador');
   });
+
+  it('asks before switching assembly from yes to no', async () => {
+    RottaHubAPI.quoteCubage.mockResolvedValue({ data: { found: false } });
+    const wrapper = mount(RottaContactProfile, {
+      props: {
+        contact: {
+          id: 8,
+          custom_attributes: {
+            rotta_move_profile: { disassembly_items: '• Guarda-roupa\n• Cama' },
+          },
+        },
+      },
+    });
+    await flushPromises();
+    const no = () => wrapper.findAll('[role="radio"]')[1];
+
+    await no().trigger('click');
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain(
+      '2 móveis saem'
+    );
+    expect(no().attributes('aria-checked')).toBe('false');
+
+    await wrapper.find('.rp-confirm__cancel').trigger('click');
+    expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
+    expect(wrapper.text()).toContain('Guarda-roupa');
+
+    await no().trigger('click');
+    await wrapper.find('.rp-confirm__ok').trigger('click');
+    expect(no().attributes('aria-checked')).toBe('true');
+    expect(wrapper.text()).toContain('Alterações não salvas');
+  });
 });

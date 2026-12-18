@@ -313,6 +313,24 @@ const setAssemblyMode = (field, mode) => {
   }
   markDirty();
 };
+// Sim/Não só muda depois de confirmar: um clique sem querer não apaga a lista.
+const pendingSwitch = ref(null);
+const requestAssemblyMode = (field, mode, title) => {
+  if (assemblyMode(field) === mode) return;
+  const count = String(form[field] || '')
+    .split('\n')
+    .filter(line => line.trim() && !/^\s*n[ãa]o precisa/i.test(line)).length;
+  pendingSwitch.value = { field, mode, title, count };
+};
+const confirmAssemblyMode = () => {
+  const { field, mode } = pendingSwitch.value || {};
+  pendingSwitch.value = null;
+  if (field) setAssemblyMode(field, mode);
+};
+const cancelAssemblyMode = () => {
+  pendingSwitch.value = null;
+};
+
 const assemblyLines = field =>
   String(form[field] || '')
     .split('\n')
@@ -337,10 +355,12 @@ const photoLinks = computed(() => {
   const stored = props.contact?.custom_attributes?.rotta_assembly_photos;
   return stored && typeof stored.links === 'object' ? stored.links : {};
 });
+// "Torre (módulo cozinha)" e "Torre" são o mesmo móvel: compara sem os parênteses.
+const furnitureKey = name => fold(String(name || '').replace(/\s*\(.*$/, ''));
 const photosFor = name => {
-  const key = fold(name);
+  const key = furnitureKey(name);
   const ids = Object.entries(photoLinks.value)
-    .filter(([, link]) => fold(link?.item) === key)
+    .filter(([, link]) => furnitureKey(link?.item) === key)
     .map(([id]) => Number(id));
   if (!ids.length) return [];
   return (chatAttachments.value || []).filter(
@@ -737,7 +757,7 @@ const noteGroups = computed(() => {
                 role="radio"
                 :aria-checked="assemblyMode(block.field) === 'yes'"
                 :class="{ 'is-on': assemblyMode(block.field) === 'yes' }"
-                @click="setAssemblyMode(block.field, 'yes')"
+                @click="requestAssemblyMode(block.field, 'yes', block.title)"
               >
                 Sim
               </button>
@@ -746,9 +766,61 @@ const noteGroups = computed(() => {
                 role="radio"
                 :aria-checked="assemblyMode(block.field) === 'no'"
                 :class="{ 'is-on is-no': assemblyMode(block.field) === 'no' }"
-                @click="setAssemblyMode(block.field, 'no')"
+                @click="requestAssemblyMode(block.field, 'no', block.title)"
               >
                 Não
+              </button>
+            </div>
+          </div>
+          <div
+            v-if="pendingSwitch && pendingSwitch.field === block.field"
+            class="rp-confirm"
+            role="alertdialog"
+            aria-live="assertive"
+            :aria-label="`Confirmar ${block.title}`"
+            @keydown.esc.stop="cancelAssemblyMode"
+          >
+            <span
+              class="rp-confirm__icon i-lucide-triangle-alert"
+              aria-hidden="true"
+            />
+            <div class="rp-confirm__text">
+              <strong>
+                {{
+                  pendingSwitch.mode === 'no'
+                    ? `Marcar “Não” em ${block.title}?`
+                    : `Marcar “Sim” em ${block.title}?`
+                }}
+              </strong>
+              <span v-if="pendingSwitch.mode === 'no' && pendingSwitch.count">
+                {{ pendingSwitch.count }}
+                {{ pendingSwitch.count === 1 ? 'móvel sai' : 'móveis saem' }} da
+                lista deste perfil.
+              </span>
+              <span v-else-if="pendingSwitch.mode === 'no'">
+                Fica registrado que o cliente não precisa desse serviço.
+              </span>
+              <span v-else>Depois, escreva quais móveis, um por linha.</span>
+              <small>Só vale depois de “Salvar perfil”.</small>
+            </div>
+            <div class="rp-confirm__actions">
+              <button
+                type="button"
+                class="rp-confirm__cancel"
+                @click="cancelAssemblyMode"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="rp-confirm__ok"
+                :class="{
+                  'is-danger':
+                    pendingSwitch.mode === 'no' && pendingSwitch.count,
+                }"
+                @click="confirmAssemblyMode"
+              >
+                {{ pendingSwitch.mode === 'no' ? 'Marcar Não' : 'Marcar Sim' }}
               </button>
             </div>
           </div>
@@ -1655,6 +1727,94 @@ const noteGroups = computed(() => {
 .rp-seg button:focus-visible {
   outline: 2px solid rgb(var(--brand));
   outline-offset: 1px;
+}
+
+.rp-confirm {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.6rem;
+  padding: 0.7rem 0.75rem;
+  @apply bg-n-solid-1;
+  border-radius: 0.75rem;
+  box-shadow:
+    0 0 0 1px rgb(var(--slate-12) / 0.1),
+    0 10px 28px rgb(0 0 0 / 0.16);
+  animation: rp-confirm-in 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes rp-confirm-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.rp-confirm__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.1rem;
+  color: #d69428;
+}
+
+.rp-confirm__text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  @apply text-n-slate-11;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.rp-confirm__text strong {
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+}
+
+.rp-confirm__text small {
+  @apply text-n-slate-10;
+  font-size: 0.6875rem;
+}
+
+.rp-confirm__actions {
+  display: flex;
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  margin-top: 0.4rem;
+}
+
+.rp-confirm__actions button {
+  height: 1.875rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-confirm__cancel {
+  @apply text-n-slate-12 bg-n-alpha-2;
+}
+
+.rp-confirm__ok {
+  color: #fff;
+  background: #3f8f5a;
+}
+
+.rp-confirm__ok.is-danger {
+  background: #c8453b;
+}
+
+.rp-confirm__actions button:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-confirm {
+    animation: none;
+  }
 }
 
 .rp-asm__list {
