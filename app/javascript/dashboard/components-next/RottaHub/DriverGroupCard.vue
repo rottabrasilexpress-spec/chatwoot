@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import Button from 'dashboard/components-next/button/Button.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import { useRottaWhatsApp } from 'dashboard/composables/useRottaWhatsApp';
+import { useStore } from 'dashboard/composables/store';
 import {
   defaultWelcome,
   fillWelcome,
@@ -43,7 +44,38 @@ const profile = computed(
 const origin = computed(() => profile.value.origin || '');
 const destination = computed(() => profile.value.destination || '');
 
+const store = useStore();
 const value = ref(formatMoney(profile.value.driver_value) || '');
+// Um valor só: o que entra aqui vai para o perfil da mudança, e o do perfil
+// (ou de outra tela) aparece aqui enquanto você não está digitando.
+const valueFocused = ref(false);
+const valueSaved = ref('');
+watch(
+  () => profile.value.driver_value,
+  next => {
+    if (valueFocused.value) return;
+    const formatted = formatMoney(next) || '';
+    if (formatted && formatted !== value.value) value.value = formatted;
+  }
+);
+const saveDriverValue = async amount => {
+  const contactId = props.contact?.id;
+  if (!contactId || !amount) return;
+  const formatted = formatMoney(amount);
+  if (formatMoney(profile.value.driver_value) === formatted) return;
+  valueSaved.value = 'saving';
+  try {
+    await store.dispatch('contacts/update', {
+      id: contactId,
+      customAttributes: {
+        rotta_move_profile: { ...profile.value, driver_value: formatted },
+      },
+    });
+    valueSaved.value = 'saved';
+  } catch (error) {
+    valueSaved.value = 'error';
+  }
+};
 const nameEdited = ref(false);
 const name = ref('');
 // The saved welcome (edited once, used for every group) wins over the
@@ -158,6 +190,7 @@ const formatPhone = digits => {
 const create = () => {
   if (blocker.value || busy.value || !installed.value) return;
   clearTimeout(silenceTimer);
+  saveDriverValue(money.value);
   run.value = { status: 'sent' };
   createGroup(job.value, update => {
     run.value = update;
@@ -190,7 +223,10 @@ const copyLink = () => {
 };
 
 const onValueBlur = () => {
-  if (money.value) value.value = formatMoney(money.value);
+  valueFocused.value = false;
+  if (!money.value) return;
+  value.value = formatMoney(money.value);
+  saveDriverValue(money.value);
 };
 const resetName = () => {
   nameEdited.value = false;
@@ -216,20 +252,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section
-    class="rotta-group flex min-w-0 flex-col rounded-xl bg-n-alpha-1 ring-1 ring-inset ring-n-weak"
-  >
+  <section class="rotta-group flex min-w-0 flex-col">
     <button
       type="button"
       class="flex w-full min-w-0 items-center gap-3 rounded-xl p-4 text-start outline-none focus-visible:ring-2 focus-visible:ring-n-brand"
       :aria-expanded="open"
       @click="open = !open"
     >
-      <span
-        class="grid size-9 shrink-0 place-items-center rounded-full bg-n-teal-3 text-n-teal-11"
-        aria-hidden="true"
-      >
-        <span class="i-lucide-users-round size-[18px]" />
+      <span class="rotta-group__tile" aria-hidden="true">
+        <span class="i-ph-whatsapp-logo-fill size-[18px]" />
       </span>
       <span class="min-w-0 flex-1">
         <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -330,8 +361,25 @@ onBeforeUnmount(() => {
             class="rotta-group-input !mb-0 max-w-[12rem] tabular-nums"
             :placeholder="t('ROTTA_HUB.GROUP.VALUE_PLACEHOLDER')"
             :aria-invalid="!money"
+            @focus="valueFocused = true"
             @blur="onValueBlur"
           />
+          <span
+            v-if="valueSaved"
+            class="text-xs"
+            :class="
+              valueSaved === 'error' ? 'text-n-ruby-11' : 'text-n-slate-10'
+            "
+            role="status"
+          >
+            {{
+              valueSaved === 'saving'
+                ? 'Salvando no perfil…'
+                : valueSaved === 'saved'
+                  ? 'Salvo no perfil do cliente: aparece no perfil e no inventário.'
+                  : 'Não salvou no perfil. Tente de novo.'
+            }}
+          </span>
         </label>
       </div>
 
@@ -534,7 +582,52 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.rotta-group-input[aria-invalid='true'] {
-  outline-color: rgb(var(--amber-8));
+/* Formulário no estilo dos Ajustes do iPhone: campos preenchidos, sem borda. */
+.rotta-group {
+  @apply bg-n-solid-1;
+  border-radius: 0.875rem;
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.06),
+    0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+:global(.dark .rotta-group) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.rotta-group__tile {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(180deg, #4cc764, #2fa84a);
+  border-radius: 0.6rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.rotta-group :deep(.rotta-group-input) {
+  min-height: 2.25rem;
+  padding: 0.5rem 0.7rem !important;
+  border: 0 !important;
+  border-radius: 0.625rem !important;
+  font-size: 0.875rem !important;
+  background: rgb(118 118 128 / 0.1) !important;
+  box-shadow: none !important;
+  transition: box-shadow 160ms ease;
+}
+
+.rotta-group :deep(.rotta-group-input:focus) {
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(10 132 255 / 0.35) !important;
+}
+
+.rotta-group :deep(.rotta-group-input[aria-invalid='true']) {
+  box-shadow: 0 0 0 1.5px rgb(255 159 10 / 0.7) !important;
+}
+
+:global(.dark .rotta-group .rotta-group-input) {
+  background: rgb(118 118 128 / 0.24) !important;
 }
 </style>

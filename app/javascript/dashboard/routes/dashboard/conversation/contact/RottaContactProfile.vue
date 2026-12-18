@@ -10,6 +10,12 @@ import GalleryView from 'dashboard/components/widgets/conversation/components/Ga
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
+import MessageApi from 'dashboard/api/inbox/message';
+import {
+  assemblyPieces,
+  assemblyVerdict,
+  photoRequestText,
+} from 'dashboard/helper/rottaAssembly';
 
 const props = defineProps({
   contact: {
@@ -108,8 +114,16 @@ const formatDate = value => {
   }).format(date);
 };
 
+let loadedContactId = null;
 const loadProfile = () => {
   const profile = savedProfile.value || {};
+  // Com edições ainda não salvas no mesmo cliente, só o valor do motorista
+  // (que o grupo do WhatsApp grava) entra: o resto do que você digitou fica.
+  if (isDirty.value && loadedContactId === props.contact?.id) {
+    if (profile.driver_value) form.driver_value = profile.driver_value;
+    return;
+  }
+  loadedContactId = props.contact?.id;
   Object.assign(form, createEmptyProfile(), profile, {
     helpers_origin: clampHelpers(profile.helpers_origin),
     helpers_destination: clampHelpers(profile.helpers_destination),
@@ -294,11 +308,8 @@ const itemCubage = computed(() =>
 
 // Montagem e desmontagem: Sim / Nao, um movel por linha, fotos do chat por movel.
 const NOT_NEEDED = 'Não precisa';
-const assemblyMode = field => {
-  const value = String(form[field] || '').trim();
-  if (!value) return '';
-  return /^n[ãa]o precisa/i.test(value) ? 'no' : 'yes';
-};
+const assemblyMode = field => assemblyVerdict(form[field]).mode;
+const assemblyReason = field => assemblyVerdict(form[field]).reason;
 const editingAssembly = reactive({
   disassembly_items: false,
   assembly_items: false,
@@ -332,10 +343,8 @@ const cancelAssemblyMode = () => {
 };
 
 const assemblyLines = field =>
-  String(form[field] || '')
-    .split('\n')
-    .map(line => line.replace(/^[\s•*-]*/, '').trim())
-    .filter(line => line && !/^n[ãa]o precisa/i.test(line))
+  assemblyPieces(form[field])
+    .map(piece => piece.line)
     .map(line => {
       const quantity = line.match(/^\[(\d+)\]\s*/);
       const rest = quantity ? line.slice(quantity[0].length) : line;
@@ -368,6 +377,37 @@ const photosFor = name => {
       ids.includes(Number(attachment.id)) && attachment.file_type === 'image'
   );
 };
+// "Pedir foto": mensagem pronta para o cliente, só sai depois de confirmar.
+const photoAsk = ref(null);
+const photoSending = ref(false);
+const askPhoto = (field, piece) => {
+  if (!props.conversationId) return;
+  photoAsk.value = {
+    key: `${field}:${piece.line}`,
+    piece: piece.name,
+    text: photoRequestText({
+      clientName: props.contact?.name,
+      piece: piece.name,
+      kind: field === 'disassembly_items' ? 'disassembly' : 'assembly',
+    }),
+  };
+};
+const sendPhotoAsk = async () => {
+  const ask = photoAsk.value;
+  const message = String(ask?.text || '').trim();
+  if (!ask || !message || photoSending.value || !props.conversationId) return;
+  photoSending.value = true;
+  try {
+    await MessageApi.create({ conversationId: props.conversationId, message });
+    photoAsk.value = null;
+    useAlert(`Pedido de foto enviado ao cliente: ${ask.piece}.`);
+  } catch (error) {
+    useAlert('Não foi possível enviar o pedido de foto. Tente de novo.');
+  } finally {
+    photoSending.value = false;
+  }
+};
+
 const photoUrl = attachment =>
   sameOriginStorageUrl(attachment.thumb_url || attachment.data_url);
 const galleryAttachment = ref(null);
@@ -862,7 +902,61 @@ const noteGroups = computed(() => {
                     />
                   </button>
                 </div>
-                <span v-else class="rp-asm__nophoto">Sem foto no chat</span>
+                <span v-else class="rp-asm__nophoto">
+                  <span>Sem foto no chat</span>
+                  <button
+                    v-if="conversationId"
+                    type="button"
+                    class="rp-asm__askphoto"
+                    :aria-expanded="
+                      photoAsk?.key === `${block.field}:${piece.line}`
+                    "
+                    @click="askPhoto(block.field, piece)"
+                  >
+                    <span class="i-lucide-camera size-3.5" aria-hidden="true" />
+                    Pedir foto
+                  </button>
+                </span>
+                <div
+                  v-if="photoAsk?.key === `${block.field}:${piece.line}`"
+                  class="rp-photoask"
+                  role="dialog"
+                  :aria-label="`Pedir foto de ${piece.name}`"
+                  @keydown.esc.stop="photoAsk = null"
+                >
+                  <p class="rp-photoask__title">
+                    <span class="i-lucide-camera size-4" aria-hidden="true" />
+                    Pedir foto ao cliente
+                  </p>
+                  <textarea
+                    v-model="photoAsk.text"
+                    rows="3"
+                    maxlength="1000"
+                    aria-label="Mensagem para o cliente"
+                  />
+                  <p class="rp-photoask__note">
+                    Sai no WhatsApp do cliente assim que você enviar. Como toda
+                    mensagem sua, ela pausa a IA deste cliente.
+                  </p>
+                  <div class="rp-confirm__actions">
+                    <button
+                      type="button"
+                      class="rp-confirm__cancel"
+                      :disabled="photoSending"
+                      @click="photoAsk = null"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      class="rp-confirm__ok"
+                      :disabled="photoSending || !photoAsk.text.trim()"
+                      @click="sendPhotoAsk"
+                    >
+                      {{ photoSending ? 'Enviando…' : 'Enviar ao cliente' }}
+                    </button>
+                  </div>
+                </div>
               </li>
             </ul>
             <label
@@ -897,6 +991,14 @@ const noteGroups = computed(() => {
               </button>
             </div>
           </template>
+          <p v-else-if="assemblyMode(block.field) === 'no'" class="rp-asm__no">
+            <span class="i-lucide-circle-slash size-4" aria-hidden="true" />
+            {{
+              assemblyReason(block.field)
+                ? `Não precisa: ${assemblyReason(block.field)}`
+                : 'Não precisa'
+            }}
+          </p>
           <p v-else-if="!assemblyMode(block.field)" class="rp-hint">
             Não informado na conversa.
           </p>
@@ -1828,6 +1930,7 @@ const noteGroups = computed(() => {
 
 .rp-asm__list li {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
@@ -1894,9 +1997,123 @@ const noteGroups = computed(() => {
 }
 
 .rp-asm__nophoto {
+  display: inline-flex;
   flex-shrink: 0;
+  align-items: center;
+  gap: 0.5rem;
   @apply text-n-slate-9;
   font-size: 0.6875rem;
+}
+
+/* Botão "Pedir foto": cápsula tingida, como as ações do Mensagens no iOS. */
+.rp-asm__askphoto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 1.625rem;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #9a4a22;
+  background: rgb(193 102 58 / 0.12);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+
+.rp-asm__askphoto:hover {
+  background: rgb(193 102 58 / 0.2);
+}
+
+.rp-asm__askphoto:active {
+  transform: scale(0.96);
+}
+
+.rp-asm__askphoto:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+:global(.dark .rp-asm__askphoto) {
+  color: #f0b48f;
+  background: rgb(240 180 143 / 0.14);
+}
+
+.rp-photoask {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.72);
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.08),
+    0 8px 24px -12px rgb(15 23 42 / 0.25);
+  backdrop-filter: blur(18px) saturate(160%);
+  animation: rp-photoask-in 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:global(.dark .rp-photoask) {
+  background: rgb(38 38 42 / 0.78);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.08),
+    0 8px 24px -12px rgb(0 0 0 / 0.6);
+}
+
+.rp-photoask__title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  @apply text-n-slate-12;
+}
+
+.rp-photoask textarea {
+  margin: 0 !important;
+  min-height: 4.5rem;
+  padding: 0.55rem 0.65rem !important;
+  border-radius: 0.625rem !important;
+  font-size: 0.8125rem !important;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.rp-photoask__note {
+  margin: 0;
+  font-size: 0.6875rem;
+  line-height: 1.4;
+  @apply text-n-slate-10;
+}
+
+.rp-asm__no {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.5625rem;
+  font-size: 0.8125rem;
+  @apply text-n-slate-11 bg-n-solid-1;
+}
+
+@keyframes rp-photoask-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rp-photoask {
+    animation: none;
+  }
 }
 
 .rp-asm__foot {

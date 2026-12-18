@@ -81,7 +81,25 @@
       "CANCELED": "{doc}: sending canceled in ClickSign.",
       "CANCEL_FAILED": "The sending was not canceled. Try from the hub.",
       "SENT_TO": "WhatsApp {phone}",
-      "WRONG_NUMBER": "The customer's invitation went to {sent}, which is not this conversation's WhatsApp ({contact}). Check the number before asking for the signature."
+      "WRONG_NUMBER": "The customer's invitation went to {sent}, which is not this conversation's WhatsApp ({contact}). Check the number before asking for the signature.",
+      "DRIVER_CARD": {
+        "BLOCKED": "Driver blocked on the hub. Check before going on.",
+        "WHATSAPP": "WhatsApp",
+        "NO_PHONE": "No number on file",
+        "COPY": "Copy",
+        "COPIED": "Copied",
+        "COPY_PHONE": "Copy WhatsApp {phone}",
+        "OPEN_WA": "Open chat on WhatsApp",
+        "ANTT": "ANTT · RNTRC",
+        "NO_ANTT": "No ANTT on file",
+        "COPY_ANTT": "Copy RNTRC {number}",
+        "VEHICLE": "Vehicle",
+        "PLATE": "Plate",
+        "COPY_PLATE": "Copy plate {plate}",
+        "CNH": "Driver's license",
+        "EXPIRED": "expired",
+        "WITH_ROTTA": "With Rotta"
+      }
     },
     "FREIGHTS": {
       "MORE_ONE": "+1 move",

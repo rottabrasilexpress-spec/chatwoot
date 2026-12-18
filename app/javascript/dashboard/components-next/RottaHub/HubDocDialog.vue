@@ -224,13 +224,95 @@ const linkedPlate = computed(() =>
     .join(' · ')
 );
 
-const driverPhone = computed(() =>
-  formatLocalPhone(linkedDriver.value?.phone || '')
+// O cadastro pode estar sem WhatsApp quando o número foi digitado só no envio
+// ao ClickSign: usa o número em que o motorista recebeu o documento.
+const signedDriverPhone = computed(() => {
+  const keys = ['inventory', 'service_order'];
+  for (let i = 0; i < keys.length; i += 1) {
+    const signer = (hubDoc(freight.value, keys[i]).signers || []).find(
+      item => item.role === 'driver' && item.phone
+    );
+    if (signer) return signer.phone;
+  }
+  return '';
+});
+const driverPhoneRaw = computed(
+  () => linkedDriver.value?.phone || signedDriverPhone.value || ''
 );
+const driverPhone = computed(() => formatLocalPhone(driverPhoneRaw.value));
 const driverWhatsapp = computed(() => {
-  const digits = localPhone(linkedDriver.value?.phone || '');
+  const digits = localPhone(driverPhoneRaw.value);
   return digits ? `https://wa.me/55${digits}` : '';
 });
+
+// ANTT do motorista pela lista oficial (mesma consulta do pop-up do inventário).
+const driverRntrc = computed(() =>
+  String(linkedDriver.value?.rntrc || '').replace(/\D/g, '')
+);
+const anttCheck = ref({ rntrc: '', state: '', data: null });
+const loadAntt = async rntrc => {
+  if (rntrc.length < 6) {
+    anttCheck.value = { rntrc: '', state: '', data: null };
+    return;
+  }
+  anttCheck.value = { rntrc, state: 'loading', data: null };
+  try {
+    const { data } = await RottaHubAPI.anttStatus(rntrc);
+    if (anttCheck.value.rntrc !== rntrc) return;
+    anttCheck.value = { rntrc, state: 'done', data };
+  } catch (error) {
+    if (anttCheck.value.rntrc === rntrc) {
+      anttCheck.value = { rntrc, state: 'error', data: null };
+    }
+  }
+};
+watch(driverRntrc, value => loadAntt(value), { immediate: true });
+const anttPill = computed(() => {
+  const { state, data } = anttCheck.value;
+  if (!state) return null;
+  if (state === 'loading') return { tone: 'wait', text: 'Consultando…' };
+  if (state === 'error' || !data || ['error', 'invalid'].includes(data.status))
+    return { tone: 'muted', text: 'ANTT sem resposta' };
+  if (data.status !== 'found') return { tone: 'muted', text: 'Não encontrado' };
+  if (data.situacao === 'ATIVO') return { tone: 'ok', text: 'Ativo' };
+  if (data.situacao === 'PENDENTE') return { tone: 'warn', text: 'Pendente' };
+  const status = String(data.situacao || '').toLowerCase();
+  return {
+    tone: 'warn',
+    text: status.charAt(0).toUpperCase() + status.slice(1),
+  };
+});
+
+const cnhText = computed(() => {
+  const category = linkedDriver.value?.cnh_category;
+  const until = linkedDriver.value?.cnh_valid_until;
+  const day = until ? hubDayLabel(until) : '';
+  const year = until ? String(until).slice(0, 4) : '';
+  const parts = [];
+  if (category) parts.push(`Categoria ${category}`);
+  if (day) parts.push(`válida até ${day}/${year}`);
+  return parts.join(' · ');
+});
+const cnhExpired = computed(() => {
+  const until = linkedDriver.value?.cnh_valid_until;
+  return Boolean(until) && new Date(`${until}T23:59:59`) < new Date();
+});
+
+const copiedKey = ref('');
+let copiedTimer = null;
+const copyText = async (text, key) => {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    copiedKey.value = key;
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      copiedKey.value = '';
+    }, 1800);
+  } catch (error) {
+    useAlert('Não foi possível copiar.');
+  }
+};
 const driverInitials = computed(() =>
   String(linkedDriver.value?.name || '')
     .split(/\s+/)
@@ -446,9 +528,7 @@ defineExpose({ open, close });
         class="grid min-w-0 gap-4"
         :class="{ 'md:grid-cols-2': showsDriver }"
       >
-        <section
-          class="flex min-w-0 gap-3.5 rounded-xl bg-n-alpha-1 p-4 ring-1 ring-inset ring-n-weak"
-        >
+        <section class="hub-panel flex min-w-0 gap-3.5 p-4">
           <HubSeal :state="doc.state" size="lg" />
           <div class="min-w-0 flex-1">
             <p class="m-0 text-sm font-semibold leading-5 text-n-slate-12">
@@ -465,7 +545,7 @@ defineExpose({ open, close });
             </p>
             <ul
               v-else-if="doc.signers?.length"
-              class="m-0 mt-3 flex list-none flex-col gap-2 border-t border-n-weak p-0 pt-3"
+              class="hub-signers m-0 mt-3 list-none p-0"
             >
               <li
                 v-for="signer in doc.signers"
@@ -600,7 +680,7 @@ defineExpose({ open, close });
         </section>
         <section
           v-if="showsDriver"
-          class="flex min-w-0 flex-col gap-3 rounded-xl p-4 ring-1 ring-inset ring-n-weak"
+          class="hub-panel flex min-w-0 flex-col gap-3 p-4"
           :aria-busy="linkedLoading || unlinking"
         >
           <p v-if="linkedLoading" class="m-0 text-sm text-n-slate-11">
@@ -621,62 +701,220 @@ defineExpose({ open, close });
             />
           </template>
           <template v-else-if="linkedDriver">
-            <p class="m-0 text-xs font-medium text-n-slate-11">
-              {{ t('ROTTA_HUB.INVENTORY.LINKED.LABEL') }}
-            </p>
-            <div class="flex min-w-0 items-center gap-3">
+            <div class="hub-driver__head">
               <span class="rotta-hubdoc__avatar" aria-hidden="true">
                 {{ driverInitials || '?' }}
               </span>
               <div class="min-w-0">
-                <p class="m-0 truncate text-sm font-semibold text-n-slate-12">
+                <p class="hub-driver__eyebrow">
+                  {{ t('ROTTA_HUB.INVENTORY.LINKED.LABEL') }}
+                </p>
+                <p class="hub-driver__name" :title="linkedDriver.name">
                   {{ linkedDriver.name }}
                 </p>
-                <a
-                  v-if="driverWhatsapp"
-                  :href="driverWhatsapp"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="inline-flex items-center gap-1 text-xs tabular-nums text-n-teal-11 hover:underline"
-                >
-                  <span
-                    class="i-ph-whatsapp-logo size-3.5"
-                    aria-hidden="true"
-                  />
-                  {{ driverPhone }}
-                </a>
               </div>
             </div>
-            <ul class="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-              <li
-                v-if="linkedPlate"
-                class="flex items-center gap-2 text-n-slate-12"
-              >
-                <span
-                  class="i-lucide-truck size-4 shrink-0 text-n-slate-10"
-                  aria-hidden="true"
-                />
-                <span class="truncate tabular-nums">{{ linkedPlate }}</span>
+            <p
+              v-if="linkedDriver.blocked"
+              class="hub-driver__blocked"
+              role="alert"
+            >
+              <span class="i-lucide-octagon-alert size-4" aria-hidden="true" />
+              {{ t('ROTTA_HUB.DIALOG.DRIVER_CARD.BLOCKED') }}
+            </p>
+            <ul class="hub-driver__list">
+              <li>
+                <span class="hub-driver__tile is-green" aria-hidden="true">
+                  <span class="i-ph-whatsapp-logo-fill size-4" />
+                </span>
+                <div class="hub-driver__text">
+                  <span class="hub-driver__label">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.WHATSAPP')
+                  }}</span>
+                  <span
+                    v-if="driverPhone"
+                    class="hub-driver__value tabular-nums"
+                  >
+                    {{ driverPhone }}
+                  </span>
+                  <span v-else class="hub-driver__value is-empty">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.NO_PHONE')
+                  }}</span>
+                </div>
+                <div v-if="driverPhone" class="hub-driver__actions">
+                  <button
+                    type="button"
+                    class="hub-driver__btn"
+                    :aria-label="
+                      t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPY_PHONE', {
+                        phone: driverPhone,
+                      })
+                    "
+                    @click="copyText(driverPhone, 'phone')"
+                  >
+                    <span
+                      :class="
+                        copiedKey === 'phone'
+                          ? 'i-lucide-check'
+                          : 'i-lucide-copy'
+                      "
+                      class="size-3.5"
+                      aria-hidden="true"
+                    />
+                    {{
+                      copiedKey === 'phone'
+                        ? t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPIED')
+                        : t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPY')
+                    }}
+                  </button>
+                  <a
+                    :href="driverWhatsapp"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="hub-driver__btn is-icon"
+                    :aria-label="t('ROTTA_HUB.DIALOG.DRIVER_CARD.OPEN_WA')"
+                    :title="t('ROTTA_HUB.DIALOG.DRIVER_CARD.OPEN_WA')"
+                  >
+                    <span
+                      class="i-lucide-message-circle size-3.5"
+                      aria-hidden="true"
+                    />
+                  </a>
+                </div>
               </li>
-              <li class="flex items-center gap-2 text-n-slate-12">
-                <span
-                  class="i-lucide-map size-4 shrink-0 text-n-slate-10"
-                  aria-hidden="true"
-                />
-                {{ driverTrips }}
+              <li>
+                <span class="hub-driver__tile is-amber" aria-hidden="true">
+                  <span class="i-lucide-badge-check size-4" />
+                </span>
+                <div class="hub-driver__text">
+                  <span class="hub-driver__label">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.ANTT')
+                  }}</span>
+                  <span
+                    v-if="driverRntrc"
+                    class="hub-driver__value tabular-nums"
+                  >
+                    {{ driverRntrc }}
+                    <span
+                      v-if="anttPill"
+                      class="hub-driver__pill"
+                      :class="`is-${anttPill.tone}`"
+                    >
+                      {{ anttPill.text }}
+                    </span>
+                  </span>
+                  <span v-else class="hub-driver__value is-empty">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.NO_ANTT')
+                  }}</span>
+                </div>
+                <div v-if="driverRntrc" class="hub-driver__actions">
+                  <button
+                    type="button"
+                    class="hub-driver__btn"
+                    :aria-label="
+                      t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPY_ANTT', {
+                        number: driverRntrc,
+                      })
+                    "
+                    @click="copyText(driverRntrc, 'antt')"
+                  >
+                    <span
+                      :class="
+                        copiedKey === 'antt'
+                          ? 'i-lucide-check'
+                          : 'i-lucide-copy'
+                      "
+                      class="size-3.5"
+                      aria-hidden="true"
+                    />
+                    {{
+                      copiedKey === 'antt'
+                        ? t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPIED')
+                        : t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPY')
+                    }}
+                  </button>
+                </div>
               </li>
-              <li class="flex items-center gap-2 text-n-slate-12">
-                <span
-                  class="i-lucide-file-check-2 size-4 shrink-0 text-n-slate-10"
-                  aria-hidden="true"
-                />
-                {{
-                  t(
-                    'ROTTA_HUB.DIALOG.DRIVER_FILES',
-                    { count: driverFiles },
-                    driverFiles
-                  )
-                }}
+              <li v-if="linkedPlate">
+                <span class="hub-driver__tile is-blue" aria-hidden="true">
+                  <span class="i-lucide-truck size-4" />
+                </span>
+                <div class="hub-driver__text">
+                  <span class="hub-driver__label">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.VEHICLE')
+                  }}</span>
+                  <span class="hub-driver__value tabular-nums">{{
+                    linkedPlate
+                  }}</span>
+                </div>
+                <div v-if="linkedDriver.plate" class="hub-driver__actions">
+                  <button
+                    type="button"
+                    class="hub-driver__btn"
+                    :aria-label="
+                      t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPY_PLATE', {
+                        plate: linkedDriver.plate,
+                      })
+                    "
+                    @click="copyText(linkedDriver.plate, 'plate')"
+                  >
+                    <span
+                      :class="
+                        copiedKey === 'plate'
+                          ? 'i-lucide-check'
+                          : 'i-lucide-copy'
+                      "
+                      class="size-3.5"
+                      aria-hidden="true"
+                    />
+                    {{
+                      copiedKey === 'plate'
+                        ? t('ROTTA_HUB.DIALOG.DRIVER_CARD.COPIED')
+                        : t('ROTTA_HUB.DIALOG.DRIVER_CARD.PLATE')
+                    }}
+                  </button>
+                </div>
+              </li>
+              <li v-if="cnhText">
+                <span class="hub-driver__tile is-indigo" aria-hidden="true">
+                  <span class="i-lucide-id-card size-4" />
+                </span>
+                <div class="hub-driver__text">
+                  <span class="hub-driver__label">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.CNH')
+                  }}</span>
+                  <span
+                    class="hub-driver__value"
+                    :class="{ 'is-warn': cnhExpired }"
+                  >
+                    {{ cnhText
+                    }}{{
+                      cnhExpired
+                        ? ` · ${t('ROTTA_HUB.DIALOG.DRIVER_CARD.EXPIRED')}`
+                        : ''
+                    }}
+                  </span>
+                </div>
+              </li>
+              <li>
+                <span class="hub-driver__tile is-gray" aria-hidden="true">
+                  <span class="i-lucide-route size-4" />
+                </span>
+                <div class="hub-driver__text">
+                  <span class="hub-driver__label">{{
+                    t('ROTTA_HUB.DIALOG.DRIVER_CARD.WITH_ROTTA')
+                  }}</span>
+                  <span class="hub-driver__value">
+                    {{ driverTrips }} ·
+                    {{
+                      t(
+                        'ROTTA_HUB.DIALOG.DRIVER_FILES',
+                        { count: driverFiles },
+                        driverFiles
+                      )
+                    }}
+                  </span>
+                </div>
               </li>
             </ul>
             <div class="flex">
@@ -756,7 +994,7 @@ defineExpose({ open, close });
       <DriverGroupCard
         v-if="showsDriver && linkedDriver && !unlinkAsk"
         :contact="contact"
-        :driver-phone="linkedDriver.phone || ''"
+        :driver-phone="driverPhoneRaw"
         :driver-name="linkedDriver.name || ''"
         :start-open="false"
       />
@@ -820,13 +1058,293 @@ defineExpose({ open, close });
 .rotta-hubdoc__avatar {
   display: grid;
   flex: 0 0 auto;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 3rem;
+  height: 3rem;
   place-items: center;
-  font-size: 0.875rem;
+  font-size: 1rem;
   font-weight: 600;
-  color: rgb(var(--teal-11));
-  background: rgb(var(--teal-3));
+  letter-spacing: 0.02em;
+  color: #fff;
+  background: linear-gradient(180deg, #a8b3c2, #7d8899);
   border-radius: 999px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* Painéis do documento e do motorista: fundo agrupado, como nos Ajustes. */
+.hub-panel {
+  border-radius: 0.875rem;
+  background: rgb(118 118 128 / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.05);
+}
+
+:global(.dark .hub-panel) {
+  background: rgb(118 118 128 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+}
+
+.hub-signers {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  @apply bg-n-solid-1;
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.06),
+    0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.hub-signers li {
+  position: relative;
+  padding: 0.55rem 0.7rem;
+}
+
+.hub-signers li + li::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0.7rem;
+  height: 1px;
+  content: '';
+  background: rgb(15 23 42 / 0.07);
+}
+
+:global(.dark .hub-signers) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+:global(.dark .hub-signers li + li::before) {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* Cartão do motorista: lista agrupada como os Contatos do iPhone. */
+.hub-driver__head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.hub-driver__eyebrow {
+  margin: 0;
+  font-size: 0.6875rem;
+  @apply text-n-slate-11;
+}
+
+.hub-driver__name {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  @apply text-n-slate-12;
+}
+
+.hub-driver__blocked {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  @apply text-n-ruby-11 bg-n-ruby-2;
+}
+
+.hub-driver__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  border-radius: 0.75rem;
+  @apply bg-n-solid-1;
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.06),
+    0 1px 2px rgb(15 23 42 / 0.05);
+}
+
+.hub-driver__list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 3rem;
+  padding: 0.45rem 0.6rem;
+}
+
+/* Separador com recuo, alinhado ao texto (não ao ícone). */
+.hub-driver__list li + li::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 2.85rem;
+  height: 1px;
+  content: '';
+  background: rgb(15 23 42 / 0.07);
+}
+
+.hub-driver__tile {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.625rem;
+  height: 1.625rem;
+  place-items: center;
+  color: #fff;
+  border-radius: 0.45rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+
+.hub-driver__tile.is-green {
+  background: linear-gradient(180deg, #4cc764, #2fa84a);
+}
+
+.hub-driver__tile.is-amber {
+  background: linear-gradient(180deg, #f2b33d, #dd8f1c);
+}
+
+.hub-driver__tile.is-blue {
+  background: linear-gradient(180deg, #4a9dfa, #1f74e0);
+}
+
+.hub-driver__tile.is-indigo {
+  background: linear-gradient(180deg, #7b7bf0, #5552d6);
+}
+
+.hub-driver__tile.is-gray {
+  background: linear-gradient(180deg, #a4abb6, #7f8794);
+}
+
+.hub-driver__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hub-driver__label {
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  @apply text-n-slate-10;
+}
+
+.hub-driver__value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  @apply text-n-slate-12;
+}
+
+.hub-driver__value.is-empty {
+  font-weight: 400;
+  @apply text-n-slate-10;
+}
+
+.hub-driver__value.is-warn {
+  @apply text-n-ruby-11;
+}
+
+.hub-driver__pill {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.hub-driver__pill.is-ok {
+  color: #1f7a3d;
+  background: rgb(52 199 89 / 0.16);
+}
+
+.hub-driver__pill.is-warn {
+  color: #9a5b00;
+  background: rgb(255 159 10 / 0.18);
+}
+
+.hub-driver__pill.is-muted,
+.hub-driver__pill.is-wait {
+  @apply text-n-slate-11 bg-n-alpha-2;
+}
+
+.hub-driver__actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.3rem;
+}
+
+.hub-driver__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.625rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: #1f6fd6;
+  background: rgb(10 132 255 / 0.1);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 120ms ease;
+}
+
+.hub-driver__btn.is-icon {
+  width: 1.625rem;
+  justify-content: center;
+  padding: 0;
+}
+
+.hub-driver__btn:hover {
+  background: rgb(10 132 255 / 0.18);
+}
+
+.hub-driver__btn:active {
+  transform: scale(0.96);
+}
+
+.hub-driver__btn:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+:global(.dark .hub-driver__list) {
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+:global(.dark .hub-driver__list li + li::before) {
+  background: rgb(255 255 255 / 0.08);
+}
+
+:global(.dark .hub-driver__btn) {
+  color: #6cb2ff;
+  background: rgb(10 132 255 / 0.18);
+}
+
+:global(.dark .hub-driver__pill.is-ok) {
+  color: #7be08f;
+}
+
+:global(.dark .hub-driver__pill.is-warn) {
+  color: #ffc46b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hub-driver__btn {
+    transition: none;
+  }
 }
 </style>
