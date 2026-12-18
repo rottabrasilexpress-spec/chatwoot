@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
+  before_action :ensure_configured, except: [:divergence_check, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
   before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
@@ -229,6 +229,14 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { pending: true }, status: :accepted
   rescue ActionController::ParameterMissing, ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Antes de enviar: conflitos entre o rascunho e o que ja foi dito na conversa.
+  def divergence_check
+    conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+    authorize conversation, :show?
+    response.headers['Cache-Control'] = 'no-store'
+    render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s).call
   end
 
   # Cubagem e veiculo do ultimo orcamento da calculadora (perfil da mudanca).

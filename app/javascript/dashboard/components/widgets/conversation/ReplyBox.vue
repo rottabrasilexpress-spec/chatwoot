@@ -57,6 +57,12 @@ import {
 } from 'dashboard/helper/editorHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
 import { useRottaAutoSpelling } from 'dashboard/composables/useRottaAutoSpelling';
+import RottaDivergenceAlert from 'dashboard/components-next/RottaHub/RottaDivergenceAlert.vue';
+import RottaHubAPI from 'dashboard/api/rottaHub';
+import {
+  shouldCheckDraft,
+  withTimeout,
+} from 'dashboard/helper/rottaDivergence';
 import { useMacroExecution } from 'dashboard/composables/useMacroExecution';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { useKbd } from 'dashboard/composables/utils/useKbd';
@@ -95,6 +101,7 @@ export default {
     CopilotEditorSection,
     CopilotReplyBottomPanel,
     ConversationResolveAttributesModal,
+    RottaDivergenceAlert,
   },
   mixins: [inboxMixin, fileUploadMixin, keyboardEventListenerMixins],
   emits: ['toggleEditorSize'],
@@ -168,6 +175,7 @@ export default {
       audioFileUploadPromise: null,
       isUploadingAudio: false,
       isFinalizingAudioForSend: false,
+      isCheckingDivergence: false,
       isSendingMessage: false,
       queuedSendIntent: null,
       activeSendFingerprint: '',
@@ -1124,6 +1132,7 @@ export default {
       if (this.copilot?.isActive?.value) return;
 
       const isVoiceNoteSend = this.showAudioRecorderEditor;
+      const isAudioSend = isVoiceNoteSend || this.isRecordingAudio;
       if (this.isRecordingAudio) {
         const audioReady = await this.finishAudioRecordingForSend();
         if (!audioReady) return;
@@ -1131,6 +1140,9 @@ export default {
         const audioReady = await this.retryAudioUploadForSend();
         if (!audioReady) return;
       }
+
+      // Rotta: antes de ir para o cliente, a IA confere se o texto contradiz a conversa.
+      if (!isAudioSend && !(await this.passesDivergenceCheck())) return;
 
       const undefinedVariables = getUndefinedVariablesInMessage({
         message: this.message,
@@ -1154,6 +1166,38 @@ export default {
         const sent = this.confirmOnSendReply();
         if (!sent && isVoiceNoteSend) this.showVoiceNoteSendFailed();
       }
+    },
+    // Rotta: true = pode enviar. Qualquer falha ou demora da IA libera o envio;
+    // um texto alterado ou outra conversa aberta durante a conferência não envia.
+    async passesDivergenceCheck() {
+      if (this.isCheckingDivergence) return false;
+      const draft = String(this.message || '').trim();
+      if (this.isPrivate || this.isAnEmailChannel || !shouldCheckDraft(draft)) {
+        return true;
+      }
+      const conversationId = this.conversationId;
+      let items = [];
+      this.isCheckingDivergence = true;
+      try {
+        const { data } = await withTimeout(
+          RottaHubAPI.divergenceCheck(conversationId, draft)
+        );
+        items = Array.isArray(data?.divergences) ? data.divergences : [];
+      } catch (error) {
+        items = [];
+      } finally {
+        this.isCheckingDivergence = false;
+      }
+      const unchanged = () =>
+        this.conversationId === conversationId &&
+        String(this.message || '').trim() === draft;
+      if (!unchanged()) return false;
+      if (!items.length) return true;
+
+      const choice = await this.$refs.divergenceAlert?.open(items);
+      if (choice === 'send') return unchanged();
+      this.$nextTick(() => this.messageEditor?.focusEditorInputField?.());
+      return false;
     },
     showVoiceNoteSendFailed() {
       this.$refs.audioRecorderInput?.showSendFailed?.();
@@ -1926,6 +1970,11 @@ export default {
       ref="resolveAttributesModal"
       @submit="macroExecution.submitPendingAttributes"
       @close="macroExecution.dismissPendingAttributes"
+    />
+
+    <RottaDivergenceAlert
+      ref="divergenceAlert"
+      :checking="isCheckingDivergence"
     />
 
     <woot-confirm-modal

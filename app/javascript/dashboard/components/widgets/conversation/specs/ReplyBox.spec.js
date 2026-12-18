@@ -815,6 +815,90 @@ describe('ReplyBox', () => {
     });
   });
 
+  describe('Rotta divergence check before sending', () => {
+    const baseContext = extra => ({
+      isRecordingAudio: false,
+      showAudioRecorderEditor: false,
+      messageVariables: [],
+      $t: key => key,
+      confirmOnSendReply: vi.fn(() => true),
+      ...extra,
+    });
+
+    it('does not send while the check says no', async () => {
+      const context = baseContext({
+        message: 'Coleta no dia 20',
+        passesDivergenceCheck: vi.fn().mockResolvedValue(false),
+      });
+      await ReplyBox.methods.onSendReply.call(context);
+      expect(context.passesDivergenceCheck).toHaveBeenCalledOnce();
+      expect(context.confirmOnSendReply).not.toHaveBeenCalled();
+    });
+
+    it('sends when the check passes', async () => {
+      const context = baseContext({
+        message: 'Coleta no dia 11',
+        passesDivergenceCheck: vi.fn().mockResolvedValue(true),
+      });
+      await ReplyBox.methods.onSendReply.call(context);
+      expect(context.confirmOnSendReply).toHaveBeenCalledOnce();
+    });
+
+    it('lets the message go when the AI fails, and skips notes', async () => {
+      const api = await import('dashboard/api/rottaHub');
+      const spy = vi
+        .spyOn(api.default, 'divergenceCheck')
+        .mockRejectedValue(new Error('down'));
+      const check = ReplyBox.methods.passesDivergenceCheck;
+      const context = {
+        message: 'Coleta no dia 20/12',
+        conversationId: 7,
+        isPrivate: false,
+        isAnEmailChannel: false,
+        isCheckingDivergence: false,
+        $refs: {},
+      };
+      await expect(check.call(context)).resolves.toBe(true);
+      expect(spy).toHaveBeenCalledOnce();
+
+      spy.mockClear();
+      await expect(check.call({ ...context, isPrivate: true })).resolves.toBe(
+        true
+      );
+      expect(spy).not.toHaveBeenCalled();
+      spy.mockRestore();
+    });
+
+    it('asks and does not send when the agent chooses to correct', async () => {
+      const api = await import('dashboard/api/rottaHub');
+      const spy = vi.spyOn(api.default, 'divergenceCheck').mockResolvedValue({
+        data: {
+          divergences: [{ topic: 'Data', draft: 'dia 20', said: 'dia 20 não' }],
+        },
+      });
+      const open = vi.fn().mockResolvedValue('edit');
+      const context = {
+        message: 'Coleta no dia 20/12',
+        conversationId: 7,
+        isPrivate: false,
+        isAnEmailChannel: false,
+        isCheckingDivergence: false,
+        $refs: { divergenceAlert: { open } },
+        $nextTick: vi.fn(),
+      };
+      await expect(
+        ReplyBox.methods.passesDivergenceCheck.call(context)
+      ).resolves.toBe(false);
+      expect(open).toHaveBeenCalledOnce();
+
+      open.mockResolvedValue('send');
+      await expect(
+        ReplyBox.methods.passesDivergenceCheck.call(context)
+      ).resolves.toBe(true);
+      spy.mockRestore();
+    });
+  });
+
   it('submits one message per API attachment and uses the caption only once', () => {
     const files = [
       new File(['image'], 'foto.png', { type: 'image/png' }),

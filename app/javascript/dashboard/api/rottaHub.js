@@ -77,6 +77,15 @@ class RottaHubAPI extends ApiClient {
     return axios.get(`${this.url}/route`, { params: { origin, destination } });
   }
 
+  // Conflitos entre o rascunho e o que ja foi dito na conversa (antes de enviar).
+  divergenceCheck(conversationId, draft, { signal } = {}) {
+    return axios.post(
+      `${this.url}/divergence_check`,
+      { conversation_id: conversationId, draft },
+      { signal, timeout: 9000 }
+    );
+  }
+
   // Cubagem e veiculo do ultimo orcamento da calculadora para o contato.
   quoteCubage(contactId) {
     return axios.get(`${this.url}/contacts/${contactId}/quote_cubage`);
