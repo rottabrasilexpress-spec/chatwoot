@@ -56,6 +56,7 @@ const formatDate = value => {
 const rowValue = row => {
   if (!row.value) return '';
   if (row.key === 'items') return '';
+  if (row.key === 'services' && row.list?.length) return '';
   if (/_date$/.test(row.key)) return formatDate(row.value);
   return row.value;
 };
@@ -271,7 +272,15 @@ const confirm = async (skipWait = false) => {
                 >
                   {{ t('ROTTA_HUB.CONTRACT.AI_SAYS', { reason: row.reason }) }}
                 </span>
-                <details v-if="row.list?.length" class="mt-1 text-xs">
+                <ul
+                  v-if="row.key === 'services' && row.list?.length"
+                  class="make-contract__services m-0 mt-1 list-none p-0 text-xs text-n-slate-12"
+                >
+                  <li v-for="(line, index) in row.list" :key="index">
+                    {{ line }}
+                  </li>
+                </ul>
+                <details v-else-if="row.list?.length" class="mt-1 text-xs">
                   <summary class="cursor-pointer text-n-slate-11">
                     {{ t('ROTTA_HUB.CONTRACT.SHOW_ITEMS') }}
                   </summary>

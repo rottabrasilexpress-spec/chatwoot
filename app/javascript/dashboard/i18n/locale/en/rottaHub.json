@@ -159,7 +159,8 @@
         "collection_window": "Pickup window",
         "delivery_date": "Delivery date",
         "freight_value": "Freight value",
-        "items": "Item list"
+        "items": "Item list",
+        "services": "Assembly, disassembly and helpers"
       },
       "NOTES": {
         "client": "The client said it in the chat.",
@@ -173,7 +174,11 @@
         "unverified": "The AI did not find the source message; check it.",
         "count": "{n} items",
         "audit": "The AI is not sure.",
-        "window_none": "No pickup window agreed."
+        "window_none": "No pickup window agreed.",
+        "services_none": "No assembly, disassembly or helpers.",
+        "services_listed": "Check each piece of furniture with the customer.",
+        "services_pending": "Some furniture is still to be defined or not quoted yet.",
+        "services_missing": "The quote includes assembly, but the chat does not say which furniture."
       },
       "AI_SAYS": "AI: {reason}",
       "SHOW_ITEMS": "See items"

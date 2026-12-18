@@ -280,6 +280,15 @@ class ConversationAi::ProfileService
       items é a lista completa e atual, com quantidades, depois de todas as inclusões e retiradas,
       um item por linha no formato "• [quantidade] item" (ex.: "• [2] Cadeiras"). Vale a última
       lista enviada pela equipe; cite uma mensagem da equipe.
+      disassembly_items são os móveis que a equipe vai desmontar na origem e assembly_items os
+      móveis que vai montar no destino, inclusive os que o cliente disse que já vêm desmontados,
+      em caixa ou em módulos e só precisam ser montados. Um móvel por linha, no formato
+      "• Torre quente (cozinha)" ou "• [2] Armário aéreo" quando houver mais de um igual; nunca
+      escreva só "móveis", "itens" ou "montagem". Parta da última lista enviada pela equipe
+      (linhas "MONTAGEM:" e "DESMONTAGEM:" do orçamento) e acrescente cada móvel que o cliente
+      pediu para montar ou desmontar depois desse orçamento, com " (pedido, ainda não orçado)" no
+      fim da linha. Se o cliente pediu montagem ou desmontagem sem dizer quais móveis, escreva uma
+      linha "A DEFINIR: " seguida da frase dele. Se ele disse que não precisa, escreva "Não precisa".
       Para cada campo não nulo, informe em evidence uma mensagem existente e uma citação literal
       curta dessa mensagem. A citação precisa ser copiável do conteúdo da mensagem.
       O nome só pode ser alterado quando o nome real estiver explicitamente informado na conversa.
@@ -458,6 +467,10 @@ class ConversationAi::ProfileService
     return if value.blank? || value.match?(/\A(?:a definir|pendente|a confirmar|\[?\d+\]?|[-–—]+)\z/i)
 
     value = clean_route(value) if ROUTE_FIELDS.include?(field)
+    # 18/12 (Nayane): "Torre, Armário da pia" vira um móvel por linha.
+    if %w[assembly_items disassembly_items].include?(field) && !value.include?("\n")
+      value = value.split(/\s*,\s*(?![^()]*\))/).map(&:strip).reject(&:blank?).map { |item| "• #{item}" }.join("\n")
+    end
 
     { value: value, quote: match[0].strip }
   end

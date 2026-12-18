@@ -56,6 +56,12 @@ const createEmptyProfile = () => ({
 
 const form = reactive(createEmptyProfile());
 
+// 18/12 (Nayane): montagem pedida sem dizer quais móveis, ou pedida depois do orçamento, fica em amarelo.
+const assemblyPending = value =>
+  /a definir|ainda n[ãa]o or[çc]ad|pendente|a confirmar/i.test(
+    String(value || '')
+  );
+
 const clampHelpers = value => {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isFinite(parsed)) return 0;
@@ -420,21 +426,33 @@ const fillWithAi = async () => {
         </div>
 
         <div class="rotta-contact-profile__grid">
-          <label class="rotta-contact-profile__field">
-            <span>Montagem</span>
-            <textarea
-              v-model="form.assembly_items"
-              rows="3"
-              placeholder="Quais itens?"
-            />
-          </label>
-          <label class="rotta-contact-profile__field">
-            <span>Desmontagem</span>
+          <label
+            class="rotta-contact-profile__field"
+            :class="{ 'is-pending': assemblyPending(form.disassembly_items) }"
+          >
+            <span>Desmontar na origem</span>
             <textarea
               v-model="form.disassembly_items"
               rows="3"
-              placeholder="Quais itens?"
+              placeholder="Um móvel por linha"
             />
+            <small v-if="assemblyPending(form.disassembly_items)">
+              Falta dizer quais móveis ou orçar o pedido novo.
+            </small>
+          </label>
+          <label
+            class="rotta-contact-profile__field"
+            :class="{ 'is-pending': assemblyPending(form.assembly_items) }"
+          >
+            <span>Montar no destino</span>
+            <textarea
+              v-model="form.assembly_items"
+              rows="3"
+              placeholder="Um móvel por linha"
+            />
+            <small v-if="assemblyPending(form.assembly_items)">
+              Falta dizer quais móveis ou orçar o pedido novo.
+            </small>
           </label>
         </div>
       </section>
@@ -650,6 +668,26 @@ const fillWithAi = async () => {
 .rotta-contact-profile__field textarea {
   min-height: 4.5rem;
   resize: vertical;
+}
+
+.rotta-contact-profile__field.is-pending textarea {
+  background: rgb(245 176 66 / 0.14);
+  border-color: rgb(214 148 40 / 0.55);
+}
+
+.rotta-contact-profile__field.is-pending > span,
+.rotta-contact-profile__field > small {
+  color: rgb(168 104 18);
+}
+
+.rotta-contact-profile__field > small {
+  font-size: 0.6875rem;
+  line-height: 1.3;
+}
+
+:global(.dark) .rotta-contact-profile__field.is-pending > span,
+:global(.dark) .rotta-contact-profile__field > small {
+  color: rgb(240 190 110);
 }
 
 .rotta-contact-profile__field input:focus,

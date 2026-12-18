@@ -83,7 +83,8 @@ module RottaHub
         window_check(move['collection_window']),
         date_check('delivery_date', pickup&.delivery_on, nil),
         value_check(move['budget_value'], evidence['budget_value']),
-        items_check(move['items'])
+        items_check(move['items']),
+        services_check(move)
       ]
       { fields: fields.map { |field| audited(field) }, audited: @audit.present?, partial: result.is_a?(Hash) ? result[:partial] : true }
     end
@@ -169,6 +170,41 @@ module RottaHub
       { key: 'items', status: 'check', value: lines.size.to_s, note: 'count', list: lines.first(60) }
     end
 
+    # 18/12 (Nayane): the contract names every piece of furniture the team takes
+    # apart or puts together, never only "montagem/desmontagem".
+    ASSEMBLY_PENDING = /a definir|ainda n[ãa]o or[çc]ad|pendente|a confirmar/i
+
+    def services_check(move)
+      list = []
+      { 'disassembly_items' => 'Desmontar na origem', 'assembly_items' => 'Montar no destino' }.each do |field, label|
+        move[field].to_s.split(/\n|;\s*/).map { |line| line.sub(/\A[•\-*\s]+/, '').strip }.reject(&:blank?).each do |line|
+          list << "#{label}: #{line}"
+        end
+      end
+      origin = move['helpers_origin'].to_i
+      destination = move['helpers_destination'].to_i
+      list << "Ajudantes: #{origin} na origem, #{destination} no destino" if origin.positive? || destination.positive?
+      furniture = list.reject { |line| line.start_with?('Ajudantes') }
+      declined = furniture.any? && furniture.all? { |line| line.match?(/n[ãa]o precisa\z/i) }
+
+      if furniture.empty? || declined
+        return { key: 'services', status: 'missing', value: nil, note: 'services_missing', list: list } if quoted_assembly?
+        return { key: 'services', status: 'ok', value: list.first, note: list.empty? ? 'services_none' : 'services_listed', list: list.presence }.compact
+      end
+
+      pending = furniture.any? { |line| line.match?(ASSEMBLY_PENDING) }
+      { key: 'services', status: pending ? 'check' : 'ok', value: "#{furniture.size} #{furniture.size == 1 ? 'móvel' : 'móveis'}",
+        note: pending ? 'services_pending' : 'services_listed', list: list }
+    end
+
+    # The last quote the team sent says "MONTAGEM/DESMONTAGEM: ✅ Incluso".
+    def quoted_assembly?
+      quote = @conversation.messages.outgoing.where('content ILIKE ?', '%MONTAGEM/DESMONTAGEM%').order(created_at: :desc).first
+      quote.present? && quote.content.to_s.match?(%r{MONTAGEM/DESMONTAGEM:\**\s*✅})
+    rescue StandardError
+      false
+    end
+
     def value_check(budget, evidence)
       source = evidence_message(evidence)
       value = budget.to_s.squish.presence
@@ -217,6 +253,8 @@ module RottaHub
         helpers_destination: move['helpers_destination'].to_i,
         notes: notes(move),
         chat_move_date: move['move_date'].to_s,
+        disassembly_items: move['disassembly_items'].to_s,
+        assembly_items: move['assembly_items'].to_s,
         files: documents.map { |document| { name: document.name, content_type: document.content_type, size: document.size } }
       }
     end

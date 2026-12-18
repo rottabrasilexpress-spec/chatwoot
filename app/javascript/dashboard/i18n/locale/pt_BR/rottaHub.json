@@ -159,7 +159,8 @@
         "collection_window": "Janela de coleta",
         "delivery_date": "Data de entrega",
         "freight_value": "Valor do frete",
-        "items": "Lista de itens"
+        "items": "Lista de itens",
+        "services": "Montagem, desmontagem e ajudantes"
       },
       "NOTES": {
         "client": "O cliente informou no chat.",
@@ -173,7 +174,11 @@
         "unverified": "A IA não achou a mensagem de origem; confira.",
         "count": "{n} itens",
         "audit": "A IA ficou em dúvida.",
-        "window_none": "Nenhuma janela combinada."
+        "window_none": "Nenhuma janela combinada.",
+        "services_none": "Sem montagem, desmontagem nem ajudantes.",
+        "services_listed": "Confira cada móvel com o cliente.",
+        "services_pending": "Há móvel a definir ou pedido ainda não orçado.",
+        "services_missing": "O orçamento tem montagem, mas a conversa não diz quais móveis."
       },
       "AI_SAYS": "IA: {reason}",
       "SHOW_ITEMS": "Ver itens"
