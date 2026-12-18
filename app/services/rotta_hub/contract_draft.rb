@@ -177,7 +177,7 @@ module RottaHub
     def services_check(move)
       list = []
       { 'disassembly_items' => 'Desmontar na origem', 'assembly_items' => 'Montar no destino' }.each do |field, label|
-        move[field].to_s.split(/\n|;\s*/).map { |line| line.sub(/\A[•\-*\s]+/, '').strip }.reject(&:blank?).each do |line|
+        move[field].to_s.split(/\n|;\s*/).map { |line| line.sub(/\A[•\-*\s]+/, '').sub(/\A(?:✅\s*)?sim\s*(?:→|->|:|-)\s*/i, '').strip }.reject(&:blank?).each do |line|
           list << "#{label}: #{line}"
         end
       end

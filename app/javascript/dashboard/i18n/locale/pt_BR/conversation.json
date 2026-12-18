@@ -455,7 +455,15 @@
       "PIN_SIDE": "Fixar na lateral",
       "PIN_SIDE_HINT": "Deixa o perfil ao lado da conversa, para conferir enquanto conversa",
       "OPEN_WINDOW": "Abrir em janela",
-      "PROFILE_TITLE": "Perfil do cliente"
+      "PROFILE_TITLE": "Perfil do cliente",
+      "WINDOW_MINIMIZE": "Minimizar perfil",
+      "WINDOW_MAXIMIZE": "Maximizar perfil",
+      "WINDOW_RESTORE": "Restaurar tamanho",
+      "PASSTHROUGH": "Usar o chat por trás",
+      "PASSTHROUGH_ON": "Chat liberado",
+      "PASSTHROUGH_HINT": "Libera a conversa por trás para rolar e escrever com o perfil aberto",
+      "WINDOW_PILL": "Voltar ao perfil de {name}",
+      "RESIZE_EDGE": "Arraste para mudar o tamanho"
     },
     "VOICE_WIDGET": {
       "INCOMING_CALL": "Chamada recebida",

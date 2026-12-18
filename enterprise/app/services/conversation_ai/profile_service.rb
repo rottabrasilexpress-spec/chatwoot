@@ -72,6 +72,7 @@ class ConversationAi::ProfileService
     extracted, partial = extract_with_fallback(messages, deterministic, original_profile)
     audit = @thorough && !partial ? audit!(extracted, messages) : {}
     profile, changed_fields, name_changed = save_profile(extracted, messages, original_profile, original_name)
+    enqueue_photo_links(profile)
 
     {
       ok: true,
@@ -289,6 +290,11 @@ class ConversationAi::ProfileService
       pediu para montar ou desmontar depois desse orçamento, com " (pedido, ainda não orçado)" no
       fim da linha. Se o cliente pediu montagem ou desmontagem sem dizer quais móveis, escreva uma
       linha "A DEFINIR: " seguida da frase dele. Se ele disse que não precisa, escreva "Não precisa".
+      observations são os avisos operacionais, um por linha, cada linha começando por uma destas
+      categorias e dois-pontos: "Pagamento:", "Acesso:", "Ajudantes:", "Itens especiais:",
+      "Datas:", "Contato:", "Referência:" ou "Outros:" (ex.: "Pagamento: 20% de sinal, 40% na
+      carga, 40% na entrega"; "Acesso: prédio sem elevador, 3º andar"). Frases curtas, sem repetir
+      origem, destino, valor, lista de itens nem montagem, que já têm campo próprio.
       Para cada campo não nulo, informe em evidence uma mensagem existente e uma citação literal
       curta dessa mensagem. A citação precisa ser copiável do conteúdo da mensagem.
       O nome só pode ser alterado quando o nome real estiver explicitamente informado na conversa.
@@ -552,6 +558,15 @@ class ConversationAi::ProfileService
     messages[(last_index + 1)..].to_a.any? { |message| message[:sender] == 'cliente' }
   end
 
+  # Fotos do chat ligadas a cada movel da montagem (em segundo plano, sem atrasar o perfil).
+  def enqueue_photo_links(profile)
+    return if @route_only || (profile['assembly_items'].blank? && profile['disassembly_items'].blank?)
+
+    Rotta::AssemblyPhotoLinkJob.perform_later(@conversation.id)
+  rescue StandardError => e
+    Rails.logger.warn("[ConversationAi::Profile] fotos da montagem: #{e.class}")
+  end
+
   def existing_profile
     attributes = @contact.custom_attributes || {}
     stored = attributes[PROFILE_KEY] || attributes['rottaMoveProfile'] || {}
@@ -572,8 +587,19 @@ class ConversationAi::ProfileService
     return nil if text.blank? || EMPTY_VALUES.include?(text.downcase)
 
     text = clean_route(text) if ROUTE_FIELDS.include?(field)
+    text = clean_furniture(text) if %w[assembly_items disassembly_items].include?(field)
+    return nil if text.blank?
 
     text.truncate(8000)
+  end
+
+  # 18/12: "✅ SIM → guarda-roupa, cama" (Isabela's summary) becomes one piece per line.
+  def clean_furniture(text)
+    lines = text.split(/\n/).flat_map do |line|
+      line = line.sub(/\A[\s•*\-]*/, '').sub(/\A(?:✅\s*)?sim\s*(?:→|->|:|-)\s*/i, '').strip
+      line.include?(',') && !line.match?(/\(.*,.*\)/) && !line.match?(/\Aa definir/i) ? line.split(/\s*,\s*/) : [line]
+    end
+    lines.map(&:strip).reject(&:blank?).map { |line| "• #{line}" }.join("\n")
   end
 
   def normalise_name(value)

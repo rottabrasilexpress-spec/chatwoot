@@ -2,12 +2,26 @@ import { flushPromises, mount } from '@vue/test-utils';
 
 import RottaContactProfile from '../RottaContactProfile.vue';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
+import RottaHubAPI from 'dashboard/api/rottaHub';
 
 const dispatch = vi.fn();
 
-vi.mock('dashboard/composables/store', () => ({
-  useStore: () => ({ dispatch }),
+vi.mock('dashboard/composables/store', async () => {
+  const { ref } = await import('vue');
+  return {
+    useStore: () => ({ dispatch }),
+    useMapGetter: () => ref([]),
+  };
+});
+
+vi.mock('dashboard/api/rottaHub', () => ({
+  default: { quoteCubage: vi.fn() },
 }));
+
+vi.mock(
+  'dashboard/components/widgets/conversation/components/GalleryView.vue',
+  () => ({ default: { template: '<div />' } })
+);
 
 vi.mock('dashboard/composables', () => ({
   useAlert: vi.fn(),
@@ -57,6 +71,49 @@ describe('RottaContactProfile', () => {
       wrapper.find('input[placeholder="Ex.: 25/10/2026"]').element.value
     ).toBe('Entre 20 e 30 dias');
     expect(wrapper.text()).not.toContain('Anexos');
+  });
+
+  it('shows the quote cubage, assembly as yes/no and grouped notes', async () => {
+    RottaHubAPI.quoteCubage.mockResolvedValue({
+      data: {
+        found: true,
+        code: 'RBX-TESTE',
+        cubage: 23.4,
+        vehicle: 'Caminhão 3/4',
+        updated_at: '2026-12-18T12:00:00Z',
+        item_cubage: [{ name: 'Guarda-roupa', quantity: 1, m3: 2.4 }],
+      },
+    });
+    const wrapper = mount(RottaContactProfile, {
+      props: {
+        contact: {
+          id: 7,
+          custom_attributes: {
+            rotta_move_profile: {
+              budget_value: 'R$ 3.991,81',
+              driver_value: 'R$ 1.800,00',
+              disassembly_items:
+                '• Guarda-roupa\n• Cama (pedido, ainda não orçado)',
+              assembly_items: 'Não precisa',
+              observations:
+                'Pagamento: 20% sinal, 40% na carga. Referência da casa: muro azul.',
+            },
+          },
+        },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('23,4 m³');
+    expect(wrapper.text()).toContain('Caminhão 3/4');
+    expect(wrapper.text()).toContain('Fica para a Rotta');
+    expect(wrapper.text()).toContain('Guarda-roupa');
+    expect(wrapper.text()).toContain('pedido, ainda não orçado');
+    const radios = wrapper.findAll('[role="radio"]');
+    expect(radios[0].attributes('aria-checked')).toBe('true');
+    expect(radios[3].attributes('aria-checked')).toBe('true');
+    expect(wrapper.text()).toContain('Pagamento');
+    expect(wrapper.text()).toContain('Referência');
   });
 
   it('fills the profile through the isolated conversation AI action', async () => {

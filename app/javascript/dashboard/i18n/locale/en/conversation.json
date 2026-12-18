@@ -554,7 +554,15 @@
       "PIN_SIDE": "Pin to side",
       "PIN_SIDE_HINT": "Keep the profile beside the conversation",
       "OPEN_WINDOW": "Open as window",
-      "PROFILE_TITLE": "Customer profile"
+      "PROFILE_TITLE": "Customer profile",
+      "WINDOW_MINIMIZE": "Minimize profile",
+      "WINDOW_MAXIMIZE": "Maximize profile",
+      "WINDOW_RESTORE": "Restore size",
+      "PASSTHROUGH": "Use the chat behind",
+      "PASSTHROUGH_ON": "Chat unlocked",
+      "PASSTHROUGH_HINT": "Lets you scroll and type in the conversation with the profile open",
+      "WINDOW_PILL": "Back to {name}'s profile",
+      "RESIZE_EDGE": "Drag to resize"
     },
     "VOICE_WIDGET": {
       "INCOMING_CALL": "Incoming call",

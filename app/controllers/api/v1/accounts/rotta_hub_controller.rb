@@ -13,8 +13,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
-  before_action :set_contact, only: [:contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
+  before_action :ensure_configured, except: [:quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
+  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
   rescue_from RottaHub::Client::Error do |error|
@@ -229,6 +229,15 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { pending: true }, status: :accepted
   rescue ActionController::ParameterMissing, ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # Cubagem e veiculo do ultimo orcamento da calculadora (perfil da mudanca).
+  def quote_cubage
+    data = RottaHub::QuoteCubage.new(@contact).call
+    return render(json: { error: 'Cubagem indisponível agora.' }, status: :bad_gateway) if data.nil?
+
+    response.headers['Cache-Control'] = 'private, no-store'
+    render json: data
   end
 
   # Situacao do RNTRC do motorista (lido na ANTT do pop-up do inventario), pela

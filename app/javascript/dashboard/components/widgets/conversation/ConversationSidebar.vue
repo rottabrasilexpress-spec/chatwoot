@@ -13,7 +13,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 
-defineProps({
+const props = defineProps({
   currentChat: {
     required: true,
     type: Object,
@@ -124,9 +124,161 @@ const closeContactWindow = () =>
     is_contact_sidebar_open: false,
     is_copilot_panel_open: false,
   });
+
+// 18/12 (Kelvin): the profile is a real macOS window: drag it by the title
+// bar, resize it by any edge or corner, minimize it to a pill, fill the
+// screen, and "Usar o chat por trás" leaves the conversation usable behind it.
+const FRAME_KEY = 'rotta.contactWindowFrame';
+const PASS_KEY = 'rotta.contactWindowPassthrough';
+const MIN_W = 560;
+const MIN_H = 420;
+const EDGE = 12;
+const frame = ref({ x: 0, y: 0, w: 0, h: 0 });
+const maximized = ref(false);
+const minimized = ref(false);
+const passthrough = ref(false);
+const moving = ref(false);
+let gesture = null;
+const viewport = () => ({ w: window.innerWidth, h: window.innerHeight });
+const clampFrame = value => {
+  const { w, h } = viewport();
+  const width = Math.min(Math.max(value.w, MIN_W), w - EDGE * 2);
+  const height = Math.min(Math.max(value.h, MIN_H), h - EDGE * 2);
+  return {
+    w: width,
+    h: height,
+    x: Math.min(Math.max(value.x, EDGE), w - width - EDGE),
+    y: Math.min(Math.max(value.y, EDGE), h - height - EDGE),
+  };
+};
+const defaultFrame = () => {
+  const { w, h } = viewport();
+  const width = Math.min(1040, w - EDGE * 2);
+  const height = Math.min(840, h - EDGE * 2);
+  return clampFrame({
+    w: width,
+    h: height,
+    x: Math.round((w - width) / 2),
+    y: Math.round((h - height) / 2),
+  });
+};
+const readStored = (key, fallback) => {
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch (error) {
+    return fallback;
+  }
+};
+const store = (key, value) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    // Private mode: the choice lasts until the page reloads.
+  }
+};
+onMounted(() => {
+  const saved = readStored(FRAME_KEY, null);
+  frame.value = saved?.w ? clampFrame(saved) : defaultFrame();
+  passthrough.value = Boolean(readStored(PASS_KEY, false));
+});
+watch(isWindow, open => {
+  if (open) minimized.value = false;
+});
+const isSmallWindow = computed(() => windowWidth.value < 720);
+const windowStyle = computed(() =>
+  maximized.value || isSmallWindow.value || !frame.value.w
+    ? undefined
+    : {
+        left: `${frame.value.x}px`,
+        top: `${frame.value.y}px`,
+        width: `${frame.value.w}px`,
+        height: `${frame.value.h}px`,
+      }
+);
+const HANDLES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+function onGestureMove(event) {
+  if (!gesture) return;
+  const dx = event.clientX - gesture.x;
+  const dy = event.clientY - gesture.y;
+  const start = gesture.frame;
+  const next = { ...start };
+  if (gesture.kind === 'move') {
+    next.x = start.x + dx;
+    next.y = start.y + dy;
+  } else {
+    const edge = gesture.kind;
+    if (edge.includes('e')) next.w = start.w + dx;
+    if (edge.includes('s')) next.h = start.h + dy;
+    if (edge.includes('w')) {
+      next.w = Math.max(MIN_W, start.w - dx);
+      next.x = start.x + start.w - next.w;
+    }
+    if (edge.includes('n')) {
+      next.h = Math.max(MIN_H, start.h - dy);
+      next.y = start.y + start.h - next.h;
+    }
+  }
+  frame.value = clampFrame(next);
+}
+function stopGesture() {
+  if (!gesture) return;
+  gesture = null;
+  moving.value = false;
+  window.removeEventListener('pointermove', onGestureMove);
+  window.removeEventListener('pointerup', stopGesture);
+  window.removeEventListener('pointercancel', stopGesture);
+  store(FRAME_KEY, frame.value);
+}
+const startGesture = (kind, event) => {
+  if (event.button !== 0 || maximized.value || isSmallWindow.value) return;
+  if (kind === 'move' && event.target.closest('button, a, input')) return;
+  event.preventDefault();
+  gesture = {
+    kind,
+    x: event.clientX,
+    y: event.clientY,
+    frame: { ...frame.value },
+  };
+  moving.value = true;
+  window.addEventListener('pointermove', onGestureMove);
+  window.addEventListener('pointerup', stopGesture);
+  window.addEventListener('pointercancel', stopGesture);
+};
+const toggleMaximize = () => {
+  maximized.value = !maximized.value;
+};
+const minimizeWindow = () => {
+  minimized.value = true;
+};
+const restoreWindow = () => {
+  minimized.value = false;
+};
+const togglePassthrough = () => {
+  passthrough.value = !passthrough.value;
+  store(PASS_KEY, passthrough.value);
+};
+// Like a macOS window, a click outside a floating window does not close it
+// (the edges are thin and a near miss would lose the window). The small
+// screen sheet and the old centered window still close on an outside click.
+const onBackdropDown = () => {
+  if (!passthrough.value && !windowStyle.value) closeContactWindow();
+};
+const contactName = computed(() => props.currentChat?.meta?.sender?.name || '');
+const onViewportResize = () => {
+  if (frame.value.w) frame.value = clampFrame(frame.value);
+};
+onMounted(() => window.addEventListener('resize', onViewportResize));
+onBeforeUnmount(() => {
+  stopGesture();
+  window.removeEventListener('resize', onViewportResize);
+});
 // Esc closes the window unless another dialog or menu above it is open.
 const onWindowKey = event => {
   if (event.key !== 'Escape' || !isWindow.value || event.defaultPrevented)
+    return;
+  if (minimized.value) return;
+  if (passthrough.value && !windowRef.value?.contains(document.activeElement))
     return;
   const above = document.querySelector(
     'dialog[open], .modal-mask, [data-popover-content], .ProseMirror-prompt'
@@ -163,18 +315,30 @@ const closeContactPanel = () => {
     <Transition name="rotta-contact-window">
       <div
         v-if="isWindow"
+        v-show="!minimized"
         class="rotta-contact-window-backdrop"
-        @mousedown.self="closeContactWindow"
+        :class="{ 'is-passthrough': passthrough, 'is-free': !!windowStyle }"
+        @mousedown.self="onBackdropDown"
       >
         <section
           ref="windowRef"
           class="rotta-contact-window"
+          :class="{
+            'is-maximized': maximized && !isSmallWindow,
+            'is-moving': moving,
+            'is-floating': !!windowStyle,
+          }"
+          :style="windowStyle"
           role="dialog"
-          aria-modal="true"
+          :aria-modal="passthrough ? 'false' : 'true'"
           :aria-label="t('CONVERSATION.SIDEBAR.PROFILE_TITLE')"
           tabindex="-1"
         >
-          <header class="rotta-contact-window__bar">
+          <header
+            class="rotta-contact-window__bar"
+            @pointerdown="startGesture('move', $event)"
+            @dblclick="toggleMaximize"
+          >
             <div class="rotta-contact-window__lights">
               <button
                 type="button"
@@ -185,10 +349,64 @@ const closeContactPanel = () => {
               >
                 <span class="i-lucide-x" aria-hidden="true" />
               </button>
+              <button
+                type="button"
+                class="rotta-light rotta-light--min"
+                :aria-label="t('CONVERSATION.SIDEBAR.WINDOW_MINIMIZE')"
+                :title="t('CONVERSATION.SIDEBAR.WINDOW_MINIMIZE')"
+                @click="minimizeWindow"
+              >
+                <span class="i-lucide-minus" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                class="rotta-light rotta-light--max"
+                :aria-label="
+                  maximized
+                    ? t('CONVERSATION.SIDEBAR.WINDOW_RESTORE')
+                    : t('CONVERSATION.SIDEBAR.WINDOW_MAXIMIZE')
+                "
+                :title="
+                  maximized
+                    ? t('CONVERSATION.SIDEBAR.WINDOW_RESTORE')
+                    : t('CONVERSATION.SIDEBAR.WINDOW_MAXIMIZE')
+                "
+                @click="toggleMaximize"
+              >
+                <span
+                  :class="
+                    maximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'
+                  "
+                  aria-hidden="true"
+                />
+              </button>
             </div>
             <p class="rotta-contact-window__title">
               {{ t('CONVERSATION.SIDEBAR.PROFILE_TITLE') }}
             </p>
+            <button
+              type="button"
+              class="rotta-contact-window__pin rotta-contact-window__pass"
+              :class="{ 'is-on': passthrough }"
+              :aria-pressed="passthrough"
+              :title="t('CONVERSATION.SIDEBAR.PASSTHROUGH_HINT')"
+              @click="togglePassthrough"
+            >
+              <span
+                :class="
+                  passthrough
+                    ? 'i-lucide-mouse-pointer-click'
+                    : 'i-lucide-layers'
+                "
+                class="size-4"
+                aria-hidden="true"
+              />
+              {{
+                passthrough
+                  ? t('CONVERSATION.SIDEBAR.PASSTHROUGH_ON')
+                  : t('CONVERSATION.SIDEBAR.PASSTHROUGH')
+              }}
+            </button>
             <button
               type="button"
               class="rotta-contact-window__pin"
@@ -206,9 +424,44 @@ const closeContactPanel = () => {
               :inbox-id="currentChat.inbox_id"
             />
           </div>
+          <template v-if="windowStyle">
+            <span
+              v-for="handle in HANDLES"
+              :key="handle"
+              class="rotta-contact-window__edge"
+              :class="`is-${handle}`"
+              :title="t('CONVERSATION.SIDEBAR.RESIZE_EDGE')"
+              aria-hidden="true"
+              @pointerdown="startGesture(handle, $event)"
+            />
+          </template>
         </section>
       </div>
     </Transition>
+    <button
+      v-if="isWindow && minimized"
+      type="button"
+      class="rotta-contact-pill"
+      :title="t('CONVERSATION.SIDEBAR.WINDOW_PILL', { name: contactName })"
+      @click="restoreWindow"
+    >
+      <span class="rotta-contact-pill__icon" aria-hidden="true">
+        <span class="i-lucide-user-round size-4" />
+      </span>
+      <span class="rotta-contact-pill__text">
+        {{ t('CONVERSATION.SIDEBAR.WINDOW_PILL', { name: contactName }) }}
+      </span>
+      <span
+        class="rotta-contact-pill__close"
+        role="button"
+        tabindex="0"
+        :aria-label="t('CONVERSATION.SIDEBAR.WINDOW_CLOSE')"
+        @click.stop="closeContactWindow"
+        @keydown.enter.stop.prevent="closeContactWindow"
+      >
+        <span class="i-lucide-x size-3.5" aria-hidden="true" />
+      </span>
+    </button>
   </Teleport>
   <div
     v-else
@@ -355,6 +608,225 @@ const closeContactPanel = () => {
 }
 
 .rotta-contact-window__pin:hover {
+  background: rgb(var(--slate-3));
+}
+
+.rotta-contact-window-backdrop.is-free {
+  display: block;
+}
+
+/* "Usar o chat por trás": no veil, clicks go to the conversation. */
+.rotta-contact-window-backdrop.is-passthrough {
+  pointer-events: none;
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.rotta-contact-window-backdrop.is-passthrough .rotta-contact-window {
+  pointer-events: auto;
+}
+
+.rotta-contact-window.is-floating {
+  position: fixed;
+}
+
+.rotta-contact-window {
+  container-type: inline-size;
+}
+
+/* A narrow window has no room for the centered title and both buttons. */
+@container (max-width: 820px) {
+  .rotta-contact-window__title {
+    display: none;
+  }
+}
+
+@container (max-width: 560px) {
+  .rotta-contact-window__pin:not(.rotta-contact-window__pass) {
+    display: none;
+  }
+}
+
+.rotta-contact-window.is-maximized {
+  position: fixed;
+  inset: 0.75rem;
+  width: auto;
+  height: auto;
+}
+
+.rotta-contact-window.is-moving {
+  user-select: none;
+}
+
+.rotta-contact-window__bar {
+  cursor: grab;
+  touch-action: none;
+}
+
+.is-moving .rotta-contact-window__bar {
+  cursor: grabbing;
+}
+
+.rotta-contact-window__bar button {
+  cursor: default;
+}
+
+.rotta-light--min {
+  color: rgb(0 0 0 / 0.55) !important;
+  background: #e7b33f !important;
+}
+
+.rotta-light--max {
+  color: rgb(0 0 0 / 0.55) !important;
+  background: #5ab55a !important;
+}
+
+.rotta-contact-window__lights .rotta-light > span {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.rotta-contact-window__lights:hover .rotta-light > span,
+.rotta-contact-window__lights .rotta-light:focus-visible > span {
+  opacity: 1;
+}
+
+.rotta-contact-window__pass {
+  margin-inline-start: auto;
+}
+
+.rotta-contact-window__pass + .rotta-contact-window__pin {
+  margin-inline-start: 0.5rem;
+}
+
+.rotta-contact-window__pass.is-on {
+  color: #fff;
+  background: #3a6ea5;
+  box-shadow: none;
+}
+
+.rotta-contact-window__pass.is-on:hover {
+  background: #335f8f;
+}
+
+.rotta-contact-window__edge {
+  position: absolute;
+  z-index: 20;
+  touch-action: none;
+}
+
+.rotta-contact-window__edge.is-n,
+.rotta-contact-window__edge.is-s {
+  inset-inline: 14px;
+  height: 7px;
+  cursor: ns-resize;
+}
+
+.rotta-contact-window__edge.is-n {
+  top: -3px;
+}
+
+.rotta-contact-window__edge.is-s {
+  bottom: -3px;
+}
+
+.rotta-contact-window__edge.is-e,
+.rotta-contact-window__edge.is-w {
+  inset-block: 14px;
+  width: 7px;
+  cursor: ew-resize;
+}
+
+.rotta-contact-window__edge.is-e {
+  right: -3px;
+}
+
+.rotta-contact-window__edge.is-w {
+  left: -3px;
+}
+
+/* Corners sit inside the rounded edge, or the clip would hide them. */
+.rotta-contact-window__edge.is-ne,
+.rotta-contact-window__edge.is-nw,
+.rotta-contact-window__edge.is-se,
+.rotta-contact-window__edge.is-sw {
+  width: 18px;
+  height: 18px;
+}
+
+.rotta-contact-window__edge.is-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.rotta-contact-window__edge.is-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.rotta-contact-window__edge.is-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.rotta-contact-window__edge.is-se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.rotta-contact-pill {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 4.5rem;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 2.5rem));
+  height: 2.75rem;
+  padding: 0 0.5rem 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: rgb(var(--slate-12));
+  background: rgb(var(--solid-1));
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 1px rgb(var(--slate-12) / 0.1),
+    0 12px 30px rgb(0 0 0 / 0.2);
+}
+
+.rotta-contact-pill__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: #fff;
+  background: #b5643c;
+  border-radius: 999px;
+}
+
+.rotta-contact-pill__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rotta-contact-pill__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  color: rgb(var(--slate-11));
+  border-radius: 999px;
+}
+
+.rotta-contact-pill__close:hover {
   background: rgb(var(--slate-3));
 }
 

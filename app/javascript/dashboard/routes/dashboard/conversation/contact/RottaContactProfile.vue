@@ -3,8 +3,11 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, reactive, ref, watch } from 'vue';
 import { useAlert } from 'dashboard/composables';
-import { useStore } from 'dashboard/composables/store';
+import { useMapGetter, useStore } from 'dashboard/composables/store';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
+import RottaHubAPI from 'dashboard/api/rottaHub';
+import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
+import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 
@@ -220,6 +223,216 @@ const fillWithAi = async () => {
     isFillingWithAi.value = false;
   }
 };
+
+// ---------- 18/12 (Kelvin): perfil visual ----------
+const fold = text =>
+  String(text || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const parseMoney = value => {
+  const digits = String(value || '').replace(/[^\d,.-]/g, '');
+  if (!digits) return null;
+  const normalised = digits.includes(',')
+    ? digits.replace(/\./g, '').replace(',', '.')
+    : digits;
+  const number = Number.parseFloat(normalised);
+  return Number.isFinite(number) && number > 0 ? number : null;
+};
+const formatMoney = value =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+    value
+  );
+const margin = computed(() => {
+  const freight = parseMoney(form.budget_value);
+  const driver = parseMoney(form.driver_value);
+  if (!freight || !driver) return null;
+  return {
+    value: freight - driver,
+    percent: ((freight - driver) / freight) * 100,
+  };
+});
+
+// Cubagem e veiculo do ultimo orcamento da calculadora.
+const quote = ref(null);
+const quoteState = ref('idle');
+const loadQuote = async () => {
+  const id = props.contact?.id;
+  if (!id) return;
+  quoteState.value = 'loading';
+  try {
+    const { data } = await RottaHubAPI.quoteCubage(id);
+    if (props.contact?.id !== id) return;
+    quote.value = data?.found ? data : null;
+    quoteState.value = 'ready';
+  } catch (error) {
+    if (props.contact?.id === id) quoteState.value = 'error';
+  }
+};
+watch(() => props.contact?.id, loadQuote, { immediate: true });
+const formatM3 = value =>
+  `${Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m³`;
+const quoteDate = computed(() => {
+  const at = quote.value?.updated_at;
+  if (!at) return '';
+  const date = new Date(at);
+  return Number.isNaN(date.getTime())
+    ? ''
+    : new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+      }).format(date);
+});
+const itemCubage = computed(() =>
+  (quote.value?.item_cubage || [])
+    .filter(row => row && row.name)
+    .sort((a, b) => Number(b.m3) - Number(a.m3))
+);
+
+// Montagem e desmontagem: Sim / Nao, um movel por linha, fotos do chat por movel.
+const NOT_NEEDED = 'Não precisa';
+const assemblyMode = field => {
+  const value = String(form[field] || '').trim();
+  if (!value) return '';
+  return /^n[ãa]o precisa/i.test(value) ? 'no' : 'yes';
+};
+const editingAssembly = reactive({
+  disassembly_items: false,
+  assembly_items: false,
+});
+const setAssemblyMode = (field, mode) => {
+  if (mode === 'no') {
+    form[field] = NOT_NEEDED;
+    editingAssembly[field] = false;
+  } else if (assemblyMode(field) !== 'yes') {
+    form[field] = '';
+    editingAssembly[field] = true;
+  }
+  markDirty();
+};
+const assemblyLines = field =>
+  String(form[field] || '')
+    .split('\n')
+    .map(line => line.replace(/^[\s•*-]*/, '').trim())
+    .filter(line => line && !/^n[ãa]o precisa/i.test(line))
+    .map(line => {
+      const quantity = line.match(/^\[(\d+)\]\s*/);
+      const rest = quantity ? line.slice(quantity[0].length) : line;
+      const note = rest.match(/\s*\(([^)]*)\)\s*$/);
+      const name = note ? rest.slice(0, note.index).trim() : rest;
+      return {
+        line,
+        name,
+        quantity: quantity ? Number(quantity[1]) : 1,
+        note: note ? note[1] : '',
+        pending: assemblyPending(line),
+      };
+    });
+
+const chatAttachments = useMapGetter('getSelectedChatAttachments');
+const photoLinks = computed(() => {
+  const stored = props.contact?.custom_attributes?.rotta_assembly_photos;
+  return stored && typeof stored.links === 'object' ? stored.links : {};
+});
+const photosFor = name => {
+  const key = fold(name);
+  const ids = Object.entries(photoLinks.value)
+    .filter(([, link]) => fold(link?.item) === key)
+    .map(([id]) => Number(id));
+  if (!ids.length) return [];
+  return (chatAttachments.value || []).filter(
+    attachment =>
+      ids.includes(Number(attachment.id)) && attachment.file_type === 'image'
+  );
+};
+const photoUrl = attachment =>
+  sameOriginStorageUrl(attachment.thumb_url || attachment.data_url);
+const galleryAttachment = ref(null);
+const galleryAll = ref([]);
+const openPhoto = (attachment, all) => {
+  galleryAll.value = all;
+  galleryAttachment.value = attachment;
+};
+
+// Observacoes em grupos coloridos.
+const NOTE_GROUPS = [
+  {
+    key: 'Pagamento',
+    tone: 'green',
+    icon: 'i-lucide-wallet',
+    test: /pag|sinal|pix|parcel|entrada|\d+\s*%|cart[aã]o|boleto|dep[oó]sito/i,
+  },
+  {
+    key: 'Acesso',
+    tone: 'orange',
+    icon: 'i-lucide-door-open',
+    test: /escada|elevador|andar|pr[eé]dio|estreit|port[aã]o|acesso|estacion|condom|garagem|rampa/i,
+  },
+  {
+    key: 'Ajudantes',
+    tone: 'blue',
+    icon: 'i-lucide-users',
+    test: /ajudante|irm[aã]o|cliente carrega|por conta do cliente/i,
+  },
+  {
+    key: 'Itens especiais',
+    tone: 'purple',
+    icon: 'i-lucide-package-open',
+    test: /moto|piano|fr[aá]gil|vidro|carro|ve[ií]culo|pet|animal|planta|aqu[aá]rio|cofre|item especial|taxa/i,
+  },
+  {
+    key: 'Datas',
+    tone: 'teal',
+    icon: 'i-lucide-calendar-days',
+    test: /\bdata\b|\bdia \d|prazo|janela|semana|hor[aá]rio|manh[aã]|tarde/i,
+  },
+  {
+    key: 'Referência',
+    tone: 'clay',
+    icon: 'i-lucide-map-pin',
+    test: /refer[eê]ncia|muro|ao lado|em frente|perto d|cor (azul|branc|verde|amarel)/i,
+  },
+  {
+    key: 'Contato',
+    tone: 'indigo',
+    icon: 'i-lucide-phone',
+    test: /telefone|whats|contato|ligar|e-mail|recebe a mudan|respons[aá]vel/i,
+  },
+];
+const OTHER_GROUP = {
+  key: 'Outros',
+  tone: 'gray',
+  icon: 'i-lucide-sticky-note',
+};
+const editingNotes = ref(false);
+const noteGroups = computed(() => {
+  const text = String(form.observations || '').trim();
+  if (!text) return [];
+  const pieces = text
+    .split(/\n+/)
+    .flatMap(line => line.split(/(?<=[.;!])\s+(?=[A-ZÁÉÍÓÚÂÊÔÃÕÇ])/))
+    .map(piece => piece.replace(/^[\s•*-]+/, '').trim())
+    .filter(Boolean);
+  const groups = new Map();
+  pieces.forEach(piece => {
+    const labelled = piece.match(/^([A-Za-zÀ-ÿ ]{3,24}):\s*(.+)$/);
+    const label = labelled ? fold(labelled[1]) : '';
+    let group = labelled
+      ? [...NOTE_GROUPS, OTHER_GROUP].find(g => label.startsWith(fold(g.key)))
+      : null;
+    const body = group && label === fold(group.key) ? labelled[2] : piece;
+    group = group || NOTE_GROUPS.find(g => g.test.test(body)) || OTHER_GROUP;
+    if (!groups.has(group.key)) groups.set(group.key, { ...group, lines: [] });
+    groups.get(group.key).lines.push(body.replace(/[.;]\s*$/, ''));
+  });
+  const order = [...NOTE_GROUPS, OTHER_GROUP].map(g => g.key);
+  return [...groups.values()].sort(
+    (a, b) => order.indexOf(a.key) - order.indexOf(b.key)
+  );
+});
 </script>
 
 <template>
@@ -230,7 +443,9 @@ const fillWithAi = async () => {
     <div class="rotta-contact-profile__header">
       <div>
         <h3 id="rotta-contact-profile-title">Perfil da mudança</h3>
-        <p>Dados operacionais deste contato.</p>
+        <p>
+          A IA atualiza a cada mensagem nova. O que a equipe digita aqui vale.
+        </p>
       </div>
       <button
         type="button"
@@ -253,74 +468,104 @@ const fillWithAi = async () => {
       @submit.prevent="save"
       @input="markDirty"
     >
-      <div class="rotta-contact-profile__grid">
-        <label class="rotta-contact-profile__field">
-          <span>Origem</span>
-          <input
-            v-model="form.origin"
-            type="text"
-            placeholder="Cidade/UF"
-            autocomplete="address-level2"
-          />
-        </label>
-        <label class="rotta-contact-profile__field">
-          <span>Destino</span>
-          <input
-            v-model="form.destination"
-            type="text"
-            placeholder="Cidade/UF"
-            autocomplete="address-level2"
-          />
-        </label>
-        <label class="rotta-contact-profile__field">
-          <span>Data da mudança</span>
-          <input
-            v-model="form.move_date"
-            type="text"
-            placeholder="Ex.: 25/10/2026"
-          />
-        </label>
-        <label class="rotta-contact-profile__field">
-          <span>Valor</span>
+      <!-- Valores e cubagem: o que se olha primeiro -->
+      <div class="rp-hero">
+        <label class="rp-tile rp-tile--freight">
+          <span class="rp-tile__label">
+            <span class="i-lucide-truck size-3.5" aria-hidden="true" />
+            Valor do transporte
+          </span>
           <input
             v-model="form.budget_value"
+            class="rp-tile__money"
             type="text"
             inputmode="decimal"
-            placeholder="R$ 2.500,00"
+            placeholder="R$ 0,00"
           />
+          <small v-if="margin" class="rp-tile__foot">
+            Fica para a Rotta {{ formatMoney(margin.value) }} ·
+            {{ Math.round(margin.percent) }}%
+          </small>
+          <small v-else class="rp-tile__foot">
+            Último valor enviado ao cliente
+          </small>
         </label>
-        <label class="rotta-contact-profile__field">
-          <span>Valor do motorista</span>
+        <label class="rp-tile rp-tile--driver">
+          <span class="rp-tile__label">
+            <span class="i-lucide-handshake size-3.5" aria-hidden="true" />
+            Valor do motorista
+          </span>
           <input
             v-model="form.driver_value"
+            class="rp-tile__money rp-tile__money--small"
             type="text"
             inputmode="decimal"
-            placeholder="R$ 1.800,00"
+            placeholder="R$ 0,00"
             title="Valor fechado com o motorista. Fica só no chat: não vai para o contrato nem para o inventário."
           />
+          <small class="rp-tile__foot">
+            <span class="i-lucide-lock size-3" aria-hidden="true" />
+            Só no chat, nunca no contrato
+          </small>
         </label>
-      </div>
-      <p class="rotta-contact-profile__hint">
-        O valor do motorista fica só aqui no chat. Não aparece no contrato nem
-        no inventário.
-      </p>
-      <div class="rotta-contact-profile__maps">
-        <GoogleMapsButton
-          :origin="mapOrigin"
-          :destination="mapDestination"
-          :title="contact.name"
-          label="Ver rota no Google Maps"
-        />
+        <div class="rp-tile rp-tile--cube">
+          <span class="rp-tile__label">
+            <span class="i-lucide-box size-3.5" aria-hidden="true" />
+            Cubagem
+          </span>
+          <template v-if="quote && quote.cubage">
+            <strong class="rp-tile__cube">{{ formatM3(quote.cubage) }}</strong>
+            <small class="rp-tile__foot">
+              {{ quote.vehicle || 'Veículo a definir' }}
+              <span v-if="quoteDate">
+                · {{ quote.code }} de {{ quoteDate }}
+              </span>
+            </small>
+          </template>
+          <template v-else>
+            <strong class="rp-tile__cube is-empty">—</strong>
+            <small class="rp-tile__foot">
+              {{
+                quoteState === 'loading'
+                  ? 'Buscando na calculadora…'
+                  : quoteState === 'error'
+                    ? 'Calculadora fora do ar agora'
+                    : 'Sem orçamento da calculadora'
+              }}
+            </small>
+          </template>
+        </div>
       </div>
 
-      <div class="rotta-contact-profile__field">
-        <label for="rotta-origin-address">Endereço completo de coleta</label>
-        <div class="rotta-contact-profile__with-map">
+      <!-- Rota: cidade, endereço completo e mapa na mesma linha -->
+      <section class="rp-card" aria-labelledby="rp-route-title">
+        <header class="rp-card__head">
+          <h4 id="rp-route-title">Rota</h4>
+          <GoogleMapsButton
+            :origin="mapOrigin"
+            :destination="mapDestination"
+            :title="contact.name"
+            label="Ver rota"
+          />
+        </header>
+        <div class="rp-stop rp-stop--origin">
+          <span class="rp-stop__dot" aria-hidden="true" />
+          <span class="rp-stop__label">Coleta</span>
+          <input
+            v-model="form.origin"
+            class="rp-stop__city"
+            type="text"
+            aria-label="Coleta: cidade"
+            placeholder="Cidade/UF"
+            autocomplete="address-level2"
+          />
           <input
             id="rotta-origin-address"
             v-model="form.origin_address"
+            class="rp-stop__address"
             type="text"
-            placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+            aria-label="Endereço completo de coleta"
+            placeholder="Rua, número, bairro, cidade/UF, CEP"
             autocomplete="off"
           />
           <GoogleMapsButton
@@ -329,17 +574,24 @@ const fillWithAi = async () => {
             :title="`Coleta · ${contact.name || ''}`"
           />
         </div>
-      </div>
-      <div class="rotta-contact-profile__field">
-        <label for="rotta-destination-address">
-          Endereço completo de entrega
-        </label>
-        <div class="rotta-contact-profile__with-map">
+        <div class="rp-stop rp-stop--destination">
+          <span class="rp-stop__dot" aria-hidden="true" />
+          <span class="rp-stop__label">Entrega</span>
+          <input
+            v-model="form.destination"
+            class="rp-stop__city"
+            type="text"
+            aria-label="Entrega: cidade"
+            placeholder="Cidade/UF"
+            autocomplete="address-level2"
+          />
           <input
             id="rotta-destination-address"
             v-model="form.destination_address"
+            class="rp-stop__address"
             type="text"
-            placeholder="Rua, número, complemento, bairro, cidade/UF, CEP"
+            aria-label="Endereço completo de entrega"
+            placeholder="Rua, número, bairro, cidade/UF, CEP"
             autocomplete="off"
           />
           <GoogleMapsButton
@@ -348,39 +600,72 @@ const fillWithAi = async () => {
             :title="`Entrega · ${contact.name || ''}`"
           />
         </div>
-      </div>
-      <label class="rotta-contact-profile__field">
-        <span>Janela de coleta</span>
-        <input
-          v-model="form.collection_window"
-          type="text"
-          placeholder="Ex.: entre 27 e 31/12, ou só no dia 29/12"
-          autocomplete="off"
-        />
-      </label>
-
-      <label class="rotta-contact-profile__field">
-        <span>Lista de itens</span>
-        <textarea
-          v-model="form.items"
-          rows="3"
-          placeholder="Móveis, caixas e demais itens da mudança"
-        />
-      </label>
-
-      <section
-        class="rotta-contact-profile__services"
-        aria-labelledby="rotta-contact-services-title"
-      >
-        <div class="rotta-contact-profile__section-heading">
-          <div>
-            <h4 id="rotta-contact-services-title">Serviços</h4>
-            <p>Ajudantes e itens de montagem.</p>
-          </div>
+        <div class="rotta-contact-profile__grid">
+          <label class="rotta-contact-profile__field">
+            <span>Data da mudança</span>
+            <input
+              v-model="form.move_date"
+              type="text"
+              placeholder="Ex.: 25/10/2026"
+            />
+          </label>
+          <label class="rotta-contact-profile__field">
+            <span>Janela de coleta</span>
+            <input
+              v-model="form.collection_window"
+              type="text"
+              placeholder="Ex.: entre 27 e 31/12, ou só no dia 29/12"
+              autocomplete="off"
+            />
+          </label>
         </div>
+      </section>
 
-        <div class="rotta-contact-profile__helpers">
-          <div class="rotta-contact-profile__helper">
+      <!-- Itens e cubagem por item -->
+      <section class="rp-card" aria-labelledby="rp-items-title">
+        <header class="rp-card__head">
+          <h4 id="rp-items-title">Lista de itens</h4>
+          <span v-if="quote && quote.cubage" class="rp-chip">
+            {{ formatM3(quote.cubage) }} no total
+          </span>
+        </header>
+        <label class="rotta-contact-profile__field">
+          <textarea
+            v-model="form.items"
+            rows="4"
+            aria-label="Lista de itens"
+            placeholder="Móveis, caixas e demais itens da mudança"
+          />
+        </label>
+        <details v-if="itemCubage.length" class="rp-cube">
+          <summary>
+            <span class="i-lucide-ruler size-3.5" aria-hidden="true" />
+            Cubagem por item ({{ itemCubage.length }})
+          </summary>
+          <ul>
+            <li v-for="row in itemCubage" :key="row.name">
+              <span class="rp-cube__qty">{{ row.quantity }}×</span>
+              <span class="rp-cube__name">
+                {{ row.name }}
+                <em v-if="row.estimated">estimado</em>
+              </span>
+              <span class="rp-cube__m3">{{ formatM3(row.m3) }}</span>
+            </li>
+          </ul>
+        </details>
+        <p v-else-if="quote && quote.cubage" class="rp-hint">
+          A cubagem de cada item aparece a partir do próximo orçamento da
+          calculadora.
+        </p>
+      </section>
+
+      <!-- Serviços -->
+      <section class="rp-card" aria-labelledby="rotta-contact-services-title">
+        <header class="rp-card__head">
+          <h4 id="rotta-contact-services-title">Serviços</h4>
+        </header>
+        <div class="rp-helpers">
+          <div class="rp-helper">
             <span>Ajudantes na origem</span>
             <div class="rotta-contact-profile__stepper">
               <button
@@ -401,8 +686,7 @@ const fillWithAi = async () => {
               </button>
             </div>
           </div>
-
-          <div class="rotta-contact-profile__helper">
+          <div class="rp-helper">
             <span>Ajudantes no destino</span>
             <div class="rotta-contact-profile__stepper">
               <button
@@ -425,46 +709,166 @@ const fillWithAi = async () => {
           </div>
         </div>
 
-        <div class="rotta-contact-profile__grid">
-          <label
-            class="rotta-contact-profile__field"
-            :class="{ 'is-pending': assemblyPending(form.disassembly_items) }"
-          >
-            <span>Desmontar na origem</span>
-            <textarea
-              v-model="form.disassembly_items"
-              rows="3"
-              placeholder="Um móvel por linha"
-            />
-            <small v-if="assemblyPending(form.disassembly_items)">
-              Falta dizer quais móveis ou orçar o pedido novo.
-            </small>
-          </label>
-          <label
-            class="rotta-contact-profile__field"
-            :class="{ 'is-pending': assemblyPending(form.assembly_items) }"
-          >
-            <span>Montar no destino</span>
-            <textarea
-              v-model="form.assembly_items"
-              rows="3"
-              placeholder="Um móvel por linha"
-            />
-            <small v-if="assemblyPending(form.assembly_items)">
-              Falta dizer quais móveis ou orçar o pedido novo.
-            </small>
-          </label>
+        <div
+          v-for="block in [
+            {
+              field: 'disassembly_items',
+              title: 'Desmontar na origem',
+              icon: 'i-lucide-hammer',
+            },
+            {
+              field: 'assembly_items',
+              title: 'Montar no destino',
+              icon: 'i-lucide-wrench',
+            },
+          ]"
+          :key="block.field"
+          class="rp-asm"
+          :class="{ 'is-pending': assemblyPending(form[block.field]) }"
+        >
+          <div class="rp-asm__head">
+            <span class="rp-asm__title">
+              <span :class="block.icon" class="size-4" aria-hidden="true" />
+              {{ block.title }}
+            </span>
+            <div class="rp-seg" role="radiogroup" :aria-label="block.title">
+              <button
+                type="button"
+                role="radio"
+                :aria-checked="assemblyMode(block.field) === 'yes'"
+                :class="{ 'is-on': assemblyMode(block.field) === 'yes' }"
+                @click="setAssemblyMode(block.field, 'yes')"
+              >
+                Sim
+              </button>
+              <button
+                type="button"
+                role="radio"
+                :aria-checked="assemblyMode(block.field) === 'no'"
+                :class="{ 'is-on is-no': assemblyMode(block.field) === 'no' }"
+                @click="setAssemblyMode(block.field, 'no')"
+              >
+                Não
+              </button>
+            </div>
+          </div>
+          <template v-if="assemblyMode(block.field) === 'yes'">
+            <ul
+              v-if="
+                !editingAssembly[block.field] &&
+                assemblyLines(block.field).length
+              "
+              class="rp-asm__list"
+            >
+              <li
+                v-for="piece in assemblyLines(block.field)"
+                :key="piece.line"
+                :class="{ 'is-pending': piece.pending }"
+              >
+                <div class="rp-asm__item">
+                  <span class="rp-asm__name">
+                    <b v-if="piece.quantity > 1">{{ piece.quantity }}×</b>
+                    {{ piece.name }}
+                  </span>
+                  <span v-if="piece.note" class="rp-asm__note">{{
+                    piece.note
+                  }}</span>
+                </div>
+                <div v-if="photosFor(piece.name).length" class="rp-asm__photos">
+                  <button
+                    v-for="photo in photosFor(piece.name)"
+                    :key="photo.id"
+                    type="button"
+                    class="rp-asm__photo"
+                    :title="`Foto do cliente: ${piece.name}`"
+                    @click="openPhoto(photo, photosFor(piece.name))"
+                  >
+                    <img
+                      :src="photoUrl(photo)"
+                      :alt="piece.name"
+                      loading="lazy"
+                    />
+                  </button>
+                </div>
+                <span v-else class="rp-asm__nophoto">Sem foto no chat</span>
+              </li>
+            </ul>
+            <label
+              v-if="
+                editingAssembly[block.field] ||
+                !assemblyLines(block.field).length
+              "
+              class="rotta-contact-profile__field"
+              :class="{ 'is-pending': assemblyPending(form[block.field]) }"
+            >
+              <textarea
+                v-model="form[block.field]"
+                rows="3"
+                :aria-label="block.title"
+                placeholder="Um móvel por linha"
+              />
+            </label>
+            <div class="rp-asm__foot">
+              <small v-if="assemblyPending(form[block.field])">
+                Falta dizer quais móveis ou orçar o pedido novo.
+              </small>
+              <button
+                type="button"
+                class="rp-link"
+                @click="
+                  editingAssembly[block.field] = !editingAssembly[block.field]
+                "
+              >
+                {{
+                  editingAssembly[block.field] ? 'Ver lista' : 'Editar móveis'
+                }}
+              </button>
+            </div>
+          </template>
+          <p v-else-if="!assemblyMode(block.field)" class="rp-hint">
+            Não informado na conversa.
+          </p>
         </div>
       </section>
 
-      <label class="rotta-contact-profile__field">
-        <span>Observações</span>
-        <textarea
-          v-model="form.observations"
-          rows="3"
-          placeholder="Informações importantes sobre o contato"
-        />
-      </label>
+      <!-- Observações em grupos -->
+      <section class="rp-card" aria-labelledby="rp-notes-title">
+        <header class="rp-card__head">
+          <h4 id="rp-notes-title">Observações</h4>
+          <button
+            v-if="noteGroups.length"
+            type="button"
+            class="rp-link"
+            @click="editingNotes = !editingNotes"
+          >
+            {{ editingNotes ? 'Ver em grupos' : 'Editar texto' }}
+          </button>
+        </header>
+        <div v-if="noteGroups.length && !editingNotes" class="rp-notes">
+          <article
+            v-for="group in noteGroups"
+            :key="group.key"
+            class="rp-note"
+            :class="`is-${group.tone}`"
+          >
+            <h5>
+              <span :class="group.icon" class="size-3.5" aria-hidden="true" />
+              {{ group.key }}
+            </h5>
+            <ul>
+              <li v-for="line in group.lines" :key="line">{{ line }}</li>
+            </ul>
+          </article>
+        </div>
+        <label v-else class="rotta-contact-profile__field">
+          <textarea
+            v-model="form.observations"
+            rows="4"
+            aria-label="Observações"
+            placeholder="Uma informação por linha. Ex.: Pagamento: 20% de sinal"
+          />
+        </label>
+      </section>
 
       <div class="rotta-contact-profile__footer">
         <span v-if="isDirty" class="rotta-contact-profile__dirty">
@@ -488,27 +892,33 @@ const fillWithAi = async () => {
       class="rotta-contact-profile__activity"
       aria-labelledby="rotta-contact-activity-title"
     >
-      <div class="rotta-contact-profile__section-heading">
-        <div>
-          <h4 id="rotta-contact-activity-title">Informações do contato</h4>
-          <p>Dados registrados pelo Chatwoot e pela UAZAPI.</p>
-        </div>
-      </div>
+      <h4 id="rotta-contact-activity-title" class="rp-activity-title">
+        Informações do contato
+      </h4>
       <dl class="rotta-contact-profile__metadata">
         <div>
-          <dt>Primeiro contato registrado</dt>
+          <dt>Primeiro contato</dt>
           <dd>{{ formatDate(contact.created_at) }}</dd>
         </div>
         <div>
-          <dt>Última atividade registrada</dt>
+          <dt>Última atividade</dt>
           <dd>{{ formatDate(contact.last_activity_at) }}</dd>
         </div>
         <div>
-          <dt>Última visualização no WhatsApp</dt>
+          <dt>Visto no WhatsApp</dt>
           <dd>{{ formatDate(whatsappLastSeen) }}</dd>
         </div>
       </dl>
     </section>
+
+    <GalleryView
+      v-if="galleryAttachment"
+      :show="Boolean(galleryAttachment)"
+      :attachment="galleryAttachment"
+      :all-attachments="galleryAll"
+      @close="galleryAttachment = null"
+      @update:show="value => !value && (galleryAttachment = null)"
+    />
   </section>
 </template>
 
@@ -685,8 +1095,8 @@ const fillWithAi = async () => {
   line-height: 1.3;
 }
 
-:global(.dark) .rotta-contact-profile__field.is-pending > span,
-:global(.dark) .rotta-contact-profile__field > small {
+:global(.dark .rotta-contact-profile__field.is-pending > span),
+:global(.dark .rotta-contact-profile__field > small) {
   color: rgb(240 190 110);
 }
 
@@ -877,6 +1287,647 @@ const fillWithAi = async () => {
   font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* ---------- 18/12: perfil visual (macOS inset groups) ---------- */
+.rp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.rp-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.625rem 0.75rem;
+  @apply bg-n-alpha-1;
+  border-radius: 0.75rem;
+}
+
+.rp-tile--freight {
+  background: linear-gradient(
+    160deg,
+    rgb(181 100 60 / 0.16),
+    rgb(181 100 60 / 0.07)
+  );
+  box-shadow: inset 0 0 0 1px rgb(181 100 60 / 0.22);
+}
+
+.rp-tile__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  @apply text-n-slate-11;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.rp-tile--freight .rp-tile__label {
+  color: #9a5230;
+}
+
+/* The global input rule is very specific: the big money fields need !important. */
+.rotta-contact-profile .rp-tile input.rp-tile__money {
+  width: 100% !important;
+  min-width: 0;
+  height: 2.25rem !important;
+  margin: 0 0 0 -0.3rem !important;
+  padding: 0 0.3rem !important;
+  @apply text-n-slate-12;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 0.5rem !important;
+  box-shadow: none !important;
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.rotta-contact-profile .rp-tile--freight input.rp-tile__money {
+  color: #8a4527;
+}
+
+.rotta-contact-profile .rp-tile input.rp-tile__money--small {
+  font-size: 1.125rem !important;
+}
+
+.rotta-contact-profile .rp-tile input.rp-tile__money:hover {
+  background: rgb(var(--slate-12) / 0.05) !important;
+}
+
+.rotta-contact-profile .rp-tile input.rp-tile__money:focus {
+  @apply bg-n-solid-1;
+  border-color: rgb(var(--brand)) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16) !important;
+}
+
+.rp-tile__cube {
+  @apply text-n-slate-12;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 2.25rem;
+}
+
+.rp-tile__cube.is-empty {
+  @apply text-n-slate-9;
+}
+
+.rp-tile__foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  @apply text-n-slate-10;
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-tile--freight .rp-tile__foot {
+  color: #8a5a42;
+}
+
+.rp-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 0.75rem;
+  @apply bg-n-solid-2 border border-n-weak;
+  border-radius: 0.875rem;
+}
+
+.rp-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 1.75rem;
+}
+
+.rp-card__head h4 {
+  margin: 0;
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.rp-chip {
+  padding: 0.15rem 0.55rem;
+  @apply text-n-slate-11 bg-n-alpha-2;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paradas da rota: bolinha verde (coleta) e vermelha (entrega), uma linha cada. */
+.rp-stop {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.75rem 3.6rem minmax(7rem, 0.55fr) minmax(0, 1.45fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.rp-stop__dot {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 999px;
+}
+
+.rp-stop--origin .rp-stop__dot {
+  background: #3f8f5a;
+  box-shadow: 0 0 0 3px rgb(63 143 90 / 0.18);
+}
+
+.rp-stop--destination .rp-stop__dot {
+  background: #c8453b;
+  box-shadow: 0 0 0 3px rgb(200 69 59 / 0.18);
+}
+
+.rp-stop--origin::after {
+  position: absolute;
+  top: calc(50% + 0.55rem);
+  left: 0.27rem;
+  height: 1.3rem;
+  width: 2px;
+  content: '';
+  background: repeating-linear-gradient(
+    to bottom,
+    rgb(var(--slate-8)) 0 3px,
+    transparent 3px 6px
+  );
+}
+
+.rp-stop__label {
+  @apply text-n-slate-11;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.rotta-contact-profile .rp-stop input.rp-stop__city,
+.rotta-contact-profile .rp-stop input.rp-stop__address {
+  width: 100%;
+  min-width: 0;
+  height: 2.125rem;
+  margin: 0;
+  padding: 0.4rem 0.65rem;
+  @apply text-n-slate-12 bg-n-alpha-1;
+  border: 1px solid transparent;
+  border-radius: 0.5625rem;
+  font-size: 0.8125rem;
+}
+
+.rotta-contact-profile .rp-stop input.rp-stop__city {
+  font-weight: 600;
+}
+
+.rotta-contact-profile .rp-stop input.rp-stop__address {
+  @apply text-n-slate-11;
+}
+
+.rotta-contact-profile .rp-stop input:focus {
+  @apply bg-n-solid-1;
+  border-color: rgb(var(--brand));
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(var(--brand) / 0.16);
+}
+
+.rp-cube {
+  @apply bg-n-alpha-1;
+  border-radius: 0.625rem;
+}
+
+.rp-cube summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.7rem;
+  @apply text-n-slate-11;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rp-cube summary::after {
+  margin-inline-start: auto;
+  content: '›';
+  font-size: 0.95rem;
+  transition: transform 0.15s ease;
+}
+
+.rp-cube[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.rp-cube ul {
+  max-height: 14rem;
+  margin: 0;
+  padding: 0 0.7rem 0.5rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.rp-cube li {
+  display: grid;
+  grid-template-columns: 2.2rem minmax(0, 1fr) auto;
+  gap: 0.4rem;
+  padding: 0.3rem 0;
+  @apply border-t border-n-weak text-n-slate-12;
+  font-size: 0.75rem;
+}
+
+.rp-cube__qty,
+.rp-cube__m3 {
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-cube__qty {
+  @apply text-n-slate-10;
+}
+
+.rp-cube__m3 {
+  font-weight: 600;
+}
+
+.rp-cube__name em {
+  margin-inline-start: 0.3rem;
+  color: #a86812;
+  font-size: 0.6875rem;
+  font-style: normal;
+}
+
+.rp-hint {
+  margin: 0;
+  @apply text-n-slate-10;
+  font-size: 0.72rem;
+}
+
+.rp-helpers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.rp-helper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.7rem;
+  @apply bg-n-alpha-1 text-n-slate-12;
+  border-radius: 0.625rem;
+  font-size: 0.78rem;
+}
+
+.rp-asm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.625rem 0.7rem;
+  @apply bg-n-alpha-1;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+}
+
+.rp-asm.is-pending {
+  background: rgb(245 176 66 / 0.12);
+  border-color: rgb(214 148 40 / 0.45);
+}
+
+.rp-asm__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rp-asm__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* Controle segmentado do macOS: Sim | Não */
+.rp-seg {
+  display: inline-flex;
+  padding: 2px;
+  @apply bg-n-alpha-2;
+  border-radius: 0.5rem;
+}
+
+.rp-seg button {
+  min-width: 3rem;
+  height: 1.625rem;
+  padding: 0 0.7rem;
+  @apply text-n-slate-11;
+  background: transparent;
+  border: 0;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.rp-seg button.is-on {
+  color: #fff;
+  background: #3f8f5a;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.18);
+}
+
+.rp-seg button.is-on.is-no {
+  @apply text-n-slate-12 bg-n-solid-1;
+}
+
+.rp-seg button:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 1px;
+}
+
+.rp-asm__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-asm__list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.4rem 0.4rem 0.6rem;
+  @apply bg-n-solid-1;
+  border-radius: 0.5625rem;
+  box-shadow: 0 1px 1px rgb(15 23 42 / 0.05);
+}
+
+.rp-asm__list li.is-pending {
+  background: rgb(255 244 222);
+  box-shadow: inset 3px 0 0 #d69428;
+}
+
+.rp-asm__item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rp-asm__name {
+  overflow: hidden;
+  @apply text-n-slate-12;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+}
+
+.rp-asm__name b {
+  margin-inline-end: 0.2rem;
+  color: #b5643c;
+}
+
+.rp-asm__note {
+  color: #a86812;
+  font-size: 0.6875rem;
+}
+
+.rp-asm__photos {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
+
+.rp-asm__photo {
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0 1px rgb(var(--slate-12) / 0.1);
+  cursor: zoom-in;
+  transition: transform 0.12s ease;
+}
+
+.rp-asm__photo:hover {
+  transform: scale(1.06);
+}
+
+.rp-asm__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rp-asm__nophoto {
+  flex-shrink: 0;
+  @apply text-n-slate-9;
+  font-size: 0.6875rem;
+}
+
+.rp-asm__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rp-asm__foot small {
+  color: rgb(168 104 18);
+  font-size: 0.6875rem;
+}
+
+.rp-link {
+  margin-inline-start: auto;
+  padding: 0.15rem 0.35rem;
+  color: rgb(var(--brand));
+  background: transparent;
+  border: 0;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-link:hover {
+  @apply bg-n-alpha-2;
+}
+
+/* Observações: um cartão por assunto, cor e bolinha próprias. */
+.rp-notes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.rp-note {
+  --tone: 120 120 120;
+  padding: 0.55rem 0.7rem 0.6rem;
+  background: rgb(var(--tone) / 0.08);
+  border-radius: 0.6875rem;
+  box-shadow: inset 3px 0 0 rgb(var(--tone));
+}
+
+.rp-note h5 {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.3rem;
+  color: rgb(var(--tone));
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.rp-note ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-note li {
+  position: relative;
+  padding-inline-start: 0.8rem;
+  @apply text-n-slate-12;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.rp-note li::before {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.1rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  content: '';
+  background: rgb(var(--tone));
+  border-radius: 999px;
+}
+
+.rp-note.is-green {
+  --tone: 47 125 79;
+}
+.rp-note.is-orange {
+  --tone: 196 112 32;
+}
+.rp-note.is-blue {
+  --tone: 52 104 168;
+}
+.rp-note.is-purple {
+  --tone: 122 82 168;
+}
+.rp-note.is-teal {
+  --tone: 30 128 128;
+}
+.rp-note.is-clay {
+  --tone: 181 100 60;
+}
+.rp-note.is-indigo {
+  --tone: 72 86 170;
+}
+.rp-note.is-gray {
+  --tone: 110 110 118;
+}
+
+:global(.dark .rp-note.is-green) {
+  --tone: 112 196 145;
+}
+:global(.dark .rp-note.is-orange) {
+  --tone: 236 168 92;
+}
+:global(.dark .rp-note.is-blue) {
+  --tone: 126 172 232;
+}
+:global(.dark .rp-note.is-purple) {
+  --tone: 186 150 232;
+}
+:global(.dark .rp-note.is-teal) {
+  --tone: 96 200 196;
+}
+:global(.dark .rp-note.is-clay) {
+  --tone: 226 150 112;
+}
+:global(.dark .rp-note.is-indigo) {
+  --tone: 150 160 236;
+}
+:global(.dark .rp-note.is-gray) {
+  --tone: 170 170 178;
+}
+
+:global(.dark .rp-tile--freight .rp-tile__label),
+:global(.dark .rotta-contact-profile .rp-tile--freight input.rp-tile__money) {
+  color: #f0a882;
+}
+
+:global(.dark .rp-tile--freight .rp-tile__foot) {
+  color: #d4a088;
+}
+
+:global(.dark .rp-asm__list li.is-pending) {
+  background: rgb(120 84 20 / 0.35);
+}
+
+.rp-activity-title {
+  margin: 0;
+  @apply text-n-slate-11;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+@container (max-width: 34rem) {
+  .rp-stop {
+    grid-template-columns: 0.75rem minmax(0, 1fr) auto;
+    row-gap: 0.35rem;
+  }
+
+  .rp-stop__label {
+    display: none;
+  }
+
+  .rotta-contact-profile .rp-stop input.rp-stop__address {
+    grid-column: 2 / 3;
+  }
+
+  .rp-stop--origin::after {
+    display: none;
+  }
+
+  .rp-hero {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .rp-tile--freight {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (max-width: 22rem) {
+  .rp-hero,
+  .rp-helpers {
+    grid-template-columns: 1fr;
+  }
+
+  .rp-asm__list li {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 /* The side panel is narrow on most screens: the pairs stack before the

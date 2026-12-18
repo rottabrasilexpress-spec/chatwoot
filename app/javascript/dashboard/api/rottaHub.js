@@ -77,6 +77,11 @@ class RottaHubAPI extends ApiClient {
     return axios.get(`${this.url}/route`, { params: { origin, destination } });
   }
 
+  // Cubagem e veiculo do ultimo orcamento da calculadora para o contato.
+  quoteCubage(contactId) {
+    return axios.get(`${this.url}/contacts/${contactId}/quote_cubage`);
+  }
+
   // Situacao do RNTRC na lista aberta da ANTT (found / not_found / error).
   anttStatus(rntrc) {
     return axios.get(`${this.url}/antt_status`, { params: { rntrc } });
