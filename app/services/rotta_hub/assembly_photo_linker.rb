@@ -35,7 +35,7 @@ module RottaHub
 
       items = furniture
       original = stored
-      signature = Digest::SHA1.hexdigest(items.sort.join('|'))
+      signature = Digest::SHA1.hexdigest("v2|#{items.sort.join('|')}")
       state = original['signature'] == signature ? original : { 'links' => {}, 'checked' => [], 'signature' => signature }
       if items.empty?
         save(state) unless state == original
@@ -46,6 +46,14 @@ module RottaHub
       return if pending.empty?
 
       links = classify(items, pending)
+      # Falha da IA: as fotos continuam pendentes para a proxima leitura.
+      if links.nil?
+        state['last_error'] = @error.to_s.first(200)
+        state['last_error_at'] = Time.current.iso8601
+        return save(state)
+      end
+
+      state.delete('last_error')
       pending.each do |attachment|
         state['checked'] << attachment.id
         item = links[attachment.id]
@@ -103,8 +111,9 @@ module RottaHub
 
       parse(request([{ role: 'system', content: PROMPT }, { role: 'user', content: content }]), items)
     rescue StandardError => e
-      Rails.logger.warn("[rotta] fotos da montagem conversation=#{@conversation.display_id}: #{e.class} #{e.message.first(120)}")
-      {}
+      @error = "#{e.class}: #{e.message.first(160)}"
+      Rails.logger.warn("[rotta] fotos da montagem conversation=#{@conversation.display_id}: #{@error}")
+      nil
     end
 
     def data_url(attachment)
@@ -144,7 +153,7 @@ module RottaHub
       )
       payload = response.parsed_response
       payload = JSON.parse(payload) if payload.is_a?(String)
-      raise "HTTP #{response.code}" unless response.success? && payload.is_a?(Hash)
+      raise "HTTP #{response.code} #{payload.is_a?(Hash) ? payload.dig('error', 'message') : ''}".strip unless response.success? && payload.is_a?(Hash)
 
       payload.dig('choices', 0, 'message', 'content').to_s
     end
@@ -156,8 +165,6 @@ module RottaHub
         name = by_key[fold(link['item'])]
         out[link['id'].to_i] = name if name
       end
-    rescue JSON::ParserError
-      {}
     end
 
     def fold(text)
