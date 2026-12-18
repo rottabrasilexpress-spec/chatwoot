@@ -81,6 +81,7 @@ Rails.application.routes.draw do
           get 'rotta_hub/contacts/:contact_id/quote_cubage', to: 'rotta_hub#quote_cubage'
           post 'rotta_hub/divergence_check', to: 'rotta_hub#divergence_check'
           post 'rotta_hub/divergence_override', to: 'rotta_hub#divergence_override'
+          get 'rotta_hub/closing_gaps', to: 'rotta_hub#closing_gaps'
           get 'rotta_hub/archived_cleanup', to: 'rotta_hub#archived_cleanup'
           get 'rotta_hub/link_preview/image', to: 'rotta_hub#link_preview_image'
           resource :calculator, only: [], controller: :calculator do

@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
+  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
   before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
 
@@ -247,6 +247,17 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     revise = ActiveModel::Type::Boolean.new.cast(params[:revise])
     mode = params[:mode].to_s == 'card' ? :card : :message
     render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s, revise: revise, mode: mode).call
+  end
+
+  # Isabela (n8n): pendencias do fechamento deste cliente (moveis sem nome,
+  # caixas sem quantidade), pelo WhatsApp dele.
+  def closing_gaps
+    conversation = conversation_for_phone(params.require(:phone))
+    return render(json: { gaps: [], text: '' }) if conversation.nil?
+
+    authorize conversation, :show?
+    response.headers['Cache-Control'] = 'no-store'
+    render json: RottaHub::ClosingGaps.new(conversation).call
   end
 
   # O atendente viu o alerta da trava e enviou mesmo assim: fica uma linha na conversa.
