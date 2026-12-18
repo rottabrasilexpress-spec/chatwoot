@@ -232,11 +232,20 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   end
 
   # Antes de enviar: conflitos entre o rascunho e o que ja foi dito na conversa.
+  # A assistente de IA (n8n) manda o telefone do cliente e revise=true: recebe
+  # tambem o texto corrigido quando ha conflito.
   def divergence_check
-    conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
+    conversation = if params[:conversation_id].present?
+                     Current.account.conversations.find_by!(display_id: params[:conversation_id])
+                   else
+                     conversation_for_phone(params.require(:phone))
+                   end
+    return render(json: { divergences: [], checked: false, reason: 'no_conversation' }) if conversation.nil?
+
     authorize conversation, :show?
     response.headers['Cache-Control'] = 'no-store'
-    render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s).call
+    revise = ActiveModel::Type::Boolean.new.cast(params[:revise])
+    render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s, revise: revise).call
   end
 
   # Cubagem e veiculo do ultimo orcamento da calculadora (perfil da mudanca).
@@ -324,6 +333,24 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     freight_id = params.require(:freight_id).to_s
     @freight = Array(RottaHub::TrailStore.value_for(@contact)&.dig('freights')).find { |freight| freight['id'] == freight_id }
     render json: { error: 'Frete não encontrado na trilha deste cliente.' }, status: :not_found unless @freight
+  end
+
+  # Ultima conversa do contato com esse WhatsApp (com ou sem o 9 e o 55).
+  def conversation_for_phone(phone)
+    digits = phone.to_s.split('@').first.to_s.gsub(/\D/, '')
+    digits = digits[2..] if digits.length >= 12 && digits.start_with?('55')
+    return if digits.length < 10
+
+    ddd = digits[0, 2]
+    contacts = Current.account.contacts.where("regexp_replace(coalesce(phone_number, ''), '\\D', '', 'g') LIKE ?", "%#{digits[-8..]}")
+    ids = contacts.select(:id, :phone_number).select do |contact|
+      local = contact.phone_number.to_s.gsub(/\D/, '')
+      local = local[2..] if local.length >= 12 && local.start_with?('55')
+      local.start_with?(ddd)
+    end.map(&:id)
+    return if ids.empty?
+
+    Current.account.conversations.where(contact_id: ids).order(last_activity_at: :desc).first
   end
 
   def ensure_configured

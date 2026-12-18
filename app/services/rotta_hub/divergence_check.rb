@@ -11,7 +11,7 @@ module RottaHub
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
     MODELS = %w[deepseek/deepseek-v4.1-flash-1017 google/gemini-3.1-flash-lite].freeze
     TIMEOUT = 7
-    MAX_DRAFT = 1500
+    MAX_DRAFT = 4000
     MAX_ITEMS = 3
     PROMPT = <<~PROMPT.freeze
       Você revisa uma mensagem que um atendente da Rotta Brasil Express (mudanças) está prestes a enviar
@@ -32,8 +32,19 @@ module RottaHub
       Sem conflito: {"divergences":[]}
     PROMPT
 
-    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty)
+    REVISE_PROMPT = <<~PROMPT.freeze
+      Você corrige uma resposta que a assistente de IA da Rotta Brasil Express (mudanças) ia enviar ao cliente
+      no WhatsApp. A conferência encontrou CONFLITOS entre o rascunho e o que já foi dito na conversa.
+      Reescreva o rascunho corrigindo SÓ os trechos em conflito, para ficar de acordo com o que foi dito por
+      último na conversa. Mantenha todo o resto igual: tom, emojis, negrito, quebras de linha e o separador |||.
+      Se não for possível saber o certo pela conversa, tire a afirmação em conflito e peça ao cliente para
+      confirmar esse ponto. Nunca invente valores, datas ou endereços.
+      Retorne SOMENTE JSON: {"text":"rascunho corrigido"}
+    PROMPT
+
+    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty, revise: false)
       @conversation = conversation
+      @revise = revise
       @draft = draft.to_s.strip.first(MAX_DRAFT)
       @api_key = api_key.to_s.strip
       @http = http
@@ -47,7 +58,10 @@ module RottaHub
       return empty('no_history') if messages.empty?
 
       raw = request(messages)
-      { 'divergences' => verified(parse(raw), messages), 'checked' => true }
+      divergences = verified(parse(raw), messages)
+      result = { 'divergences' => divergences, 'checked' => true }
+      result['revised'] = revised_text(divergences, messages) if @revise && divergences.any?
+      result
     rescue StandardError => e
       Rails.logger.warn("[rotta] conferencia de divergencia conversation=#{@conversation.display_id}: #{e.class} #{e.message.first(120)}")
       empty('error')
@@ -71,6 +85,37 @@ module RottaHub
 
       value.slice('origin', 'destination', 'origin_address', 'destination_address', 'move_date', 'collection_window',
                   'budget_value', 'helpers_origin', 'helpers_destination', 'assembly_items', 'disassembly_items')
+    end
+
+    # A IA da Rotta revisa a propria resposta: so os trechos em conflito mudam.
+    def revised_text(divergences, messages)
+      user = { conflitos: divergences, perfil: profile, rascunho: @draft,
+               conversa_recente: messages.last(14).map { |m| { quem: m[:sender], texto: m[:content] } } }
+      content = completion([{ role: 'system', content: REVISE_PROMPT }, { role: 'user', content: JSON.generate(user) }], 2500)
+      text = JSON.parse(content[/\{.*\}/m].to_s)['text'].to_s.strip
+      return nil if text.empty? || text.length < @draft.length * 0.4 || text.length > @draft.length * 2 + 200
+
+      text
+    rescue StandardError => e
+      Rails.logger.warn("[rotta] revisao de divergencia conversation=#{@conversation.display_id}: #{e.class}")
+      nil
+    end
+
+    def completion(messages, max_tokens)
+      response = @http.post(
+        ENDPOINT,
+        headers: { 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{@api_key}",
+                   'HTTP-Referer' => ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com'),
+                   'X-Title' => 'Chatwoot Rotta Conferencia de divergencia' },
+        body: { models: MODELS, temperature: 0, max_tokens: max_tokens, reasoning: { enabled: false },
+                response_format: { type: 'json_object' }, messages: messages }.to_json,
+        timeout: TIMEOUT + 5
+      )
+      payload = response.parsed_response
+      payload = JSON.parse(payload) if payload.is_a?(String)
+      raise "HTTP #{response.code}" unless response.success? && payload.is_a?(Hash)
+
+      payload.dig('choices', 0, 'message', 'content').to_s
     end
 
     def request(messages)
