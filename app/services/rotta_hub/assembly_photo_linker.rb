@@ -8,7 +8,8 @@ module RottaHub
   class AssemblyPhotoLinker
     KEY = 'rotta_assembly_photos'.freeze
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-    MODELS = %w[deepseek/deepseek-v4.1-flash-1017 google/gemini-3.1-flash-lite].freeze
+    # Gemini le varias fotos de uma vez; DeepSeek fica de reserva.
+    MODELS = %w[google/gemini-3.1-flash-lite deepseek/deepseek-v4.1-flash-1017].freeze
     BATCH = 8
     MAX_SCAN = 40
     MAX_BYTES = 6_000_000
@@ -147,7 +148,7 @@ module RottaHub
         headers: { 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{@api_key}",
                    'HTTP-Referer' => ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com'),
                    'X-Title' => 'Chatwoot Rotta Fotos da montagem' },
-        body: { models: MODELS, temperature: 0, max_tokens: 800, reasoning: { effort: 'low', exclude: true },
+        body: { models: MODELS, temperature: 0, max_tokens: 2000, reasoning: { enabled: false },
                 response_format: { type: 'json_object' }, messages: messages }.to_json,
         timeout: 45
       )
@@ -155,7 +156,10 @@ module RottaHub
       payload = JSON.parse(payload) if payload.is_a?(String)
       raise "HTTP #{response.code} #{payload.is_a?(Hash) ? payload.dig('error', 'message') : ''}".strip unless response.success? && payload.is_a?(Hash)
 
-      payload.dig('choices', 0, 'message', 'content').to_s
+      content = payload.dig('choices', 0, 'message', 'content').to_s
+      raise "resposta vazia (#{payload['model']})" if content.strip.empty?
+
+      content
     end
 
     def parse(content, items)
