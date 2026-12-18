@@ -44,12 +44,13 @@ module RottaHub
       return if text.empty?
 
       first = text.lines.first.to_s.sub(MARKS, '').strip
-      return if first.match?(/\An[ãa]o\b/i)
+      return if first.match?(/\A(?:n[ãa]o|nenhum|nenhuma|nada)\b/i)
 
       pieces = furniture(text)
       return unless pieces.empty? || text.match?(PENDING)
 
-      "#{label}: o cliente pediu, mas não disse QUAIS móveis (anotado: “#{text.squish.truncate(90)}”). " \
+      noted = text.sub(/\A[\s•*-]+/, '').squish.truncate(90)
+      "#{label}: o cliente pediu, mas não disse QUAIS móveis (anotado: “#{noted}”). " \
         'Pergunte o nome de cada móvel.'
     end
 
@@ -81,7 +82,7 @@ module RottaHub
       return unless items.match?(/caixa/i)
 
       box_lines = items.lines.select { |item| item.match?(/caixa/i) }
-      return if box_lines.any? { |item| item.match?(/\d/) }
+      return unless box_lines.any? { |item| item.match?(/pendente|\?/i) || !item.match?(/\d/) }
 
       'CAIXAS: o cliente citou caixas sem dizer quantas. Pergunte a quantidade (pode ser aproximada).'
     end

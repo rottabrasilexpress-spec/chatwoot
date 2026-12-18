@@ -15,6 +15,7 @@ describe('rottaAssembly', () => {
       'yes'
     );
     expect(assemblyVerdict('').mode).toBe('');
+    expect(assemblyVerdict('Nenhum').mode).toBe('no');
   });
 
   it('splits "SIM → a e b" into one piece per furniture', () => {

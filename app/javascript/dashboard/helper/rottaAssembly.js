@@ -12,7 +12,7 @@ const stripMarks = text =>
 export const assemblyVerdict = value => {
   const text = stripMarks(String(value || '').split('\n')[0]);
   if (!text) return { mode: '', reason: '' };
-  const no = text.match(/^n[ãa]o\b(?:\s+precisa\b)?/i);
+  const no = text.match(/^(?:n[ãa]o\b(?:\s+precisa\b)?|nenhum[a]?\b|nada\b)/i);
   if (no) {
     return {
       mode: 'no',
