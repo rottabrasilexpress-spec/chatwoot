@@ -886,16 +886,29 @@ describe('ReplyBox', () => {
         $refs: { divergenceAlert: { open } },
         $nextTick: vi.fn(),
       };
+      const log = vi
+        .spyOn(api.default, 'divergenceOverride')
+        .mockResolvedValue({ data: { ok: true } });
       await expect(
         ReplyBox.methods.passesDivergenceCheck.call(context)
       ).resolves.toBe(false);
       expect(open).toHaveBeenCalledOnce();
+      expect(log).not.toHaveBeenCalled();
 
       open.mockResolvedValue('send');
       await expect(
         ReplyBox.methods.passesDivergenceCheck.call(context)
       ).resolves.toBe(true);
+      expect(log).toHaveBeenCalledWith(7, [
+        { topic: 'Data', draft: 'dia 20', said: 'dia 20 não' },
+      ]);
+
+      log.mockRejectedValue(new Error('down'));
+      await expect(
+        ReplyBox.methods.passesDivergenceCheck.call(context)
+      ).resolves.toBe(true);
       spy.mockRestore();
+      log.mockRestore();
     });
   });
 

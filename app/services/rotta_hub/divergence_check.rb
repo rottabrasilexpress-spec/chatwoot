@@ -42,9 +42,56 @@ module RottaHub
       Retorne SOMENTE JSON: {"text":"rascunho corrigido"}
     PROMPT
 
-    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty, revise: false)
+    CARD_PROMPT = <<~PROMPT.freeze
+      Você confere o CARTÃO interno de um orçamento de mudança (que o atendente vai aprovar) contra a conversa
+      com o cliente no WhatsApp. Aponte SÓ problemas claros, sempre com uma citação literal da conversa:
+      - item ou serviço (montagem, desmontagem, ajudantes, embalagem) que o cliente pediu e NÃO está no cartão;
+      - item ou serviço que está no cartão mas o cliente tirou, disse que não precisa ou que já vai desmontado;
+      - móvel de montagem/desmontagem diferente do que o cliente pediu;
+      - data de coleta, cidade ou endereço diferente do último combinado na conversa.
+      Vale sempre o que foi dito por último. Item "ESTIMADO" da calculadora não é erro. Não aponte valores/preço.
+      Em "draft" escreva o trecho do cartão (ou "ausente no cartão"). Em "said" copie EXATAMENTE um trecho da
+      mensagem citada, em "message_id" o id dela. "topic": Data, Endereço, Serviço, Itens ou Outro. "why": frase curta
+      para o atendente, dizendo o que conferir.
+      Retorne SOMENTE JSON: {"divergences":[{"topic":"...","draft":"...","said":"...","message_id":0,"why":"..."}]}
+      Sem problemas claros: {"divergences":[]}
+    PROMPT
+
+    NOTE_LIMIT = 220
+
+    # Linha na conversa quando a trava age; nunca derruba quem chamou.
+    def self.note!(conversation, kind, items, actor: nil)
+      item = Array(items).first
+      return if conversation.nil? || !item.is_a?(Hash) || conversation.try(:rotta_archived?)
+
+      said_at = begin
+        Time.zone.parse(item['said_at'].to_s)&.strftime('%d/%m')
+      rescue StandardError
+        nil
+      end
+      who = item['said_by'] == 'cliente' ? 'o cliente disse' : 'a equipe disse'
+      quote = ->(text) { "“#{text.to_s.squish.truncate(NOTE_LIMIT / 2)}”" }
+      head = if kind == :ai_revised
+               "🛡️ Trava corrigiu a resposta da Isabela antes de enviar"
+             else
+               "⚠️ #{actor.presence || 'Atendente'} enviou mesmo com o alerta da trava"
+             end
+      extra = Array(items).size > 1 ? " (+#{Array(items).size - 1})" : ''
+      text = "#{head} · #{item['topic']}: #{quote.call(item['draft'])} × #{who}#{said_at ? " em #{said_at}" : ''} " \
+             "#{quote.call(item['said'])}#{extra}"
+      conversation.messages.create!(
+        account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
+        content: text, content_attributes: { rotta_divergence: { kind: kind.to_s, items: Array(items).first(3) } }
+      )
+    rescue StandardError => e
+      Rails.logger.warn("[rotta] nota da trava conversation=#{conversation&.display_id}: #{e.class} #{e.message.first(120)}")
+      nil
+    end
+
+    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty, revise: false, mode: :message)
       @conversation = conversation
-      @revise = revise
+      @mode = mode == :card ? :card : :message
+      @revise = revise && @mode == :message
       @draft = draft.to_s.strip.first(MAX_DRAFT)
       @api_key = api_key.to_s.strip
       @http = http
@@ -60,7 +107,10 @@ module RottaHub
       raw = request(messages)
       divergences = verified(parse(raw), messages)
       result = { 'divergences' => divergences, 'checked' => true }
-      result['revised'] = revised_text(divergences, messages) if @revise && divergences.any?
+      if @revise && divergences.any?
+        result['revised'] = revised_text(divergences, messages)
+        self.class.note!(@conversation, :ai_revised, divergences) if result['revised'].present?
+      end
       result
     rescue StandardError => e
       Rails.logger.warn("[rotta] conferencia de divergencia conversation=#{@conversation.display_id}: #{e.class} #{e.message.first(120)}")
@@ -123,7 +173,7 @@ module RottaHub
         agora: Time.current.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y %H:%M'),
         perfil: profile,
         conversa: messages.map { |m| { id: m[:id], quando: m[:created_at], quem: m[:sender], texto: m[:content] } },
-        rascunho: @draft
+        (@mode == :card ? :cartao : :rascunho) => @draft
       }
       response = @http.post(
         ENDPOINT,
@@ -132,8 +182,8 @@ module RottaHub
                    'X-Title' => 'Chatwoot Rotta Conferencia de divergencia' },
         body: { models: MODELS, temperature: 0, max_tokens: 900, reasoning: { enabled: false },
                 response_format: { type: 'json_object' },
-                messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: JSON.generate(user) }] }.to_json,
-        timeout: TIMEOUT
+                messages: [{ role: 'system', content: @mode == :card ? CARD_PROMPT : PROMPT }, { role: 'user', content: JSON.generate(user) }] }.to_json,
+        timeout: @mode == :card ? TIMEOUT * 2 : TIMEOUT
       )
       payload = response.parsed_response
       payload = JSON.parse(payload) if payload.is_a?(String)
@@ -167,7 +217,7 @@ module RottaHub
           'message_id' => source[:id],
           'why' => item['why'].to_s.strip.first(240)
         }
-      end.first(MAX_ITEMS)
+      end.first(@mode == :card ? 4 : MAX_ITEMS)
     end
 
     def fold(text)

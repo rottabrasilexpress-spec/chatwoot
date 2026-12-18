@@ -1195,7 +1195,11 @@ export default {
       if (!items.length) return true;
 
       const choice = await this.$refs.divergenceAlert?.open(items);
-      if (choice === 'send') return unchanged();
+      if (choice === 'send') {
+        if (!unchanged()) return false;
+        RottaHubAPI.divergenceOverride(conversationId, items).catch(() => {});
+        return true;
+      }
       this.$nextTick(() => this.messageEditor?.focusEditorInputField?.());
       return false;
     },

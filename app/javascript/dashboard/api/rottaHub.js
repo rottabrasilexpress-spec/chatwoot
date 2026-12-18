@@ -86,6 +86,15 @@ class RottaHubAPI extends ApiClient {
     );
   }
 
+  // O atendente enviou mesmo com o alerta: registra uma linha na conversa.
+  divergenceOverride(conversationId, divergences) {
+    return axios.post(
+      `${this.url}/divergence_override`,
+      { conversation_id: conversationId, divergences },
+      { timeout: 9000 }
+    );
+  }
+
   // Cubagem e veiculo do ultimo orcamento da calculadora para o contato.
   quoteCubage(contactId) {
     return axios.get(`${this.url}/contacts/${contactId}/quote_cubage`);
