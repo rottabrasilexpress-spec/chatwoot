@@ -496,7 +496,8 @@
       "TURNED_ON": "IA ligada para {name}",
       "THIS_CLIENT": "este cliente",
       "BUSY": "A IA desta conversa já está sendo alterada. Aguarde um instante.",
-      "FAILED": "Não foi possível confirmar a mudança da IA. Conferindo o estado real…"
+      "FAILED": "A IA de {name} não mudou e o botão voltou como estava.",
+      "OFFLINE": "Sem conexão com o servidor."
     }
   },
   "EMAIL_TRANSCRIPT": {

@@ -75,10 +75,16 @@ const toggle = async () => {
         : t('CONVERSATION.AI_STATUS.TURNED_OFF', { name })
     );
   } catch (error) {
-    useAlert(
+    // The switch is already back where it was; say why it did not change.
+    const reason =
       error?.response?.status === 409
         ? t('CONVERSATION.AI_STATUS.BUSY')
-        : t('CONVERSATION.AI_STATUS.FAILED')
+        : error?.response?.data?.error ||
+          (error?.response ? '' : t('CONVERSATION.AI_STATUS.OFFLINE'));
+    useAlert(
+      [t('CONVERSATION.AI_STATUS.FAILED', { name }), reason]
+        .filter(Boolean)
+        .join(' ')
     );
     store.dispatch('conversationAiStatus/refresh', props.conversationId);
   }

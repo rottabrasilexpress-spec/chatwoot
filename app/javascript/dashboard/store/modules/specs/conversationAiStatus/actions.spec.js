@@ -16,6 +16,7 @@ describe('conversationAiStatus store module', () => {
   });
 
   afterEach(() => {
+    vi.runOnlyPendingTimers();
     vi.clearAllTimers();
     vi.useRealTimers();
   });
@@ -168,8 +169,12 @@ describe('conversationAiStatus store module', () => {
     store.commit(types.ADD_MESSAGE, { conversation_id: 96 });
     await vi.advanceTimersByTimeAsync(1550);
     expect(ConversationApi.getAiStatuses).not.toHaveBeenCalled();
+    // Old but still shown: no "?" while it is read again.
     expect(store.getters['conversationAiStatus/getStatus'](96).state).toBe(
-      'unknown'
+      'active'
+    );
+    expect(store.getters['conversationAiStatus/getStatus'](96).fetchedAt).toBe(
+      0
     );
     ConversationApi.getAiStatuses.mockResolvedValue({
       data: { statuses: [{ conversation_id: '96', state: 'blocked' }] },
@@ -446,5 +451,139 @@ describe('conversationAiStatus store module', () => {
     );
     store.dispatch('conversationAiStatus/unsubscribe', 50);
     store.dispatch('conversationAiStatus/unsubscribe', 51);
+  });
+});
+
+describe('conversationAiStatus instant switch', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.resetAllMocks();
+  });
+  afterEach(() => {
+    vi.runOnlyPendingTimers();
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  });
+
+  const build = () =>
+    createStore({
+      mutations: { [types.ADD_MESSAGE]: () => {} },
+      modules: { conversationAiStatus },
+      plugins: [conversationAiStatusPlugin],
+    });
+  // Starts from a status already read (the batch read itself is covered above).
+  const loaded = async (store, id, state) => {
+    store.dispatch('conversationAiStatus/subscribe', id);
+    store.commit('conversationAiStatus/SET_EXPECTED', {
+      conversationId: String(id),
+      status: state,
+    });
+  };
+  const status = (store, id) =>
+    store.getters['conversationAiStatus/getStatus'](id).state;
+
+  it('moves the switch on click before the server answers', async () => {
+    const store = build();
+    await loaded(store, 50, 'blocked');
+    let answer;
+    ConversationApi.setAiPause.mockReturnValue(
+      new Promise(resolve => {
+        answer = resolve;
+      })
+    );
+    const change = store.dispatch('conversationAiStatus/setState', {
+      conversationId: 50,
+      desired: 'active',
+    });
+    expect(status(store, 50)).toBe('active');
+    answer({ data: { state: 'active' } });
+    await change;
+    expect(status(store, 50)).toBe('active');
+    store.dispatch('conversationAiStatus/unsubscribe', 50);
+  });
+
+  it('puts the switch back when the change fails', async () => {
+    const store = build();
+    await loaded(store, 51, 'blocked');
+    ConversationApi.setAiPause.mockRejectedValue(new Error('down'));
+    await expect(
+      store.dispatch('conversationAiStatus/setState', {
+        conversationId: 51,
+        desired: 'active',
+      })
+    ).rejects.toThrow('down');
+    expect(status(store, 51)).toBe('blocked');
+    store.dispatch('conversationAiStatus/unsubscribe', 51);
+  });
+
+  it('keeps the known state when a read fails, then reads again', async () => {
+    const store = build();
+    await loaded(store, 52, 'active');
+    ConversationApi.getAiStatuses.mockRejectedValueOnce(new Error('slow'));
+    store.dispatch('conversationAiStatus/refresh', 52);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(status(store, 52)).toBe('active');
+    ConversationApi.getAiStatuses.mockResolvedValueOnce({
+      data: {
+        statuses: [
+          { conversation_id: '52', state: 'blocked', toggleable: true },
+        ],
+      },
+    });
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(status(store, 52)).toBe('blocked');
+    store.dispatch('conversationAiStatus/unsubscribe', 52);
+  });
+
+  it('turns off at once when the agent sends a message, and on with "att, Rotta"', async () => {
+    const store = build();
+    await loaded(store, 53, 'active');
+    // The automation is still behind: the old state comes back first.
+    ConversationApi.getAiStatuses.mockResolvedValue({
+      data: {
+        statuses: [
+          { conversation_id: '53', state: 'active', toggleable: true },
+        ],
+      },
+    });
+    store.commit(types.ADD_MESSAGE, {
+      conversation_id: 53,
+      message_type: 1,
+      status: 'progress',
+      content: 'Oi, tudo bem?',
+    });
+    expect(status(store, 53)).toBe('blocked');
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(status(store, 53)).toBe('blocked');
+
+    ConversationApi.getAiStatuses.mockResolvedValue({
+      data: {
+        statuses: [
+          { conversation_id: '53', state: 'blocked', toggleable: true },
+        ],
+      },
+    });
+    store.commit(types.ADD_MESSAGE, {
+      conversation_id: 53,
+      message_type: 1,
+      status: 'progress',
+      content: 'Att, Rotta',
+    });
+    expect(status(store, 53)).toBe('active');
+    store.dispatch('conversationAiStatus/unsubscribe', 53);
+  });
+
+  it('ignores private notes', async () => {
+    const store = build();
+    await loaded(store, 54, 'active');
+    store.commit(types.ADD_MESSAGE, {
+      conversation_id: 54,
+      message_type: 1,
+      status: 'progress',
+      private: true,
+      content: 'nota',
+    });
+    expect(status(store, 54)).toBe('active');
+    store.dispatch('conversationAiStatus/unsubscribe', 54);
   });
 });

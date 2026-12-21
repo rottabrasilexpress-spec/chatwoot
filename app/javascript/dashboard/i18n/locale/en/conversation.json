@@ -25,7 +25,8 @@
       "TURNED_ON": "AI turned on for {name}",
       "THIS_CLIENT": "this client",
       "BUSY": "This conversation's AI is already being changed. Wait a moment.",
-      "FAILED": "Could not confirm the AI change. Checking the real state…"
+      "FAILED": "A IA de {name} não mudou e o botão voltou como estava.",
+      "OFFLINE": "Sem conexão com o servidor."
     },
     "CSAT_REPLY_MESSAGE": "Please rate the conversation",
     "404": "Sorry, we cannot find the conversation. Please try again",
