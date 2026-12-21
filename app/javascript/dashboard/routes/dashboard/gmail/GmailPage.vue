@@ -104,6 +104,8 @@ const loadThreads = async ({ quiet = false } = {}) => {
       if (payload.length < 25) break;
     }
     threads.value = all;
+    // Hoisted function declaration further down.
+    // eslint-disable-next-line no-use-before-define
     openFromRoute();
   } catch {
     listError.value = true;
@@ -1451,12 +1453,39 @@ onBeforeUnmount(() => {
     border-radius: 0;
   }
 
+  /* Phone: two lines like the Gmail app (sender and date above, subject
+     and preview below) instead of one line cut after a few words. */
   .gm-row {
-    padding: 0 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'from date'
+      'text text';
+    align-content: center;
+    gap: 2px 8px;
+    height: auto;
+    min-height: 64px;
+    padding: 10px 14px;
   }
 
   .gm-row-from {
-    width: 110px;
+    grid-area: from;
+    width: auto;
+  }
+
+  .gm-row-date {
+    grid-area: date;
+    width: auto;
+  }
+
+  .gm-row-text {
+    grid-area: text;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 13px;
+    line-height: 1.35;
+    white-space: normal;
   }
 
   /* Room for the round menu button that floats over the bottom-left corner. */

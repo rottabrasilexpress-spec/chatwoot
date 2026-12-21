@@ -546,9 +546,11 @@ export default {
               this.setScrollParams();
             }
 
+            // The agent may have left the conversation while it loaded.
             if (
               hasMoreMessages !== true ||
-              this.currentChat.messages.length <= messageCountBefore
+              this.currentChat?.id !== conversationId ||
+              (this.currentChat.messages?.length || 0) <= messageCountBefore
             ) {
               break;
             }

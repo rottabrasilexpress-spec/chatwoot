@@ -113,3 +113,13 @@ defineExpose({ conversationListRef });
     />
   </div>
 </template>
+
+<style scoped>
+/* Phone: the round menu button floats over the bottom-left corner; the end of
+   the list scrolls clear of it. */
+@media (max-width: 767px) {
+  .conversations-list {
+    padding-bottom: 5rem;
+  }
+}
+</style>

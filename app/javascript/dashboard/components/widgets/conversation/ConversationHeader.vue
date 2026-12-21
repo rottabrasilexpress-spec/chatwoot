@@ -343,6 +343,7 @@ const copyConversationId = async () => {
         class="rotta-toolbar-btn rotta-profile-toggle"
         :class="{ 'is-open': isProfileOpen }"
         :aria-pressed="isProfileOpen"
+        :aria-label="$t('CONVERSATION.HEADER.PROFILE_BUTTON')"
         :title="$t('CONVERSATION.HEADER.OPEN_CONTACT')"
         @click="toggleContactProfile"
       >

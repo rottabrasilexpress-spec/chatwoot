@@ -118,8 +118,8 @@ const selectMode = mode => {
 }
 
 @media (max-width: 480px) {
-  .rotta-mode-tab {
-    padding: 0 0.5rem;
+  .rotta-mode-tabs {
+    gap: 2px;
   }
 }
 
@@ -192,8 +192,9 @@ const selectMode = mode => {
 }
 
 @media (max-width: 480px) {
+  /* Tight enough for the three tabs to fit whole on a 390px phone. */
   .rotta-mode-tab {
-    padding: 0 0.6rem;
+    padding: 0 0.35rem;
     font-size: 0.75rem;
   }
 
