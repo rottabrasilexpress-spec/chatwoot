@@ -93,10 +93,22 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     user = Current.user
     job_id = SecureRandom.uuid
     key = contract_check_key(job_id)
+    # Read ahead when the document arrived: the result is ready at once.
+    ready = RottaHub::ContractPrecheck.ready(conversation)
+    if ready
+      Redis::Alfred.set(key, { status: 'done', result: ready['result'], prechecked_at: ready['at'] }.to_json, ex: 15.minutes.to_i)
+      return render json: { job_id: job_id }, status: :accepted
+    end
+
     Redis::Alfred.set(key, { status: 'reading' }.to_json, ex: 15.minutes.to_i)
     Thread.new do
       Rails.application.executor.wrap do
-        result = RottaHub::ContractDraft.new(conversation: conversation, message: message, user: user).preview
+        result = waited_precheck(conversation)
+        unless result
+          signature = RottaHub::ContractPrecheck.signature(conversation)
+          result = RottaHub::ContractDraft.new(conversation: conversation, message: message, user: user).preview
+          RottaHub::ContractPrecheck.store_result(conversation, signature, result)
+        end
         Redis::Alfred.set(key, { status: 'done', result: result }.to_json, ex: 15.minutes.to_i)
       rescue StandardError => e
         Rails.logger.warn("[rotta_hub] contract preview #{e.class}")
@@ -340,6 +352,21 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  # A background check for this conversation is already running: wait for it
+  # instead of reading the conversation twice.
+  def waited_precheck(conversation)
+    return unless RottaHub::ContractPrecheck.running?(conversation)
+
+    deadline = RottaHub::ContractPrecheck::READING_LIMIT.from_now
+    while Time.current < deadline
+      sleep 2
+      ready = RottaHub::ContractPrecheck.ready(conversation)
+      return ready['result'] if ready
+      return unless RottaHub::ContractPrecheck.running?(conversation)
+    end
+    nil
+  end
 
   def contract_check_key(job_id)
     "rotta_hub:contract_check:#{Current.account.id}:#{Current.user.id}:#{job_id}"
