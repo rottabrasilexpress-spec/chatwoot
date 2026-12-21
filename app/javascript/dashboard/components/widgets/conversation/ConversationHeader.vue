@@ -466,3 +466,31 @@ const copyConversationId = async () => {
   box-shadow: inset 0 -2px 0 #c026d3;
 }
 </style>
+
+<style>
+/* Phones: the conversation header takes three rows instead of four (212px to
+   162px on a 390px screen). Maps, profile, labels, pin and menu share one
+   row, and the profile button keeps only its icon (its name stays in the
+   title and the aria-label). */
+@media (max-width: 767px) {
+  .rotta-conversation-header {
+    gap: 0.5rem !important;
+    min-height: 0 !important;
+    padding-top: 0.5rem !important;
+  }
+
+  .rotta-conversation-header .header-actions-wrap {
+    flex-wrap: nowrap !important;
+  }
+
+  .rotta-conversation-header .header-actions-wrap > .actions--container {
+    flex: 1 1 0;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+
+  .rotta-conversation-header .rotta-profile-toggle > span:not([class*='i-']) {
+    display: none;
+  }
+}
+</style>

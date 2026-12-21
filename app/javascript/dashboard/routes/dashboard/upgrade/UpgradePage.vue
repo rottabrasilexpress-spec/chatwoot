@@ -107,7 +107,8 @@ const routeToBilling = () => {
 };
 
 onMounted(() => {
-  if (isEnterprise) {
+  // Plan limits exist only on Chatwoot Cloud; self-hosted answers 404.
+  if (isEnterprise && isOnChatwootCloud.value) {
     fetchLimits();
   }
 });

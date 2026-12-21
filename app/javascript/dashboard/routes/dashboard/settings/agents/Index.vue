@@ -52,7 +52,15 @@ const customRoles = useMapGetter('customRole/getCustomRoles');
 
 onMounted(() => {
   store.dispatch('agents/get');
-  store.dispatch('customRole/getCustomRole');
+  // Custom roles are a paid feature; without it the API answers 401.
+  if (
+    getters['accounts/isFeatureEnabledonAccount'].value(
+      getters.getCurrentAccountId.value,
+      'custom_roles'
+    )
+  ) {
+    store.dispatch('customRole/getCustomRole');
+  }
 });
 
 const findCustomRole = agent =>

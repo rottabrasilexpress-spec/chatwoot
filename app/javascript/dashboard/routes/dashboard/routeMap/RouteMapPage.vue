@@ -8,6 +8,7 @@ import ContactAPI from 'dashboard/api/contacts';
 import { useAccount } from 'dashboard/composables/useAccount';
 import RouteMapView from 'dashboard/components-next/RottaMap/RouteMapView.vue';
 import { openRouteMap, routeFromProfile } from 'dashboard/helper/rottaRouteMap';
+import { shortPlace } from 'dashboard/helper/rottaRoute';
 
 // Sidebar "Mapa": every closed client with its route, and a free search to
 // trace any origin → destination. The map uses the same Google route as the
@@ -46,8 +47,8 @@ const toClient = conversation => {
     photo: contact.thumbnail || '',
     origin: route.origin,
     destination: route.destination,
-    originCity: profile.origin || '',
-    destinationCity: profile.destination || '',
+    originCity: shortPlace(profile.origin || route.origin) || '',
+    destinationCity: shortPlace(profile.destination || route.destination) || '',
     moveDate: profile.move_date || '',
   };
 };
@@ -134,8 +135,9 @@ const searchClients = () => {
           conversationId: null,
           origin: route.origin,
           destination: route.destination,
-          originCity: profile.origin || '',
-          destinationCity: profile.destination || '',
+          originCity: shortPlace(profile.origin || route.origin) || '',
+          destinationCity:
+            shortPlace(profile.destination || route.destination) || '',
         };
       });
       linkOpen.value = true;
