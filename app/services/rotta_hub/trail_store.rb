@@ -103,6 +103,7 @@ module RottaHub
       events = notes.create!
       return if events.blank?
 
+      close_signed_contracts(events)
       ActionCableBroadcastJob.perform_later(
         ["account_#{@contact.account_id}"],
         UPDATED_EVENT,
@@ -115,6 +116,15 @@ module RottaHub
           events: events.map { |event| { text: event[:text], meta: event[:meta] } }
         }
       )
+    end
+
+    # A signature closes the move: see RottaHub::ClosedLabel.
+    def close_signed_contracts(events)
+      events.map { |event| event[:meta] }.each do |meta|
+        next unless meta['kind'] == 'signed' && meta['doc'] == 'contract'
+
+        Rotta::ContractClosedLabelJob.perform_later(@contact.id, meta['freight_id'])
+      end
     end
 
     def broadcast
