@@ -28,6 +28,7 @@ import RottaMailToastHost from './components-next/RottaMailToast/RottaMailToastH
 import { ensureDashboardLocale } from './i18n/localeLoader';
 import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
+import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { isRottaTourActive } from './components-next/RottaTour/tourConfig';
 
 export default {
@@ -52,6 +53,9 @@ export default {
     RouteMapWindow: defineAsyncComponent(
       () => import('./components-next/RottaMap/RouteMapWindow.vue')
     ),
+    PaymentWindow: defineAsyncComponent(
+      () => import('./components-next/RottaPayments/PaymentWindow.vue')
+    ),
   },
   setup() {
     const router = useRouter();
@@ -63,6 +67,7 @@ export default {
 
     return {
       routeMapWindow,
+      paymentWindow,
       router,
       store,
       currentAccountId: accountId,
@@ -181,6 +186,7 @@ export default {
     <RottaLabelToastHost v-if="currentAccountId" />
     <RottaMailToastHost v-if="currentAccountId" />
     <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
+    <PaymentWindow v-if="currentAccountId && paymentWindow.open" />
     <RottaUpdateTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaTour"
     />

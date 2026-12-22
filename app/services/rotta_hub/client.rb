@@ -87,6 +87,20 @@ module RottaHub
       request(:delete, '/api/integrations/chatwoot/freight-driver', { freight_id: freight_id })
     end
 
+    # The parcels and the costs of one freight ({ payments, costs, ... }).
+    def payments(freight_id)
+      post('/api/integrations/chatwoot/payments', freight_id: freight_id)
+    end
+
+    def set_payment(freight_id:, stage:, paid:, agent:, paid_at: nil, source: nil)
+      post('/api/integrations/chatwoot/payments',
+           { freight_id: freight_id, stage: stage, paid: paid, paid_at: paid_at, agent: agent, source: source }.compact)
+    end
+
+    def set_cost(freight_id:, cost:, paid:, agent:)
+      post('/api/integrations/chatwoot/payments', freight_id: freight_id, cost: cost, paid: paid, agent: agent)
+    end
+
     private
 
     def post(path, body)

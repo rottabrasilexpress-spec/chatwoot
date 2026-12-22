@@ -303,7 +303,7 @@ const selectedModel = computed({
                 inline
               />
             </h4>
-            <HubTrailDots :contact="currentContact" />
+            <HubTrailDots :contact="currentContact" :closed="closedPickup" />
             <ConversationAiStatus :conversation-id="chat.id" density="card" />
           </div>
         </div>

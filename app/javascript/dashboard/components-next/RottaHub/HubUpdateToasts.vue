@@ -13,6 +13,7 @@ import {
   dismissHubUpdate,
   hubUpdates,
 } from 'dashboard/composables/useRottaHubUpdates';
+import { openPayments } from 'dashboard/helper/rottaPayments';
 
 const router = useRouter();
 
@@ -37,6 +38,17 @@ const openChat = update => {
       `accounts/${update.accountId}/conversations/${update.conversationId}`
     )
   );
+};
+
+const paymentMeta = update =>
+  update.events.find(event => event.meta?.doc === 'payment')?.meta;
+const openFinance = update => {
+  dismissHubUpdate(update.key);
+  openPayments({
+    contactId: update.contactId,
+    conversationId: update.conversationId,
+    freightId: paymentMeta(update).freight_id,
+  });
 };
 
 const openHub = update => {
@@ -98,6 +110,14 @@ const openHub = update => {
                   @click="openChat(update)"
                 >
                   {{ $t('ROTTA_HUB.UPDATES.OPEN_CHAT') }}
+                </button>
+                <button
+                  v-if="paymentMeta(update)"
+                  type="button"
+                  class="rounded-lg px-2.5 py-1 text-xs font-medium text-n-slate-12 ring-1 ring-n-weak hover:bg-n-alpha-2"
+                  @click="openFinance(update)"
+                >
+                  {{ $t('ROTTA_HUB.UPDATES.OPEN_PAYMENTS') }}
                 </button>
                 <button
                   v-if="update.hubUrl"

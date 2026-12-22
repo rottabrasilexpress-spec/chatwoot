@@ -43,6 +43,7 @@ module RottaHub
       return false unless changed
 
       @contact.reload
+      lock_reopened(previous)
       broadcast
       announce(previous) if @notify && previous&.dig('linked')
       true
@@ -63,6 +64,8 @@ module RottaHub
 
     def compact_freight(freight)
       compact = freight.to_h.slice(*FREIGHT_FIELDS)
+      # nil while the freight has no value yet.
+      compact['payments'] = freight.to_h['payments'] if freight.to_h.key?('payments')
       compact['docs'] = DOC_TYPES.index_with do |type|
         doc = freight.to_h.dig('docs', type).to_h.slice(*DOC_FIELDS)
         doc['signers'] = Array(doc['signers']).map { |signer| signer.to_h.slice('role', 'status', 'signed_at', 'phone') }
@@ -118,12 +121,35 @@ module RottaHub
       )
     end
 
-    # A signature closes the move: see RottaHub::ClosedLabel.
+    # A signature closes the move: see RottaHub::ClosedLabel. The deposit is
+    # often paid in the same minutes, so the payments are read a little later.
     def close_signed_contracts(events)
       events.map { |event| event[:meta] }.each do |meta|
         next unless meta['kind'] == 'signed' && meta['doc'] == 'contract'
 
         Rotta::ContractClosedLabelJob.perform_later(@contact.id, meta['freight_id'])
+        Rotta::PaymentWatchJob.set(wait: 3.minutes).perform_later(nil, nil, @contact.id)
+      end
+    end
+
+    # Only a person takes a payment off (the AI never does): from then on older
+    # messages must not mark that parcel again.
+    def lock_reopened(previous)
+      old_freights = Array(previous&.dig('freights')).index_by { |freight| freight['id'] }
+      @freights.each do |freight|
+        old_stages = Array(old_freights[freight['id']]&.dig('payments', 'stages')).index_by { |stage| stage['key'] }
+        reopened = Array(freight.dig('payments', 'stages')).reject { |stage| stage['paid'] || old_stages.dig(stage['key'], 'paid') != true }
+        next if reopened.empty?
+
+        Payments.new(@contact, freight['id']).update! do |entry|
+          reopened.each do |stage|
+            saved = (entry['stages'] ||= {})[stage['key']] ||= {}
+            next if saved['lock'].present?
+
+            saved.except!('source', 'paid_at')
+            saved['lock'] = Time.current.iso8601
+          end
+        end
       end
     end
 

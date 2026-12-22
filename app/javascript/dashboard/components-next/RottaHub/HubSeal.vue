@@ -16,6 +16,8 @@ const props = defineProps({
 
 const ICONS = {
   signed: 'i-lucide-check',
+  paid: 'i-lucide-check',
+  reopened: 'i-lucide-undo-2',
   sending: 'i-lucide-loader-circle',
   sent: 'i-lucide-send',
   viewed: 'i-lucide-eye',

@@ -6,7 +6,14 @@ import { shallowRef } from 'vue';
 export const MAX_HUB_UPDATES = 4;
 export const hubUpdates = shallowRef([]);
 
-const STATE_PRIORITY = ['refused', 'failed', 'expired', 'canceled', 'signed'];
+const STATE_PRIORITY = [
+  'refused',
+  'failed',
+  'expired',
+  'canceled',
+  'signed',
+  'paid',
+];
 
 // The seal of the card follows its most important change.
 export const hubUpdateState = events => {

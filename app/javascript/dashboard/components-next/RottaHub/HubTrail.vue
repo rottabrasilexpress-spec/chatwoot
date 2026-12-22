@@ -5,6 +5,8 @@ import HubRoute from './HubRoute.vue';
 import HubDocDialog from './HubDocDialog.vue';
 import HubFreightSwitch from './HubFreightSwitch.vue';
 import HubRegisterButton from './HubRegisterButton.vue';
+import PaymentMark from 'dashboard/components-next/RottaPayments/PaymentMark.vue';
+import { openPayments } from 'dashboard/helper/rottaPayments';
 import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 
 const props = defineProps({
@@ -28,6 +30,12 @@ const { trail, freights, freight, selectFreight } = useRottaHubTrail(
 );
 
 const openDoc = docKey => dialogRef.value?.open(freight.value?.id, docKey);
+const openFinance = () =>
+  openPayments({
+    contactId: props.contact.id,
+    conversationId: props.conversationId,
+    freightId: freight.value.id,
+  });
 </script>
 
 <template>
@@ -49,6 +57,13 @@ const openDoc = docKey => dialogRef.value?.open(freight.value?.id, docKey);
         @select="openDoc"
       />
     </div>
+    <PaymentMark
+      v-if="closed && conversationId"
+      :contact="contact"
+      :freight="freight"
+      interactive
+      @open="openFinance"
+    />
     <HubFreightSwitch
       v-if="freights.length > 1"
       :freights="freights"

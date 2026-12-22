@@ -1,0 +1,320 @@
+import { reactive } from 'vue';
+
+// The client's payments as the chat shows them: the hub owns the parcels
+// (they come with the signature trail) and custom_attributes.rotta_payments
+// adds what the chat knows. Mirrors RottaHub::Payments in the backend.
+export const PAYMENTS_ATTRIBUTE = 'rotta_payments';
+
+export const STAGE_META = {
+  sinal: { name: 'Sinal', long: 'Sinal', icon: 'i-lucide-signature' },
+  coleta: { name: 'Coleta', long: 'Parcela da coleta', icon: 'i-lucide-truck' },
+  entrega: {
+    name: 'Entrega',
+    long: 'Parcela da entrega',
+    icon: 'i-lucide-house',
+  },
+};
+
+const cents = value => Math.round((Number(value) || 0) * 100) / 100;
+const list = value => (Array.isArray(value) ? value : []);
+
+export const formatBRL = value =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
+    .format(Number(value) || 0)
+    .replace(/\u00a0/g, ' ');
+
+// "1.100,50", "1100.5" and "R$ 1.100" all mean money; null when it is not.
+export const parseMoney = value => {
+  const text = String(value ?? '')
+    .replace(/[R$\s]/gi, '')
+    .trim();
+  if (!/^\d[\d.,]*$/.test(text)) return null;
+  const normal =
+    text.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(text)
+      ? text.replace(/\./g, '').replace(',', '.')
+      : text;
+  const amount = Number(normal);
+  return Number.isFinite(amount) ? cents(amount) : null;
+};
+
+const saoPauloDay = date =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+    date
+  );
+export const today = (now = new Date()) => saoPauloDay(now);
+
+// Day of a date or of a moment, always on the Brasília calendar.
+export const dayOf = value => {
+  const text = String(value || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  const date = new Date(text);
+  return text && !Number.isNaN(date.getTime()) ? saoPauloDay(date) : '';
+};
+
+const daysBetween = (from, to) =>
+  Math.round(
+    (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) /
+      86_400_000
+  );
+
+export const shortDay = value => {
+  const day = dayOf(value);
+  return day ? `${day.slice(8)}/${day.slice(5, 7)}` : '';
+};
+
+export const dayAndTime = value => {
+  const text = String(value || '');
+  if (!text.includes('T')) return shortDay(text);
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return '';
+  const time = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(date);
+  return `${shortDay(text)} às ${time}`;
+};
+
+export const paymentsEntry = (contact, freightId) =>
+  contact?.custom_attributes?.[PAYMENTS_ATTRIBUTE]?.freights?.[freightId] || {};
+
+// Payments start with the signed contract, like the rest of the closing.
+export const hasPayments = freight =>
+  list(freight?.payments?.stages).length > 0 &&
+  freight?.docs?.contract?.state === 'signed';
+
+// The deposit is due when the contract is signed; the others on their day.
+const dueDay = (freight, stage) =>
+  stage.key === 'sinal'
+    ? dayOf(freight?.docs?.contract?.done_at) || dayOf(stage.due_date)
+    : dayOf(stage.due_date);
+
+const stageStatus = (stage, now) => {
+  if (stage.paid) return 'paid';
+  if (stage.review) return 'review';
+  if (!stage.dueDay) return stage.received > 0 ? 'partial' : 'waiting';
+  const delay = daysBetween(stage.dueDay, today(now));
+  // One day of grace for the deposit: the contract is often signed at night.
+  if (delay > (stage.key === 'sinal' ? 1 : 0)) return 'late';
+  if (delay >= 0) return 'today';
+  return stage.received > 0 ? 'partial' : 'waiting';
+};
+
+export const paymentView = (contact, freight, now = new Date()) => {
+  if (!hasPayments(freight)) return null;
+  const entry = paymentsEntry(contact, freight.id);
+  const stages = freight.payments.stages.map(stage => {
+    const saved = entry.stages?.[stage.key] || {};
+    const paid = stage.paid === true;
+    const amount = cents(stage.amount);
+    const due = Math.max(
+      cents(amount + (Number(saved.adjust?.amount) || 0)),
+      0
+    );
+    const received = paid ? due : cents(Math.min(saved.received || 0, due));
+    const view = {
+      key: stage.key,
+      ...STAGE_META[stage.key],
+      percent: Number(stage.percent) || 0,
+      amount,
+      due,
+      received,
+      remaining: Math.max(cents(due - received), 0),
+      paid,
+      paidAt: paid ? saved.paid_at || stage.paid_at || '' : '',
+      dueDay: dueDay(freight, stage),
+      adjust: saved.adjust || null,
+      review: paid ? null : saved.review || null,
+      source: paid ? saved.source || null : null,
+      promise: paid ? null : saved.promise || null,
+    };
+    return { ...view, status: stageStatus(view, now) };
+  });
+  const total = cents(stages.reduce((sum, stage) => sum + stage.due, 0));
+  const received = cents(
+    stages.reduce((sum, stage) => sum + stage.received, 0)
+  );
+  const next = stages.find(stage => !stage.paid) || null;
+  return {
+    freight,
+    stages,
+    total,
+    received,
+    remaining: Math.max(cents(total - received), 0),
+    next,
+    review: stages.find(stage => stage.status === 'review') || null,
+    paidCount: stages.filter(stage => stage.paid).length,
+    log: list(entry.log),
+  };
+};
+
+// The freight the payments belong to: signed, still open and active first.
+export const currentPaymentFreight = freights => {
+  const signed = list(freights).filter(hasPayments);
+  const open = item => item.payments.stages.some(stage => !stage.paid);
+  return (
+    signed.find(item => open(item) && item.status === 'active') ||
+    signed.find(open) ||
+    signed[0] ||
+    null
+  );
+};
+
+export const dueText = (stage, now = new Date()) => {
+  if (!stage || stage.paid || !stage.dueDay) return '';
+  const delay = daysBetween(stage.dueDay, today(now));
+  if (stage.key === 'sinal') {
+    if (delay <= 0) return 'Contrato assinado hoje';
+    return delay === 1
+      ? 'Contrato assinado ontem'
+      : `Contrato assinado há ${delay} dias`;
+  }
+  if (delay === 0) return 'Vence hoje';
+  if (delay === -1) return 'Vence amanhã';
+  if (delay < 0) return `Vence em ${shortDay(stage.dueDay)}`;
+  return delay === 1 ? 'Venceu ontem' : `Venceu há ${delay} dias`;
+};
+
+// One mark for the header and for the conversation list.
+export const paymentMark = view => {
+  if (!view) return null;
+  const fraction = `${view.paidCount}/${view.stages.length}`;
+  if (!view.next) return { tone: 'paid', text: 'Pago', label: 'Tudo pago' };
+  if (view.review) {
+    return {
+      tone: 'review',
+      text: 'Conferir',
+      label: `${view.review.long}: conferir pagamento`,
+    };
+  }
+  const late = view.next.status === 'late';
+  return {
+    tone: late || view.next.status === 'today' ? view.next.status : 'waiting',
+    text: fraction,
+    label: `${fraction} parcelas pagas. Falta ${formatBRL(view.remaining)}. ${view.next.long}: ${dueText(view.next).toLowerCase() || 'sem data'}`,
+  };
+};
+
+const REVIEW_TEXT = {
+  agendado: 'O comprovante é de um Pix agendado: ainda não caiu.',
+  sem_valor: 'O comprovante chegou, mas o valor não dá para ler.',
+  sem_recebedor: 'O comprovante não mostra para quem foi o pagamento.',
+  sem_data: 'O comprovante não mostra a data.',
+  data_futura: 'O comprovante tem uma data que ainda não chegou.',
+  acima_do_total: 'O valor não combina com as parcelas em aberto.',
+  cliente_disse: 'O cliente disse que pagou, mas não há comprovante.',
+  nao_caiu: 'A equipe avisou que o pagamento ainda não caiu.',
+  dois_fretes: 'O cliente tem dois fretes em aberto: confira de qual é.',
+  anterior_aberta: 'A parcela seguinte já foi paga e esta continua aberta.',
+};
+export const reviewText = review =>
+  review?.reason === 'outro_recebedor'
+    ? `O pagamento foi para outra pessoa${review.payee ? `: ${review.payee}` : ''}.`
+    : REVIEW_TEXT[review?.reason] || 'Confira este pagamento.';
+
+const METHODS = { pix: 'Pix', cartao: 'cartão', boleto: 'boleto', ted: 'TED' };
+export const sourceText = source => {
+  const method = METHODS[source?.method] ? `, ${METHODS[source.method]}` : '';
+  if (source?.kind === 'comprovante')
+    return `Comprovante lido pela IA${method}`;
+  if (source?.kind === 'equipe_texto') return 'Recibo enviado pela equipe';
+  if (source?.kind === 'equipe_disse') return 'A equipe confirmou na conversa';
+  return source?.by ? `Marcado por ${source.by}` : 'Marcado no hub';
+};
+
+export const logText = line => {
+  const stage = STAGE_META[line?.stage]?.long || 'Parcela';
+  const amount = line?.amount == null ? '' : formatBRL(Math.abs(line.amount));
+  switch (line?.kind) {
+    case 'pago':
+      return `${stage} marcada como paga${amount ? `, ${amount}` : ''}`;
+    case 'desfeito':
+      return `${stage} voltou para pendente`;
+    case 'parcial':
+      return `${stage}: recebido ${amount} até agora`;
+    case 'ajuste':
+      if (!line.amount) return `${stage}: ajuste removido`;
+      return `${stage}: ${line.amount < 0 ? 'desconto' : 'acréscimo'} de ${amount}${line.reason ? ` (${line.reason})` : ''}`;
+    case 'conferir':
+      return `${stage}: ${reviewText(line)}`;
+    case 'promessa':
+      return `${stage}: cliente combinou pagar${line.when ? ` em ${shortDay(line.when)}` : ''}`;
+    case 'descartado':
+      return `${stage}: aviso descartado`;
+    default:
+      return stage;
+  }
+};
+
+// One Financeiro window for the whole chat, like the map window.
+export const paymentWindow = reactive({
+  open: false,
+  minimized: false,
+  view: 'client',
+  contactId: null,
+  conversationId: null,
+  freightId: null,
+});
+
+export const openPayments = ({
+  contactId = null,
+  conversationId = null,
+  freightId = null,
+} = {}) => {
+  Object.assign(paymentWindow, {
+    open: true,
+    minimized: false,
+    view: contactId ? 'client' : 'all',
+    contactId,
+    conversationId,
+    freightId,
+  });
+};
+
+export const closePayments = () => {
+  paymentWindow.open = false;
+  paymentWindow.minimized = false;
+};
+
+const GROUPS = [
+  { key: 'review', title: 'Conferir' },
+  { key: 'late', title: 'Atrasados' },
+  { key: 'today', title: 'Vencem hoje' },
+  { key: 'waiting', title: 'Próximos' },
+  { key: 'none', title: 'Sem contrato assinado' },
+  { key: 'paid', title: 'Tudo pago' },
+];
+
+const groupOf = view => {
+  if (!view) return 'none';
+  if (!view.next) return 'paid';
+  if (view.review) return 'review';
+  return ['late', 'today'].includes(view.next.status)
+    ? view.next.status
+    : 'waiting';
+};
+
+// The closed clients grouped by what they need from the team.
+export const groupOverview = (items, now = new Date()) => {
+  const rows = list(items).map(item => {
+    const freight = currentPaymentFreight(
+      item.contact?.custom_attributes?.rotta_hub?.freights
+    );
+    const view = paymentView(item.contact, freight, now);
+    return { ...item, view, group: groupOf(view) };
+  });
+  const byDue = (left, right) =>
+    String(left.view?.next?.dueDay || '9').localeCompare(
+      String(right.view?.next?.dueDay || '9')
+    );
+  return GROUPS.map(group => {
+    const found = rows.filter(row => row.group === group.key).sort(byDue);
+    return {
+      ...group,
+      rows: found,
+      amount: cents(
+        found.reduce((sum, row) => sum + (row.view?.next?.remaining || 0), 0)
+      ),
+    };
+  }).filter(group => group.rows.length);
+};

@@ -1,0 +1,751 @@
+<!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
+<script setup>
+/* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { useStore } from 'vuex';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { useAlert } from 'dashboard/composables';
+import { frontendURL } from 'dashboard/helper/URLHelper';
+import RottaHubAPI from 'dashboard/api/rottaHub';
+import Avatar from 'next/avatar/Avatar.vue';
+import PaymentMeter from './PaymentMeter.vue';
+import PaymentTimeline from './PaymentTimeline.vue';
+import PaymentMessages from './PaymentMessages.vue';
+import PaymentCosts from './PaymentCosts.vue';
+import PaymentOverview from './PaymentOverview.vue';
+import {
+  RESIZE_EDGES,
+  useFloatingWindow,
+} from 'dashboard/composables/useFloatingWindow';
+import {
+  runPaymentJob,
+  usePaymentActions,
+} from 'dashboard/composables/usePaymentActions';
+import {
+  STAGE_META,
+  closePayments,
+  currentPaymentFreight,
+  dueText,
+  formatBRL,
+  hasPayments,
+  paymentView,
+  paymentWindow,
+  shortDay,
+} from 'dashboard/helper/rottaPayments';
+
+// The client's Financeiro as a second app window over the conversation,
+// which stays usable underneath.
+const store = useStore();
+const router = useRouter();
+const {
+  dragging,
+  filled,
+  isSmallScreen,
+  maximized,
+  startGesture,
+  toggleMaximize,
+  windowStyle,
+} = useFloatingWindow({
+  width: 980,
+  height: 740,
+  minWidth: 440,
+  minHeight: 420,
+});
+
+const contactById = id => store.getters['contacts/getContact'](id) || null;
+const contact = computed(() => contactById(paymentWindow.contactId) || {});
+const freights = computed(() =>
+  (contact.value.custom_attributes?.rotta_hub?.freights || []).filter(
+    hasPayments
+  )
+);
+const freight = computed(
+  () =>
+    freights.value.find(item => item.id === paymentWindow.freightId) ||
+    currentPaymentFreight(freights.value)
+);
+const view = computed(() => paymentView(contact.value, freight.value));
+const target = computed(() => ({
+  contactId: paymentWindow.contactId,
+  freightId: freight.value?.id || null,
+}));
+const isClient = computed(() => paymentWindow.view === 'client');
+
+const { busy, finance, financeError, load, save } = usePaymentActions(target);
+watch(() => `${target.value.contactId}|${target.value.freightId}`, load, {
+  immediate: true,
+});
+
+const isConversationOpen = computed(
+  () =>
+    Boolean(paymentWindow.conversationId) &&
+    Number(store.getters.getSelectedChat?.id) ===
+      Number(paymentWindow.conversationId)
+);
+const openConversation = async () => {
+  const accountId = store.getters.getCurrentAccountId;
+  await router.push(
+    frontendURL(
+      `accounts/${accountId}/conversations/${paymentWindow.conversationId}`
+    )
+  );
+};
+
+const minimize = () => {
+  paymentWindow.minimized = true;
+};
+const restore = () => {
+  paymentWindow.minimized = false;
+};
+
+const showMessage = messageId => {
+  if (!isConversationOpen.value) {
+    openConversation();
+    useAlert('Abri a conversa. Clique de novo para ir até a mensagem.');
+    return;
+  }
+  if (isSmallScreen.value) minimize();
+  nextTick(() => emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE, { messageId }));
+};
+
+// Goes to the message field as a draft: sending is always the agent's click.
+const insertMessage = text => {
+  emitter.emit(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, {
+    conversationId: paymentWindow.conversationId,
+    text,
+    onInserted: () => {
+      useAlert('Mensagem no campo de texto. Confira e envie.');
+      minimize();
+    },
+  });
+};
+
+const messages = ref(null);
+const writeMessage = (kind, stage) => {
+  messages.value?.start(kind, stage);
+  messages.value?.$el?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+};
+
+const scanning = ref(false);
+const scan = async () => {
+  if (scanning.value) return;
+  const { contactId } = target.value;
+  scanning.value = true;
+  try {
+    const result = await runPaymentJob(
+      () =>
+        RottaHubAPI.paymentScan(contactId, {
+          conversation_id: paymentWindow.conversationId,
+        }),
+      () => paymentWindow.open && paymentWindow.contactId === contactId
+    );
+    if (!result) return;
+    const marked = (result.marked || []).map(key => STAGE_META[key].name);
+    const toCheck = (result.stages || []).filter(stage => stage.review).length;
+    if (marked.length) useAlert(`A IA marcou como pago: ${marked.join(', ')}.`);
+    else if (toCheck) useAlert('Há um pagamento para você conferir.');
+    else useAlert('Nenhum pagamento novo na conversa.');
+    load();
+  } catch (error) {
+    useAlert(
+      error?.response?.data?.error ||
+        error?.message ||
+        'Não foi possível conferir a conversa agora.'
+    );
+  } finally {
+    scanning.value = false;
+  }
+};
+
+const openRow = async row => {
+  const known = contactById(row.contact.id);
+  if (!known?.custom_attributes?.rotta_hub) {
+    await store.dispatch('contacts/show', { id: row.contact.id });
+  }
+  Object.assign(paymentWindow, {
+    view: 'client',
+    contactId: row.contact.id,
+    conversationId: row.conversation_id,
+    freightId: row.view?.freight?.id || null,
+  });
+};
+
+const firstName = computed(
+  () => String(contact.value.name || 'Cliente').split(' ')[0]
+);
+const pillText = computed(() =>
+  isClient.value && view.value
+    ? `${firstName.value}, ${view.value.next ? `falta ${formatBRL(view.value.remaining)}` : 'tudo pago'}`
+    : 'Financeiro'
+);
+const freightLabel = item =>
+  item.collection_date
+    ? `Coleta ${shortDay(item.collection_date)}`
+    : `Frete ${item.code}`;
+</script>
+
+<template>
+  <Teleport to="body">
+    <Transition name="fin-window">
+      <section
+        v-show="!paymentWindow.minimized"
+        class="rotta-fin fin-window"
+        :class="{ 'is-filled': filled, 'is-dragging': dragging }"
+        :style="windowStyle"
+        role="dialog"
+        aria-label="Financeiro"
+        @keydown.esc.stop="minimize"
+      >
+        <header
+          class="fin-window__bar"
+          @pointerdown="startGesture('move', $event)"
+          @dblclick="toggleMaximize"
+        >
+          <div class="fin-window__lights">
+            <button
+              type="button"
+              class="is-close"
+              aria-label="Fechar o Financeiro"
+              title="Fechar"
+              @click="closePayments"
+            >
+              <span class="i-lucide-x" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="is-min"
+              aria-label="Minimizar o Financeiro"
+              title="Minimizar"
+              @click="minimize"
+            >
+              <span class="i-lucide-minus" aria-hidden="true" />
+            </button>
+            <button
+              v-if="!isSmallScreen"
+              type="button"
+              class="is-max"
+              :aria-label="maximized ? 'Restaurar tamanho' : 'Maximizar'"
+              :title="maximized ? 'Restaurar' : 'Maximizar'"
+              @click="toggleMaximize"
+            >
+              <span
+                :class="
+                  maximized ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'
+                "
+                aria-hidden="true"
+              />
+            </button>
+          </div>
+          <p class="fin-window__title">Financeiro</p>
+          <div class="fin-segments fin-window__views" role="group">
+            <button
+              type="button"
+              :class="{ 'is-on': isClient }"
+              :aria-pressed="isClient"
+              :disabled="!paymentWindow.contactId"
+              @click="paymentWindow.view = 'client'"
+            >
+              {{ paymentWindow.contactId ? firstName : 'Cliente' }}
+            </button>
+            <button
+              type="button"
+              :class="{ 'is-on': !isClient }"
+              :aria-pressed="!isClient"
+              @click="paymentWindow.view = 'all'"
+            >
+              Todos
+            </button>
+          </div>
+        </header>
+
+        <div class="fin-window__body">
+          <PaymentOverview
+            v-if="!isClient"
+            :live-contact="contactById"
+            @open="openRow"
+          />
+          <template v-else-if="view">
+            <section class="fin-hero">
+              <div class="fin-hero__who">
+                <Avatar
+                  :name="contact.name"
+                  :src="contact.thumbnail"
+                  :size="40"
+                  rounded-full
+                />
+                <div class="min-w-0">
+                  <h3>{{ contact.name }}</h3>
+                  <p>
+                    Coleta {{ shortDay(view.freight.collection_date) || '—' }},
+                    entrega {{ shortDay(view.freight.delivery_date) || '—' }}
+                  </p>
+                </div>
+              </div>
+              <div
+                v-if="freights.length > 1"
+                class="fin-segments"
+                role="group"
+                aria-label="Frete"
+              >
+                <button
+                  v-for="item in freights"
+                  :key="item.id"
+                  type="button"
+                  :class="{ 'is-on': item.id === view.freight.id }"
+                  :aria-pressed="item.id === view.freight.id"
+                  @click="paymentWindow.freightId = item.id"
+                >
+                  {{ freightLabel(item) }}
+                </button>
+              </div>
+              <div class="fin-hero__money">
+                <p>
+                  <small>{{ view.next ? 'Falta receber' : 'Recebido' }}</small>
+                  <strong :class="{ 'is-good': !view.next }">
+                    {{ formatBRL(view.next ? view.remaining : view.received) }}
+                  </strong>
+                </p>
+                <p v-if="view.next" class="fin-hero__side">
+                  <small>Recebido</small>
+                  <span>
+                    {{ formatBRL(view.received) }} de
+                    {{ formatBRL(view.total) }}
+                  </span>
+                </p>
+                <p v-if="view.next" class="fin-hero__side">
+                  <small>Próxima</small>
+                  <span>{{ view.next.name }}. {{ dueText(view.next) }}</span>
+                </p>
+              </div>
+              <PaymentMeter :view="view" amounts />
+            </section>
+            <div class="fin-columns">
+              <PaymentTimeline
+                :view="view"
+                :busy="busy"
+                :scanning="scanning"
+                @save="save"
+                @message="showMessage"
+                @write="writeMessage"
+                @scan="scan"
+              />
+              <div class="fin-columns__side">
+                <PaymentMessages
+                  ref="messages"
+                  :view="view"
+                  :contact-id="contact.id"
+                  :conversation-id="paymentWindow.conversationId"
+                  :is-conversation-open="isConversationOpen"
+                  @insert="insertMessage"
+                  @open-conversation="openConversation"
+                />
+                <PaymentCosts
+                  :view="view"
+                  :finance="finance"
+                  :error="financeError"
+                  :busy="busy"
+                  :driver-value="
+                    contact.custom_attributes?.rotta_move_profile?.driver_value
+                  "
+                  @save="save"
+                  @retry="load"
+                />
+              </div>
+            </div>
+          </template>
+          <p v-else class="fin-window__empty">
+            Os pagamentos aparecem aqui depois que o contrato for assinado e o
+            valor do frete estiver no hub.
+          </p>
+        </div>
+        <template v-if="!filled">
+          <span
+            v-for="edge in RESIZE_EDGES"
+            :key="edge"
+            class="fin-edge"
+            :class="`is-${edge}`"
+            aria-hidden="true"
+            @pointerdown="startGesture(edge, $event)"
+          />
+        </template>
+      </section>
+    </Transition>
+    <button
+      v-if="paymentWindow.minimized"
+      type="button"
+      class="rotta-fin fin-pill"
+      title="Voltar ao Financeiro"
+      @click="restore"
+    >
+      <span class="fin-pill__icon" aria-hidden="true">
+        <span class="i-lucide-wallet size-4" />
+      </span>
+      <span class="fin-pill__text">{{ pillText }}</span>
+      <span
+        class="fin-pill__close"
+        role="button"
+        tabindex="0"
+        aria-label="Fechar o Financeiro"
+        @click.stop="closePayments"
+        @keydown.enter.stop.prevent="closePayments"
+      >
+        <span class="i-lucide-x size-3.5" aria-hidden="true" />
+      </span>
+    </button>
+  </Teleport>
+</template>
+
+<style src="./tokens.css"></style>
+
+<style scoped>
+.fin-window {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--f-paper);
+  border-radius: 1.125rem;
+  box-shadow:
+    0 0 0 0.5px rgb(0 0 0 / 0.2),
+    0 28px 70px rgb(30 20 10 / 0.3),
+    0 8px 22px rgb(30 20 10 / 0.14);
+}
+
+.fin-window.is-filled {
+  inset: 0.75rem;
+}
+
+.fin-window.is-dragging {
+  user-select: none;
+}
+
+.fin-window__bar {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.25rem;
+  padding: 0 0.875rem;
+  cursor: grab;
+  touch-action: none;
+  border-bottom: 1px solid var(--f-line);
+}
+
+.is-dragging .fin-window__bar {
+  cursor: grabbing;
+}
+
+.fin-window__lights {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.fin-window__lights button {
+  display: grid;
+  place-items: center;
+  width: 1.375rem;
+  height: 1.375rem;
+  padding: 0;
+  color: rgb(0 0 0 / 0.6);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+.fin-window__lights span {
+  display: block;
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.fin-window__lights .is-close {
+  color: #fff;
+  background: #e0574f;
+}
+
+.fin-window__lights .is-min {
+  background: #e7b33f;
+}
+
+.fin-window__lights .is-max {
+  background: #5ab55a;
+}
+
+.fin-window__title {
+  position: absolute;
+  inset-inline: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fin-window__views {
+  width: 11rem;
+}
+
+.fin-window__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  container-type: inline-size;
+}
+
+.fin-window__empty {
+  max-width: 26rem;
+  margin: 3rem auto;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--f-ink-2);
+  text-align: center;
+}
+
+.fin-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 0 0.25rem 1rem;
+}
+
+.fin-hero__who {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.fin-hero h3 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-hero__who p {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--f-ink-2);
+}
+
+.fin-hero__money {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 2rem;
+}
+
+.fin-hero__money p {
+  margin: 0;
+}
+
+.fin-hero__money small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--f-ink-2);
+}
+
+.fin-hero__money strong {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+
+.fin-hero__money strong.is-good {
+  color: var(--f-sage);
+}
+
+.fin-hero__side span {
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+
+.fin-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: start;
+}
+
+.fin-columns__side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+@container (max-width: 46rem) {
+  .fin-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .fin-window.is-filled {
+    inset: 0;
+    border-radius: 0;
+  }
+
+  .fin-window__title {
+    display: none;
+  }
+
+  .fin-window__lights button {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .fin-window__body {
+    padding: 0.875rem 0.75rem 1.5rem;
+  }
+}
+
+.fin-edge {
+  position: absolute;
+  touch-action: none;
+}
+
+.fin-edge.is-n,
+.fin-edge.is-s {
+  inset-inline: 0.875rem;
+  height: 0.375rem;
+  cursor: ns-resize;
+}
+
+.fin-edge.is-e,
+.fin-edge.is-w {
+  inset-block: 0.875rem;
+  width: 0.375rem;
+  cursor: ew-resize;
+}
+
+.fin-edge.is-n {
+  top: 0;
+}
+
+.fin-edge.is-s {
+  bottom: 0;
+}
+
+.fin-edge.is-e {
+  right: 0;
+}
+
+.fin-edge.is-w {
+  left: 0;
+}
+
+.fin-edge.is-ne,
+.fin-edge.is-nw,
+.fin-edge.is-se,
+.fin-edge.is-sw {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.fin-edge.is-ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.fin-edge.is-nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.fin-edge.is-se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.fin-edge.is-sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+/* Above the map's pill when both are minimized. */
+.fin-pill {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 4.5rem;
+  z-index: 70;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: min(24rem, calc(100vw - 2.5rem));
+  height: 2.75rem;
+  padding: 0 0.5rem 0 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: var(--f-card);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 0.5px var(--f-line),
+    0 12px 30px rgb(30 20 10 / 0.24);
+}
+
+.fin-pill__icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: #fff;
+  background: linear-gradient(180deg, #4aa67c, #2f7a57);
+  border-radius: 999px;
+}
+
+.fin-pill__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fin-pill__close {
+  display: grid;
+  flex: 0 0 auto;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  color: var(--f-ink-2);
+  border-radius: 999px;
+}
+
+.fin-pill__close:hover {
+  background: var(--f-field);
+}
+
+.fin-window-enter-active,
+.fin-window-leave-active {
+  transition:
+    opacity 200ms var(--f-ease),
+    transform 220ms var(--f-ease);
+}
+
+.fin-window-enter-from,
+.fin-window-leave-to {
+  opacity: 0;
+  transform: scale(0.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fin-window-enter-from,
+  .fin-window-leave-to {
+    transform: none;
+  }
+}
+</style>

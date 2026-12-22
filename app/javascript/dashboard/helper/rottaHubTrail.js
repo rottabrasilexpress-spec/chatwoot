@@ -9,10 +9,14 @@ const HUB_TABS = {
   contract: 'contrato',
   service_order: 'os',
   inventory: 'inventario',
+  payment: 'financeiro',
 };
 
 const TONES = {
   signed: 'signed',
+  // "Sinal pago" and "voltou para pendente" in the update pop-ups.
+  paid: 'signed',
+  reopened: 'waiting',
   partial: 'partial',
   sending: 'waiting',
   sent: 'waiting',

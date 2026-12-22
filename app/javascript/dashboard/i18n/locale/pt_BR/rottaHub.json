@@ -132,6 +132,8 @@
       "LABEL": "Atualizações de assinatura",
       "OPEN_CHAT": "Abrir conversa",
       "OPEN_HUB": "Abrir no hub",
+      "OPEN_PAYMENTS": "Ver pagamentos",
+      "ALL_PAYMENTS": "Quem pagou e quem falta pagar",
       "CLOSE": "Fechar aviso",
       "CLOSE_ALL": "Fechar todos"
     },

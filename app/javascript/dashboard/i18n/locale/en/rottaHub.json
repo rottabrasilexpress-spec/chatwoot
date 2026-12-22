@@ -132,6 +132,8 @@
       "LABEL": "Signature updates",
       "OPEN_CHAT": "Open conversation",
       "OPEN_HUB": "Open in hub",
+      "OPEN_PAYMENTS": "See payments",
+      "ALL_PAYMENTS": "Who paid and who still has to pay",
       "CLOSE": "Dismiss",
       "CLOSE_ALL": "Dismiss all"
     },

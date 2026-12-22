@@ -14,11 +14,15 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
-  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
-  before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver]
+  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
+  before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   rescue_from RottaHub::Client::Error do |error|
     render json: { error: error.message }, status: :bad_gateway
+  end
+
+  rescue_from RottaHub::PaymentDesk::Error do |error|
+    render json: { error: error.message }, status: :unprocessable_entity
   end
 
   def refresh
@@ -152,6 +156,61 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   def driver_document
     value = Redis::Alfred.get(driver_document_key(params.require(:job_id).to_s))
     return render json: { status: 'failed', error: 'Leitura expirada. Envie o documento de novo.' }, status: :not_found unless value
+
+    render json: JSON.parse(value)
+  end
+
+  # Financeiro of the client's profile: parcels, partial amounts, the history
+  # and what was paid to the driver and the crew.
+  def payments
+    render json: RottaHub::PaymentDesk.new(@contact, @freight['id'], user: Current.user).finance
+  end
+
+  # The closed clients side by side: who paid, who has a parcel to receive.
+  def payments_overview
+    scope = Current.account.conversations.tagged_with(RottaPickup::CLOSED_LABEL)
+    scope = Conversations::PermissionFilterService.new(scope, Current.user, Current.account).perform
+    rows = scope.includes(contact: { avatar_attachment: :blob }).order(last_activity_at: :desc).limit(300).to_a.uniq(&:contact_id).map do |conversation|
+      contact = conversation.contact
+      { conversation_id: conversation.display_id, contact: contact.push_event_data.slice(:id, :name, :thumbnail)
+                                                              .merge(custom_attributes: contact.custom_attributes.to_h.slice(RottaHub::TrailStore::KEY, RottaHub::Payments::KEY)) }
+    end
+    render json: { items: rows }
+  end
+
+  def update_payment
+    finance = RottaHub::PaymentDesk.new(@contact, @freight['id'], user: Current.user)
+                                   .run(params.permit(:op, :stage, :paid, :paid_at, :amount, :reason, :cost))
+    render json: finance.merge(contact: @contact.reload.push_event_data)
+  end
+
+  # The message is written beside the request and goes to the message field of
+  # the agent, never straight to the client.
+  def payment_text
+    conversation = payment_conversation
+    options = { kind: params[:kind].to_s, stage: params[:stage].presence, tone: params[:tone].to_s, instruction: params[:instruction].to_s }
+    contact = @contact
+    freight_id = @freight['id']
+    start_payment_job('Não foi possível escrever a mensagem agora.') do
+      RottaHub::PaymentTexts.new(contact, freight_id, conversation: conversation).call(**options)
+    end
+  end
+
+  # "Conferir pagamentos agora": reads the conversation at once. With dry_run
+  # it only says what it would mark.
+  def payment_scan
+    conversation = payment_conversation
+    return render json: { error: 'Conversa não encontrada.' }, status: :not_found if conversation.nil?
+
+    dry_run = params[:dry_run] == true
+    start_payment_job('Não foi possível conferir a conversa agora.') do
+      RottaHub::PaymentWatch.new(conversation).call(dry_run: dry_run, files: 8)
+    end
+  end
+
+  def payment_job
+    value = Redis::Alfred.get(payment_job_key(params.require(:job_id).to_s))
+    return render json: { status: 'failed', error: 'O pedido expirou. Tente de novo.' }, status: :not_found unless value
 
     render json: JSON.parse(value)
   end
@@ -375,6 +434,34 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # Scoped to the agent who sent the file: nobody else can read its result.
   def driver_document_key(job_id)
     "rotta_hub:driver_document:#{Current.account.id}:#{Current.user.id}:#{job_id}"
+  end
+
+  def payment_job_key(job_id)
+    "rotta_hub:payment_job:#{Current.account.id}:#{Current.user.id}:#{job_id}"
+  end
+
+  def start_payment_job(failure)
+    job_id = SecureRandom.uuid
+    key = payment_job_key(job_id)
+    Redis::Alfred.set(key, { status: 'working' }.to_json, ex: 10.minutes.to_i)
+    Thread.new do
+      Rails.application.executor.wrap do
+        Redis::Alfred.set(key, { status: 'done', result: yield }.to_json, ex: 10.minutes.to_i)
+      rescue StandardError => e
+        Rails.logger.warn("[rotta_hub] payment job #{e.class} #{e.message.to_s.first(120)}")
+        message = e.is_a?(RottaHub::PaymentTexts::Error) || e.is_a?(RottaHub::Client::Error) ? e.message : failure
+        Redis::Alfred.set(key, { status: 'failed', error: message }.to_json, ex: 10.minutes.to_i)
+      end
+    end
+    render json: { job_id: job_id }, status: :accepted
+  end
+
+  # The open conversation, when it is this contact's; otherwise the latest one.
+  def payment_conversation
+    scope = Current.account.conversations.where(contact_id: @contact.id)
+    conversation = (params[:conversation_id].present? && scope.find_by(display_id: params[:conversation_id])) || scope.order(last_activity_at: :desc).first
+    authorize conversation, :show? if conversation
+    conversation
   end
 
   def trail_docs

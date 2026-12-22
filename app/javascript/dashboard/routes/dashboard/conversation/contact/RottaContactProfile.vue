@@ -9,6 +9,7 @@ import RottaHubAPI from 'dashboard/api/rottaHub';
 import GalleryView from 'dashboard/components/widgets/conversation/components/GalleryView.vue';
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
+import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 import MessageApi from 'dashboard/api/inbox/message';
 import {
@@ -596,6 +597,9 @@ const noteGroups = computed(() => {
           </template>
         </div>
       </div>
+
+      <!-- Financeiro: só depois do contrato assinado; abre a janela completa -->
+      <PaymentCard :contact="contact" :conversation-id="conversationId" />
 
       <!-- Rota: cidade, endereço completo e mapa na mesma linha -->
       <section class="rp-card" aria-labelledby="rp-route-title">

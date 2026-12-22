@@ -31,6 +31,7 @@ class RottaAutomaticLabelListener < BaseListener
     refresh_closed_address(message)
     Rotta::AutoProfileJob.schedule(message)
     Rotta::ContractPrecheckJob.schedule(message)
+    Rotta::PaymentWatchJob.schedule(message)
   end
 
   private

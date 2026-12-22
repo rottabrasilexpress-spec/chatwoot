@@ -136,6 +136,42 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // Financeiro: parcels, partial amounts, history and team costs of a freight.
+  payments(contactId, freightId) {
+    return axios.get(`${this.url}/contacts/${contactId}/payments`, {
+      params: { freight_id: freightId },
+    });
+  }
+
+  // Every client with the closed label and where the payments stand.
+  paymentsOverview() {
+    return axios.get(`${this.url}/payments_overview`);
+  }
+
+  // op: mark | received | adjust | dismiss | cost.
+  updatePayment(contactId, payload) {
+    return axios.post(`${this.url}/contacts/${contactId}/payments`, payload);
+  }
+
+  // Both start a job; the result comes from paymentJob(jobId).
+  paymentText(contactId, payload) {
+    return axios.post(
+      `${this.url}/contacts/${contactId}/payment_text`,
+      payload
+    );
+  }
+
+  paymentScan(contactId, payload) {
+    return axios.post(
+      `${this.url}/contacts/${contactId}/payment_scan`,
+      payload
+    );
+  }
+
+  paymentJob(jobId) {
+    return axios.get(`${this.url}/payment_jobs/${jobId}`);
+  }
+
   // Whether the number has a WhatsApp account; nothing is sent to it.
   checkDriverWhatsapp(phone) {
     return axios.post(`${this.url}/driver_whatsapp`, { phone });

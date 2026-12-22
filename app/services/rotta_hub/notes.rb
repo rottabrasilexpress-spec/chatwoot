@@ -67,7 +67,7 @@ module RottaHub
         old = old_freights[freight['id']] || (recent?(freight) ? {} : nil)
         next [] unless old
 
-        DOCS.keys.filter_map do |type|
+        payment_events(freight, old) + DOCS.keys.filter_map do |type|
           event = transition(type, old.dig('docs', type).to_h, freight.dig('docs', type).to_h)
           next unless event
 
@@ -81,6 +81,39 @@ module RottaHub
           }
         end
       end
+    end
+
+    # "Sinal pago · R$ 1.100,00 · comprovante lido pela IA". Freights stored
+    # before the chat knew the payments have nothing to compare with.
+    def payment_events(freight, old)
+      old_stages = Array(old.dig('payments', 'stages')).index_by { |stage| stage['key'] }
+      return [] if old_stages.empty?
+
+      Array(freight.dig('payments', 'stages')).filter_map do |stage|
+        before = old_stages[stage['key']]
+        next if before.nil? || before['paid'] == stage['paid']
+
+        { text: payment_text(freight, stage),
+          meta: { 'kind' => stage['paid'] ? 'payment_paid' : 'payment_reopened', 'doc' => 'payment', 'stage' => stage['key'],
+                  'state' => stage['paid'] ? 'paid' : 'reopened', 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }
+      end
+    end
+
+    PAYMENT_NAMES = { 'sinal' => 'Sinal pago', 'coleta' => 'Parcela da coleta paga', 'entrega' => 'Parcela da entrega paga' }.freeze
+    PAYMENT_SOURCES = { 'comprovante' => 'comprovante lido pela IA', 'equipe_texto' => 'a equipe agradeceu na conversa',
+                        'equipe_disse' => 'a equipe confirmou na conversa' }.freeze
+
+    def payment_text(freight, stage)
+      return "#{Payments::NAMES[stage['key']]} voltou para pendente" unless stage['paid']
+
+      source = Payments.value_for(@contact)&.dig('freights', freight['id'], 'stages', stage['key'], 'source').to_h
+      how = PAYMENT_SOURCES[source['kind']] || (source['by'] ? "marcado por #{source['by']}" : 'marcado no hub')
+      "#{PAYMENT_NAMES[stage['key']]} · #{brl(stage['amount'])} · #{how}"
+    end
+
+    def brl(value)
+      whole, decimals = format('%.2f', value.to_f).split('.')
+      "R$ #{whole.reverse.scan(/\d{1,3}/).join('.').reverse},#{decimals}"
     end
 
     # A freight created moments ago is new for the chat too: its first

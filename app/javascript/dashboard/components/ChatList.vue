@@ -24,6 +24,7 @@ import {
   CLOSED_PICKUP_LABEL,
   comparePickupSchedules,
 } from 'dashboard/helper/rottaPickup';
+import { openPayments } from 'dashboard/helper/rottaPayments';
 import ConversationList from './ConversationList.vue';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import ConversationFilter from 'next/filter/ConversationFilter.vue';
@@ -1313,6 +1314,15 @@ watch(conversationSearchQuery, searchQuery => {
       @mark-all-as-read="markAllVisibleAsRead"
     >
       <template v-if="isClosedPickupView" #basic-filter>
+        <button
+          type="button"
+          class="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-lg border border-n-weak px-2 text-xs font-semibold text-n-slate-12 hover:bg-n-alpha-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          :title="$t('ROTTA_HUB.UPDATES.ALL_PAYMENTS')"
+          :aria-label="$t('ROTTA_HUB.UPDATES.ALL_PAYMENTS')"
+          @click="openPayments()"
+        >
+          <span class="i-lucide-wallet size-4" aria-hidden="true" />
+        </button>
         <PickupSortButton v-model="pickupSort" />
       </template>
     </ChatListHeader>
