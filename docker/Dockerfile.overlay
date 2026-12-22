@@ -41,6 +41,7 @@ COPY \
   db/migrate/20261006150000_create_conversation_followings.rb \
   db/migrate/20261207190000_remove_whatsapp_tilde_from_contact_names.rb \
   db/migrate/20261207210000_settle_stale_uazapi_calls.rb \
+  db/migrate/20261222180000_create_rotta_ai_memories.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
@@ -115,9 +116,7 @@ COPY app/models/message_star.rb /app/app/models/message_star.rb
 COPY app/models/uazapi_webhook_delivery.rb /app/app/models/uazapi_webhook_delivery.rb
 COPY app/models/account.rb /app/app/models/account.rb
 COPY app/models/rotta_automatic_label_log.rb /app/app/models/rotta_automatic_label_log.rb
-COPY app/models/global_ai_thread.rb /app/app/models/global_ai_thread.rb
-COPY app/models/global_ai_message.rb /app/app/models/global_ai_message.rb
-COPY app/models/global_ai_action_receipt.rb /app/app/models/global_ai_action_receipt.rb
+COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb /app/app/models/
 COPY app/models/user.rb /app/app/models/user.rb
 COPY app/models/label.rb /app/app/models/label.rb
 COPY app/policies/conversation_policy.rb /app/app/policies/conversation_policy.rb
