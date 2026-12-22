@@ -7,9 +7,8 @@ class Rotta::PaymentWatchJob < ApplicationJob
   QUIET_PERIOD = 40.seconds
   KEY_PREFIX = 'rotta:payment_watch:'.freeze
   KEY_TTL = 1.hour.to_i
-  # Off until the dry-run on the closed clients is checked: "Conferir conversa"
-  # already works by hand.
-  AUTOMATIC = false
+  # Switch of the automatic reading; "Conferir conversa" works by hand anyway.
+  AUTOMATIC = true
 
   def self.schedule(message)
     return unless AUTOMATIC && (message.incoming? || message.outgoing?)

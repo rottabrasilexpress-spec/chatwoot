@@ -14,10 +14,17 @@ const stripHtml = html =>
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+    .replace(/&#39;/g, "'")
+    .replace(/&(?:zwnj|zwj|shy|#8199|#847);/g, '');
+
+// Tracking links and CSS that leak into the plain text say nothing.
+const dropNoise = text =>
+  text
+    .replace(/[(<[]?\s*https?:\/\/\S+\s*[)>\]]?/gi, ' ')
+    .replace(/[\d\s]*[*.#\w-]*\{[^{}]*\}/g, ' ');
 
 export const plainSnippet = (value, max = 140) => {
-  const text = stripHtml(value)
+  const text = dropNoise(stripHtml(value))
     .replace(/[*_~`>#]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -25,14 +32,88 @@ export const plainSnippet = (value, max = 140) => {
 };
 
 export const threadSubject = conversation =>
-  conversation?.additional_attributes?.mail_subject ||
-  conversation?.meta?.sender?.name ||
-  '(sem assunto)';
+  conversation?.additional_attributes?.mail_subject?.trim() || '(sem assunto)';
+
+const capital = word => word.charAt(0).toUpperCase() + word.slice(1);
+const PUBLIC_MAIL =
+  /^(gmail|googlemail|hotmail|outlook|live|msn|yahoo|icloud|me|uol|bol|terra|ig|globo|globomail|proton|protonmail)$/;
+const BRANDS = {
+  infinitepay: 'InfinitePay',
+  facebookmail: 'Facebook',
+  metamail: 'Meta',
+  rottabrasilexpress: 'Rotta Brasil Express',
+};
+
+// "ajuda@clicksign.com" -> "Clicksign"; empty for personal mail providers.
+const brandOf = email => {
+  const parts = String(email || '')
+    .toLowerCase()
+    .split('@')[1]
+    ?.split('.');
+  if (!parts || parts.length < 2) return '';
+  const country =
+    parts.length > 2 &&
+    parts[parts.length - 1].length === 2 &&
+    /^(com|net|org|gov|edu|co|adv|ind|eng)$/.test(parts[parts.length - 2]);
+  const root = parts[parts.length - (country ? 3 : 2)];
+  if (PUBLIC_MAIL.test(root)) return '';
+  return BRANDS[root] || root.split(/[-_]/).map(capital).join(' ');
+};
+
+// Who wrote, as Gmail shows it. The contact of an automatic address was often
+// saved with only its first part ("ajuda", "noreply").
+export const senderLabel = ({ fromName, name, email } = {}) => {
+  if (fromName) return fromName;
+  const local = String(email || '')
+    .split('@')[0]
+    .toLowerCase();
+  const known = String(name || '').trim();
+  if (known && known.toLowerCase() !== local && !known.includes('@'))
+    return known;
+  return BRANDS[local] || brandOf(email) || known || email || 'Sem nome';
+};
+
+const SMALL_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+const DOC_KINDS = {
+  contrato: 'Contrato',
+  inventario: 'Inventário',
+  os: 'Ordem de serviço',
+  ordem: 'Ordem de serviço',
+};
+// ClickSign sends the same subject for every document: the file inside says
+// which one. "inventario-LUIZA_GAVIOLI.pdf" -> "Inventário de Luiza Gavioli".
+export const documentIn = value => {
+  const file = dropNoise(stripHtml(value)).match(
+    /[^\s()<>"'/\\]+\.pdf\b/i
+  )?.[0];
+  if (!file) return '';
+  const [, prefix, rest] =
+    file.replace(/\.pdf$/i, '').match(/^([a-z]+)[-_](.+)$/i) || [];
+  const kind = DOC_KINDS[prefix?.toLowerCase()];
+  if (!kind) return file;
+  const person = rest
+    .replace(/^de[-_]servico[-_]/i, '')
+    .split(/[-_\s]+/)
+    .filter(Boolean)
+    .map(word => word.toLowerCase())
+    .map((word, index) =>
+      index && SMALL_WORDS.has(word) ? word : capital(word)
+    )
+    .join(' ');
+  return `${kind} de ${person}`;
+};
+
+export const threadDocument = conversation => {
+  const last = conversation?.last_non_activity_message;
+  return documentIn(
+    last?.content_attributes?.email?.text_content?.full || last?.content
+  );
+};
 
 export const threadSender = conversation => {
   const sender = conversation?.meta?.sender || {};
   return {
-    name: sender.name || sender.email || 'Sem nome',
+    name: senderLabel({ name: sender.name, email: sender.email }),
     email: sender.email || '',
     id: sender.id,
   };
@@ -107,7 +188,11 @@ export const messageFrom = (message, conversation) => {
   if (message?.message_type === 0) {
     const sender = threadSender(conversation);
     return {
-      name: message.sender?.name || sender.name,
+      name: senderLabel({
+        fromName: email?.from_name,
+        name: message.sender?.name || sender.name,
+        email: (email?.from || [])[0] || sender.email,
+      }),
       email: (email?.from || [])[0] || message.sender?.email || sender.email,
     };
   }

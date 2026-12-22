@@ -67,6 +67,25 @@ describe('rottaPayments', () => {
     expect(paymentMark(view).text).toBe('1/3');
   });
 
+  it('drops the different-total warning once the hub has the charged total', () => {
+    const review = {
+      reason: 'valor_diferente',
+      message_id: 9,
+      amount: 6264.02,
+      at: '2026-12-15T10:00:00-03:00',
+    };
+    const saved = contact({ coleta: { review } });
+    expect(paymentView(saved, freight(['sinal']), now).next.status).toBe(
+      'review'
+    );
+    const fixed = contact({
+      coleta: { review },
+      entrega: { adjust: { amount: 764.02, reason: 'contrato' } },
+    });
+    expect(paymentView(fixed, freight(['sinal']), now).review).toBeNull();
+    expect(reviewText(review)).toContain('diferente do total');
+  });
+
   it('shows nothing before the contract is signed or without a value', () => {
     expect(
       paymentView({}, freight([], { docs: { contract: { state: 'sent' } } }))

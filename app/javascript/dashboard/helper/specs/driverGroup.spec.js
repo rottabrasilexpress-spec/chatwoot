@@ -4,7 +4,9 @@ import {
   groupJob,
   groupLink,
   groupName,
+  creatorFor,
   defaultWelcome,
+  whatsappParts,
   normalizePhone,
   parseMoney,
   welcomeToTemplate,
@@ -72,14 +74,41 @@ describe('driverGroup', () => {
     expect(decodeLink(link)).toEqual(job);
   });
 
-  it('writes a welcome with the driver first name and the route', () => {
-    const text = defaultWelcome({
-      driverName: 'ADEMIR DA SILVA',
-      origin: 'Irecê/BA',
-      destination: 'Diadema/SP',
-    });
-    expect(text).toContain('Olá, Ademir!');
-    expect(text).toContain('Irecê - BA ▶️ Diadema - SP');
+  it('says who created the group and who helps, for Kelvin and for Caio', () => {
+    const route = { origin: 'Irecê/BA', destination: 'Diadema/SP' };
+    const caio = defaultWelcome({ creator: 'Caio', ...route });
+    expect(caio).toContain('Olá, meu amigo!');
+    expect(caio).toContain('Aqui é o Caio');
+    expect(caio).toContain('O Kelvin trabalha comigo');
+    expect(caio).toContain('Irecê - BA ▶️ Diadema - SP');
+    expect(caio).toContain('ClickSign');
+    const kelvin = defaultWelcome({ creator: 'Kelvin', ...route });
+    expect(kelvin).toContain('Aqui é o Kelvin');
+    expect(kelvin).toContain('O Caio trabalha comigo');
+    // One saved text serves both: the names are kept as tokens.
+    const template = welcomeToTemplate(caio, { creator: 'Caio', ...route });
+    expect(fillWelcome(template, { creator: 'Kelvin', ...route })).toBe(kelvin);
+  });
+
+  it('knows Kelvin and Caio by the login and does not guess the others', () => {
+    expect(creatorFor('Caio Mazine')).toBe('Caio');
+    expect(creatorFor('Kelvin')).toBe('Kelvin');
+    expect(creatorFor('Capital Bridge')).toBe('');
+    expect(creatorFor(undefined)).toBe('');
+  });
+
+  it('does not confuse a driver called Caio with our Caio', () => {
+    const context = { creator: 'Kelvin', driverName: 'CAIO PEREIRA' };
+    const template = welcomeToTemplate('Aqui é o Kelvin, com o Caio.', context);
+    expect(template).toBe('Aqui é o {criador}, com o {parceiro}.');
+  });
+
+  it('shows bold as WhatsApp does', () => {
+    expect(whatsappParts('Oi *Rotta* 2 * 3')).toEqual([
+      { text: 'Oi ', bold: false },
+      { text: 'Rotta', bold: true },
+      { text: ' 2 * 3', bold: false },
+    ]);
   });
 
   it('keeps an edited welcome as a template for the next groups', () => {

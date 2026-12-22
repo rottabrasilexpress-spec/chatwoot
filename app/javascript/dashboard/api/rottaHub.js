@@ -17,6 +17,13 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // When the last reminder of this document went out ({ at, agent } or null).
+  lastReminder(contactId, envelopeId) {
+    return axios.get(`${this.url}/reminder`, {
+      params: { contact_id: contactId, envelope_id: envelopeId },
+    });
+  }
+
   cancelDocument(contactId, envelopeId) {
     return axios.post(`${this.url}/cancel_document`, {
       contact_id: contactId,
@@ -166,6 +173,11 @@ class RottaHubAPI extends ApiClient {
       `${this.url}/contacts/${contactId}/payment_scan`,
       payload
     );
+  }
+
+  // Another wording for the driver's group welcome; also a job.
+  groupWelcome(payload) {
+    return axios.post(`${this.url}/group_welcome`, payload);
   }
 
   paymentJob(jobId) {

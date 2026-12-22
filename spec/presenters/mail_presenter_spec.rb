@@ -41,6 +41,7 @@ RSpec.describe MailPresenter do
                                 :content_type,
                                 :date,
                                 :from,
+                                :from_name,
                                 :headers,
                                 :html_content,
                                 :in_reply_to,

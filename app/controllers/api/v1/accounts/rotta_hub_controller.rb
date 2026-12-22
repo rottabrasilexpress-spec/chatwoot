@@ -14,7 +14,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
-  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
+  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   rescue_from RottaHub::Client::Error do |error|
@@ -38,7 +38,19 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     end
 
     RottaHub::Client.new.remind(envelope_id: envelope_id, agent: Current.user.name)
-    render json: { ok: true }
+    sent = { at: Time.current.iso8601, agent: Current.user.name }
+    Redis::Alfred.set(reminder_key(envelope_id), sent.to_json, ex: 60.days.to_i)
+    render json: { ok: true, reminder: sent }
+  end
+
+  # The last reminder of a document, so two people do not charge the same
+  # signature within minutes.
+  def reminder
+    envelope_id = params.require(:envelope_id).to_s
+    return head :not_found unless trail_docs.any? { |doc| doc['envelope_id'] == envelope_id }
+
+    value = Redis::Alfred.get(reminder_key(envelope_id))
+    render json: { reminder: value && JSON.parse(value) }
   end
 
   # Cancels a document still waiting for signatures (the same check as the
@@ -194,6 +206,13 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     start_payment_job('Não foi possível escrever a mensagem agora.') do
       RottaHub::PaymentTexts.new(contact, freight_id, conversation: conversation).call(**options)
     end
+  end
+
+  # Another wording for the welcome of the driver's group; nothing is saved
+  # or sent here.
+  def group_welcome
+    options = { text: params[:text].to_s, creator: params[:creator].to_s, places: Array(params[:places]).first(2), avoid: params[:avoid].to_s }
+    start_payment_job('Não foi possível reescrever a mensagem agora.') { RottaHub::GroupWelcome.new.call(**options) }
   end
 
   # "Conferir pagamentos agora": reads the conversation at once. With dry_run
@@ -436,6 +455,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     "rotta_hub:driver_document:#{Current.account.id}:#{Current.user.id}:#{job_id}"
   end
 
+  def reminder_key(envelope_id)
+    "rotta_hub:reminder:#{Current.account.id}:#{envelope_id}"
+  end
+
   def payment_job_key(job_id)
     "rotta_hub:payment_job:#{Current.account.id}:#{Current.user.id}:#{job_id}"
   end
@@ -449,7 +472,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
         Redis::Alfred.set(key, { status: 'done', result: yield }.to_json, ex: 10.minutes.to_i)
       rescue StandardError => e
         Rails.logger.warn("[rotta_hub] payment job #{e.class} #{e.message.to_s.first(120)}")
-        message = e.is_a?(RottaHub::PaymentTexts::Error) || e.is_a?(RottaHub::Client::Error) ? e.message : failure
+        message = [RottaHub::PaymentTexts::Error, RottaHub::GroupWelcome::Error, RottaHub::Client::Error].any? { |type| e.is_a?(type) } ? e.message : failure
         Redis::Alfred.set(key, { status: 'failed', error: message }.to_json, ex: 10.minutes.to_i)
       end
     end

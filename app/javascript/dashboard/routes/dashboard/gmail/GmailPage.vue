@@ -21,6 +21,7 @@ import {
   plainSnippet,
   replySubject,
   splitEmails,
+  threadDocument,
   threadMessages,
   threadSender,
   threadSnippet,
@@ -535,6 +536,10 @@ onBeforeUnmount(() => {
               <span class="gm-row-from">{{ threadSender(thread).name }}</span>
               <span class="gm-row-text">
                 <span class="gm-row-subject">{{ threadSubject(thread) }}</span>
+                <span v-if="threadDocument(thread)" class="gm-row-doc">
+                  <span class="i-lucide-file-text size-3" aria-hidden="true" />
+                  {{ threadDocument(thread) }}
+                </span>
                 <span v-if="threadSnippet(thread)" class="gm-row-snippet">
                   - {{ threadSnippet(thread) }}
                 </span>
@@ -1067,6 +1072,22 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.gm-row-doc {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  max-width: 22rem;
+  padding: 1px 8px;
+  margin-inline-start: 8px;
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+  background: rgb(186 107 66 / 0.13);
+  border-radius: 999px;
 }
 
 .gm-row-subject {

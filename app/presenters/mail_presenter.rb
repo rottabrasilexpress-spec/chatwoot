@@ -95,6 +95,7 @@ class MailPresenter < SimpleDelegator
       content_type: content_type,
       date: date,
       from: from,
+      from_name: from_name,
       headers: headers_data,
       html_content: html_content,
       in_reply_to: in_reply_to,
@@ -129,8 +130,15 @@ class MailPresenter < SimpleDelegator
     Array.wrap(@mail.reply_to.presence || @mail.from).map(&:downcase)
   end
 
+  # Reply-To is often a bare address ("ajuda@clicksign.com"): the name then
+  # comes from the From header.
   def sender_name
-    parse_mail_address((@mail[:reply_to] || @mail[:from]).value)&.name
+    name_in(@mail[:reply_to]) || name_in(@mail[:from])
+  end
+
+  # Who the mailbox shows as the sender.
+  def from_name
+    name_in(@mail[:from]) || name_in(@mail[:reply_to])
   end
 
   def original_sender
@@ -180,6 +188,10 @@ class MailPresenter < SimpleDelegator
   end
 
   private
+
+  def name_in(field)
+    encode_to_unicode(parse_mail_address(field&.value)&.name).presence
+  end
 
   def parse_mail_address(email)
     return if email.blank?

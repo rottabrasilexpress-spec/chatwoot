@@ -85,6 +85,8 @@ module RottaHub
         if message.outgoing?
           stages = PaymentRules.confirmed_by_team(text)
           @facts << { kind: 'team_text', stages: stages, id: message.id, at: message.created_at } if stages.any?
+          total = PaymentRules.board_total(text)
+          @board = { total: total, id: message.id, at: message.created_at } if total
         end
         charge = message.outgoing? && PaymentRules.charge?(text)
         talk = charge || PaymentRules.talk?(text)
@@ -195,6 +197,7 @@ module RottaHub
       end
       @seen = Set.new
       dismissed = Array(@entry['dismissed']).map(&:to_i)
+      @other_total = other_total?(dismissed)
       @facts.each do |fact|
         next if dismissed.include?(fact[:id])
 
@@ -207,6 +210,7 @@ module RottaHub
         when 'nao_recebido' then apply_not_received(fact)
         end
       end
+      ask_review(first_open, @board, 'valor_diferente', amount: @board[:total]) if @other_total && first_open && first_open[:review].nil?
       @slots.each do |item|
         item[:mark] = item[:paid] && !item[:hub_paid] && !locked?(item)
         next unless item[:mark] && ambiguous
@@ -214,6 +218,15 @@ module RottaHub
         item[:mark] = false
         item[:review] = { 'reason' => 'dois_fretes', 'message_id' => item[:proof].last[:id], 'at' => item[:proof].last[:at].iso8601 }
       end
+    end
+
+    # The client was charged over one total and the hub now has another: the
+    # contract changed on one side only. A person says which one is right.
+    def other_total?(dismissed)
+      return false if @board.nil? || dismissed.include?(@board[:id])
+
+      total = @slots.sum { |item| item[:due] }
+      (@board[:total] - total).abs > PaymentRules.tolerance(total)
     end
 
     def slot(key)
@@ -236,6 +249,8 @@ module RottaHub
       parts = PaymentRules.allocate(reading['amount'], @slots, method: reading['method'])
       return ask_review(first_open, fact, 'acima_do_total', amount: reading['amount']) if parts.nil?
 
+      # The leftover only exists because the totals differ: nothing is spread.
+      parts = parts.select { |part| part[:settled] } if @other_total && parts.any? { |part| part[:settled] }
       parts.each do |part|
         item = slot(part[:key])
         item[:money] = (item[:money] + part[:amount]).round(2)

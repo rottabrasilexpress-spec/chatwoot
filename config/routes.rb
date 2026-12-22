@@ -61,6 +61,7 @@ Rails.application.routes.draw do
           end
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
+          get 'rotta_hub/reminder', to: 'rotta_hub#reminder'
           post 'rotta_hub/cancel_document', to: 'rotta_hub#cancel_document'
           post 'rotta_hub/download_document', to: 'rotta_hub#download_document'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
@@ -79,6 +80,7 @@ Rails.application.routes.draw do
           post 'rotta_hub/contacts/:contact_id/payment_text', to: 'rotta_hub#payment_text'
           post 'rotta_hub/contacts/:contact_id/payment_scan', to: 'rotta_hub#payment_scan'
           get 'rotta_hub/payments_overview', to: 'rotta_hub#payments_overview'
+          post 'rotta_hub/group_welcome', to: 'rotta_hub#group_welcome'
           get 'rotta_hub/payment_jobs/:job_id', to: 'rotta_hub#payment_job'
           get 'rotta_hub/link_preview', to: 'rotta_hub#link_preview'
           get 'rotta_hub/route', to: 'rotta_hub#route'

@@ -44,6 +44,19 @@
       "DEADLINE": "Prazo até {day}",
       "DONE": "Concluído em {day} às {time}"
     },
+    "DOC_CARD": {
+      "SIGNATURES": "assinatura | assinaturas",
+      "DAYS_LEFT": "Falta {count} dia | Faltam {count} dias",
+      "LAST_HOURS": "Prazo no fim",
+      "REMIND": "Enviar lembrete",
+      "REMIND_SURE": "Enviar agora {target}?",
+      "REMIND_HINT": "O ClickSign manda o aviso {target} no WhatsApp.",
+      "TO_CUSTOMER": "ao cliente",
+      "TO_DRIVER": "ao motorista",
+      "TO_ALL": "ao cliente e ao motorista",
+      "LAST_REMINDER": "Último lembrete em {day} às {time}.",
+      "LAST_REMINDER_BY": "Último lembrete em {day} às {time}, por {agent}."
+    },
     "DIALOG": {
       "TITLE_CONTRACT": "Abrir o contrato no hub?",
       "TITLE_SERVICE_ORDER": "Abrir a ordem de serviço no hub?",
@@ -447,8 +460,22 @@
         "FIVE": "Recarregue o chat (F5)",
         "FIVE_HINT": "O cartão passa a mostrar \"Extensão ativa\". Deixe o WhatsApp Web conectado nesse navegador."
       },
-      "WELCOME_SAVED": "Salva: usada em todos os próximos grupos. O nome do motorista e as cidades mudam sozinhos.",
-      "WELCOME_HINT": "Edite à vontade: o texto fica salvo e passa a ser usado em todos os grupos."
+      "WELCOME_SAVED": "Salva para os próximos grupos. Os nomes e as cidades mudam sozinhos.",
+      "WELCOME_HINT": "Clique na mensagem para editar. O que você mudar vale para os próximos grupos.",
+      "CREATOR": "Quem está criando",
+      "NEED_CREATOR": "Diga quem está criando o grupo: Kelvin ou Caio.",
+      "ROLE_CREATOR": "Cria o grupo",
+      "ROLE_TEAM": "Entra junto",
+      "YOU": "Você",
+      "EDIT": "Editar",
+      "EDIT_DONE": "Pronto",
+      "REWRITE": "Reescrever com IA",
+      "REWRITING": "Reescrevendo…",
+      "REWRITE_FAILED": "A IA não respondeu agora. Tente de novo.",
+      "UNDO": "Desfazer",
+      "VALUE_SAVING": "Salvando no perfil…",
+      "VALUE_SAVED": "Salvo no perfil do cliente e no inventário.",
+      "VALUE_ERROR": "Não salvou no perfil. Tente de novo."
     }
   },
   "ROTTA_MESSAGE": {

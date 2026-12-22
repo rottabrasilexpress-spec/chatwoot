@@ -89,6 +89,11 @@ const dueDay = (freight, stage) =>
     ? dayOf(freight?.docs?.contract?.done_at) || dayOf(stage.due_date)
     : dayOf(stage.due_date);
 
+// "The totals differ" goes away as soon as the hub has the charged total.
+const isSolved = (review, total) =>
+  review?.reason === 'valor_diferente' &&
+  Math.abs(total - Number(review.amount)) <= Math.max(5, total * 0.01);
+
 const stageStatus = (stage, now) => {
   if (stage.paid) return 'paid';
   if (stage.review) return 'review';
@@ -103,6 +108,13 @@ const stageStatus = (stage, now) => {
 export const paymentView = (contact, freight, now = new Date()) => {
   if (!hasPayments(freight)) return null;
   const entry = paymentsEntry(contact, freight.id);
+  const hubTotal = freight.payments.stages.reduce(
+    (sum, stage) =>
+      sum +
+      cents(stage.amount) +
+      (Number(entry.stages?.[stage.key]?.adjust?.amount) || 0),
+    0
+  );
   const stages = freight.payments.stages.map(stage => {
     const saved = entry.stages?.[stage.key] || {};
     const paid = stage.paid === true;
@@ -124,7 +136,8 @@ export const paymentView = (contact, freight, now = new Date()) => {
       paidAt: paid ? saved.paid_at || stage.paid_at || '' : '',
       dueDay: dueDay(freight, stage),
       adjust: saved.adjust || null,
-      review: paid ? null : saved.review || null,
+      review:
+        paid || isSolved(saved.review, hubTotal) ? null : saved.review || null,
       source: paid ? saved.source || null : null,
       promise: paid ? null : saved.promise || null,
     };
@@ -206,6 +219,8 @@ const REVIEW_TEXT = {
   nao_caiu: 'A equipe avisou que o pagamento ainda não caiu.',
   dois_fretes: 'O cliente tem dois fretes em aberto: confira de qual é.',
   anterior_aberta: 'A parcela seguinte já foi paga e esta continua aberta.',
+  valor_diferente:
+    'O total cobrado na conversa é diferente do total que está no hub.',
 };
 export const reviewText = review =>
   review?.reason === 'outro_recebedor'

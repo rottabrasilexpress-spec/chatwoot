@@ -63,36 +63,49 @@ const firstName = name =>
     ?.toLowerCase()
     .replace(/^./, letter => letter.toUpperCase()) || '';
 
-export const defaultWelcome = ({ driverName, origin, destination }) => {
-  const hello = firstName(driverName)
-    ? `Olá, ${firstName(driverName)}! 👋`
-    : 'Olá! 👋';
+// Kelvin or Caio, from the name of the logged-in agent; empty for a shared
+// login, and then the card asks who is creating the group.
+export const creatorFor = name =>
+  TEAM.find(person => person.label === firstName(name))?.label || '';
+
+export const partnerOf = creator =>
+  TEAM.find(person => person.label !== (creator || TEAM[0].label)).label;
+
+// The welcome always says who created the group and who helps him.
+export const defaultWelcome = ({ creator, origin, destination }) => {
+  const me = creator || TEAM[0].label;
   const route = [place(origin), place(destination)]
     .filter(Boolean)
     .join(` ${GROUP_ARROW} `);
   return [
-    hello,
-    route
-      ? `Este é o grupo do frete ${route}.`
-      : 'Este é o grupo do seu frete com a Rotta.',
-    'Por aqui combinamos coleta, entrega, documentos e qualquer ajuste da viagem.',
-    'Qualquer dúvida, é só chamar. Boa viagem!',
-    '',
+    `Olá, meu amigo! Tudo bem? Aqui é o ${me}, da Rotta Brasil Express.`,
+    `Criei este grupo para a gente acompanhar ${route ? `o frete ${route}` : 'o seu frete'}. Por aqui vamos passando as informações, a documentação e combinando tudo da coleta e da entrega.`,
+    `O ${partnerOf(me)} trabalha comigo e também está aqui. Ele vai ajudar a gente na coordenação, com as informações da viagem, os pagamentos e o que mais precisar.`,
+    '📝 Já enviei para a sua assinatura digital o inventário de bens. Ele chega pela ClickSign, aqui mesmo no seu WhatsApp, e é bem fácil de assinar.',
+    'Qualquer dúvida, é só mandar aqui no grupo. Boa viagem!',
     '*Rotta Brasil Express*',
-  ].join('\n');
+  ].join('\n\n');
 };
 
-// The welcome the team saved: written once, used for every group. The
-// driver's first name and the cities are kept as {motorista}, {origem} and
-// {destino}, so each new group gets its own.
-const WELCOME_KEY = 'rotta.groupWelcome';
-const TOKENS = ['motorista', 'origem', 'destino'];
+// The welcome the team saved: written once, used for every group. Names and
+// cities are kept as {criador}, {parceiro}, {motorista}, {origem} and
+// {destino}, so each new group gets its own. ".v2": the texts saved before
+// this message became the standard are left behind.
+const WELCOME_KEY = 'rotta.groupWelcome.v2';
+const TOKENS = ['criador', 'parceiro', 'motorista', 'origem', 'destino'];
 
-const welcomeValues = ({ driverName, origin, destination }) => ({
-  motorista: firstName(driverName),
-  origem: place(origin),
-  destino: place(destination),
-});
+const welcomeValues = ({ creator, driverName, origin, destination }) => {
+  const me = creator || TEAM[0].label;
+  const driver = firstName(driverName);
+  return {
+    criador: me,
+    parceiro: partnerOf(me),
+    // A driver called Caio is not our Caio.
+    motorista: TEAM.some(person => person.label === driver) ? '' : driver,
+    origem: place(origin),
+    destino: place(destination),
+  };
+};
 
 export const welcomeToTemplate = (text, context) => {
   const values = welcomeValues(context);
@@ -115,8 +128,9 @@ export const welcomeToTemplate = (text, context) => {
 export const fillWelcome = (template, context) => {
   const values = welcomeValues(context);
   return String(template || '').replace(
-    /\{(motorista|origem|destino)\}/g,
-    (_, key) => values[key] || ''
+    /\{(criador|parceiro|motorista|origem|destino)\}/g,
+    (_, key) =>
+      values[key] || (key === 'motorista' ? firstName(context.driverName) : '')
   );
 };
 
@@ -127,6 +141,17 @@ export const savedWelcome = () => {
     return '';
   }
 };
+
+// "*negrito*" as WhatsApp shows it: [{ text, bold }].
+export const whatsappParts = text =>
+  String(text || '')
+    .split(/(\*[^*\n]+\*)/)
+    .filter(Boolean)
+    .map(part =>
+      /^\*[^*\n]+\*$/.test(part)
+        ? { text: part.slice(1, -1), bold: true }
+        : { text: part, bold: false }
+    );
 
 export const saveWelcome = template => {
   try {

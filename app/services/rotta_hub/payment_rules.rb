@@ -76,6 +76,14 @@ module RottaHub
       end
     end
 
+    # The whole value of the move on a "STATUS DOS PAGAMENTOS" board.
+    def board_total(text)
+      folded = fold(text)
+      return unless folded.include?('status dos pagamentos')
+
+      money(folded[/valor total[^\d]{0,40}([\d.,]+)/, 1])
+    end
+
     # The team asked for a parcel: a short "feito" after it means a payment.
     def charge?(text)
       folded = fold(text)

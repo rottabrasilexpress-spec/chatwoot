@@ -44,6 +44,19 @@
       "DEADLINE": "Due {day}",
       "DONE": "Completed on {day} at {time}"
     },
+    "DOC_CARD": {
+      "SIGNATURES": "signature | signatures",
+      "DAYS_LEFT": "{count} day left | {count} days left",
+      "LAST_HOURS": "Deadline is ending",
+      "REMIND": "Send reminder",
+      "REMIND_SURE": "Send now {target}?",
+      "REMIND_HINT": "ClickSign asks {target} for the signature on WhatsApp.",
+      "TO_CUSTOMER": "the customer",
+      "TO_DRIVER": "the driver",
+      "TO_ALL": "the customer and the driver",
+      "LAST_REMINDER": "Last reminder on {day} at {time}.",
+      "LAST_REMINDER_BY": "Last reminder on {day} at {time}, by {agent}."
+    },
     "DIALOG": {
       "TITLE_CONTRACT": "Open the contract in the hub?",
       "TITLE_SERVICE_ORDER": "Open the work order in the hub?",
@@ -447,8 +460,22 @@
         "FIVE": "Reload the chat (F5)",
         "FIVE_HINT": "The card then shows \"Extension on\". Keep WhatsApp Web logged in on that browser."
       },
-      "WELCOME_SAVED": "Saved: used for every next group. The driver's name and the cities change by themselves.",
-      "WELCOME_HINT": "Edit freely: the text is saved and used for every group."
+      "WELCOME_SAVED": "Saved for the next groups. Names and cities change on their own.",
+      "WELCOME_HINT": "Click the message to edit it. Your changes are used for the next groups.",
+      "CREATOR": "Who is creating it",
+      "NEED_CREATOR": "Say who is creating the group: Kelvin or Caio.",
+      "ROLE_CREATOR": "Creates the group",
+      "ROLE_TEAM": "Joins too",
+      "YOU": "You",
+      "EDIT": "Edit",
+      "EDIT_DONE": "Done",
+      "REWRITE": "Rewrite with AI",
+      "REWRITING": "Rewriting…",
+      "REWRITE_FAILED": "The AI did not answer now. Try again.",
+      "UNDO": "Undo",
+      "VALUE_SAVING": "Saving to the profile…",
+      "VALUE_SAVED": "Saved to the customer profile and the inventory.",
+      "VALUE_ERROR": "Not saved to the profile. Try again."
     }
   },
   "ROTTA_MESSAGE": {

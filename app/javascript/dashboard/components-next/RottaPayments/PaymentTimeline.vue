@@ -94,6 +94,8 @@ const confirmReview = stage =>
     { op: 'mark', stage: stage.key, paid: true },
     `${stage.long} marcada como paga.`
   );
+// The warning is about the total of the move, not about a payment.
+const isTotal = stage => stage.review?.reason === 'valor_diferente';
 const history = computed(() => [...props.view.log].reverse());
 </script>
 
@@ -193,7 +195,11 @@ const history = computed(() => [...props.view.log].reverse());
                   “{{ stage.review.quote }}”
                 </span>
                 <span v-if="stage.review.amount">
-                  Valor: {{ formatBRL(stage.review.amount) }}.
+                  {{
+                    isTotal(stage)
+                      ? `Cobrado: ${formatBRL(stage.review.amount)}. No hub: ${formatBRL(view.total)}.`
+                      : `Valor: ${formatBRL(stage.review.amount)}.`
+                  }}
                 </span>
                 <span class="fin-review__when">
                   {{ dayAndTime(stage.review.at) }}
@@ -202,6 +208,7 @@ const history = computed(() => [...props.view.log].reverse());
             </p>
             <div class="fin-stop__actions">
               <button
+                v-if="!isTotal(stage)"
                 type="button"
                 class="fin-btn is-good"
                 :disabled="Boolean(busy)"
@@ -218,7 +225,11 @@ const history = computed(() => [...props.view.log].reverse());
                 Ver na conversa
               </button>
               <SureButton
-                label="Não é pagamento"
+                :label="
+                  isTotal(stage)
+                    ? 'O valor do hub está certo'
+                    : 'Não é pagamento'
+                "
                 sure="Descartar aviso?"
                 :disabled="Boolean(busy)"
                 @confirm="

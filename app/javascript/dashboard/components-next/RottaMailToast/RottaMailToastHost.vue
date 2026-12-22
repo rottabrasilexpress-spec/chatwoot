@@ -1,4 +1,6 @@
+<!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
+/* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 // New e-mail notification: a macOS-style card in the bottom-right corner,
 // shown when an e-mail reaches the Rotta Gmail inbox. Click opens it.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
@@ -6,9 +8,10 @@ import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { emitter } from 'shared/helpers/mitt';
 import {
-  initialsOf,
+  documentIn,
   isEmailInbox,
   plainSnippet,
+  senderLabel,
 } from 'dashboard/routes/dashboard/gmail/gmailHelpers';
 
 const MAX = 3;
@@ -51,23 +54,26 @@ const onMessage = async data => {
   if (!isEmailInbox(inbox)) return;
   const sender = data.sender || {};
   const email = data.content_attributes?.email || {};
-  const name = sender.name || sender.email || 'Novo e-mail';
+  const body = email.text_content?.full || data.content;
   const id = data.id;
   if (toasts.value.some(toast => toast.id === id)) return;
   toasts.value = [
     {
       id,
       conversationId: data.conversation_id,
-      name,
-      initials: initialsOf(name),
+      from: senderLabel({
+        fromName: email.from_name,
+        name: sender.name,
+        email: email.from?.[0] || sender.email,
+      }),
+      // The exact subject of this e-mail, not the one that opened the thread.
       subject:
-        email.subject ||
-        data.conversation?.additional_attributes?.mail_subject ||
-        '',
-      snippet: plainSnippet(
-        email.text_content?.full || email.html_content?.full || data.content,
-        110
-      ),
+        email.subject?.trim() ||
+        data.conversation?.additional_attributes?.mail_subject?.trim() ||
+        '(sem assunto)',
+      document: documentIn(body),
+      snippet:
+        plainSnippet(body, 130) || plainSnippet(email.html_content?.full, 130),
     },
     ...toasts.value,
   ].slice(0, MAX);
@@ -110,11 +116,17 @@ onBeforeUnmount(() => {
         </span>
         <div class="rmt-body">
           <div class="rmt-head">
-            <span class="rmt-title">{{ toast.name }}</span>
+            <span class="rmt-from">{{ toast.from }}</span>
             <span class="rmt-time">agora</span>
           </div>
-          <p v-if="toast.subject" class="rmt-subject">{{ toast.subject }}</p>
-          <p v-if="toast.snippet" class="rmt-snippet">{{ toast.snippet }}</p>
+          <p class="rmt-title">{{ toast.subject }}</p>
+          <p v-if="toast.document" class="rmt-doc">
+            <span class="i-lucide-file-text size-3.5" aria-hidden="true" />
+            <span>{{ toast.document }}</span>
+          </p>
+          <p v-else-if="toast.snippet" class="rmt-snippet">
+            {{ toast.snippet }}
+          </p>
         </div>
         <button
           type="button"
@@ -195,12 +207,25 @@ onBeforeUnmount(() => {
   justify-content: space-between;
 }
 
-.rmt-title {
+.rmt-from {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(60 60 67 / 0.78);
+}
+
+.rmt-title {
+  display: -webkit-box;
+  margin: 1px 0 0;
+  overflow: hidden;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: 13.5px;
   font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
 }
 
 .rmt-time {
@@ -209,13 +234,25 @@ onBeforeUnmount(() => {
   color: rgb(60 60 67 / 0.6);
 }
 
-.rmt-subject {
-  margin: 1px 0 0;
+.rmt-doc {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  padding: 3px 9px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #7a4022;
+  background: rgb(186 107 66 / 0.15);
+  border-radius: 999px;
+}
+
+.rmt-doc > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
-  font-weight: 500;
 }
 
 .rmt-snippet {
@@ -258,6 +295,11 @@ onBeforeUnmount(() => {
   color: #f5f5f7;
 }
 
+.dark .rmt-doc {
+  color: #eab998;
+}
+
+.dark .rmt-from,
 .dark .rmt-time,
 .dark .rmt-snippet {
   color: rgb(235 235 245 / 0.6);

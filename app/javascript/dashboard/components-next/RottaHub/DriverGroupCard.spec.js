@@ -6,6 +6,13 @@ vi.mock('vue-i18n', () => ({
     t: (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key),
   }),
 }));
+const user = vi.hoisted(() => ({ name: 'Kelvin' }));
+vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ dispatch: vi.fn().mockResolvedValue() }),
+  useMapGetter: () => ({ value: user }),
+}));
+const api = vi.hoisted(() => ({ groupWelcome: vi.fn(), paymentJob: vi.fn() }));
+vi.mock('dashboard/api/rottaHub', () => ({ default: api }));
 vi.mock('dashboard/assets/rotta-wa/rotta-controller-whatsapp.zip?url', () => ({
   default: '/vite/assets/rotta-controller-whatsapp.zip',
 }));
@@ -58,6 +65,9 @@ describe('DriverGroupCard', () => {
   let posted;
   beforeEach(() => {
     localStorage.clear();
+    user.name = 'Kelvin';
+    api.groupWelcome.mockReset();
+    api.paymentJob.mockReset();
     delete document.documentElement.dataset.rottaWa;
     posted = [];
     vi.spyOn(window, 'postMessage').mockImplementation(message => {
@@ -98,7 +108,9 @@ describe('DriverGroupCard', () => {
     const phones = request.job.participants.map(person => person.phone);
     expect(phones).toEqual(['5548991721470', '5511965927865', '5511991262866']);
     expect(phones).not.toContain('5511900001111');
-    expect(request.job.welcome).toContain('Olá, Dermir!');
+    expect(request.job.welcome).toContain('Olá, meu amigo!');
+    expect(request.job.welcome).toContain('Aqui é o Kelvin');
+    expect(request.job.welcome).toContain('O Caio trabalha comigo');
 
     fromExtension({
       type: 'rotta-wa:status',
@@ -162,6 +174,7 @@ describe('DriverGroupCard', () => {
   it('saves an edited welcome and uses it for the next driver', async () => {
     vi.useFakeTimers();
     const wrapper = mountCard();
+    await wrapper.find('.rg-bubble__text').trigger('click');
     const box = wrapper.find('textarea');
     await box.setValue('Oi Dermir, frete João Pessoa - PB ▶️ Palhoça - SC.');
     vi.advanceTimersByTime(600);
@@ -180,9 +193,74 @@ describe('DriverGroupCard', () => {
         },
       },
     });
-    expect(next.find('textarea').element.value).toBe(
+    expect(next.find('.rg-bubble__text').text()).toBe(
       'Oi Ana, frete Irecê - BA ▶️ Diadema - SP.'
     );
     expect(next.text()).toContain('ROTTA_HUB.GROUP.WELCOME_SAVED');
+  });
+
+  it('writes as Caio when Caio is logged in and turns with the switch', async () => {
+    user.name = 'Caio Mazine';
+    const wrapper = mountCard();
+    const text = () => wrapper.find('.rg-bubble__text').text();
+    expect(text()).toContain('Aqui é o Caio');
+    expect(text()).toContain('O Kelvin trabalha comigo');
+    await button(wrapper, 'Kelvin').trigger('click');
+    expect(text()).toContain('Aqui é o Kelvin');
+    expect(text()).toContain('O Caio trabalha comigo');
+  });
+
+  it('asks who is creating the group on a shared login', async () => {
+    user.name = 'Capital Bridge';
+    const wrapper = mountCard();
+    fromExtension({ type: 'rotta-wa:ready', version: '1.0.0' });
+    await flushPromises();
+    expect(wrapper.text()).toContain('ROTTA_HUB.GROUP.NEED_CREATOR');
+    await button(wrapper, 'Caio').trigger('click');
+    expect(wrapper.text()).not.toContain('ROTTA_HUB.GROUP.NEED_CREATOR');
+    expect(
+      button(wrapper, 'ROTTA_HUB.GROUP.CREATE').attributes('disabled')
+    ).toBeUndefined();
+  });
+
+  it('rewrites the welcome with the AI and lets the person undo it', async () => {
+    vi.useFakeTimers();
+    api.groupWelcome.mockResolvedValue({ data: { job_id: 'j1' } });
+    api.paymentJob.mockResolvedValue({
+      data: {
+        status: 'done',
+        result: { text: 'Oi, meu amigo! *Versão nova* do Kelvin.', style: 'x' },
+      },
+    });
+    const wrapper = mountCard();
+    const before = wrapper.find('.rg-bubble__text').text();
+    await button(wrapper, 'ROTTA_HUB.GROUP.REWRITE').trigger('click');
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(api.groupWelcome.mock.calls[0][0]).toMatchObject({
+      creator: 'Kelvin',
+      places: ['João Pessoa - PB', 'Palhoça - SC'],
+    });
+    expect(wrapper.find('.rg-bubble__text').text()).toBe(
+      'Oi, meu amigo! Versão nova do Kelvin.'
+    );
+    await button(wrapper, 'ROTTA_HUB.GROUP.UNDO').trigger('click');
+    expect(wrapper.find('.rg-bubble__text').text()).toBe(before);
+    vi.useRealTimers();
+  });
+
+  it('keeps the message when the AI refuses', async () => {
+    vi.useFakeTimers();
+    api.groupWelcome.mockResolvedValue({ data: { job_id: 'j1' } });
+    api.paymentJob.mockResolvedValue({
+      data: { status: 'failed', error: 'A IA não manteve tudo.' },
+    });
+    const wrapper = mountCard();
+    const before = wrapper.find('.rg-bubble__text').text();
+    await button(wrapper, 'ROTTA_HUB.GROUP.REWRITE').trigger('click');
+    await vi.advanceTimersByTimeAsync(1500);
+    vi.useRealTimers();
+    await flushPromises();
+    expect(wrapper.text()).toContain('A IA não manteve tudo.');
+    expect(wrapper.find('.rg-bubble__text').text()).toBe(before);
   });
 });
