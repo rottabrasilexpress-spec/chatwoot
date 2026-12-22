@@ -139,11 +139,13 @@
       "FAILED": "The registration did not open in the hub. Try again."
     },
     "NOTE": {
-      "OPEN": "View in the hub"
+      "OPEN": "View in the hub",
+      "NOTIFY": "Tell the client"
     },
     "UPDATES": {
       "LABEL": "Signature updates",
       "OPEN_CHAT": "Open conversation",
+      "NOTIFY": "Tell the client",
       "OPEN_HUB": "Open in hub",
       "OPEN_PAYMENTS": "See payments",
       "ALL_PAYMENTS": "Who paid and who still has to pay",

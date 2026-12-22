@@ -137,6 +137,14 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // The driver's WhatsApp photo (204 when hidden or missing).
+  driverPhoto(phone) {
+    return axios.get(`${this.url}/driver_photo`, {
+      params: { phone },
+      responseType: 'blob',
+    });
+  }
+
   unlinkFreightDriver(contactId, freightId) {
     return axios.delete(`${this.url}/freight_driver`, {
       data: { contact_id: contactId, freight_id: freightId },

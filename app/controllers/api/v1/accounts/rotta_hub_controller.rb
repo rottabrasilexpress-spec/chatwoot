@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
+  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
   before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
@@ -261,10 +261,20 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # driver's number has an account. Old accounts are often registered without
   # the extra 9, so the digit count alone says nothing. Nothing is sent.
   def driver_whatsapp
-    digits = params.require(:phone).to_s.gsub(/\D/, '').sub(/\A55(?=\d{10,11}\z)/, '')
-    return render json: { status: 'invalid' } unless digits.match?(/\A[1-9][1-9](?:9\d{8}|\d{8})\z/)
+    digits = national_phone
+    return render json: { status: 'invalid' } unless digits
 
     render json: RottaHub::WhatsappCheck.new.call(digits)
+  end
+
+  # The driver's WhatsApp photo for the freight card (204 when hidden).
+  def driver_photo
+    digits = national_phone
+    photo = RottaHub::DriverPhoto.new.call(digits) if digits
+    return head :no_content unless photo
+
+    response.headers['Cache-Control'] = 'private, max-age=3600'
+    send_data photo[:body], type: photo[:type], disposition: 'inline'
   end
 
   # WhatsApp-style preview of a link in a message (title, site, picture).
@@ -430,6 +440,12 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   end
 
   private
+
+  # A Brazilian number without the country code, or nil.
+  def national_phone
+    digits = params.require(:phone).to_s.gsub(/\D/, '').sub(/\A55(?=\d{10,11}\z)/, '')
+    digits if digits.match?(/\A[1-9][1-9](?:9\d{8}|\d{8})\z/)
+  end
 
   # A background check for this conversation is already running: wait for it
   # instead of reading the conversation twice.

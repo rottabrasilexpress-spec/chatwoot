@@ -1,11 +1,10 @@
 <script setup>
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import HubRoute from './HubRoute.vue';
-import HubDocDialog from './HubDocDialog.vue';
 import HubFreightSwitch from './HubFreightSwitch.vue';
 import HubRegisterButton from './HubRegisterButton.vue';
 import PaymentMark from 'dashboard/components-next/RottaPayments/PaymentMark.vue';
+import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 import { openPayments } from 'dashboard/helper/rottaPayments';
 import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 
@@ -23,13 +22,19 @@ const props = defineProps({
 defineOptions({ inheritAttrs: false });
 
 const { t } = useI18n();
-const dialogRef = ref(null);
 const { trail, freights, freight, selectFreight } = useRottaHubTrail(
   () => props.contact,
   { sync: props.sync }
 );
 
-const openDoc = docKey => dialogRef.value?.open(freight.value?.id, docKey);
+const openDoc = docKey =>
+  openHubDoc({
+    contact: props.contact,
+    conversationId: props.conversationId,
+    freightId: freight.value?.id,
+    docKey,
+    closed: props.closed,
+  });
 const openFinance = () =>
   openPayments({
     contactId: props.contact.id,
@@ -70,7 +75,6 @@ const openFinance = () =>
       :selected-id="freight.id"
       @select="selectFreight"
     />
-    <HubDocDialog ref="dialogRef" :contact="contact" :closed="closed" />
   </div>
   <div
     v-else-if="showRegister && conversationId && trail && !trail.linked"

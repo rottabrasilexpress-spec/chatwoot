@@ -909,7 +909,10 @@ const onKey = event => {
   }
 };
 
-defineExpose({ open });
+// Minimised with documents in it: opening another freight would lose them.
+const isBusy = () => minimized.value && dirty.value;
+
+defineExpose({ open, restore, isBusy });
 </script>
 
 <template>

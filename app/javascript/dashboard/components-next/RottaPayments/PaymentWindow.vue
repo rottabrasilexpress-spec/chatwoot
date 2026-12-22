@@ -40,6 +40,7 @@ import {
 const store = useStore();
 const router = useRouter();
 const {
+  bringToFront,
   dragging,
   filled,
   isSmallScreen,
@@ -196,6 +197,7 @@ const freightLabel = item =>
         :style="windowStyle"
         role="dialog"
         aria-label="Financeiro"
+        @pointerdown.capture="bringToFront"
         @keydown.esc.stop="minimize"
       >
         <header

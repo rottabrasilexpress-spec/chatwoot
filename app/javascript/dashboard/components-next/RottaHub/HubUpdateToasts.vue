@@ -13,6 +13,8 @@ import {
   dismissHubUpdate,
   hubUpdates,
 } from 'dashboard/composables/useRottaHubUpdates';
+import { openHubDoc } from 'dashboard/helper/hubDocWindow';
+import { NOTICE_DOCS } from 'dashboard/helper/hubClientNotice';
 import { openPayments } from 'dashboard/helper/rottaPayments';
 
 const router = useRouter();
@@ -33,7 +35,7 @@ const borderFor = update =>
 
 const openChat = update => {
   dismissHubUpdate(update.key);
-  router.push(
+  return router.push(
     frontendURL(
       `accounts/${update.accountId}/conversations/${update.conversationId}`
     )
@@ -51,6 +53,23 @@ const openFinance = update => {
   });
 };
 
+// A contract or inventory that just went out: the message for the client is
+// ready in the document window.
+const sentMeta = update =>
+  update.events.find(
+    ({ meta }) => meta?.kind === 'sent' && NOTICE_DOCS.includes(meta.doc)
+  )?.meta;
+const notifyClient = async update => {
+  const meta = sentMeta(update);
+  await openChat(update);
+  openHubDoc({
+    contactId: update.contactId,
+    conversationId: update.conversationId,
+    freightId: meta.freight_id,
+    docKey: meta.doc,
+  });
+};
+
 const openHub = update => {
   const meta = update.events[0]?.meta || {};
   dismissHubUpdate(update.key);
@@ -63,7 +82,7 @@ const openHub = update => {
     <section
       v-if="hubUpdates.length"
       :aria-label="$t('ROTTA_HUB.UPDATES.LABEL')"
-      class="fixed top-16 z-[70] ltr:right-4 rtl:left-4 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+      class="fixed top-16 z-[72] ltr:right-4 rtl:left-4 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
     >
       <button
         v-if="hubUpdates.length > 1"
@@ -104,9 +123,22 @@ const openHub = update => {
               </p>
               <div class="mt-2 flex flex-wrap gap-2">
                 <button
-                  v-if="update.conversationId"
+                  v-if="update.conversationId && sentMeta(update)"
                   type="button"
                   class="rounded-lg bg-n-brand px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+                  @click="notifyClient(update)"
+                >
+                  {{ $t('ROTTA_HUB.UPDATES.NOTIFY') }}
+                </button>
+                <button
+                  v-if="update.conversationId"
+                  type="button"
+                  class="rounded-lg px-2.5 py-1 text-xs font-medium"
+                  :class="
+                    sentMeta(update)
+                      ? 'text-n-slate-12 ring-1 ring-n-weak hover:bg-n-alpha-2'
+                      : 'bg-n-brand text-white hover:opacity-90'
+                  "
                   @click="openChat(update)"
                 >
                   {{ $t('ROTTA_HUB.UPDATES.OPEN_CHAT') }}

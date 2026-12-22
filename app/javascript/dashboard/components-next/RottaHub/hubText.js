@@ -86,6 +86,3 @@ export const freightDetail = (t, freight) =>
       ? 'ROTTA_HUB.FREIGHTS.FINISHED'
       : 'ROTTA_HUB.FREIGHTS.ACTIVE'
   )}`;
-
-export const dialogTitle = (t, key) =>
-  t(`ROTTA_HUB.DIALOG.TITLE_${DOC_KEYS[key]}`);

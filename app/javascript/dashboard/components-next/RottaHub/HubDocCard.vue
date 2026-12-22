@@ -289,17 +289,27 @@ const SIGNER_ICON = { driver: 'i-lucide-truck', customer: 'i-lucide-user' };
         <span :style="{ transform: `scaleX(${term.share})` }" />
       </span>
     </div>
+    <div
+      v-else-if="isSigned && doc.sent_at && doc.done_at"
+      class="hub-doc__term is-done"
+    >
+      <p>
+        <span>
+          {{ t('ROTTA_HUB.META.SENT', { day: hubDayLabel(doc.sent_at) }) }}
+        </span>
+        <strong>
+          {{
+            t('ROTTA_HUB.META.DONE', {
+              day: hubDayLabel(doc.done_at),
+              time: hubTimeLabel(doc.done_at),
+            })
+          }}
+        </strong>
+      </p>
+      <span class="hub-doc__track" aria-hidden="true"><span /></span>
+    </div>
     <p v-else-if="doc.sent_at" class="hub-doc__hint">
       {{ t('ROTTA_HUB.META.SENT', { day: hubDayLabel(doc.sent_at) }) }}
-      <template v-if="isSigned && doc.done_at">
-        <br />
-        {{
-          t('ROTTA_HUB.META.DONE', {
-            day: hubDayLabel(doc.done_at),
-            time: hubTimeLabel(doc.done_at),
-          })
-        }}
-      </template>
     </p>
 
     <div v-if="canRemind" class="hub-doc__remind">

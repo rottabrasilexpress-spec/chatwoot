@@ -1,9 +1,8 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import HubSeal from './HubSeal.vue';
-import HubDocDialog from './HubDocDialog.vue';
 import HubRegisterButton from './HubRegisterButton.vue';
 import {
   docName,
@@ -22,6 +21,7 @@ import {
 } from 'dashboard/helper/rottaHubTrail';
 import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 import { CLOSED_PICKUP_LABEL } from 'dashboard/helper/rottaPickup';
+import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 
 // Contact side panel: the same route drawn vertically, with each document's
 // state, its signers and the hub action behind every stop.
@@ -38,7 +38,6 @@ const closed = computed(
       .getConversationById?.(props.conversationId)
       ?.labels?.includes(CLOSED_PICKUP_LABEL) === true
 );
-const dialogRef = ref(null);
 const { trail, freights, freight, selectFreight, isSyncing } = useRottaHubTrail(
   () => props.contact,
   { sync: true }
@@ -68,7 +67,14 @@ const stepWhen = doc => {
   return hubDayLabel(doc.sent_at);
 };
 
-const openDoc = docKey => dialogRef.value?.open(freight.value?.id, docKey);
+const openDoc = docKey =>
+  openHubDoc({
+    contact: props.contact,
+    conversationId: props.conversationId,
+    freightId: freight.value?.id,
+    docKey,
+    closed: closed.value,
+  });
 const openFreight = () => {
   const pending = steps.value.find(step => step.doc.state !== 'signed');
   openDoc((pending || steps.value[0]).key);
@@ -212,7 +218,6 @@ const openFreight = () => {
       >
         {{ t('ROTTA_HUB.PANEL.SYNCED', { time: syncedAt }) }}
       </footer>
-      <HubDocDialog ref="dialogRef" :contact="contact" :closed="closed" />
     </template>
 
     <div v-else-if="trail && conversationId" class="px-4 pb-4">

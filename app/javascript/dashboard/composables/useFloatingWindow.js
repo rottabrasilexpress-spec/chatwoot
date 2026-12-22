@@ -1,11 +1,22 @@
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, shallowRef } from 'vue';
 
 // A macOS-style window over the dashboard: moves by its title bar and
 // resizes by any edge or corner. On small screens it fills the screen.
 const MARGIN = 12;
 const SMALL_SCREEN = 720;
+// What must stay on screen when a window is dragged past an edge: enough of
+// the title bar to grab it back, as on macOS.
+const GRAB = 140;
+const BAR = 56;
+// Room left above and below a window that follows its content, so it can be
+// dragged in every direction.
+const FIT_MARGIN = 32;
 
 export const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
+
+// With two windows open, the last one touched stays in front.
+const FRONT = 70;
+const frontWindow = shallowRef(null);
 
 export function useFloatingWindow({ width, height, minWidth, minHeight }) {
   const frame = reactive({ x: 0, y: 0, w: 0, h: 0 });
@@ -14,6 +25,11 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
   const viewport = reactive({ w: window.innerWidth, h: window.innerHeight });
   const isSmallScreen = computed(() => viewport.w < SMALL_SCREEN);
   let gesture = null;
+  const id = Symbol('window');
+  const bringToFront = () => {
+    frontWindow.value = id;
+  };
+  bringToFront();
 
   const between = (value, low, high) =>
     Math.min(Math.max(value, low), Math.max(low, high));
@@ -22,6 +38,10 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
     frame.h = Math.min(Math.max(frame.h, minHeight), viewport.h - MARGIN * 2);
     frame.x = between(frame.x, MARGIN, viewport.w - frame.w - MARGIN);
     frame.y = between(frame.y, MARGIN, viewport.h - frame.h - MARGIN);
+  };
+  const keepReachable = () => {
+    frame.x = between(frame.x, GRAB - frame.w, viewport.w - GRAB);
+    frame.y = between(frame.y, MARGIN, viewport.h - BAR);
   };
   const center = () => {
     frame.w = Math.min(width, viewport.w - MARGIN * 2);
@@ -32,6 +52,19 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
   };
   center();
 
+  // Until the person moves or resizes it, the window can follow its content:
+  // no empty space below a short one, no scrolling when a long one would fit.
+  let touched = false;
+  let fitted = false;
+  const fitHeight = contentHeight => {
+    if (touched || !contentHeight) return;
+    frame.h = Math.min(Math.ceil(contentHeight), viewport.h - FIT_MARGIN * 2);
+    clamp();
+    if (!fitted) frame.y = Math.round((viewport.h - frame.h) / 2);
+    fitted = true;
+    clamp();
+  };
+
   const onMove = event => {
     if (!gesture) return;
     const { edge, start } = gesture;
@@ -40,7 +73,7 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
     if (edge === 'move') {
       frame.x = start.x + dx;
       frame.y = start.y + dy;
-      clamp();
+      keepReachable();
       return;
     }
     // The opposite edge stays where it is.
@@ -70,6 +103,7 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
     if (event.button !== 0 || maximized.value || isSmallScreen.value) return;
     if (edge === 'move' && event.target.closest('button, a, input')) return;
     event.preventDefault();
+    touched = true;
     gesture = { edge, x: event.clientX, y: event.clientY, start: { ...frame } };
     dragging.value = true;
     window.addEventListener('pointermove', onMove);
@@ -89,10 +123,12 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
   });
 
   const filled = computed(() => maximized.value || isSmallScreen.value);
+  const zIndex = computed(() => (frontWindow.value === id ? FRONT : FRONT - 1));
   const windowStyle = computed(() =>
     filled.value
-      ? undefined
+      ? { zIndex: zIndex.value }
       : {
+          zIndex: zIndex.value,
           left: `${frame.x}px`,
           top: `${frame.y}px`,
           width: `${frame.w}px`,
@@ -104,8 +140,10 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
   };
 
   return {
+    bringToFront,
     dragging,
     filled,
+    fitHeight,
     isSmallScreen,
     maximized,
     startGesture,

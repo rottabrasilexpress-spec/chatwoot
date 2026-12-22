@@ -139,11 +139,13 @@
       "FAILED": "O cadastro não abriu no hub. Tente de novo."
     },
     "NOTE": {
-      "OPEN": "Ver no hub"
+      "OPEN": "Ver no hub",
+      "NOTIFY": "Avisar o cliente"
     },
     "UPDATES": {
       "LABEL": "Atualizações de assinatura",
       "OPEN_CHAT": "Abrir conversa",
+      "NOTIFY": "Avisar o cliente",
       "OPEN_HUB": "Abrir no hub",
       "OPEN_PAYMENTS": "Ver pagamentos",
       "ALL_PAYMENTS": "Quem pagou e quem falta pagar",
