@@ -9,7 +9,7 @@ module RottaHub
     KEY = 'rotta_assembly_photos'.freeze
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
     # Gemini le varias fotos de uma vez; DeepSeek fica de reserva.
-    MODELS = %w[google/gemini-3.1-flash-lite deepseek/deepseek-v4.1-flash-1017].freeze
+    MODELS = %w[google/gemini-3.1-flash-lite deepseek/deepseek-v4.1-flash-1214].freeze
     BATCH = 8
     MAX_SCAN = 40
     MAX_BYTES = 6_000_000

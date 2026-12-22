@@ -9,7 +9,7 @@ require 'json'
 module RottaHub
   class DivergenceCheck
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-    MODELS = %w[deepseek/deepseek-v4.1-flash-1017 google/gemini-3.1-flash-lite].freeze
+    MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
     TIMEOUT = 7
     MAX_DRAFT = 4000
     MAX_ITEMS = 3

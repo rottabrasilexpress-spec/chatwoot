@@ -4,13 +4,12 @@ require 'net/http'
 # Asks a model on OpenRouter whether the client's last message needs Caio, and
 # whether an image the client sent is a document or a payment receipt.
 #
-# DeepSeek V4.1 Flash (October 2026) is the cheapest capable model there
-# (about US$0.02 per million input tokens) and it reads images. OpenRouter
-# falls back to the next models when it is unavailable.
+# DeepSeek V4.1 Flash (December 2026) reads images too. OpenRouter falls back
+# to the next models when it is unavailable.
 class Rotta::AutomaticLabels::HumanNeedClassifier
   ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-  MODEL = 'deepseek/deepseek-v4.1-flash-1017'.freeze
-  FALLBACK_MODELS = %w[deepseek/deepseek-v4-flash-0731 google/gemini-3.1-flash-lite].freeze
+  MODEL = 'deepseek/deepseek-v4.1-flash-1214'.freeze
+  FALLBACK_MODELS = %w[google/gemini-3.1-flash-lite].freeze
   VISION_FALLBACK_MODELS = %w[google/gemini-3.1-flash-lite].freeze
   # Room for the JSON even when the model reasons first on a long message.
   MAX_TOKENS = 1000

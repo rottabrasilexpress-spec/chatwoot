@@ -36,7 +36,7 @@ class GlobalAiAssistant::OpenRouterClient
         'X-Title' => 'Chatwoot Rotta Global AI'
       },
       body: {
-        model: @model,
+        models: [@model, GlobalAiAssistant::ProviderConfig::FALLBACK_MODEL].uniq,
         temperature: 0.1,
         max_tokens: @max_tokens,
         reasoning: @reasoning,

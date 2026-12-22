@@ -52,7 +52,7 @@ module RottaCalculator
       extracted['team'] = parsed['team'] if parsed['team'].present?
       resolved_inventory = InventoryResolver.new(ai_estimates: ai['inventory_estimates']).call(parsed.dig('inventory', 'items'))
       extracted['inventory'] = resolved_inventory
-      extracted['services'] = parsed['services'].deep_merge(ai['services'].is_a?(Hash) ? ai['services'].deep_stringify_keys : {})
+      extracted['services'] = parsed['services'].deep_merge(compatible_services(parsed['services'], ai['services']))
       pricing = PricingEngine.new(route: route, parsed_data: extracted, pricing: pricing_input).call
       proposal = ProposalBuilder.call(freight: freight.merge(extracted.slice('client_name', 'date', 'origin', 'destination')), route: route, inventory: resolved_inventory, pricing: pricing)
       inventory_audit = OperationalAudit.inventory(resolved_inventory)
@@ -113,6 +113,20 @@ module RottaCalculator
         'inventory_estimates' => [],
         'services' => {}
       }
+    end
+
+    # The AI only fills in what the fixed reading left empty: it never removes
+    # or lowers a service already found, and a loose answer ("helpers": 2
+    # instead of the nested form) never breaks the calculation.
+    def compatible_services(parsed, services)
+      return {} unless services.is_a?(Hash)
+
+      services.deep_stringify_keys.each_with_object({}) do |(key, value), merged|
+        base = parsed[key]
+        next unless value.is_a?(Hash) && base.is_a?(Hash)
+
+        merged[key] = value.select { |field, found| !found.nil? && [nil, false, 0, 0.0, ''].include?(base[field]) }
+      end
     end
 
     def selected_services(extracted)

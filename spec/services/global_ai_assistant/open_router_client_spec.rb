@@ -12,7 +12,7 @@ RSpec.describe GlobalAiAssistant::OpenRouterClient do
     expect(client.call([{ role: 'user', content: 'teste' }])).to eq('OK')
     expect(HTTParty).to have_received(:post).with(
       'https://openrouter.ai/api/v1/chat/completions',
-      hash_including(body: include('deepseek/deepseek-v4-flash-0731'))
+      hash_including(body: include('deepseek/deepseek-v4.1-flash-1214', 'anthropic/claude-haiku-5.5'))
     )
   end
 

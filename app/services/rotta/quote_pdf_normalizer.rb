@@ -5,7 +5,7 @@
 # original, senão a resposta é recusada.
 class Rotta::QuotePdfNormalizer
   ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-  MODELS = %w[deepseek/deepseek-v4.1-flash-1017 deepseek/deepseek-v4-flash-0731 google/gemini-3.1-flash-lite].freeze
+  MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
   MAX_INPUT = 12_000
   MAX_TOKENS = 4000
   TIMEOUT_SECONDS = 50
@@ -135,7 +135,9 @@ class Rotta::QuotePdfNormalizer
         models: MODELS,
         temperature: 0,
         max_tokens: MAX_TOKENS,
-        reasoning: { effort: 'low', exclude: true },
+        # With reasoning on, one text in three spent the whole budget thinking
+        # and came back without the JSON (22/12).
+        reasoning: { enabled: false },
         response_format: { type: 'json_object' },
         messages: [
           { role: 'system', content: PROMPT },

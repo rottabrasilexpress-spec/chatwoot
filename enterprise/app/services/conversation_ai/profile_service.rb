@@ -3,6 +3,7 @@ require 'json'
 class ConversationAi::ProfileService
   PROFILE_KEY = 'rotta_move_profile'.freeze
   MODEL = GlobalAiAssistant::ProviderConfig::MODEL
+  FALLBACK_MODEL = GlobalAiAssistant::ProviderConfig::FALLBACK_MODEL
   PROFILE_FIELDS = %w[
     origin destination origin_address destination_address move_date collection_window budget_value items observations
     helpers_origin helpers_destination assembly_items disassembly_items
@@ -13,7 +14,7 @@ class ConversationAi::ProfileService
   THOROUGH_TIMEOUT_SECONDS = 120
   THOROUGH_MAX_TOKENS = 16_000
   THOROUGH_CONTEXT_CHARACTERS = 90_000
-  # Newest model with deep reasoning for the contract; the usual model answers
+  # Newest model with deep reasoning for the contract; the fallback answers
   # when this one is unavailable. ROTTA_CONTRACT_AI_MODEL changes it.
   THOROUGH_MODEL = 'deepseek/deepseek-v4.1-flash-1214'.freeze
   AUDIT_FIELDS = %w[origin_address destination_address move_date collection_window budget_value items].freeze
@@ -167,8 +168,8 @@ class ConversationAi::ProfileService
                ])
   end
 
-  # thorough: deep reasoning on the newest model, the usual model if that one
-  # is unavailable. Otherwise the quick reading, without reasoning.
+  # thorough: deep reasoning on the newest model, the fallback if that one is
+  # unavailable. Otherwise the quick reading, without reasoning.
   def model_call(messages)
     api_key = GlobalAiAssistant::ProviderConfig.api_key
     raise ArgumentError, 'A credencial DeepSeek/OpenRouter da IA global não está configurada.' if api_key.blank?
@@ -178,10 +179,10 @@ class ConversationAi::ProfileService
     begin
       client(api_key, model, THOROUGH_TIMEOUT_SECONDS, { effort: 'high', exclude: true }, THOROUGH_MAX_TOKENS).call(messages)
     rescue RuntimeError => e
-      raise unless model != MODEL && e.message.match?(/HTTP (?:400|402|403|404|429|5\d\d)/)
+      raise unless model != FALLBACK_MODEL && e.message.match?(/HTTP (?:400|402|403|404|429|5\d\d)/)
 
-      Rails.logger.warn("[ConversationAi::Profile] #{model} unavailable, usual model: #{e.message.first(80)}")
-      client(api_key, MODEL, THOROUGH_TIMEOUT_SECONDS, { effort: 'high', exclude: true }, THOROUGH_MAX_TOKENS).call(messages)
+      Rails.logger.warn("[ConversationAi::Profile] #{model} unavailable, fallback: #{e.message.first(80)}")
+      client(api_key, FALLBACK_MODEL, THOROUGH_TIMEOUT_SECONDS, { effort: 'high', exclude: true }, THOROUGH_MAX_TOKENS).call(messages)
     end
   end
 

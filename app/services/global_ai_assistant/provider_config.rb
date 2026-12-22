@@ -1,5 +1,7 @@
 class GlobalAiAssistant::ProviderConfig
-  MODEL = 'deepseek/deepseek-v4-flash-0731'.freeze
+  MODEL = 'deepseek/deepseek-v4.1-flash-1214'.freeze
+  # OpenRouter answers with this one when the main model is unavailable.
+  FALLBACK_MODEL = 'anthropic/claude-haiku-5.5'.freeze
   DEFAULT_API_BASE = 'https://openrouter.ai/api/v1'.freeze
   API_KEY_ENV_NAMES = %w[OPENROUTER_API_KEY].freeze
   API_BASE_ENV_NAMES = [].freeze

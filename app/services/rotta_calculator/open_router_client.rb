@@ -4,8 +4,10 @@ require 'net/http'
 module RottaCalculator
   class OpenRouterClient
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
-    MODEL = 'deepseek/deepseek-v4-flash-0731'.freeze
-    MAX_TOKENS = 350
+    MODEL = 'deepseek/deepseek-v4.1-flash-1214'.freeze
+    FALLBACK_MODEL = 'google/gemini-3.1-flash-lite'.freeze
+    # 350 left no room: the model spent all of it thinking and answered nothing.
+    MAX_TOKENS = 2000
 
     def initialize(http_client: HTTParty)
       @http_client = http_client
@@ -14,8 +16,6 @@ module RottaCalculator
     def call(context)
       api_key = ENV['OPENROUTER_API_KEY'].presence
       raise ConfigurationError, 'OPENROUTER_API_KEY ausente' if api_key.blank?
-      configured_model = ENV['OPENROUTER_MODEL'].presence
-      raise ConfigurationError, "OPENROUTER_MODEL deve ser #{MODEL}" if configured_model.present? && configured_model != MODEL
 
       response = @http_client.post(
         ENDPOINT,
@@ -27,9 +27,11 @@ module RottaCalculator
           'X-Title' => 'Chatwoot Rotta Calculator'
         },
         body: {
-          model: MODEL,
+          models: [MODEL, FALLBACK_MODEL],
           temperature: 0.2,
           max_tokens: MAX_TOKENS,
+          reasoning: { enabled: false },
+          response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: system_prompt },
             { role: 'user', content: context.to_json }
@@ -61,7 +63,7 @@ module RottaCalculator
         uma pergunta com uma contratação. Use somente fatos presentes no contexto e nunca invente nome, data, cidade,
         quantidade, item, medida, peso, preço ou prazo. Se faltar algo, registre em missing_information.
 
-        O modelo obrigatório desta integração é deepseek/deepseek-v4-flash-0731. O pedágio está permanentemente desativado:
+        O pedágio está permanentemente desativado:
         não consulte, não estime, não calcule e não mencione valor de pedágio. A rota do contexto é a fonte do trajeto.
         A tabela inventory_catalog é a fonte autoritativa para itens conhecidos. Não substitua seus valores. Para um item sem
         correspondência, só retorne uma estimativa se o texto trouxer dados suficientes ou se puder justificar uma estimativa
