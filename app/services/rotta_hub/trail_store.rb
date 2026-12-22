@@ -12,6 +12,7 @@ module RottaHub
     UPDATED_EVENT = 'rotta_hub.updated'.freeze
     RECENT_CONTRACT_DAYS = 3
     DOC_TYPES = %w[contract service_order inventory].freeze
+    DATE_FIELDS = %w[collection_date delivery_date].freeze
     FREIGHT_FIELDS = %w[id code name status collection_date delivery_date created_at].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
 
@@ -48,6 +49,7 @@ module RottaHub
       broadcast
       announce(previous) if @notify && previous&.dig('linked')
       close_contracts(previous)
+      follow_dates(previous)
       true
     end
 
@@ -84,7 +86,7 @@ module RottaHub
       signed_on = day_of(compact.dig('docs', 'contract', 'done_at')) || day_of(compact.dig('docs', 'contract', 'sent_at'))
       return compact unless signed_on
 
-      %w[collection_date delivery_date].each { |field| compact[field] = near(compact[field], signed_on) if compact[field] }
+      DATE_FIELDS.each { |field| compact[field] = near(compact[field], signed_on) if compact[field] }
       return compact unless compact['payments']
 
       stages = Array(compact.dig('payments', 'stages')).map { |stage| stage.merge('due_date' => near(stage['due_date'], signed_on)) }
@@ -164,6 +166,19 @@ module RottaHub
 
         Rotta::ContractClosedLabelJob.perform_later(@contact.id, freight['id'])
         Rotta::PaymentWatchJob.set(wait: 3.minutes).perform_later(nil, nil, @contact.id) if step == 'signed'
+      end
+    end
+
+    # Dates corrected in the hub, whatever the contract's state: between the
+    # cancelled contract and the new one the freight already has the new day.
+    def follow_dates(previous)
+      old_freights = Array(previous&.dig('freights')).index_by { |freight| freight['id'] }
+      @freights.each do |freight|
+        old_dates = old_freights[freight['id']].to_h.slice(*DATE_FIELDS)
+        new_dates = freight.slice(*DATE_FIELDS)
+        next if old_dates.empty? || old_dates == new_dates
+
+        Rotta::PickupFollowJob.perform_later(@contact.id, old_dates, new_dates)
       end
     end
 
