@@ -1,7 +1,8 @@
 class ConversationAi::AutomaticBrief
   include ConversationAi::ModelGateway
 
-  QUOTE = /\A[[:space:][:punct:]]*(?:orcamento (?:final|atualizado)|proposta (?:final|comercial))\b/i
+  # The calculator signs its messages, so the heading may not be the first line.
+  QUOTE = /^[[:space:][:punct:]]*(?:orcamento (?:final|atualizado)|proposta (?:final|comercial))\b/i
   PREQUOTE = /\bpre[-\s]*orcamento\b/i
   # Postgres patterns for the company's final quote, kept with the brief so it
   # does not depend on the label automation.

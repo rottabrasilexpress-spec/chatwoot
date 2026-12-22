@@ -9,7 +9,19 @@ module GlobalAiAssistant
 
       AI_COMMAND = /[ \t]*\n?[ \t]*\batt\b[\s.,;:!-]*(?:equipe\s+)?rot+a(?:\s+brasil(?:\s+express)?)?[ \t.!]*/i
 
+      # What the calculator signs its messages with (n8n). Only it does: the
+      # assistant reads the text without it, so a draft never copies it.
+      FINANCE_SIGNATURE = /\A\s*>\s*(?:💼\s*)?\*?Setor Financeiro\*?[ \t]*(?:\r?\n>[^\n]*)?(?:\r?\n|\z)\s*/
+
       module_function
+
+      def finance?(text)
+        text.to_s.match?(FINANCE_SIGNATURE)
+      end
+
+      def unsigned(text)
+        text.to_s.sub(FINANCE_SIGNATURE, '')
+      end
 
       # Ids of messages mean nothing to who reads the chat.
       def clean(text)

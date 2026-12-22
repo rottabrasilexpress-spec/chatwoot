@@ -7,6 +7,7 @@ import MessageStatus from 'dashboard/components-next/message/MessageStatus.vue';
 import { MESSAGE_STATUS } from 'dashboard/components-next/message/constants';
 import { getMessageDeliveryStatus } from 'dashboard/helper/messageStatus';
 import { getMessageDisplayContent } from 'dashboard/components-next/message/helpers/messageContent';
+import { inlineFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
 
 const props = defineProps({
   message: {
@@ -63,7 +64,7 @@ const parsedLastMessage = computed(() => {
   const { email: { subject } = {} } = contentAttributes || {};
   return getPlainText(
     getMessageDisplayContent(
-      subject || props.message.content,
+      subject || inlineFinanceSignature(props.message.content),
       props.message.attachments
     )
   );

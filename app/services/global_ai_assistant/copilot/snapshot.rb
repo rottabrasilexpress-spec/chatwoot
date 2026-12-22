@@ -180,7 +180,7 @@ module GlobalAiAssistant
       def body(message)
         return if message.content_attributes.to_h['deleted']
 
-        text = plain(message.content.to_s, message.attachments.any?)
+        text = plain(company_text(message), message.attachments.any?)
         text = "#{text.first(LONG_MESSAGE)}\n[...]" if text.length > LONG_MESSAGE
         [text.presence, *message.attachments.map { |file| attachment(file) }].compact.join("\n")
       end
@@ -219,6 +219,8 @@ module GlobalAiAssistant
         name = message.sender.try(:name).presence
         return "Nota interna#{" de #{name}" if name}" if message.private?
 
+        return 'Setor Financeiro (calculadora)' if Wording.finance?(message.content)
+
         attributes = message.content_attributes.to_h
         if attributes['uazapi_track_source'] == 'chatwoot-human' then "Equipe (#{name || 'Rotta'})"
         elsif attributes['uazapi_was_sent_by_api'] then 'Rotta (Isabela ou sistema)'
@@ -227,10 +229,15 @@ module GlobalAiAssistant
         end
       end
 
+      # A client may paste the text back: only our messages lose the signature.
+      def company_text(message)
+        message.incoming? ? message.content.to_s : Wording.unsigned(message.content)
+      end
+
       def kind(message)
         return if message.incoming? || message.private?
 
-        head = Wording.fold(message.content.to_s.first(260))
+        head = Wording.fold(company_text(message).first(260))
         return 'pre' if head.match?(PREQUOTE)
 
         'final' if head.match?(FINAL_QUOTE) && message.content.to_s.include?('R$')

@@ -490,6 +490,10 @@
     "REACTION_FROM_US": "Nossa reação",
     "REACTION_FROM_CUSTOMER": "Reação do cliente",
     "EMOJI_ONLY_LABEL": "Mensagem com emoji",
+    "FINANCE_SIGNATURE": {
+      "NAME": "Setor Financeiro",
+      "COMPANY": "Rotta Brasil Express"
+    },
     "ALBUM_LABEL": "Álbum com {count} fotos",
     "ALBUM_MORE": "Mais {count} fotos",
     "IMAGE_ALT": "Foto recebida",

@@ -1,3 +1,5 @@
+import { inlineFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
+
 const REACTION_LABEL_PATTERN = /\s*\[\s*(?:reação|reaction)\s*\]\s*$/iu;
 const MEDIA_PLACEHOLDER_PATTERN =
   /^\[\s*(?:audio|image|video|document|file)\s*\]$/i;
@@ -45,7 +47,7 @@ export const isViewOnceNotice = content =>
 export const getPreviewContent = content => {
   if (isViewOnceNotice(content)) return '⓵ Mídia de visualização única';
   return typeof content === 'string'
-    ? content.replace(QUOTED_REPLY_PATTERN, '')
+    ? inlineFinanceSignature(content.replace(QUOTED_REPLY_PATTERN, ''))
     : content;
 };
 

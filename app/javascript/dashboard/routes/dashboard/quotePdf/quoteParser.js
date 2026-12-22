@@ -8,6 +8,8 @@
 // variações escritas à mão: paradas, mais de uma origem ou destino, uma só
 // opção, serviços não contratados e itens em vários formatos.
 
+import { splitFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
+
 // Emojis, seletores de variação, junções e tons de pele.
 const EMOJI =
   /\p{Extended_Pictographic}|\u{FE0E}|\u{FE0F}|\u{200D}|\u{20E3}|[\u{1F3FB}-\u{1F3FF}]/gu;
@@ -387,7 +389,8 @@ const attachAside = (option, aside) => {
 
 // --- Leitura principal -------------------------------------------------------
 
-export const parseQuoteText = input => {
+export const parseQuoteText = signedInput => {
+  const input = splitFinanceSignature(signedInput).body;
   const data = {
     updated: false,
     client: '',

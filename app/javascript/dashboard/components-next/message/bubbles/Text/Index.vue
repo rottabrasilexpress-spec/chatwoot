@@ -3,6 +3,8 @@ import { computed, ref } from 'vue';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import FormattedContent from './FormattedContent.vue';
 import LinkPreview from './LinkPreview.vue';
+import FinanceSignature from './FinanceSignature.vue';
+import { splitFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
 import { firstLink } from 'dashboard/helper/linkPreview';
 import AttachmentChips from 'next/message/chips/AttachmentChips.vue';
 import TranslationToggle from 'dashboard/components-next/message/TranslationToggle.vue';
@@ -55,9 +57,17 @@ const renderContent = computed(() => {
   return content.value;
 });
 
-const displayedContent = computed(() =>
+const fullContent = computed(() =>
   getMessageDisplayContent(renderContent.value, attachments.value)
 );
+
+// A client may paste the calculator's text back: only ours gets the header.
+const financeMessage = computed(() =>
+  !isDeletedMessage.value && messageType.value === MESSAGE_TYPES.OUTGOING
+    ? splitFinanceSignature(fullContent.value)
+    : { signed: false, body: fullContent.value }
+);
+const displayedContent = computed(() => financeMessage.value.body);
 
 const isTemplate = computed(() => {
   return messageType.value === MESSAGE_TYPES.TEMPLATE;
@@ -154,6 +164,7 @@ const handleSeeOriginal = () => {
         :attachments="allAttachments"
         :class="isMediaOnly ? '' : 'rotta-media-in-text'"
       />
+      <FinanceSignature v-if="financeMessage.signed" />
       <LinkPreview v-if="previewLink" :link="previewLink" />
       <span
         v-if="isEmpty"
