@@ -362,6 +362,29 @@
         "PREVIOUS": "Constava como {status} na lista de {month}.",
         "SOURCE_LIST": "Lista oficial da ANTT de {month}",
         "SOURCE_API": "API aberta da ANTT, lista de {month}"
+      },
+      "CONTRACT": {
+        "TITLE": "Dados do contrato",
+        "SIGNED": "Contrato assinado",
+        "SIGNED_AT": "Assinado {day} às {time}",
+        "WAITING": "Aguardando assinatura",
+        "ORIGIN": "Endereço de coleta",
+        "DESTINATION": "Endereço de entrega",
+        "PICKUP": "Coleta",
+        "DELIVERY": "Entrega",
+        "DAY_TIME": "{day} às {time}",
+        "ITEMS": "{n} item | {n} itens",
+        "MORE": "Ver lista",
+        "LESS": "Ocultar lista",
+        "NO_ITEMS": "O contrato não tem lista de itens. Preencha a lista no hub antes de enviar.",
+        "LOADING": "Buscando os dados do contrato…",
+        "FAILED": "O hub não respondeu com os dados do contrato. Você pode continuar: ele abre com a lista de itens.",
+        "DISASSEMBLY": "Desmontagem",
+        "ASSEMBLY": "Montagem",
+        "HELPERS_ORIGIN": "Ajudantes na coleta",
+        "HELPERS_DESTINATION": "Ajudantes na entrega",
+        "LIST": "Lista",
+        "SERVICES": "Serviços"
       }
     },
     "GROUP": {

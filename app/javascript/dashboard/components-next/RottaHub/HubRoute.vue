@@ -60,6 +60,8 @@ const labelClass = step => {
           v-if="interactive"
           type="button"
           class="rotta-route__step flex min-h-7 items-center gap-1.5 rounded-full px-1.5 text-xs leading-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-n-brand"
+          :class="{ 'is-current': currentKey === step.key }"
+          :aria-current="currentKey === step.key ? 'step' : null"
           :data-state="step.doc.state"
           :title="docSummary(t, step.key, step.doc)"
           :aria-label="docSummary(t, step.key, step.doc)"
@@ -68,7 +70,7 @@ const labelClass = step => {
           <HubSeal
             :state="step.doc.state"
             :size="size"
-            :current="currentKey === step.key"
+            :current="!labels && currentKey === step.key"
           />
           <span
             v-if="labels"
@@ -134,6 +136,21 @@ const labelClass = step => {
 .rotta-route__step[data-state='signed'] {
   background: rgb(var(--teal-9) / 0.12);
   box-shadow: inset 0 0 0 0.5px rgb(var(--teal-9) / 0.28);
+}
+
+/* The document on screen: a raised segment, like the selected one of a macOS
+   segmented control (the ring around the seal ran into the label). */
+.rotta-route__step.is-current,
+.rotta-route__step.is-current:hover {
+  background: rgb(var(--solid-1));
+  box-shadow:
+    0 0 0 0.5px rgb(var(--slate-12) / 0.1),
+    0 1px 3px rgb(0 0 0 / 0.16);
+}
+
+:global(.dark .rotta-route__step.is-current),
+:global(.dark .rotta-route__step.is-current:hover) {
+  background: rgb(255 255 255 / 0.14);
 }
 
 .rotta-route__link.is-done {

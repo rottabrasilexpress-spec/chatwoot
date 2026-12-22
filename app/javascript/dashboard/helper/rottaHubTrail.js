@@ -74,6 +74,17 @@ export const hubWrongNumber = (doc, contactPhone) => {
 export const hubDoc = (freight, key) =>
   freight?.docs?.[key] || { state: 'missing', signers: [] };
 
+// A contract out for signature (or signed) closes the deal, whoever sent it:
+// the chat, the hub or ClickSign. An inventory or service order already sent
+// says the same. The chat must not depend on somebody adding the label.
+const CONTRACT_CLOSES = ['sending', 'sent', 'viewed', 'partial', 'signed'];
+const NEVER_SENT = ['missing', 'archived'];
+export const hubFreightClosed = freight =>
+  CONTRACT_CLOSES.includes(hubDoc(freight, 'contract').state) ||
+  ['inventory', 'service_order'].some(
+    key => !NEVER_SENT.includes(hubDoc(freight, key).state)
+  );
+
 export const hubSteps = freight =>
   HUB_DOC_KEYS.map(key => ({ key, doc: hubDoc(freight, key) }));
 

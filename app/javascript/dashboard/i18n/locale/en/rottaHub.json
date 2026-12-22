@@ -362,6 +362,29 @@
         "PREVIOUS": "Listed as {status} in the {month} list.",
         "SOURCE_LIST": "Official ANTT list, {month}",
         "SOURCE_API": "ANTT open API, {month} list"
+      },
+      "CONTRACT": {
+        "TITLE": "Contract details",
+        "SIGNED": "Contract signed",
+        "SIGNED_AT": "Signed {day} at {time}",
+        "WAITING": "Waiting for signature",
+        "ORIGIN": "Pickup address",
+        "DESTINATION": "Delivery address",
+        "PICKUP": "Pickup",
+        "DELIVERY": "Delivery",
+        "DAY_TIME": "{day} at {time}",
+        "ITEMS": "{n} item | {n} items",
+        "MORE": "Show list",
+        "LESS": "Hide list",
+        "NO_ITEMS": "The contract has no item list. Fill it in on the hub before sending.",
+        "LOADING": "Loading the contract details…",
+        "FAILED": "The hub did not return the contract details. You can go on: it opens with the item list.",
+        "DISASSEMBLY": "Disassembly",
+        "ASSEMBLY": "Assembly",
+        "HELPERS_ORIGIN": "Helpers at pickup",
+        "HELPERS_DESTINATION": "Helpers at delivery",
+        "LIST": "List",
+        "SERVICES": "Services"
       }
     },
     "GROUP": {

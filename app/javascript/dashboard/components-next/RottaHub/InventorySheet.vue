@@ -10,7 +10,12 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RottaHubAPI from 'dashboard/api/rottaHub';
-import { hubDayLabel, reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
+import {
+  hubDayLabel,
+  readHubTrail,
+  reserveHubWindow,
+} from 'dashboard/helper/rottaHubTrail';
+import InventoryContract from './InventoryContract.vue';
 import {
   ACCEPTED_TYPES,
   DOC_SLOTS,
@@ -26,7 +31,7 @@ import {
   whatsappIssue,
 } from './inventoryDocs';
 
-// "Inventário" on a closed client: the agent drops the driver's CNH, vehicle
+// "Inventário" on a closed client (label or contract sent): the agent drops the driver's CNH, vehicle
 // document and ANTT card, each one is read as soon as it lands, and the hub
 // opens the freight's inventory already filled. It only closes through the X,
 // and asks first when something would be lost.
@@ -69,6 +74,8 @@ let waTimer = null;
 // The driver the hub already has on this freight, and the "Desvincular" flow.
 const linked = ref(null);
 const linkedLoading = ref(false);
+// Route, dates and items the contract registered on this freight in the hub.
+const contract = ref(null);
 const unlinkAsk = ref(false);
 const unlinking = ref(false);
 const unlinkError = ref('');
@@ -342,6 +349,16 @@ const anttView = computed(() => {
 });
 
 const clientName = computed(() => props.contact?.name || '');
+// The freight as the trail has it now: a contract signed while the pop-up is
+// open shows as signed at once.
+const liveFreight = computed(
+  () =>
+    readHubTrail(props.contact)?.freights.find(
+      item => item.id === freight.value?.id
+    ) ||
+    freight.value ||
+    {}
+);
 const subtitle = computed(() => {
   const day = hubDayLabel(freight.value?.collection_date);
   return day
@@ -496,6 +513,7 @@ const reset = () => {
   clearTimeout(waTimer);
   waCheck.value = { digits: '', status: '', name: '' };
   linked.value = null;
+  contract.value = null;
   linkedLoading.value = false;
   unlinkAsk.value = false;
   unlinking.value = false;
@@ -745,7 +763,10 @@ const loadLinked = async () => {
       props.contact.id,
       freightId
     );
-    if (alive && freight.value?.id === freightId) linked.value = data;
+    if (alive && freight.value?.id === freightId) {
+      linked.value = data;
+      contract.value = data?.contract || null;
+    }
   } catch (error) {
     if (freight.value?.id === freightId) linked.value = null;
   } finally {
@@ -1074,6 +1095,13 @@ defineExpose({ open });
             :class="{ 'is-scrolling': scrolling }"
             @scroll.passive="onBodyScroll"
           >
+            <InventoryContract
+              :contract="contract"
+              :freight="liveFreight"
+              :loading="linkedLoading"
+              @retry="loadLinked"
+            />
+
             <p v-if="!docs.length" class="inv-lede">
               {{
                 isTouch

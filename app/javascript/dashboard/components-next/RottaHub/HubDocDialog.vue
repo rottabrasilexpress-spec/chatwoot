@@ -21,6 +21,7 @@ import {
   hubDayLabel,
   hubDoc,
   hubDocUrl,
+  hubFreightClosed,
   hubWrongNumber,
   hubTimeLabel,
   hubTone,
@@ -89,6 +90,10 @@ const freight = computed(
     }
 );
 const doc = computed(() => hubDoc(freight.value, docKey.value));
+// Label "Clientes Fechados" or a contract on ClickSign: either one is enough.
+const isClosed = computed(
+  () => props.closed || hubFreightClosed(freight.value)
+);
 const tone = computed(() => hubTone(doc.value.state));
 const wrongNumber = computed(() =>
   hubWrongNumber(doc.value, props.contact?.phone_number)
@@ -177,7 +182,7 @@ const summary = computed(() => {
       icon: 'i-lucide-flag',
     });
   const driverValue = formatMoney(profile.value.driver_value);
-  if (driverValue && props.closed)
+  if (driverValue && isClosed.value)
     rows.push({
       key: 'driver-value',
       label: t('ROTTA_HUB.DIALOG.SUMMARY.DRIVER_VALUE'),
@@ -202,18 +207,20 @@ const FILL_IN_CHAT = [
   'canceled',
   'archived',
 ];
-// Only for a closed client (label Clientes Fechados).
-const fillsInChat = computed(
+const canFillInChat = computed(
   () =>
-    props.closed &&
+    Boolean(freightId.value) &&
     docKey.value === 'inventory' &&
     FILL_IN_CHAT.includes(doc.value.state)
 );
+// A closed client goes straight to the inventory pop-up; the others see this
+// dialog first, with the button to fill it in the chat.
+const fillsInChat = computed(() => isClosed.value && canFillInChat.value);
 
 const DRIVER_DOCS = ['inventory', 'service_order'];
 const showsDriver = computed(
   () =>
-    props.closed &&
+    isClosed.value &&
     Boolean(freightId.value) &&
     DRIVER_DOCS.includes(docKey.value)
 );
@@ -382,6 +389,13 @@ const openInventory = () => {
   openSheet();
 };
 
+// Another stop picked on the trail inside the dialog: Inventário goes to its
+// own pop-up here too, the same as from the conversation header.
+const selectDoc = key => {
+  docKey.value = key;
+  if (fillsInChat.value) openInventory();
+};
+
 const open = (nextFreightId, nextDocKey) => {
   freightId.value = nextFreightId || '';
   docKey.value = nextDocKey || 'contract';
@@ -490,8 +504,8 @@ defineExpose({ open, close });
         size="sm"
         interactive
         :current-key="docKey"
-        class="-ms-1.5"
-        @select="docKey = $event"
+        class="max-w-full self-start"
+        @select="selectDoc"
       />
       <dl
         v-if="summary.length"
@@ -1016,7 +1030,7 @@ defineExpose({ open, close });
           @click="remind"
         />
         <Button
-          v-if="fillsInChat"
+          v-if="canFillInChat"
           type="button"
           variant="ghost"
           color="blue"

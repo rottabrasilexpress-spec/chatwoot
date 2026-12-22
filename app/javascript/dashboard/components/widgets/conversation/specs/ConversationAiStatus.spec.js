@@ -161,7 +161,7 @@ describe('ConversationAiStatus', () => {
       const dispatch = vi.spyOn(wrapper.vm.$store, 'dispatch');
       await wrapper.find('button').trigger('click');
       await flushPromises();
-      expect(alert).toHaveBeenCalledWith('FAILED');
+      expect(alert).toHaveBeenCalledWith('FAILED OFFLINE');
       expect(dispatch).toHaveBeenCalledWith('conversationAiStatus/refresh', 42);
     });
 
