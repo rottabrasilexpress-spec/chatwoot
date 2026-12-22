@@ -165,6 +165,8 @@
       "FILL_VALUE": "Valor atual",
       "SAFE": "Nada é salvo nem enviado para assinatura sem você. Confira no hub os dados amarelos e vermelhos antes de salvar.",
       "WORKING": "Lendo a conversa e enviando o documento ao hub. Leva alguns segundos.",
+      "LABEL_NOTE": "Ao abrir no hub, o cliente vai para Clientes Fechados e as outras etiquetas saem. Só Caio Atenção continua.",
+      "LABEL_WAITS": "Sem dia certo de coleta na conversa: a etiqueta muda quando o contrato for enviado, com a data do hub.",
       "PREPARING": "Preparando...",
       "CONFIRM": "Abrir no hub",
       "FAILED": "Não foi possível preparar o contrato no hub. Tente de novo.",

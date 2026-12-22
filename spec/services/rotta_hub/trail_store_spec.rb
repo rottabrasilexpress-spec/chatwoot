@@ -25,17 +25,27 @@ RSpec.describe RottaHub::TrailStore do
     )
   end
 
-  it 'closes the client when the contract is signed, not when it is sent' do
+  it 'closes the client when the contract is sent and again when it is signed' do
     contract = lambda do |state|
       [{ 'id' => 'f1', 'created_at' => 10.days.ago.iso8601,
          'docs' => { 'contract' => { 'state' => state, 'envelope_id' => 'contract-1' } } }]
     end
     allow(Rotta::ContractClosedLabelJob).to receive(:perform_later)
-    described_class.new(contact, freights: contract.call('sending'), generated_at: 3.minutes.ago.iso8601).save!
-    described_class.new(contact.reload, freights: contract.call('sent'), generated_at: 2.minutes.ago.iso8601).save!
+    described_class.new(contact, freights: contract.call('missing'), generated_at: 3.minutes.ago.iso8601).save!
     expect(Rotta::ContractClosedLabelJob).not_to have_received(:perform_later)
 
-    described_class.new(contact.reload, freights: contract.call('signed'), generated_at: Time.current.iso8601).save!
+    described_class.new(contact.reload, freights: contract.call('sent'), generated_at: 2.minutes.ago.iso8601).save!
     expect(Rotta::ContractClosedLabelJob).to have_received(:perform_later).with(contact.id, 'f1').once
+
+    described_class.new(contact.reload, freights: contract.call('signed'), generated_at: Time.current.iso8601).save!
+    expect(Rotta::ContractClosedLabelJob).to have_received(:perform_later).with(contact.id, 'f1').twice
+  end
+
+  it 'ignores an old contract seen for the first time' do
+    allow(Rotta::ContractClosedLabelJob).to receive(:perform_later)
+    old = [{ 'id' => 'f1', 'docs' => { 'contract' => { 'state' => 'signed', 'envelope_id' => 'c1', 'sent_at' => 40.days.ago.iso8601 } } }]
+    described_class.new(contact, freights: old, generated_at: Time.current.iso8601).save!
+
+    expect(Rotta::ContractClosedLabelJob).not_to have_received(:perform_later)
   end
 end

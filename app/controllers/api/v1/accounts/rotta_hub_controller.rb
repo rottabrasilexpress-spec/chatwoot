@@ -94,7 +94,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     message = conversation.messages.incoming.find(params.require(:message_id))
 
     url = RottaHub::ContractDraft.new(conversation: conversation, message: message, user: Current.user).call
-    render json: { url: url }
+    render json: { url: url, labels: close_client(conversation) }
   rescue RottaHub::ContractDraft::Error => e
     render json: { error: e.message }, status: :unprocessable_entity
   end
@@ -545,6 +545,17 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   # Only the phone, the confirmed addresses and the pickup date go to the hub:
   # the name and documents come from the hub's AI document reader.
+  # Opening the contract moves the client to Clientes Fechados. A problem with
+  # the label never holds the contract: it is tried again when it is sent.
+  def close_client(conversation)
+    labels = RottaHub::ClosedLabel.for_draft(conversation.reload, key: "#{conversation.id}:#{SecureRandom.uuid}")
+    status = labels.apply!
+    { status: status, contact_name: RottaHub::ClosedLabel.plain_name(conversation.contact), reason: 'draft' }.merge(labels.changes)
+  rescue StandardError => e
+    Rails.logger.warn("[rotta_hub] closed label on the draft: #{e.class}")
+    nil
+  end
+
   def draft_payload(conversation)
     profile = conversation.contact.custom_attributes.to_h['rotta_move_profile'].to_h
     {

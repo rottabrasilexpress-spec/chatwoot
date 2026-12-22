@@ -165,6 +165,8 @@
       "FILL_VALUE": "Current price",
       "SAFE": "Nothing is saved or sent for signature without you. Check the dates in the hub before saving.",
       "WORKING": "Reading the conversation and sending the document to the hub. This takes a few seconds.",
+      "LABEL_NOTE": "Opening it in the hub moves the client to Closed Clients and removes the other labels. Only Caio Atenção stays.",
+      "LABEL_WAITS": "No exact pickup day in the conversation: the label changes when the contract is sent, with the date from the hub.",
       "PREPARING": "Preparing...",
       "CONFIRM": "Open in hub",
       "FAILED": "Could not prepare the contract in the hub. Try again.",

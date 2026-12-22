@@ -1,4 +1,4 @@
-# Runs when the hub reports a contract signature (RottaHub::TrailStore). Apart
+# Runs when the hub reports a contract sent or signed (RottaHub::TrailStore). Apart
 # from the trail sync on purpose: a label problem never holds the signature.
 class Rotta::ContractClosedLabelJob < ApplicationJob
   queue_as :default

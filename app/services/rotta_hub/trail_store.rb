@@ -10,6 +10,7 @@ module RottaHub
     KEY = 'rotta_hub'.freeze
     VERSION = 1
     UPDATED_EVENT = 'rotta_hub.updated'.freeze
+    RECENT_CONTRACT_DAYS = 3
     DOC_TYPES = %w[contract service_order inventory].freeze
     FREIGHT_FIELDS = %w[id code name status collection_date delivery_date created_at].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
@@ -46,6 +47,7 @@ module RottaHub
       lock_reopened(previous)
       broadcast
       announce(previous) if @notify && previous&.dig('linked')
+      close_contracts(previous)
       true
     end
 
@@ -74,12 +76,12 @@ module RottaHub
       fix_years(compact)
     end
 
-    # A date typed with the old year ("05/01/2026" on a contract signed in
-    # December 2026) would show the parcel as a year late.
+    # A date typed with the old year ("05/01/2026" on a contract sent or signed
+    # in December 2026) would show the parcel as a year late.
     WRONG_YEAR_AFTER = 180
 
     def fix_years(compact)
-      signed_on = day_of(compact.dig('docs', 'contract', 'done_at'))
+      signed_on = day_of(compact.dig('docs', 'contract', 'done_at')) || day_of(compact.dig('docs', 'contract', 'sent_at'))
       return compact unless signed_on
 
       %w[collection_date delivery_date].each { |field| compact[field] = near(compact[field], signed_on) if compact[field] }
@@ -135,7 +137,6 @@ module RottaHub
       events = notes.create!
       return if events.blank?
 
-      close_signed_contracts(events)
       ActionCableBroadcastJob.perform_later(
         ["account_#{@contact.account_id}"],
         UPDATED_EVENT,
@@ -150,15 +151,36 @@ module RottaHub
       )
     end
 
-    # A signature closes the move: see RottaHub::ClosedLabel. The deposit is
-    # often paid in the same minutes, so the payments are read a little later.
-    def close_signed_contracts(events)
-      events.map { |event| event[:meta] }.each do |meta|
-        next unless meta['kind'] == 'signed' && meta['doc'] == 'contract'
+    # A contract sent or signed closes the move: see RottaHub::ClosedLabel. It
+    # follows the contract itself, not the notes: a client registered and sent
+    # the contract in the same minutes has no earlier trail to compare with. The
+    # deposit is often paid in the minutes of the signature, so the payments are
+    # read a little later.
+    def close_contracts(previous)
+      old_freights = Array(previous&.dig('freights')).index_by { |freight| freight['id'] }
+      @freights.each do |freight|
+        step = contract_step(old_freights[freight['id']], freight.dig('docs', 'contract').to_h)
+        next unless step
 
-        Rotta::ContractClosedLabelJob.perform_later(@contact.id, meta['freight_id'])
-        Rotta::PaymentWatchJob.set(wait: 3.minutes).perform_later(nil, nil, @contact.id)
+        Rotta::ContractClosedLabelJob.perform_later(@contact.id, freight['id'])
+        Rotta::PaymentWatchJob.set(wait: 3.minutes).perform_later(nil, nil, @contact.id) if step == 'signed'
       end
+    end
+
+    # 'sent' or 'signed' when the contract has just got there. A freight the chat
+    # sees for the first time only counts with a contract sent these days, so a
+    # first sync never closes moves of the past.
+    def contract_step(old_freight, contract)
+      return unless ClosedLabel::MADE_STATES.include?(contract['state'])
+
+      step = contract['state'] == 'signed' ? 'signed' : 'sent'
+      sent_on = day_of(contract['sent_at'])
+      return (step if sent_on && sent_on >= RottaPickup.today - RECENT_CONTRACT_DAYS) if old_freight.nil?
+
+      old = old_freight.dig('docs', 'contract').to_h
+      return step if old['envelope_id'] != contract['envelope_id'] || ClosedLabel::MADE_STATES.exclude?(old['state'])
+
+      step if step == 'signed' && old['state'] != 'signed'
     end
 
     # Only a person takes a payment off (the AI never does): from then on older

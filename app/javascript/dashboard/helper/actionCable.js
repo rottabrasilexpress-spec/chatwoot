@@ -1,5 +1,6 @@
 import { announcePickupChange } from 'dashboard/composables/useRottaPickupDialog';
 import { pushHubUpdate } from 'dashboard/composables/useRottaHubUpdates';
+import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import AuthAPI from '../api/auth';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
@@ -55,6 +56,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'contact.deleted': this.onContactDelete,
       'contact.updated': this.onContactUpdate,
       'rotta_hub.updated': pushHubUpdate,
+      'rotta_hub.labels_updated': this.onHubLabelsUpdated,
       'conversation.mentioned': this.onConversationMentioned,
       'notification.created': this.onNotificationCreated,
       'notification.deleted': this.onNotificationDeleted,
@@ -93,6 +95,10 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   isAValidEvent = data => {
     return this.app.$store.getters.getCurrentAccountId === data.account_id;
+  };
+
+  onHubLabelsUpdated = data => {
+    notifyClosedLabels(data, this.app.$store.getters['labels/getLabels']);
   };
 
   onMessageUpdated = data => {

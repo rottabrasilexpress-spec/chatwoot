@@ -82,7 +82,7 @@ const openHub = update => {
     <section
       v-if="hubUpdates.length"
       :aria-label="$t('ROTTA_HUB.UPDATES.LABEL')"
-      class="fixed top-16 z-[72] ltr:right-4 rtl:left-4 flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+      class="fixed top-16 right-4 z-[72] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
     >
       <button
         v-if="hubUpdates.length > 1"

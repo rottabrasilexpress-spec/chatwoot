@@ -1,48 +1,73 @@
-# A signed contract closes the move: "Clientes Fechados" goes on the client's
-# conversation with the dates of the contract, the same way an agent does it
-# by hand (rule approved on 22/12/2026, after a signed client stayed without
-# the label the day before the pickup).
+# Making the contract closes the move (rule of 22/12/2026): "Clientes
+# Fechados" goes on the client's conversation with the pickup date, and every
+# other label comes off, except Caio Atenção, which only a person removes.
 #
-# It runs once per signature, so a label an agent takes off stays off.
+# It happens when an agent opens the contract in the chat ("Fazer contrato")
+# and when the hub reports the contract sent or signed, whoever sent it. It
+# runs once per contract, so a label an agent takes off afterwards stays off.
 module RottaHub
   class ClosedLabel
     CLOSED = RottaPickup::CLOSED_LABEL
     FINISHED = RottaPickup::FINISHED_LABEL
     AUTOMATION_KEY = 'contract_closed'.freeze
-    # The follow-up flow keeps writing to the client while a sales stage is
-    # on. KELVIN stays (a quote is still waiting) and so does Caio Atenção,
-    # which only a person removes.
-    SALES_STAGES = (
-      Rotta::AutomaticLabels::Processor::CONTACT_STAGES +
-      Rotta::AutomaticLabels::Processor::BUDGET_STAGES + %w[emitir-contrato] - %w[kelvin]
-    ).freeze
+    UPDATED_EVENT = 'rotta_hub.labels_updated'.freeze
+    KEPT = %w[caio-atencao].freeze
+    MADE_STATES = %w[sending sent viewed partial signed].freeze
+    MISSING_DATE = 'sem_data'.freeze
+    CHAT_DAY = %r{\A(?:dia\s+)?(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{4}|\d{2}))?\z}i
 
-    def initialize(contact, freight_id)
-      @contact = contact
-      @account = contact.account
-      @freight = Array(TrailStore.value_for(contact)&.dig('freights')).find { |freight| freight['id'] == freight_id }
+    # What changed on the conversation: { added:, removed:, kept: }.
+    attr_reader :changes
+
+    # The agent opened the contract from the chat. The hub has no dates yet:
+    # the pickup already scheduled counts, then an exact day of the profile.
+    # Without one the label waits for the contract to be sent, with its date.
+    def self.for_draft(conversation, key:)
+      profile = conversation.contact.custom_attributes.to_h['rotta_move_profile'].to_h
+      new(conversation.contact, nil, conversation: conversation, draft: { key: key, day: exact_day(profile['move_date']) })
     end
 
-    # Returns the outcome: 'applied', the reason it was skipped, or nil when
+    # "09/01" or "dia 09/01/2027"; a month, a range or "a combinar" is no day.
+    def self.exact_day(text, today = RottaPickup.today)
+      day, month, year = text.to_s.squish.match(CHAT_DAY)&.captures
+      return unless day
+
+      years = year ? [year.size == 2 ? 2000 + year.to_i : year.to_i] : [today.year, today.year + 1]
+      years.filter_map { |value| Date.new(value, month.to_i, day.to_i) if Date.valid_date?(value, month.to_i, day.to_i) }
+           .find { |date| date >= today }
+    end
+
+    def initialize(contact, freight_id, conversation: nil, draft: nil)
+      @contact = contact
+      @account = contact.account
+      @conversation = conversation
+      @draft = draft
+      @changes = { added: [], removed: [], kept: [] }
+      @freight = Array(TrailStore.value_for(contact)&.dig('freights')).find { |freight| freight['id'] == freight_id } unless draft
+    end
+
+    # Returns the outcome: 'applied', the reason nothing changed, or nil when
     # there is nothing to do.
     def apply!
-      return unless contract['state'] == 'signed'
+      return unless @draft || MADE_STATES.include?(contract['state'])
 
       conversation = target_conversation
       return if conversation.nil? || handled?
 
       pickup = nil
       outcome = conversation.with_lock do
-        reason = skip_reason(conversation)
+        reason = 'ja_finalizado' if finished_move?(conversation)
         pickup = save_pickup(conversation) unless reason
-        reason ||= 'sem_data' unless pickup
-        apply_labels(conversation) unless reason
+        reason ||= MISSING_DATE if pickup.nil? && conversation.label_list.exclude?(CLOSED)
+        change_labels(conversation) unless reason
+        reason ||= 'ja_fechado' if @changes.values_at(:added, :removed).all?(&:empty?)
         record(conversation, reason)
         reason || 'applied'
       end
 
       pickup&.broadcast_schedule_change
-      warn_missing_date(conversation) if outcome == 'sem_data'
+      announce(conversation) if outcome == 'applied' && !@draft
+      warn_missing_date(conversation) if outcome == MISSING_DATE && !@draft
       outcome
     end
 
@@ -53,61 +78,73 @@ module RottaHub
     end
 
     def event_key
+      return "contract_draft:#{@draft[:key]}:closed_label" if @draft
+
       "contract:#{contract['envelope_id'].presence || @freight['id']}:closed_label"
     end
 
-    def handled?
-      RottaAutomaticLabelLog.exists?(account: @account, event_key: event_key)
+    def logs
+      RottaAutomaticLabelLog.where(account: @account, automation_key: AUTOMATION_KEY)
     end
 
-    # The WhatsApp conversation in use; an archived one only when the client
-    # has no other. E-mail conversations never take the label.
+    # A contract sent without a pickup date is tried again when it is signed.
+    def handled?
+      logs.where(event_key: event_key).where("COALESCE(metadata->>'reason', '') <> ?", MISSING_DATE).exists?
+    end
+
+    # The conversation already closed, then the WhatsApp one in use; an
+    # archived one only when the client has no other. Never an e-mail.
     def target_conversation
+      return @conversation if @conversation
+
       list = conversations.to_a
-      list.find { |conversation| !conversation.rotta_archived? } || list.first
+      list.find { |item| item.label_list.include?(CLOSED) } || list.find { |item| !item.rotta_archived? } || list.first
     end
 
     def conversations
-      @conversations ||= @contact.conversations.joins(:inbox).where.not(inboxes: { channel_type: 'Channel::Email' })
-                                 .order(last_activity_at: :desc).limit(Notes::RECENT_CONVERSATIONS)
+      @contact.conversations.joins(:inbox).where.not(inboxes: { channel_type: 'Channel::Email' })
+              .order(last_activity_at: :desc).limit(Notes::RECENT_CONVERSATIONS)
     end
 
-    def skip_reason(conversation)
-      return 'ja_fechado' if conversations.any? { |item| item.label_list.include?(CLOSED) } || conversation.label_list.include?(CLOSED)
-      # Signed after the move was already concluded: it must not come back.
-      return 'ja_finalizado' if conversation.label_list.include?(FINISHED) && !upcoming?
-
-      nil
+    # A contract reported after the move was concluded must not bring it back.
+    def finished_move?(conversation)
+      conversation.label_list.include?(FINISHED) && (move_day.nil? || move_day < RottaPickup.today)
     end
 
-    def upcoming?
-      pickup_on = RottaPickup.parse_date(@freight['collection_date'])
-      pickup_on.present? && pickup_on >= RottaPickup.today
+    def move_day
+      @draft ? @draft[:day] : RottaPickup.parse_date(@freight['collection_date'])
     end
 
-    # Dates an agent already set for this move win over the contract; the ones
-    # left from an earlier move do not.
+    # Dates an agent already set for this move win over the contract. The ones
+    # left from an earlier move, or guessed by this rule when the contract was
+    # opened, do not.
     def save_pickup(conversation)
       current = conversation.rotta_pickup || RottaPickup.from_name(conversation)
-      if current && (current.ends_on || current.starts_on) >= RottaPickup.today
+      if current && (current.ends_on || current.starts_on) >= RottaPickup.today && !guessed?(conversation, current)
         return current if current.persisted?
 
         return RottaPickup.save_for!(conversation, starts_on: current.starts_on.iso8601, ends_on: current.ends_on&.iso8601)
       end
+      return unless move_day
 
-      starts_on = RottaPickup.parse_date(@freight['collection_date'])
-      return unless starts_on
-
-      delivery_on = RottaPickup.parse_date(@freight['delivery_date'])
-      delivery_on = nil if delivery_on && delivery_on < starts_on
-      RottaPickup.save_for!(conversation, starts_on: starts_on.iso8601, ends_on: nil, delivery_on: delivery_on&.iso8601)
+      delivery_on = RottaPickup.parse_date(@freight['delivery_date']) if @freight
+      delivery_on = nil if delivery_on && delivery_on < move_day
+      @guessed_day = move_day.iso8601 if @draft
+      RottaPickup.save_for!(conversation, starts_on: move_day.iso8601, ends_on: nil, delivery_on: delivery_on&.iso8601)
     end
 
-    def apply_labels(conversation)
-      kept = conversation.label_list.to_a.reject do |label|
-        slug = Rotta::AutoProfileJob.canonical(label)
-        (SALES_STAGES + Rotta::AutomaticLabels::Processor::ARCHIVED_LABELS + [FINISHED]).include?(slug)
-      end
+    def guessed?(conversation, pickup)
+      return false if @draft || move_day.nil? || pickup.ends_on || pickup.delivery_on
+
+      logs.where(conversation: conversation).order(:id).last&.metadata.to_h['guessed_day'] == pickup.starts_on.iso8601
+    end
+
+    def change_labels(conversation)
+      before = conversation.label_list.to_a
+      kept = before.select { |label| KEPT.include?(Rotta::AutoProfileJob.canonical(label)) }
+      @changes = { added: [CLOSED] - before, removed: before - kept - [CLOSED], kept: kept }
+      return if @changes.values_at(:added, :removed).all?(&:empty?)
+
       conversation.rotta_pickup_confirmed = true
       conversation.update_labels(kept | [CLOSED])
     ensure
@@ -115,20 +152,38 @@ module RottaHub
     end
 
     def record(conversation, reason)
-      RottaAutomaticLabelLog.create!(
-        account: @account, conversation: conversation, automation_key: AUTOMATION_KEY, event_key: event_key,
-        status: reason ? 'skipped' : 'applied',
-        metadata: { 'freight_id' => @freight['id'], 'reason' => reason, 'labels' => conversation.label_list.to_a }.compact
+      log = RottaAutomaticLabelLog.find_or_initialize_by(account: @account, event_key: event_key)
+      log.update!(
+        conversation: conversation, automation_key: AUTOMATION_KEY, status: reason ? 'skipped' : 'applied',
+        metadata: { 'freight_id' => @freight.to_h['id'], 'reason' => reason, 'guessed_day' => @guessed_day,
+                    'removed' => @changes[:removed].presence, 'labels' => conversation.label_list.to_a }.compact
       )
+    end
+
+    # Pop-up on every open dashboard: who sent the contract from the hub is
+    # not known here. The agent who opened it in the chat gets the answer of
+    # the request instead.
+    def announce(conversation)
+      ActionCableBroadcastJob.perform_later(
+        ["account_#{@account.id}"], UPDATED_EVENT,
+        { account_id: @account.id, contact_id: @contact.id, conversation_id: conversation.display_id,
+          contact_name: self.class.plain_name(@contact), reason: contract['state'] == 'signed' ? 'signed' : 'sent' }.merge(@changes)
+      )
+    end
+
+    # The contact's name carries the pickup date ("Maria 23/12/2026").
+    def self.plain_name(contact)
+      contact.name.to_s.sub(RottaPickup::LEGACY_SUFFIX, '').strip
     end
 
     # Without a pickup date the label cannot be saved: say it in the timeline.
     def warn_missing_date(conversation)
       return if conversation.rotta_archived?
 
+      verb = contract['state'] == 'signed' ? 'assinado' : 'enviado'
       conversation.messages.create!(
         account_id: conversation.account_id, inbox_id: conversation.inbox_id, message_type: :activity,
-        content: 'Contrato assinado sem data de coleta no hub: informe a data em Clientes Fechados.'
+        content: "Contrato #{verb} sem data de coleta no hub: informe a data em Clientes Fechados."
       )
     end
   end

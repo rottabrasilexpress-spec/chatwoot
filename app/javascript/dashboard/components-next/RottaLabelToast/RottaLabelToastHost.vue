@@ -1,15 +1,45 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { dismissLabelToast, labelToasts } from 'dashboard/helper/rottaLabelToast';
+import { computed } from 'vue';
+import {
+  dismissLabelToast,
+  holdLabelToast,
+  labelToasts,
+  releaseLabelToast,
+} from 'dashboard/helper/rottaLabelToast';
+import { hubUpdates } from 'dashboard/composables/useRottaHubUpdates';
 
-const heading = item =>
-  item.action === 'added' ? 'Etiqueta adicionada' : 'Etiqueta removida';
+const HEADINGS = {
+  added: 'Etiqueta adicionada',
+  removed: 'Etiqueta removida',
+  swap: 'Etiquetas atualizadas',
+};
+const REASONS = {
+  draft: 'Contrato em preparo',
+  sent: 'Contrato enviado',
+  signed: 'Contrato assinado',
+};
+const SIGNS = {
+  added: 'i-lucide-plus',
+  removed: 'i-lucide-minus',
+  swap: 'i-lucide-refresh-cw',
+};
+const heading = item => HEADINGS[item.action] || HEADINGS.removed;
+const sign = item => SIGNS[item.action] || SIGNS.removed;
+
+// The card of the contract sent uses the same corner: both stay readable.
+const beside = computed(() => hubUpdates.value.length > 0);
 </script>
 
 <template>
   <Teleport to="body">
-    <div class="rotta-label-toasts" aria-live="polite" role="status">
+    <div
+      class="rotta-label-toasts"
+      :class="{ 'is-beside': beside }"
+      aria-live="polite"
+      role="status"
+    >
       <TransitionGroup name="rotta-label-toast">
         <button
           v-for="item in labelToasts.items"
@@ -17,21 +47,19 @@ const heading = item =>
           type="button"
           class="rotta-label-toast"
           :class="{
-            'is-removed': item.action !== 'added',
+            'is-removed': item.action === 'removed',
+            'is-swap': item.action === 'swap',
             'is-danger': item.danger,
           }"
-          :title="'Fechar'"
+          title="Fechar"
           @click="dismissLabelToast(item.id)"
+          @pointerenter="holdLabelToast(item.id)"
+          @pointerleave="releaseLabelToast(item.id)"
         >
           <span class="rotta-label-toast__badge" aria-hidden="true">
             <span class="i-lucide-tag size-[15px]" />
             <span class="rotta-label-toast__sign">
-              <span
-                class="size-[10px]"
-                :class="
-                  item.action === 'added' ? 'i-lucide-plus' : 'i-lucide-minus'
-                "
-              />
+              <span class="size-[10px]" :class="sign(item)" />
             </span>
           </span>
           <span class="rotta-label-toast__body">
@@ -39,7 +67,44 @@ const heading = item =>
               {{ heading(item) }}
               <span class="rotta-label-toast__when">agora</span>
             </span>
-            <span class="rotta-label-toast__label">
+            <template v-if="item.action === 'swap'">
+              <span class="rotta-label-toast__who">
+                <strong class="truncate">{{ item.contactName }}</strong>
+                <span>{{ REASONS[item.reason] || REASONS.sent }}</span>
+              </span>
+              <span class="rotta-label-toast__chips">
+                <span
+                  v-for="(label, index) in item.removed"
+                  :key="`removed-${label.title}`"
+                  class="rotta-label-toast__chip is-out"
+                  :style="{ '--dot': label.color, '--turn': index }"
+                >
+                  <span class="rotta-label-toast__dot" aria-hidden="true" />
+                  <span class="sr-only">Removida: </span>
+                  <span class="truncate">{{ label.title }}</span>
+                </span>
+                <span
+                  v-for="label in item.added"
+                  :key="`added-${label.title}`"
+                  class="rotta-label-toast__chip is-in"
+                  :style="{
+                    '--dot': label.color,
+                    '--turn': item.removed.length,
+                  }"
+                >
+                  <span
+                    class="i-lucide-check size-3 rotta-label-toast__check"
+                    aria-hidden="true"
+                  />
+                  <span class="sr-only">Adicionada: </span>
+                  <span class="truncate">{{ label.title }}</span>
+                </span>
+              </span>
+              <span v-if="item.kept.length" class="rotta-label-toast__kept">
+                {{ item.kept.map(label => label.title).join(', ') }} continua
+              </span>
+            </template>
+            <span v-else class="rotta-label-toast__label">
               <span
                 class="rotta-label-toast__dot"
                 :style="{ '--dot': item.color || '#8a8f98' }"
@@ -164,6 +229,125 @@ const heading = item =>
   text-decoration-color: rgb(var(--slate-12) / 0.35);
 }
 
+/* The labels of a contract: the old ones are struck, then the new one lands. */
+.rotta-label-toast.is-swap {
+  align-items: flex-start;
+}
+
+.rotta-label-toasts.is-beside {
+  right: calc(min(24rem, 100vw - 2rem) + 1.75rem);
+}
+
+@media (max-width: 60rem) {
+  .rotta-label-toasts.is-beside {
+    top: auto;
+    right: 0.875rem;
+    bottom: 0.875rem;
+  }
+}
+
+.rotta-label-toast__who {
+  display: flex;
+  gap: 0.375rem;
+  align-items: baseline;
+  min-width: 0;
+  font-size: 0.8125rem;
+  color: rgb(var(--slate-11));
+}
+
+.rotta-label-toast__who strong {
+  min-width: 0;
+  font-weight: 500;
+  color: rgb(var(--slate-12));
+}
+
+.rotta-label-toast__who > span {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+}
+
+.rotta-label-toast__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding-top: 0.375rem;
+}
+
+.rotta-label-toast__chip {
+  display: inline-flex;
+  gap: 0.3125rem;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.1875rem 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: rgb(var(--slate-12));
+  background: rgb(var(--slate-12) / 0.07);
+  border-radius: 999px;
+}
+
+.rotta-label-toast__chip.is-out {
+  color: rgb(var(--slate-11));
+  animation: rotta-label-out 260ms calc(420ms + var(--turn) * 110ms) ease-out
+    both;
+}
+
+.rotta-label-toast__chip.is-out .truncate {
+  background: linear-gradient(currentcolor, currentcolor) 0 55% / 100% 1px
+    no-repeat;
+  animation: rotta-label-strike 260ms calc(420ms + var(--turn) * 110ms)
+    cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.rotta-label-toast__chip.is-in {
+  color: #fff;
+  background: #2b8455;
+  animation: rotta-label-in 340ms calc(560ms + var(--turn) * 110ms)
+    cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.rotta-label-toast__check {
+  flex: 0 0 auto;
+}
+
+.rotta-label-toast__kept {
+  padding-top: 0.25rem;
+  font-size: 0.75rem;
+  color: rgb(var(--slate-11));
+}
+
+@keyframes rotta-label-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.72;
+  }
+}
+
+@keyframes rotta-label-strike {
+  from {
+    background-size: 0 1px;
+  }
+
+  to {
+    background-size: 100% 1px;
+  }
+}
+
+@keyframes rotta-label-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .rotta-label-toast__dot {
   flex: 0 0 auto;
   width: 0.5rem;
@@ -199,6 +383,11 @@ const heading = item =>
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rotta-label-toast__chip,
+  .rotta-label-toast__chip.is-out .truncate {
+    animation: none !important;
+  }
+
   .rotta-label-toast-enter-active,
   .rotta-label-toast-leave-active,
   .rotta-label-toast-move {

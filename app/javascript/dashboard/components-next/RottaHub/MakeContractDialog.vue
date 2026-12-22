@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
+import { useStoreGetters } from 'dashboard/composables/store';
+import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
@@ -21,6 +23,7 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 const { t } = useI18n();
+const getters = useStoreGetters();
 const dialogRef = ref(null);
 const creating = ref(false);
 const documents = computed(() => contractDocuments(props.attachments));
@@ -166,6 +169,9 @@ const confirm = async (skipWait = false) => {
       props.messageId
     );
     hubWindow.go(data.url);
+    if (data.labels?.status === 'sem_data')
+      useAlert(t('ROTTA_HUB.CONTRACT.LABEL_WAITS'));
+    else notifyClosedLabels(data.labels, getters['labels/getLabels'].value);
     creating.value = false;
     dialogRef.value?.close();
   } catch (error) {
@@ -310,6 +316,13 @@ const confirm = async (skipWait = false) => {
             ? t('ROTTA_HUB.CONTRACT.WORKING')
             : t('ROTTA_HUB.CONTRACT.SAFE')
         }}
+      </p>
+      <p class="m-0 flex items-start gap-2 text-xs text-n-slate-11">
+        <span
+          class="i-lucide-tag mt-px size-3.5 flex-shrink-0"
+          aria-hidden="true"
+        />
+        <span>{{ t('ROTTA_HUB.CONTRACT.LABEL_NOTE') }}</span>
       </p>
     </div>
     <template #footer>

@@ -3,6 +3,7 @@ import MakeContractDialog from './MakeContractDialog.vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
 import { useAlert } from 'dashboard/composables';
+import { labelToasts } from 'dashboard/helper/rottaLabelToast';
 
 vi.mock('dashboard/api/rottaHub', () => ({
   default: {
@@ -15,6 +16,9 @@ vi.mock('dashboard/helper/rottaHubTrail', () => ({
   reserveHubWindow: vi.fn(),
 }));
 vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/store', () => ({
+  useStoreGetters: () => ({ 'labels/getLabels': { value: [] } }),
+}));
 vi.mock('vue-i18n', () => ({ useI18n: () => ({ t: key => key }) }));
 
 const FIELDS = [
@@ -117,6 +121,49 @@ describe('MakeContractDialog', () => {
     expect(RottaHubAPI.createContractDraft).toHaveBeenCalledWith(6556, 91);
     expect(hubWindow.go).toHaveBeenCalledWith('https://hub/?draft=abc');
     expect(wrapper.emitted('close')).toBeTruthy();
+  });
+
+  it('mostra as etiquetas trocadas pelo contrato', async () => {
+    RottaHubAPI.createContractDraft.mockResolvedValue({
+      data: {
+        url: 'u',
+        labels: {
+          status: 'applied',
+          contact_name: 'Marina',
+          reason: 'draft',
+          added: ['clientes-fechados'],
+          removed: ['orcamento-feito'],
+          kept: ['caio-atencao'],
+        },
+      },
+    });
+    const wrapper = mountDialog();
+    await flushPromises();
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(labelToasts.items[0]).toMatchObject({
+      action: 'swap',
+      contactName: 'Marina',
+      removed: [{ title: 'Orçamento feito ✅' }],
+      kept: [{ title: 'Caio Atenção' }],
+    });
+    expect(useAlert).not.toHaveBeenCalled();
+  });
+
+  it('explica quando a etiqueta espera o envio por falta de data', async () => {
+    labelToasts.items.splice(0);
+    RottaHubAPI.createContractDraft.mockResolvedValue({
+      data: {
+        url: 'u',
+        labels: { status: 'sem_data', added: [], removed: [] },
+      },
+    });
+    const wrapper = mountDialog();
+    await flushPromises();
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(useAlert).toHaveBeenCalledWith('ROTTA_HUB.CONTRACT.LABEL_WAITS');
+    expect(labelToasts.items).toHaveLength(0);
   });
 
   it('libera a aba e avisa quando o hub falha', async () => {
