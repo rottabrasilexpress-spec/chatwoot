@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
@@ -12,6 +12,16 @@ import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButto
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 import MessageApi from 'dashboard/api/inbox/message';
+import {
+  PROFILE_KEY,
+  changedProfileFields,
+  profileUpdate,
+} from 'dashboard/helper/rottaProfileDraft';
+import {
+  keepProfileDraft,
+  takeProfileDraft,
+} from 'dashboard/composables/useProfileDrafts';
+import { splitPickupName } from 'dashboard/helper/rottaPickup';
 import {
   assemblyPieces,
   assemblyVerdict,
@@ -28,8 +38,6 @@ const props = defineProps({
     default: undefined,
   },
 });
-
-const PROFILE_KEY = 'rotta_move_profile';
 
 // Google Maps shortcut: the fullest address typed (street, else city), so
 // the route opens already filled with the client's origin and destination.
@@ -115,28 +123,6 @@ const formatDate = value => {
   }).format(date);
 };
 
-let loadedContactId = null;
-const loadProfile = () => {
-  const profile = savedProfile.value || {};
-  // Com edições ainda não salvas no mesmo cliente, só o valor do motorista
-  // (que o grupo do WhatsApp grava) entra: o resto do que você digitou fica.
-  if (isDirty.value && loadedContactId === props.contact?.id) {
-    if (profile.driver_value) form.driver_value = profile.driver_value;
-    return;
-  }
-  loadedContactId = props.contact?.id;
-  Object.assign(form, createEmptyProfile(), profile, {
-    helpers_origin: clampHelpers(profile.helpers_origin),
-    helpers_destination: clampHelpers(profile.helpers_destination),
-  });
-  isDirty.value = false;
-};
-
-watch(() => [props.contact?.id, savedProfile.value], loadProfile, {
-  immediate: true,
-  deep: true,
-});
-
 const markDirty = () => {
   isDirty.value = true;
 };
@@ -146,38 +132,97 @@ const changeHelpers = (field, delta) => {
   markDirty();
 };
 
+const textOf = field => String(form[field] ?? '').trim();
 const normalisedProfile = () => ({
-  origin: form.origin.trim(),
-  destination: form.destination.trim(),
-  origin_address: String(form.origin_address || '').trim(),
-  destination_address: String(form.destination_address || '').trim(),
-  move_date: form.move_date,
-  collection_window: String(form.collection_window || '').trim(),
-  budget_value: form.budget_value.trim(),
-  driver_value: String(form.driver_value || '').trim(),
-  items: form.items.trim(),
-  observations: form.observations.trim(),
+  origin: textOf('origin'),
+  destination: textOf('destination'),
+  origin_address: textOf('origin_address'),
+  destination_address: textOf('destination_address'),
+  move_date: textOf('move_date'),
+  collection_window: textOf('collection_window'),
+  budget_value: textOf('budget_value'),
+  driver_value: textOf('driver_value'),
+  items: textOf('items'),
+  observations: textOf('observations'),
   helpers_origin: clampHelpers(form.helpers_origin),
   helpers_destination: clampHelpers(form.helpers_destination),
-  assembly_items: form.assembly_items.trim(),
-  disassembly_items: form.disassembly_items.trim(),
+  assembly_items: textOf('assembly_items'),
+  disassembly_items: textOf('disassembly_items'),
 });
+
+// The profile on screen: the client it belongs to and how it was before the
+// person typed, to know which fields they changed.
+let loaded = { contactId: null, name: '', profile: {} };
+const changedFields = () =>
+  changedProfileFields(loaded.profile, normalisedProfile());
+const contactName = () =>
+  splitPickupName(
+    props.contact?.name,
+    props.contact?.custom_attributes?.rotta_pickup_name_suffix,
+    true
+  )[0].trim();
+// Leaving with something typed and not saved: ask before throwing it away.
+const keepUnsaved = () => {
+  if (!isDirty.value || isSaving.value || !loaded.contactId) return;
+  keepProfileDraft({
+    contactId: loaded.contactId,
+    name: loaded.name,
+    changed: changedFields(),
+  });
+  isDirty.value = false;
+};
+
+const loadProfile = () => {
+  const contactId = props.contact?.id || null;
+  const sameContact = loaded.contactId === contactId;
+  // Same client with unsaved edits: what the person typed stays and the other
+  // fields follow what the AI or the WhatsApp group has just written.
+  const draft =
+    sameContact && isDirty.value
+      ? changedFields()
+      : takeProfileDraft(contactId)?.changed;
+  if (!sameContact) keepUnsaved();
+
+  const profile = savedProfile.value || {};
+  Object.assign(form, createEmptyProfile(), profile, {
+    helpers_origin: clampHelpers(profile.helpers_origin),
+    helpers_destination: clampHelpers(profile.helpers_destination),
+  });
+  loaded = { contactId, name: contactName(), profile: normalisedProfile() };
+  if (draft) Object.assign(form, draft);
+  isDirty.value = Boolean(draft && Object.keys(changedFields()).length);
+};
+
+watch(() => [props.contact?.id, savedProfile.value], loadProfile, {
+  immediate: true,
+  deep: true,
+});
+onBeforeUnmount(keepUnsaved);
 
 const save = async () => {
   if (!props.contact?.id || isSaving.value || !isDirty.value) return;
 
+  const contactId = props.contact.id;
+  const { name } = loaded;
+  const changed = changedFields();
+  if (!Object.keys(changed).length) {
+    isDirty.value = false;
+    return;
+  }
   isSaving.value = true;
   try {
     await store.dispatch('contacts/update', {
-      id: props.contact.id,
-      customAttributes: {
-        [PROFILE_KEY]: normalisedProfile(),
-      },
+      id: contactId,
+      customAttributes: profileUpdate(savedProfile.value, changed),
     });
-    isDirty.value = false;
+    // Another client may be on screen by now, with edits of their own.
+    if (loaded.contactId === contactId) isDirty.value = false;
     useAlert('Perfil da mudança salvo.');
   } catch (error) {
     useAlert(error.message || 'Não foi possível salvar o perfil da mudança.');
+    // The person left while it was saving: ask, instead of losing the edits.
+    if (loaded.contactId !== contactId)
+      keepProfileDraft({ contactId, name, changed });
   } finally {
     isSaving.value = false;
   }
@@ -505,7 +550,8 @@ const noteGroups = computed(() => {
       <div>
         <h3 id="rotta-contact-profile-title">Perfil da mudança</h3>
         <p>
-          A IA atualiza a cada mensagem nova. O que a equipe digita aqui vale.
+          A IA atualiza a cada mensagem nova. O que você digita aqui fica até
+          chegar uma mensagem mais nova sobre aquilo.
         </p>
       </div>
       <button

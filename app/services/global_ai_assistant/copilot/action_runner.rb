@@ -134,7 +134,8 @@ module GlobalAiAssistant
         contact.with_lock do
           attributes = contact.custom_attributes.to_h
           profile = (attributes[key].is_a?(Hash) ? attributes[key] : {}).merge(fields.to_h).compact
-          contact.update!(custom_attributes: attributes.merge(key => profile))
+          # Approved by a person: the automatic reading keeps it like a typed field.
+          contact.update!(custom_attributes: Rotta::TypedProfile.stamp(attributes.merge(key => profile), fields.to_h.keys))
         end
       end
 

@@ -72,8 +72,11 @@ class ConversationAi::ProfileService
     deterministic = merge_deterministic_evidence({ 'profile' => {}, 'evidence' => {} }, messages)
     extracted, partial = extract_with_fallback(messages, deterministic, original_profile)
     audit = @thorough && !partial ? audit!(extracted, messages) : {}
+    @kept_fields = []
     profile, changed_fields, name_changed = save_profile(extracted, messages, original_profile, original_name)
     enqueue_photo_links(profile)
+    # Neither the quote nor the check is about the value the team typed.
+    evidence = extracted['evidence'].is_a?(Hash) ? extracted['evidence'].except(*@kept_fields) : {}
 
     {
       ok: true,
@@ -82,8 +85,9 @@ class ConversationAi::ProfileService
       changed_fields: changed_fields,
       partial: partial,
       contact_name_changed: name_changed,
-      evidence: extracted['evidence'].is_a?(Hash) ? extracted['evidence'] : {},
-      audit: audit,
+      kept_fields: @kept_fields,
+      evidence: evidence,
+      audit: audit.except(*@kept_fields),
       message_count: messages.length,
       context_metrics: context[:metrics]
     }
@@ -122,6 +126,11 @@ class ConversationAi::ProfileService
         next unless profile[field] == original_profile[field] || repaired.include?(field)
         next if @only_missing && profile[field].present? && !ADDRESS_FIELDS.include?(field)
         next if profile[field].to_s == value.to_s
+
+        if typed_by_team?(field, profile, extracted.dig('evidence', field), messages)
+          @kept_fields << field
+          next
+        end
 
         profile[field] = value
         field
@@ -522,6 +531,18 @@ class ConversationAi::ProfileService
     fields.all? do |field|
       normalise_field(field, profile[field]).present? && valid_evidence?(field, extracted['evidence'][field], messages)
     end
+  end
+
+  # A field typed in the profile stays until a newer message brings another
+  # value. A field the team left blank is only filled again when a person asks
+  # for it ("Preencher com IA" or the contract), never by the automatic reading.
+  def typed_by_team?(field, profile, evidence, messages)
+    @typed_times ||= Rotta::TypedProfile.times(@contact.custom_attributes)
+    typed_at = @typed_times[field]
+    return false if typed_at.nil? || (profile[field].blank? && @user.present?)
+
+    message = messages.find { |item| item[:id].to_s == evidence.to_h['message_id'].to_s }
+    Rotta::TypedProfile.holds?(typed_at, message&.dig(:created_at))
   end
 
   # Values saved by the older fixed rules: "Data:* A definir" is no date, and a

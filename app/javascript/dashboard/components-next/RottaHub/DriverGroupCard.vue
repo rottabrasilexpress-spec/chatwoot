@@ -24,6 +24,7 @@ import {
   whatsappParts,
 } from 'dashboard/helper/driverGroup';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
+import { profileUpdate } from 'dashboard/helper/rottaProfileDraft';
 import extensionZip from 'dashboard/assets/rotta-wa/rotta-controller-whatsapp.zip?url';
 
 // "Grupo no WhatsApp": the driver, Kelvin and Caio, created from the agent's
@@ -77,9 +78,9 @@ const saveDriverValue = async amount => {
   try {
     await store.dispatch('contacts/update', {
       id: contactId,
-      customAttributes: {
-        rotta_move_profile: { ...profile.value, driver_value: formatted },
-      },
+      customAttributes: profileUpdate(profile.value, {
+        driver_value: formatted,
+      }),
     });
     valueSaved.value = 'saved';
   } catch (error) {

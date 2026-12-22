@@ -39,6 +39,35 @@ export const pickupDateLabel = (start, end) => {
   );
 };
 
+const hubDay = value => {
+  const day = String(value || '').slice(0, 10);
+  return isValidPickupDate(day) ? day : '';
+};
+
+export const todayInBrazil = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date()
+  );
+
+// The dates of the chat against the ones of the hub (the contract's), when
+// they do not match: { pickup, delivery } with the hub's day, or null. A hub
+// date already past belongs to an earlier move, and any day inside a
+// collection window matches.
+export const hubDateGap = (schedule, freight, today = todayInBrazil()) => {
+  const start = hubDay(schedule?.starts_on);
+  const hubPickup = hubDay(freight?.collection_date);
+  if (!start || !hubPickup || hubPickup < today) return null;
+  if (freight.status && freight.status !== 'active') return null;
+
+  const end = hubDay(schedule.ends_on) || start;
+  const pickup = hubPickup < start || hubPickup > end ? hubPickup : '';
+  const delivery = hubDay(schedule.delivery_on);
+  const hubDelivery = hubDay(freight.delivery_date);
+  const other =
+    delivery && hubDelivery && delivery !== hubDelivery ? hubDelivery : '';
+  return pickup || other ? { pickup, delivery: other } : null;
+};
+
 export const splitPickupName = (name, suffix, allowLegacy = false) => {
   const fullName = String(name || '');
   const date =

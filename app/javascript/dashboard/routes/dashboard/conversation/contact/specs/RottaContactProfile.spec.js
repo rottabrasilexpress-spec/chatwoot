@@ -3,6 +3,10 @@ import { flushPromises, mount } from '@vue/test-utils';
 import RottaContactProfile from '../RottaContactProfile.vue';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
 import RottaHubAPI from 'dashboard/api/rottaHub';
+import {
+  pendingProfileDraft,
+  takeProfileDraft,
+} from 'dashboard/composables/useProfileDrafts';
 
 const dispatch = vi.fn();
 
@@ -36,6 +40,133 @@ vi.mock('dashboard/api/captain/conversationAi', () => ({
 vi.mock('dashboard/routes/dashboard/conversation/SharedFiles.vue', () => ({
   default: { template: '<div data-testid="shared-files" />' },
 }));
+
+const typedContact = (id, profile = {}, name = 'Maria 07/01/2027') => ({
+  id,
+  name,
+  custom_attributes: {
+    rotta_move_profile: { origin: 'Campinas - SP', ...profile },
+  },
+});
+const valueInput = wrapper => wrapper.find('input[placeholder="R$ 0,00"]');
+const originInput = wrapper =>
+  wrapper.find('input[autocomplete="address-level2"]');
+
+describe('RottaContactProfile edits', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    dispatch.mockReset();
+    dispatch.mockResolvedValue();
+  });
+  afterEach(() => {
+    [1, 2].forEach(takeProfileDraft);
+    vi.useRealTimers();
+  });
+
+  it('saves only what was typed, over the latest profile', async () => {
+    const wrapper = mount(RottaContactProfile, {
+      props: { contact: typedContact(1) },
+    });
+    await valueInput(wrapper).setValue('R$ 7.700,00');
+    // The AI writes the address while the form is open.
+    await wrapper.setProps({
+      contact: typedContact(1, { origin_address: 'Rua A, 10' }),
+    });
+    expect(valueInput(wrapper).element.value).toBe('R$ 7.700,00');
+    expect(wrapper.find('#rotta-origin-address').element.value).toBe(
+      'Rua A, 10'
+    );
+    await wrapper.find('form').trigger('submit');
+
+    expect(dispatch).toHaveBeenCalledWith('contacts/update', {
+      id: 1,
+      customAttributes: {
+        rotta_move_profile: {
+          origin: 'Campinas - SP',
+          origin_address: 'Rua A, 10',
+          budget_value: 'R$ 7.700,00',
+        },
+        rotta_profile_typed_now: ['budget_value'],
+      },
+    });
+    wrapper.unmount();
+    vi.advanceTimersByTime(1000);
+    expect(pendingProfileDraft.value).toBeNull();
+  });
+
+  it('asks before discarding when another client is opened', async () => {
+    const wrapper = mount(RottaContactProfile, {
+      props: { contact: typedContact(1) },
+    });
+    await originInput(wrapper).setValue('Santos - SP');
+    await wrapper.setProps({ contact: typedContact(2, {}, 'João') });
+    vi.advanceTimersByTime(1000);
+
+    expect(pendingProfileDraft.value).toMatchObject({
+      contactId: 1,
+      name: 'Maria',
+      changed: { origin: 'Santos - SP' },
+    });
+    // The client now on screen has their own data, with nothing unsaved.
+    expect(originInput(wrapper).element.value).toBe('Campinas - SP');
+    expect(wrapper.text()).toContain('Sincronizado com o contato');
+    wrapper.unmount();
+  });
+
+  it('keeps the edits when the profile moves from the window to the side', async () => {
+    const first = mount(RottaContactProfile, {
+      props: { contact: typedContact(1) },
+    });
+    await originInput(first).setValue('Santos - SP');
+    first.unmount();
+    const second = mount(RottaContactProfile, {
+      props: { contact: typedContact(1) },
+    });
+    vi.advanceTimersByTime(1000);
+
+    expect(pendingProfileDraft.value).toBeNull();
+    expect(originInput(second).element.value).toBe('Santos - SP');
+    expect(second.text()).toContain('Alterações não salvas');
+    originInput(second).setValue('Campinas - SP');
+    second.unmount();
+    vi.advanceTimersByTime(1000);
+    // Typed back to what it was: nothing to ask.
+    expect(pendingProfileDraft.value).toBeNull();
+  });
+
+  it('asks when the save fails after the person left', async () => {
+    let fail;
+    dispatch.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      })
+    );
+    const wrapper = mount(RottaContactProfile, {
+      props: { contact: typedContact(1) },
+    });
+    await originInput(wrapper).setValue('Santos - SP');
+    await wrapper.find('form').trigger('submit');
+    await wrapper.setProps({ contact: typedContact(2, {}, 'João') });
+    fail(new Error('offline'));
+    await flushPromises();
+    vi.advanceTimersByTime(1000);
+
+    expect(pendingProfileDraft.value?.changed).toEqual({
+      origin: 'Santos - SP',
+    });
+    wrapper.unmount();
+  });
+
+  it('opens a profile saved with empty or numeric values', () => {
+    const wrapper = mount(RottaContactProfile, {
+      props: {
+        contact: typedContact(1, { origin: null, budget_value: 7700 }),
+      },
+    });
+    expect(valueInput(wrapper).element.value).toBe('7700');
+    wrapper.unmount();
+  });
+});
 
 describe('RottaContactProfile', () => {
   beforeEach(() => {

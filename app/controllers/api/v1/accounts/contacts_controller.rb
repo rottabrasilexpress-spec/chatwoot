@@ -175,9 +175,12 @@ class Api::V1::Accounts::ContactsController < Api::V1::Accounts::BaseController
   end
 
   def contact_custom_attributes
-    return @contact.custom_attributes.merge(permitted_params[:custom_attributes]) if permitted_params[:custom_attributes]
+    incoming = permitted_params[:custom_attributes]
+    return @contact.custom_attributes unless incoming
+    # Rotta: the move profile says which fields the person typed.
+    return Rotta::TypedProfile.merge(@contact.custom_attributes, incoming) if incoming.key?(Rotta::TypedProfile::INPUT_KEY)
 
-    @contact.custom_attributes
+    @contact.custom_attributes.merge(incoming)
   end
 
   def contact_additional_attributes

@@ -177,6 +177,31 @@ describe('MoveRouteBar', () => {
     expect(bar.emitted('editDates')).toHaveLength(1);
   });
 
+  it('warns when the hub has another day and opens the date editor', async () => {
+    const withHub = day => ({
+      ...contact,
+      custom_attributes: {
+        ...contact.custom_attributes,
+        rotta_hub: {
+          linked: true,
+          freights: [{ id: 'f1', status: 'active', collection_date: day }],
+        },
+      },
+    });
+    expect(
+      mountBar(withHub('2031-12-15'))
+        .find('[data-testid="hub-date-gap"]')
+        .exists()
+    ).toBe(false);
+    const bar = mountBar(withHub('2031-12-18'));
+    await bar.get('[data-testid="hub-date-gap"]').trigger('click');
+    expect(bar.emitted('editDates')).toHaveLength(1);
+    // Narrow screen: one button for the same action.
+    await bar.setProps({ stacked: true });
+    expect(bar.find('[aria-label="Alterar datas"]').exists()).toBe(false);
+    expect(bar.find('[data-testid="hub-date-gap"]').exists()).toBe(true);
+  });
+
   it('fills a missing route from the conversation and keeps other data', async () => {
     const profile = { origin: 'Penha/SC', destination: 'Uibaí/BA' };
     ConversationAiAPI.profile.mockResolvedValue({ data: { profile } });

@@ -5,6 +5,8 @@ import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
 import { moveStops } from 'dashboard/helper/rottaRoute';
+import { hubDateGap, pickupDateLabel } from 'dashboard/helper/rottaPickup';
+import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 
 // Conversation header of a closed move: where it is picked up (green), where
 // it is delivered (red), both dates and the pencil that changes them.
@@ -48,6 +50,25 @@ const stops = computed(() =>
     };
   })
 );
+// The chat and the contract with different days: the team has to know which
+// one is right before the truck is booked.
+const { freight } = useRottaHubTrail(() => props.contact);
+const dateGap = computed(() => {
+  const gap = hubDateGap(props.schedule, freight.value);
+  if (!gap) return null;
+  const parts = [
+    gap.pickup &&
+      t('ROTTA_PICKUP.HUB_GAP_PICKUP', { date: pickupDateLabel(gap.pickup) }),
+    gap.delivery &&
+      t('ROTTA_PICKUP.HUB_GAP_DELIVERY', {
+        date: pickupDateLabel(gap.delivery),
+      }),
+  ].filter(Boolean);
+  return {
+    day: pickupDateLabel(gap.pickup || gap.delivery).slice(0, 5),
+    title: t('ROTTA_PICKUP.HUB_GAP_TITLE', { dates: parts.join(', ') }),
+  };
+});
 const isIncomplete = computed(() => stops.value.some(stop => !stop.place));
 const isReading = computed(() => readingId.value === props.conversationId);
 
@@ -150,6 +171,30 @@ const fillRoute = async () => {
       />
     </button>
     <button
+      v-if="dateGap"
+      type="button"
+      data-testid="hub-date-gap"
+      :aria-label="dateGap.title"
+      :title="dateGap.title"
+      class="ms-1.5 flex shrink-0 items-center whitespace-nowrap bg-n-amber-3 px-2 text-xs font-semibold tabular-nums text-n-amber-11 transition-colors duration-150 hover:bg-n-amber-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      :class="
+        stacked
+          ? 'my-1 me-1 flex-col rounded-xl py-0.5 leading-4'
+          : 'h-6 gap-1 rounded-full'
+      "
+      @click="emit('editDates')"
+    >
+      <span
+        v-if="!stacked"
+        class="i-lucide-triangle-alert size-3"
+        aria-hidden="true"
+      />
+      <span>{{ t('ROTTA_PICKUP.HUB_GAP') }}</span>
+      <span>{{ dateGap.day }}</span>
+    </button>
+    <!-- On a narrow screen the warning takes its place: both edit the dates. -->
+    <button
+      v-if="!stacked || !dateGap"
       type="button"
       :aria-label="t('ROTTA_PICKUP.EDIT_DATES')"
       :title="t('ROTTA_PICKUP.EDIT_DATES')"

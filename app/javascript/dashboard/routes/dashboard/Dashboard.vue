@@ -27,6 +27,7 @@ import CopilotContainer from 'dashboard/components/copilot/CopilotContainer.vue'
 import MobileSidebarLauncher from 'dashboard/components-next/sidebar/MobileSidebarLauncher.vue';
 import { useCallsStore } from 'dashboard/stores/calls';
 import { pickupRequest } from 'dashboard/composables/useRottaPickupDialog';
+import { pendingProfileDraft } from 'dashboard/composables/useProfileDrafts';
 
 const PickupDateDialog = defineAsyncComponent(
   () =>
@@ -36,6 +37,12 @@ const PickupDateDialog = defineAsyncComponent(
 );
 const HubUpdateToasts = defineAsyncComponent(
   () => import('dashboard/components-next/RottaHub/HubUpdateToasts.vue')
+);
+const ProfileDraftDialog = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/routes/dashboard/conversation/contact/ProfileDraftDialog.vue'
+    )
 );
 const PickupReminders = defineAsyncComponent(
   () =>
@@ -58,6 +65,7 @@ export default {
     MobileSidebarLauncher,
     PickupDateDialog,
     PickupReminders,
+    ProfileDraftDialog,
     HubUpdateToasts,
   },
   setup() {
@@ -72,6 +80,7 @@ export default {
       updateUISettings,
       accountId,
       pickupRequest,
+      pendingProfileDraft,
       upgradePageRef,
       windowWidth,
       hasActiveCall: computed(() => callsStore.hasActiveCall),
@@ -186,6 +195,7 @@ export default {
         <router-view />
         <PickupDateDialog v-if="pickupRequest" />
         <PickupReminders />
+        <ProfileDraftDialog v-if="pendingProfileDraft" />
         <HubUpdateToasts />
         <CopilotLauncher />
         <MobileSidebarLauncher

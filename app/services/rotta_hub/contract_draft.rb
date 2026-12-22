@@ -74,6 +74,9 @@ module RottaHub
       Redis::Alfred.set(refresh_key, last_message_id, ex: REFRESH_TTL)
       move = profile
       evidence = result.is_a?(Hash) ? result[:evidence].to_h : {}
+      # An address the team typed is confirmed by the team, not by the city the client said.
+      kept = result.is_a?(Hash) ? Array(result[:kept_fields]) : []
+      evidence = evidence.except(*%w[origin destination].select { |side| kept.include?("#{side}_address") })
       @audit = result.is_a?(Hash) ? result[:audit].to_h : {}
       pickup = @conversation.rotta_pickup
       fields = [
@@ -82,7 +85,7 @@ module RottaHub
         date_check('collection_date', pickup&.starts_on, move['move_date']),
         window_check(move['collection_window']),
         date_check('delivery_date', pickup&.delivery_on, nil),
-        value_check(move['budget_value'], evidence['budget_value']),
+        value_check(move['budget_value'], evidence['budget_value'], typed: kept.include?('budget_value')),
         items_check(move['items']),
         services_check(move)
       ]
@@ -205,11 +208,11 @@ module RottaHub
       false
     end
 
-    def value_check(budget, evidence)
+    def value_check(budget, evidence, typed: false)
       source = evidence_message(evidence)
       value = budget.to_s.squish.presence
       return { key: 'freight_value', status: 'missing', value: nil, note: 'none' } unless value
-      return { key: 'freight_value', status: 'check', value: value, note: 'unverified' } unless source
+      return { key: 'freight_value', status: 'check', value: value, note: typed ? 'team' : 'unverified' } unless source
 
       others = values_after(source).reject { |amount| money_key(amount) == money_key(value) }.first(3)
       status = others.empty? ? 'ok' : 'check'
