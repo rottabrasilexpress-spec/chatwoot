@@ -52,15 +52,23 @@ export const todayInBrazil = () =>
 // The dates of the chat against the ones of the hub (the contract's), when
 // they do not match: { pickup, delivery } with the hub's day, or null. A hub
 // date already past belongs to an earlier move, and any day inside a
-// collection window matches.
-export const hubDateGap = (schedule, freight, today = todayInBrazil()) => {
+// collection window matches. A client with two moves is compared with the one
+// collected on the chat's date.
+export const hubDateGap = (schedule, freights, today = todayInBrazil()) => {
   const start = hubDay(schedule?.starts_on);
-  const hubPickup = hubDay(freight?.collection_date);
-  if (!start || !hubPickup || hubPickup < today) return null;
-  if (freight.status && freight.status !== 'active') return null;
-
+  if (!start) return null;
   const end = hubDay(schedule.ends_on) || start;
-  const pickup = hubPickup < start || hubPickup > end ? hubPickup : '';
+  const matches = day => day >= start && day <= end;
+  const open = (freights || []).filter(
+    ({ status, collection_date: date }) =>
+      (!status || status === 'active') && hubDay(date) >= today
+  );
+  const freight =
+    open.find(item => matches(hubDay(item.collection_date))) || open[0];
+  if (!freight) return null;
+
+  const hubPickup = hubDay(freight.collection_date);
+  const pickup = matches(hubPickup) ? '' : hubPickup;
   const delivery = hubDay(schedule.delivery_on);
   const hubDelivery = hubDay(freight.delivery_date);
   const other =

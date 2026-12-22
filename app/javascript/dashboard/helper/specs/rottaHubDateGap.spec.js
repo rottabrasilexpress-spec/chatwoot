@@ -1,11 +1,12 @@
 import { hubDateGap } from '../rottaPickup';
 
 const today = '2026-12-22';
-const hub = (collection_date, delivery_date = null, status = 'active') => ({
+const move = (collection_date, delivery_date = null, status = 'active') => ({
   collection_date,
   delivery_date,
   status,
 });
+const hub = (...dates) => [move(...dates)];
 
 describe('hubDateGap', () => {
   it('is quiet when the dates match or there is nothing to compare', () => {
@@ -45,6 +46,17 @@ describe('hubDateGap', () => {
       pickup: '',
       delivery: '2027-01-14',
     });
+  });
+
+  it('compares with the move collected on the chat date', () => {
+    const chat = { starts_on: '2027-01-07', delivery_on: '2027-01-12' };
+    const other = move('2027-01-20', '2027-01-25');
+    expect(
+      hubDateGap(chat, [other, move('2027-01-07', '2027-01-12')], today)
+    ).toBeNull();
+    expect(
+      hubDateGap(chat, [other, move('2027-01-07', '2027-01-11')], today)
+    ).toEqual({ pickup: '', delivery: '2027-01-11' });
   });
 
   it('ignores an earlier move of the same client', () => {

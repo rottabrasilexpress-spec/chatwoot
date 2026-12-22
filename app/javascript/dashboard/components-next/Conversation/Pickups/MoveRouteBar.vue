@@ -52,9 +52,9 @@ const stops = computed(() =>
 );
 // The chat and the contract with different days: the team has to know which
 // one is right before the truck is booked.
-const { freight } = useRottaHubTrail(() => props.contact);
+const { freights } = useRottaHubTrail(() => props.contact);
 const dateGap = computed(() => {
-  const gap = hubDateGap(props.schedule, freight.value);
+  const gap = hubDateGap(props.schedule, freights.value);
   if (!gap) return null;
   const parts = [
     gap.pickup &&
