@@ -9,6 +9,8 @@ module GlobalAiAssistant
       KEEP_FIRST = 6
       KEEP_LAST = 60
       LONG_MESSAGE = 6_000
+      QUOTE_SEPARATOR = /\n-{3,}\s*\n+\s*\*\*Reply:\*\*\s*\n?/
+      PLACEHOLDER = /\A\[\s*(?:audio|image|video|document|file)\s*\]\z/i
       FINAL_QUOTE = /\borcamento\s+(?:final|atualizado)\b|\bproposta\s+(?:comercial|final)\b/
       PREQUOTE = /\bpre[-\s]*orcamento\b/
       PROFILE_LABELS = {
@@ -178,9 +180,23 @@ module GlobalAiAssistant
       def body(message)
         return if message.content_attributes.to_h['deleted']
 
-        text = message.content.to_s.strip
+        text = plain(message.content.to_s, message.attachments.any?)
         text = "#{text.first(LONG_MESSAGE)}\n[...]" if text.length > LONG_MESSAGE
         [text.presence, *message.attachments.map { |file| attachment(file) }].compact.join("\n")
+      end
+
+      # Uazapi writes a reply as "> quote --- **Reply:** answer", with the raw
+      # JSON of the media when it quotes one, and "[audio]" next to the file.
+      def plain(content, attached)
+        text = content.strip
+        return '' if attached && text.match?(PLACEHOLDER)
+
+        quote, separator, answer = text.partition(QUOTE_SEPARATOR)
+        return text if separator.empty?
+
+        quoted = quote.lines.map { |line| line.sub(/\A\s*>\s?/, '').strip }.drop(1).reject(&:empty?).join(' ')
+        quoted = 'uma mídia' if quoted.start_with?('{')
+        "(respondendo a: #{quoted.first(160)}) #{answer.strip}"
       end
 
       def attachment(file)

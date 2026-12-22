@@ -27,7 +27,8 @@ class Api::V1::Accounts::Captain::CopilotMessagesController < Api::V1::Accounts:
         author_id: Current.user.id,
         author_name: Current.user.name,
         author_email: Current.user.email,
-        conversation_ai_mode: (@copilot_thread.private_conversation_id? ? ConversationAi::Consultation.mode(params[:mode]) : nil)
+        conversation_ai_mode: ('deep' if @copilot_thread.private_conversation_id? && params[:mode] == 'deep'),
+        voice_seconds: params[:voice_seconds].to_i.nonzero?
       }.compact,
       message_type: :user
     )

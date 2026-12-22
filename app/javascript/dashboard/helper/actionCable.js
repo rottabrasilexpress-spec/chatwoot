@@ -72,6 +72,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'account.cache_invalidated': this.onCacheInvalidate,
       'account.enrichment_completed': this.onEnrichmentCompleted,
       'copilot.message.created': this.onCopilotMessageCreated,
+      'copilot.progress': this.onCopilotProgress,
       'voice_call.incoming': this.onVoiceCallIncoming,
       'voice_call.accepted': this.onVoiceCallAccepted,
       'voice_call.outbound_connected': this.onVoiceCallOutboundConnected,
@@ -473,6 +474,10 @@ class ActionCableConnector extends BaseActionCableConnector {
   onNotificationUpdated = data => {
     this.app.$store.dispatch('notifications/updateNotification', data);
   };
+
+  // What the Pergunte para IA is doing and writing right now.
+  // eslint-disable-next-line class-methods-use-this
+  onCopilotProgress = data => emitter.emit('rotta:ai-progress', data);
 
   onCopilotMessageCreated = data => {
     this.app.$store.dispatch('copilotMessages/upsert', data);

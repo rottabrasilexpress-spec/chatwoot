@@ -1,4 +1,5 @@
 import { shallowMount } from '@vue/test-utils';
+import { rottaAiWindow } from 'dashboard/helper/rottaAi';
 import { REPLY_EDITOR_MODES } from 'dashboard/components/widgets/WootWriter/constants';
 import { nextTick } from 'vue';
 import { createStore } from 'vuex';
@@ -134,38 +135,20 @@ const editor = wrapper =>
   wrapper.findComponent({ name: 'WootMessageEditor' }).props();
 
 describe('ReplyBox', () => {
-  it('closes conversation AI mode when switching back to reply or private note', async () => {
-    const { wrapper, store } = await mountWith({
-      uiSettings: {
-        is_copilot_panel_open: true,
-        is_conversation_ai_open: true,
-      },
-    });
+  it('keeps the Pergunte para IA open while the agent switches to a private note', async () => {
+    const { wrapper } = await mountWith({});
+    const panel = () => wrapper.findComponent({ name: 'ReplyTopPanel' });
 
-    wrapper
-      .findComponent({ name: 'ReplyTopPanel' })
-      .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.REPLY);
+    panel().vm.$emit('openConversationAi');
     await nextTick();
+    expect(topPanel(wrapper).conversationAiActive).toBe(true);
 
-    expect(store.state.uiSettings).toMatchObject({
-      is_copilot_panel_open: false,
-      is_conversation_ai_open: false,
-    });
-    expect(topPanel(wrapper).conversationAiActive).toBe(false);
-
-    store.commit('setUISettings', {
-      is_copilot_panel_open: true,
-      is_conversation_ai_open: true,
-    });
-    wrapper
-      .findComponent({ name: 'ReplyTopPanel' })
-      .vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
+    panel().vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
     await nextTick();
+    expect(rottaAiWindow.open).toBe(true);
 
-    expect(store.state.uiSettings).toMatchObject({
-      is_copilot_panel_open: false,
-      is_conversation_ai_open: false,
-    });
+    panel().vm.$emit('openConversationAi');
+    await nextTick();
     expect(topPanel(wrapper).conversationAiActive).toBe(false);
   });
 

@@ -11,6 +11,10 @@ const BAR = 56;
 // Room left above and below a window that follows its content, so it can be
 // dragged in every direction.
 const FIT_MARGIN = 32;
+const SIDE_MARGIN = 20;
+const SIDE_TOP = 68;
+const SIDE_BOTTOM = 196;
+const SIDE_SHORTEST = 480;
 
 export const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 
@@ -18,7 +22,16 @@ export const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 const FRONT = 70;
 const frontWindow = shallowRef(null);
 
-export function useFloatingWindow({ width, height, minWidth, minHeight }) {
+// side: opens against the right edge instead of the middle. storageKey keeps
+// where the person left it.
+export function useFloatingWindow({
+  width,
+  height,
+  minWidth,
+  minHeight,
+  side = false,
+  storageKey = '',
+}) {
   const frame = reactive({ x: 0, y: 0, w: 0, h: 0 });
   const maximized = ref(false);
   const dragging = ref(false);
@@ -50,7 +63,29 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
     frame.y = Math.round((viewport.h - frame.h) / 2);
     clamp();
   };
+  const savedFrame = () => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(storageKey));
+      return ['x', 'y', 'w', 'h'].every(key => Number.isFinite(saved?.[key]))
+        ? saved
+        : null;
+    } catch {
+      return null;
+    }
+  };
   center();
+  const saved = storageKey ? savedFrame() : null;
+  if (saved) Object.assign(frame, saved);
+  else if (side) {
+    // Between the header and the message field: neither gets covered.
+    frame.h = Math.min(
+      frame.h,
+      Math.max(SIDE_SHORTEST, viewport.h - SIDE_TOP - SIDE_BOTTOM)
+    );
+    frame.x = viewport.w - frame.w - SIDE_MARGIN;
+    frame.y = SIDE_TOP;
+  }
+  if (saved || side) clamp();
 
   // Until the person moves or resizes it, the window can follow its content:
   // no empty space below a short one, no scrolling when a long one would fit.
@@ -93,6 +128,8 @@ export function useFloatingWindow({ width, height, minWidth, minHeight }) {
     }
   };
   const stop = () => {
+    if (gesture && storageKey)
+      window.localStorage.setItem(storageKey, JSON.stringify({ ...frame }));
     gesture = null;
     dragging.value = false;
     window.removeEventListener('pointermove', onMove);

@@ -51,6 +51,9 @@ export default {
     UpgradePage,
     CopilotLauncher,
     CopilotContainer,
+    RottaAi: defineAsyncComponent(
+      () => import('dashboard/components-next/RottaAi/RottaAi.vue')
+    ),
     FloatingCallWidget,
     MobileSidebarLauncher,
     PickupDateDialog,
@@ -191,6 +194,7 @@ export default {
           @toggle="toggleMobileSidebar"
         />
         <CopilotContainer />
+        <RottaAi />
         <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
       </template>
       <CommandBar :is-paywalled="isAccountPaywalled" />

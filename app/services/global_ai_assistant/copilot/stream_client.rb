@@ -22,10 +22,10 @@ module GlobalAiAssistant
       end
 
       # Yields the text written so far. Returns StreamReply#to_h.
-      def call(body, &)
+      def call(body, on_tool: nil, &)
         raise Error, 'OPENROUTER_API_KEY ausente' if @api_key.blank?
 
-        reply = StreamReply.new(&)
+        reply = StreamReply.new(on_tool: on_tool, &)
         request = Net::HTTP::Post.new(ENDPOINT, headers)
         request.body = body.merge(stream: true, usage: { include: true }).to_json
         Net::HTTP.start(ENDPOINT.host, ENDPOINT.port, use_ssl: true, open_timeout: OPEN_TIMEOUT, read_timeout: READ_TIMEOUT) do |http|

@@ -147,12 +147,13 @@ class Api::V1::Accounts::Captain::CopilotThreadsController < Api::V1::Accounts::
       author_id: Current.user.id,
       author_name: Current.user.name,
       author_email: Current.user.email,
-      conversation_ai_mode: ConversationAi::Consultation.mode(copilot_thread_params[:mode])
+      conversation_ai_mode: ('deep' if copilot_thread_params[:mode] == 'deep'),
+      voice_seconds: copilot_thread_params[:voice_seconds].to_i.nonzero?
     }.compact
   end
 
   def copilot_thread_params
-    params.permit(:message, :assistant_id, :conversation_id, :request_type, :mode)
+    params.permit(:message, :assistant_id, :conversation_id, :request_type, :mode, :voice_seconds)
   end
 
   def permitted_params

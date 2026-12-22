@@ -19,6 +19,13 @@ const props = defineProps({
   minHeight: { type: Number, default: 380 },
   // Follows the height of its content until it is moved or resized.
   fit: { type: Boolean, default: false },
+  // Opens against the right edge, and remembers where it was left.
+  side: { type: Boolean, default: false },
+  storageKey: { type: String, default: '' },
+  // The content fills the window and scrolls by itself.
+  flush: { type: Boolean, default: false },
+  // Which place its pill takes when several windows are minimised.
+  pillSlot: { type: Number, default: 0 },
 });
 const emit = defineEmits(['close']);
 const minimized = defineModel('minimized', { type: Boolean, default: false });
@@ -38,6 +45,8 @@ const {
   height: props.height,
   minWidth: props.minWidth,
   minHeight: props.minHeight,
+  side: props.side,
+  storageKey: props.storageKey,
 });
 
 const root = ref(null);
@@ -130,7 +139,7 @@ defineExpose({ focus });
             <slot name="actions" />
           </div>
         </header>
-        <div class="rw__body">
+        <div class="rw__body" :class="{ 'is-flush': flush }">
           <div ref="content"><slot /></div>
         </div>
         <footer v-if="isSmallScreen && $slots.actions" class="rw__foot">
@@ -148,7 +157,11 @@ defineExpose({ focus });
         </template>
       </section>
     </Transition>
-    <div v-if="minimized" class="rotta-fin rw-pill">
+    <div
+      v-if="minimized"
+      class="rotta-fin rw-pill"
+      :style="{ '--rw-slot': pillSlot }"
+    >
       <button
         type="button"
         class="rw-pill__open"
@@ -161,6 +174,7 @@ defineExpose({ focus });
           </slot>
         </span>
         <span class="rw-pill__text">{{ pill || label }}</span>
+        <slot name="pill-badge" />
       </button>
       <button
         type="button"
@@ -277,6 +291,16 @@ defineExpose({ focus });
   container-type: inline-size;
 }
 
+.rw__body.is-flush {
+  padding: 0;
+  overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+.rw__body.is-flush > div {
+  height: 100%;
+}
+
 .rw__foot {
   display: flex;
   flex: 0 0 auto;
@@ -360,7 +384,7 @@ defineExpose({ focus });
 .rw-pill {
   position: fixed;
   right: 1.25rem;
-  bottom: 7.75rem;
+  bottom: calc(7.75rem + var(--rw-slot, 0) * 3.25rem);
   z-index: 70;
   display: inline-flex;
   align-items: center;
@@ -444,7 +468,7 @@ defineExpose({ focus });
     height: 1.75rem;
   }
 
-  .rw__body {
+  .rw__body:not(.is-flush) {
     padding: 0.75rem 0.75rem 1.25rem;
   }
 }

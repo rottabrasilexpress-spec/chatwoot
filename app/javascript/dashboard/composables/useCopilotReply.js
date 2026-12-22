@@ -1,7 +1,7 @@
 import { ref, computed } from 'vue';
 import { useCaptain } from 'dashboard/composables/useCaptain';
-import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useTrack } from 'dashboard/composables';
+import { openRottaAi } from 'dashboard/helper/rottaAi';
 import { CAPTAIN_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
 import {
   CAPTAIN_ERROR_TYPES,
@@ -78,7 +78,6 @@ function trackGenerationFailure({
  */
 export function useCopilotReply() {
   const { processEvent, followUp, currentChat } = useCaptain();
-  const { updateUISettings } = useUISettings();
 
   const showEditor = ref(false);
   const isGenerating = ref(false);
@@ -157,11 +156,7 @@ export function useCopilotReply() {
     if (action === 'ask_copilot') {
       // Rotta: the question goes to "Pergunte para IA", which reads the
       // whole conversation and knows the company.
-      updateUISettings({
-        is_contact_sidebar_open: false,
-        is_copilot_panel_open: true,
-        is_conversation_ai_open: true,
-      });
+      openRottaAi();
       return;
     }
 

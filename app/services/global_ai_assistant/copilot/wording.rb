@@ -7,6 +7,8 @@ module GlobalAiAssistant
       WRAPPED_IDS = %r{\s*[(\[]\s*#{MESSAGE_ID}(?:\s*(?:,|/|e)\s*#{MESSAGE_ID})*\s*[)\]]}i
       MONEY = /R\$\s*(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:,\d{1,2})?)/
 
+      AI_COMMAND = /[ \t]*\n?[ \t]*\batt\b[\s.,;:!-]*(?:equipe\s+)?rot+a(?:\s+brasil(?:\s+express)?)?[ \t.!]*/i
+
       module_function
 
       # Ids of messages mean nothing to who reads the chat.
@@ -18,9 +20,10 @@ module GlobalAiAssistant
         text.to_s.gsub(WRAPPED_IDS, '').gsub(/[ \t]*#\d{5,}\b/, '')
       end
 
-      # A text for WhatsApp: one asterisk for bold, no markdown headings.
+      # A text for WhatsApp: one asterisk for bold, no markdown headings. It
+      # never carries "att, Rotta": that is the command that turns Isabela on.
       def whatsapp(text)
-        clean(text).gsub(/\*\*(.+?)\*\*/m, '*\1*').gsub(/^\#{1,4}\s+(.+)$/, '*\1*')
+        clean(text).gsub(AI_COMMAND, '').strip.gsub(/\*\*(.+?)\*\*/m, '*\1*').gsub(/^\#{1,4}\s+(.+)$/, '*\1*')
       end
 
       # The amounts of a text in cents, so "R$ 1.200" and "R$ 1.200,00" match.

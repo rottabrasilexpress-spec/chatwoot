@@ -37,12 +37,6 @@ const isPrivate = computed(
 );
 
 const isLocked = computed(() => props.disabled || props.isReplyRestricted);
-const replyActive = computed(
-  () => !isPrivate.value && !props.conversationAiActive
-);
-const privateActive = computed(
-  () => isPrivate.value && !props.conversationAiActive
-);
 
 const selectMode = mode => {
   emit('setReplyMode', mode);
@@ -61,8 +55,8 @@ const selectMode = mode => {
       data-reply-mode
       class="rotta-mode-tab rotta-mode-tab--reply"
       :disabled="isLocked"
-      :data-active="replyActive"
-      :aria-pressed="replyActive"
+      :data-active="!isPrivate"
+      :aria-pressed="!isPrivate"
       @click.stop="selectMode(REPLY_EDITOR_MODES.REPLY)"
     >
       <Icon icon="i-lucide-reply" class="rotta-mode-tab__icon" />
@@ -73,8 +67,8 @@ const selectMode = mode => {
       data-private-note-mode
       class="rotta-mode-tab rotta-mode-tab--note"
       :disabled="isLocked"
-      :data-active="privateActive"
-      :aria-pressed="privateActive"
+      :data-active="isPrivate"
+      :aria-pressed="isPrivate"
       @click.stop="selectMode(REPLY_EDITOR_MODES.NOTE)"
     >
       <Icon icon="i-lucide-lock-keyhole" class="rotta-mode-tab__icon" />

@@ -8,7 +8,9 @@ module GlobalAiAssistant
     class StreamReply
       attr_reader :error
 
-      def initialize(&on_text)
+      # on_tool: called with the name of a tool as soon as the model picks it.
+      def initialize(on_tool: nil, &on_text)
+        @on_tool = on_tool
         @on_text = on_text
         @buffer = +''
         @text = +''
@@ -69,6 +71,7 @@ module GlobalAiAssistant
         call = @calls[piece['index'].to_i] ||= { 'id' => nil, 'name' => +'', 'arguments' => +'' }
         call['id'] = piece['id'] if piece['id'].present?
         call['name'] << piece.dig('function', 'name').to_s
+        @on_tool&.call(call['name']) if call['arguments'].empty? && call['name'].present?
         call['arguments'] << piece.dig('function', 'arguments').to_s
       end
 

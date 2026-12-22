@@ -144,7 +144,6 @@ Rails.application.routes.draw do
             resources :copilot_threads, only: [:index, :create] do
               resources :copilot_messages, only: [:index, :create]
             end
-            post 'conversation_ai/actions', to: 'conversation_ai#actions'
             post 'conversation_ai/profile', to: 'conversation_ai#profile'
             get 'conversation_ai/automatic_brief', to: 'conversation_ai#automatic_brief'
             post 'conversation_ai/decide', to: 'conversation_ai#decide'
@@ -152,8 +151,6 @@ Rails.application.routes.draw do
             get 'conversation_ai/memories', to: 'conversation_ai#memories'
             post 'conversation_ai/memories', to: 'conversation_ai#save_memory'
             delete 'conversation_ai/memories/:id', to: 'conversation_ai#forget_memory'
-            post 'conversation_ai/rehearsal', to: 'conversation_ai#rehearsal'
-            get 'conversation_ai/rehearsal/:id', to: 'conversation_ai#rehearsal'
             resources :custom_tools do
               post :test, on: :collection
             end

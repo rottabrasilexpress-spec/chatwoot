@@ -1,4 +1,4 @@
-# The two pieces the team sends the most, exactly as they go out today. A
+# The pieces the team asks for the most, exactly as they go out today. A
 # model saved by the team with the same title takes the place of these.
 module GlobalAiAssistant
   module Copilot
@@ -83,7 +83,22 @@ module GlobalAiAssistant
         ━━━━━━━━━━━━━
       TEXT
 
-      DEFAULTS = { 'Orçamento final' => FINAL_QUOTE, 'Pré-orçamento' => PREQUOTE }.freeze
+      # For the team: everything about the move at a glance.
+      SUMMARY = <<~TEXT.strip.freeze
+        *RESUMO DO FRETE*
+        👤 [NOME]
+        📍 *Origem:* [CIDADE/UF] ([CASA/APTO, ANDAR, ELEVADOR])
+        📍 *Destino:* [CIDADE/UF] ([CASA/APTO, ANDAR, ELEVADOR])
+        🗓️ *Coleta:* [DATA]
+        📦 *Cubagem:* [M³ E VOLUMES]
+        👷 *Ajudantes:* [N] na origem, [N] no destino
+        🔧 *Desmontar:* [MÓVEIS ou nada]
+        🔧 *Montar:* [MÓVEIS ou nada]
+        💰 *Valor:* [VALOR ATUAL E O QUE JÁ FOI PAGO]
+        📋 *Itens:* [LISTA EM UMA LINHA, COM QUANTIDADES]
+      TEXT
+
+      DEFAULTS = { 'Orçamento final' => FINAL_QUOTE, 'Pré-orçamento' => PREQUOTE, 'Resumo do frete' => SUMMARY }.freeze
     end
   end
 end

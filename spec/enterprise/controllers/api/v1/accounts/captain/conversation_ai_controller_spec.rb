@@ -1,99 +1,62 @@
 require 'rails_helper'
 
-RSpec.describe 'Api::V1::Accounts::Captain::ConversationAiActions', type: :request do
+RSpec.describe 'Api::V1::Accounts::Captain::ConversationAi', type: :request do
   let(:account) { create(:account) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
-  let(:endpoint) { "/api/v1/accounts/#{account.id}/captain/conversation_ai/actions" }
-  let(:profile_endpoint) { "/api/v1/accounts/#{account.id}/captain/conversation_ai/profile" }
+  let(:base) { "/api/v1/accounts/#{account.id}/captain/conversation_ai" }
+  let(:profile_endpoint) { "#{base}/profile" }
 
-  it 'records the actor, target, state transition and result in the audit log' do
-    expect do
-      post endpoint,
-           params: {
-             conversation_id: conversation.display_id,
-             action: 'set_status',
-             status: 'pending'
-           },
-           headers: admin.create_new_auth_token,
-           as: :json
-    end.to change(Enterprise::AuditLog, :count).by(1)
+  describe 'cards waiting for approval' do
+    let(:thread) { create(:captain_copilot_thread, account: account, user: admin, private_conversation: conversation) }
+    let(:answer) do
+      thread.copilot_messages.create!(
+        message_type: :assistant,
+        message: { content: 'Preparei.', actions: [{ id: 'a1', type: 'nota', title: 'Criar nota interna', state: 'pending', params: { text: 'Nota' } }] }
+      )
+    end
 
-    expect(response).to have_http_status(:success)
+    def decide(user, decision)
+      post "#{base}/decide", params: { message_id: answer.id, action_id: 'a1', decision: decision },
+                             headers: user.create_new_auth_token, as: :json
+    end
 
-    audit = Enterprise::AuditLog.last
-    expect(audit.action).to eq('conversation_ai_action')
-    expect(audit.auditable).to eq(conversation)
-    expect(audit.user).to eq(admin)
-    expect(audit.request_uuid).to be_present
-    expect(audit.audited_changes).to include(
-      'source' => 'conversation_ai',
-      'action' => 'set_status',
-      'conversation_display_id' => conversation.display_id,
-      'before' => include('status' => 'open'),
-      'after' => include('status' => 'pending'),
-      'result' => include('status' => 'pending')
-    )
+    it 'does the action only when it is approved' do
+      answer
+      expect(conversation.messages.where(private: true)).to be_empty
+
+      decide(admin, 'approve')
+
+      expect(response).to have_http_status(:success)
+      expect(conversation.messages.where(private: true).sole.content).to eq('Nota')
+      expect(answer.reload.message['actions'].sole).to include('state' => 'done')
+    end
+
+    it 'does nothing when it is rejected' do
+      decide(admin, 'reject')
+
+      expect(conversation.messages.where(private: true)).to be_empty
+      expect(answer.reload.message['actions'].sole).to include('state' => 'rejected')
+    end
+
+    it 'does not accept a decision from someone else' do
+      decide(create(:user, account: account, role: :administrator), 'approve')
+
+      expect(response).to have_http_status(:not_found)
+      expect(conversation.messages.where(private: true)).to be_empty
+    end
   end
 
-  it 'does not allow an unauthenticated action' do
-    post endpoint,
-         params: {
-           conversation_id: conversation.display_id,
-           action: 'set_status',
-           status: 'pending'
-         },
-         as: :json
-
-    expect(response).to have_http_status(:unauthorized)
-  end
-
-  it 'accepts a human-readable label name and removes the stored label slug' do
-    create(:label, account: account, title: 'caio-atencao')
-
-    post endpoint,
-         params: {
-           conversation_id: conversation.display_id,
-           action: 'add_label',
-           label: 'Caio Atenção'
-         },
-         headers: admin.create_new_auth_token,
-         as: :json
-
+  it 'keeps what the team teaches and forgets when asked' do
+    post "#{base}/memories", params: { kind: 'regra', title: 'Resumos', body: 'Começar pelo que falta.' },
+                             headers: admin.create_new_auth_token, as: :json
     expect(response).to have_http_status(:success)
-    expect(conversation.reload.label_list).to include('caio-atencao')
+    rule = response.parsed_body['items'].sole
+    expect(rule).to include('title' => 'Resumos')
 
-    post endpoint,
-         params: {
-           conversation_id: conversation.display_id,
-           action: 'remove_label',
-           label: 'Caio Atenção'
-         },
-         headers: admin.create_new_auth_token,
-         as: :json
-
-    expect(response).to have_http_status(:success)
-    expect(conversation.reload.label_list).not_to include('caio-atencao')
-  end
-
-  it 'updates the current contact name and records the action' do
-    post endpoint,
-         params: {
-           conversation_id: conversation.display_id,
-           action: 'update_contact_name',
-           name: 'Luciana'
-         },
-         headers: admin.create_new_auth_token,
-         as: :json
-
-    expect(response).to have_http_status(:success)
-    expect(conversation.contact.reload.name).to eq('Luciana')
-    expect(Enterprise::AuditLog.last.audited_changes).to include(
-      'action' => 'update_contact_name',
-      'before' => include('contact_name' => be_present),
-      'after' => include('contact_name' => 'Luciana')
-    )
+    delete "#{base}/memories/#{rule['id']}", headers: admin.create_new_auth_token, as: :json
+    expect(response.parsed_body['items']).to be_empty
   end
 
   it 'fills the move profile from the current conversation and persists only evidenced values' do

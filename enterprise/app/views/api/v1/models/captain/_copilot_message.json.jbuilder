@@ -1,7 +1,7 @@
 json.id resource.id
 content = resource.message
 if content['consultation_status'] == 'failed'
-  content = content.merge('content' => ConversationAi::Consultation.failure_message)
+  content = content.merge('content' => GlobalAiAssistant::Copilot::Agent::FAILURE)
 end
 json.message content
 json.message_type resource.message_type

@@ -6,6 +6,8 @@ module GlobalAiAssistant
     class Agent
       class Error < StandardError; end
 
+      FAILURE = 'Não consegui responder agora. Tente de novo.'.freeze
+
       # quick answers most questions; deep is the "Pensar mais" switch.
       ENGINES = {
         'quick' => { models: %w[deepseek/deepseek-v4.1-flash-1214 anthropic/claude-haiku-5.5], reasoning: { effort: 'low' }, max_tokens: 9_000 },
@@ -52,7 +54,8 @@ module GlobalAiAssistant
           models: @engine[:models], messages: messages, tools: Tools.all, tool_choice: last ? 'none' : 'auto',
           reasoning: @engine[:reasoning], max_tokens: @engine[:max_tokens]
         }
-        reply = @client.call(body) { |text| @progress&.text(text) }
+        on_tool = ->(name) { @progress&.step(@toolbox.step(name)) }
+        reply = @client.call(body, on_tool: on_tool) { |text| @progress&.text(text) }
         @model = reply[:model]
         @usage = [@usage.to_h['cost'].to_f + reply[:usage].to_h['cost'].to_f, reply[:usage]].then { |cost, usage| usage.to_h.merge('cost' => cost) }
         reply

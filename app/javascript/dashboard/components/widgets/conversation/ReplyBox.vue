@@ -57,6 +57,7 @@ import {
 } from 'dashboard/helper/editorHelper';
 import { useCopilotReply } from 'dashboard/composables/useCopilotReply';
 import { useRottaAutoSpelling } from 'dashboard/composables/useRottaAutoSpelling';
+import { rottaAiWindow, toggleRottaAi } from 'dashboard/helper/rottaAi';
 import RottaDivergenceAlert from 'dashboard/components-next/RottaHub/RottaDivergenceAlert.vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import {
@@ -147,12 +148,8 @@ export default {
       shortcutKey,
       macroExecution,
       updateUISettings,
-      openConversationAi: () =>
-        updateUISettings({
-          is_contact_sidebar_open: false,
-          is_copilot_panel_open: true,
-          is_conversation_ai_open: true,
-        }),
+      rottaAiWindow,
+      toggleRottaAi,
     };
   },
   data() {
@@ -1291,16 +1288,6 @@ export default {
       this.hideContentTemplatesModal();
     },
     setReplyMode(mode = REPLY_EDITOR_MODES.REPLY) {
-      if (
-        this.uiSettings?.is_copilot_panel_open ||
-        this.uiSettings?.is_conversation_ai_open
-      ) {
-        this.updateUISettings({
-          is_copilot_panel_open: false,
-          is_conversation_ai_open: false,
-        });
-      }
-
       // Clear attachments when switching between private note and reply modes
       // This is to prevent from breaking the upload rules
       if (this.attachedFiles.length > 0) this.attachedFiles = [];
@@ -1757,9 +1744,9 @@ export default {
       :characters-remaining="charactersRemaining"
       :editor-content="message"
       :has-content="hasMeaningfulEditorContent"
-      :conversation-ai-active="uiSettings?.is_conversation_ai_open"
+      :conversation-ai-active="rottaAiWindow.open && !rottaAiWindow.minimized"
       @set-reply-mode="setReplyMode"
-      @open-conversation-ai="openConversationAi"
+      @open-conversation-ai="toggleRottaAi"
       @toggle-editor-size="toggleEditorSize"
       @toggle-copilot="copilot.toggleEditor"
       @execute-copilot-action="executeCopilotAction"

@@ -58,14 +58,14 @@ module GlobalAiAssistant
         raise ArgumentError, 'O texto veio vazio.' if body.empty?
 
         client = args['para'] != 'equipe'
-        body = client ? Wording.whatsapp(body) : Wording.without_ids(body)
+        body = client ? Wording.whatsapp(body) : Wording.without_ids(body).gsub(/\*\*(.+?)\*\*/m, '*\1*')
         unfilled = body.scan(/\[(?!\d)[A-ZÀ-Ú][A-ZÀ-Ú0-9 \/,-]{2,}\]/).uniq
         raise ArgumentError, "Sobraram campos do modelo: #{unfilled.join(', ')}. Preencha ou escreva \"A confirmar\" e entregue de novo." if unfilled.any?
 
         title = args['titulo'].to_s.squish.first(80).presence || 'Texto pronto'
         @texts.reject! { |text| text['title'] == title }
         @texts << { 'id' => SecureRandom.hex(6), 'title' => title, 'audience' => client ? 'cliente' : 'equipe', 'body' => body,
-                    'warning' => unknown_values(body) }.compact
+                    'warning' => (unknown_values(body) if client) }.compact
         'Entregue no cartão.'
       end
 
