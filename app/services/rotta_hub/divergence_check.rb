@@ -207,6 +207,7 @@ module RottaHub
         source = by_id[item['message_id'].to_i]
         said = item['said'].to_s.strip
         next if source.nil? || said.length < 4 || !fold(source[:content]).include?(fold(said))
+        next if false_alarm?(item['draft'], said)
 
         {
           'topic' => %w[Data Endereço Valor Serviço Itens Outro].include?(item['topic']) ? item['topic'] : 'Outro',
@@ -218,6 +219,36 @@ module RottaHub
           'why' => item['why'].to_s.strip.first(240)
         }
       end.first(@mode == :card ? 4 : MAX_ITEMS)
+    end
+
+    # 22/12: 23 das 76 correcoes da Isabela eram a dica da casa ("o ideal e o
+    # guarda-roupa ir desmontado") contra "Desmontagem: NAO" do pre-orcamento.
+    # Uma completa a outra: sem o servico, o cliente leva o movel desmontado.
+    ADVICE = /\b(ideal|recomend\w*|sugest\w*|sugir\w*|dica|orienta\w*)\b/
+    TAKEN_APART = /\bdesmontad[oa]s?\b/
+    OUR_SERVICE = /\b(desmontamos|montamos|fazemos|inclu\w*|nossa equipe|nosso time|montador\w*|a gente (desmonta|monta|faz|leva)|pel[oa]s? (equipe|ajudantes?))\b/
+    NO_DISASSEMBLY = /\bdesmontagem (e montagem )?nao\b/
+    PAID = /\b(pag[oa]|recebimento|recebemos|recebid[oa])\b/
+
+    def false_alarm?(draft, said)
+      return false if @mode == :card
+
+      text = fold(draft)
+      quote = fold(said)
+      tip = text.match?(ADVICE) && text.match?(TAKEN_APART) && !text.match?(OUR_SERVICE) && quote.match?(NO_DISASSEMBLY)
+      tip || just_paid?(draft, said, text, quote)
+    end
+
+    # The team marks as paid the parcel the old board showed as pending. Another
+    # amount is still a conflict, and the AI never confirms a payment.
+    def just_paid?(draft, said, text, quote)
+      return false if @revise || !text.match?(PAID) || text.include?('pendente') || !quote.include?('pendente')
+
+      (amounts(draft) - amounts(said)).empty?
+    end
+
+    def amounts(text)
+      text.to_s.scan(/\d{1,3}(?:\.\d{3})*,\d{2}/)
     end
 
     def fold(text)
