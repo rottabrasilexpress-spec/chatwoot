@@ -45,7 +45,8 @@ module RottaHub
       - "equipe_confirmou": a EQUIPE afirma que o dinheiro do cliente chegou ("caiu o Pix", "recebemos, obrigado",
         "pagamento ok", "recebido", agradecimento logo depois do comprovante). Pedir o pagamento ou o comprovante NÃO é confirmar.
       - "cliente_disse_que_pagou": o CLIENTE afirma que já pagou ("paguei", "feito" ou "segue" logo depois da cobrança, "Pix realizado").
-      - "promessa": o cliente diz quando vai pagar ("amanhã faço o Pix", "pago quando o caminhão chegar").
+      - "promessa": o cliente diz quando vai pagar ("amanhã faço o Pix", "pago quando o caminhão chegar") ou aceita ("ok", "pode
+        ser", "combinado") o dia de pagamento que a EQUIPE acabou de propor; message_id e quote são os da mensagem do cliente.
       - "nao_recebido": a EQUIPE diz que o dinheiro ainda não chegou ou que o comprovante está errado.
       NÃO aponte: pagamento a motorista, ajudante ou montador; Pix que a EMPRESA vai fazer ao cliente (devolução); perguntas
       sobre preço, forma de pagamento ou chave Pix; valores de orçamento; nem hipóteses ("se eu pagar...").

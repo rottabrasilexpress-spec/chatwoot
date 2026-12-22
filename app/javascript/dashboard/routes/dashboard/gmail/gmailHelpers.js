@@ -41,6 +41,7 @@ const BRANDS = {
   infinitepay: 'InfinitePay',
   facebookmail: 'Facebook',
   metamail: 'Meta',
+  task4pros: 'Meu Chapa',
   rottabrasilexpress: 'Rotta Brasil Express',
 };
 
@@ -103,8 +104,12 @@ export const documentIn = value => {
   return `${kind} de ${person}`;
 };
 
+// The list sends the latest message of each thread in `messages`.
+const lastMessage = conversation =>
+  conversation?.last_non_activity_message || conversation?.messages?.[0];
+
 export const threadDocument = conversation => {
-  const last = conversation?.last_non_activity_message;
+  const last = lastMessage(conversation);
   return documentIn(
     last?.content_attributes?.email?.text_content?.full || last?.content
   );
@@ -112,15 +117,21 @@ export const threadDocument = conversation => {
 
 export const threadSender = conversation => {
   const sender = conversation?.meta?.sender || {};
+  const last = lastMessage(conversation);
   return {
-    name: senderLabel({ name: sender.name, email: sender.email }),
+    name: senderLabel({
+      fromName:
+        last?.message_type === 0 && last.content_attributes?.email?.from_name,
+      name: sender.name,
+      email: sender.email,
+    }),
     email: sender.email || '',
     id: sender.id,
   };
 };
 
 export const threadSnippet = conversation => {
-  const last = conversation?.last_non_activity_message;
+  const last = lastMessage(conversation);
   if (!last) return '';
   const email = last.content_attributes?.email;
   const body =

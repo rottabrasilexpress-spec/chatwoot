@@ -3,6 +3,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAlert } from 'dashboard/composables';
+import { formatBRL } from 'dashboard/helper/rottaPayments';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
@@ -34,6 +35,13 @@ const HINTS = {
   recibo: 'Agradece e confirma o valor que já caiu.',
   resumo: 'Mostra o que foi pago e o que falta.',
 };
+
+// The board of the message uses the hub total: with two totals around, a
+// person settles which one is right before charging.
+const otherTotal = computed(() => {
+  const review = props.view.review?.review;
+  return review?.reason === 'valor_diferente' ? review.amount : 0;
+});
 
 const kind = ref('cobranca');
 const stageKey = ref('');
@@ -227,6 +235,12 @@ defineExpose({ start });
           }}
         </p>
       </div>
+      <p v-if="otherTotal && kind !== 'recibo'" class="fin-msg__warn">
+        <span class="i-lucide-eye size-4" aria-hidden="true" />
+        Confira o total antes de mandar: a última cobrança dizia
+        {{ formatBRL(otherTotal) }}, e esta usa {{ formatBRL(view.total) }}, o
+        valor do hub.
+      </p>
       <p v-if="readyMade && text" class="fin-msg__hint">
         A IA não respondeu agora: este é o texto padrão da etapa.
       </p>
@@ -278,6 +292,22 @@ defineExpose({ start });
 </template>
 
 <style scoped>
+.fin-msg__warn {
+  padding: 0.625rem 0.75rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--f-ink);
+  background: rgb(201 139 34 / 0.16);
+  border-radius: 0.75rem;
+}
+
+.fin-msg__warn > span {
+  margin-inline-end: 0.25rem;
+  color: var(--f-amber);
+  vertical-align: -0.1875rem;
+}
+
 .fin-msg {
   display: flex;
   flex-direction: column;

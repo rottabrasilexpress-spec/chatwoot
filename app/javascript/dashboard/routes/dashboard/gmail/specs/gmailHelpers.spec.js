@@ -3,7 +3,9 @@ import {
   messageFrom,
   plainSnippet,
   senderLabel,
+  threadDocument,
   threadSender,
+  threadSnippet,
   threadSubject,
 } from '../gmailHelpers';
 
@@ -61,6 +63,23 @@ describe('gmailHelpers', () => {
     expect(documentIn('segue boleto_12.pdf')).toBe('boleto_12.pdf');
     expect(documentIn('veja https://site.com/a/arquivo.pdf')).toBe('');
     expect(documentIn(null)).toBe('');
+  });
+
+  it('reads the latest message the list sends with each thread', () => {
+    const thread = {
+      meta: { sender: { name: 'ajuda', email: 'ajuda@clicksign.com' } },
+      messages: [
+        {
+          message_type: 0,
+          content:
+            'Documento perto do fim\ncontrato-ANA_LIMA.pdf\nPrazo: 25/12',
+          content_attributes: { email: { from_name: 'Equipe Clicksign' } },
+        },
+      ],
+    };
+    expect(threadDocument(thread)).toBe('Contrato de Ana Lima');
+    expect(threadSnippet(thread)).toContain('Documento perto do fim');
+    expect(threadSender(thread).name).toBe('Equipe Clicksign');
   });
 
   it('drops tracking links and CSS from the preview', () => {

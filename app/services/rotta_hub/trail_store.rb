@@ -71,7 +71,36 @@ module RottaHub
         doc['signers'] = Array(doc['signers']).map { |signer| signer.to_h.slice('role', 'status', 'signed_at', 'phone') }
         doc
       end
-      compact
+      fix_years(compact)
+    end
+
+    # A date typed with the old year ("05/01/2026" on a contract signed in
+    # December 2026) would show the parcel as a year late.
+    WRONG_YEAR_AFTER = 180
+
+    def fix_years(compact)
+      signed_on = day_of(compact.dig('docs', 'contract', 'done_at'))
+      return compact unless signed_on
+
+      %w[collection_date delivery_date].each { |field| compact[field] = near(compact[field], signed_on) if compact[field] }
+      return compact unless compact['payments']
+
+      stages = Array(compact.dig('payments', 'stages')).map { |stage| stage.merge('due_date' => near(stage['due_date'], signed_on)) }
+      compact.merge('payments' => compact['payments'].merge('stages' => stages))
+    end
+
+    def near(value, signed_on)
+      day = day_of(value)
+      return value if day.nil? || day >= signed_on - WRONG_YEAR_AFTER
+
+      later = day.next_year
+      later >= signed_on - 7 ? later.iso8601 : value
+    end
+
+    def day_of(value)
+      Date.iso8601(value.to_s[/\A\d{4}-\d{2}-\d{2}/].to_s)
+    rescue Date::Error
+      nil
     end
 
     # An older hub snapshot (slow job) must not overwrite a newer one.

@@ -604,6 +604,10 @@ const history = computed(() => [...props.view.log].reverse());
   color: var(--f-amber);
 }
 
+.fin-review__text strong {
+  display: block;
+}
+
 .fin-review__when {
   display: block;
   font-size: 0.75rem;
