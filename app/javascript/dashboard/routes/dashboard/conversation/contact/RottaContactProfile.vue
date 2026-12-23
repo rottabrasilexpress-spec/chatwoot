@@ -1533,10 +1533,10 @@ const noteGroups = computed(() => {
 .rp-tile--freight {
   background: linear-gradient(
     160deg,
-    rgb(181 100 60 / 0.16),
-    rgb(181 100 60 / 0.07)
+    rgb(var(--rotta-accent-rgb, 181 100 60) / 0.16),
+    rgb(var(--rotta-accent-rgb, 181 100 60) / 0.07)
   );
-  box-shadow: inset 0 0 0 1px rgb(181 100 60 / 0.22);
+  box-shadow: inset 0 0 0 1px rgb(var(--rotta-accent-rgb, 181 100 60) / 0.22);
 }
 
 .rp-tile__label {
@@ -1549,7 +1549,7 @@ const noteGroups = computed(() => {
 }
 
 .rp-tile--freight .rp-tile__label {
-  color: #9a5230;
+  color: var(--rotta-accent-ink, #9a5230);
 }
 
 /* The global input rule is very specific: the big money fields need !important. */
@@ -1571,7 +1571,7 @@ const noteGroups = computed(() => {
 }
 
 .rotta-contact-profile .rp-tile--freight input.rp-tile__money {
-  color: #8a4527;
+  color: var(--rotta-accent-ink, #8a4527);
 }
 
 .rotta-contact-profile .rp-tile input.rp-tile__money--small {
@@ -1614,7 +1614,7 @@ const noteGroups = computed(() => {
 }
 
 .rp-tile--freight .rp-tile__foot {
-  color: #8a5a42;
+  color: var(--rotta-accent-ink, #8a5a42);
 }
 
 .rp-card {
@@ -2010,7 +2010,7 @@ const noteGroups = computed(() => {
 
 .rp-asm__name b {
   margin-inline-end: 0.2rem;
-  color: #b5643c;
+  color: var(--rotta-accent-ink, #b5643c);
 }
 
 .rp-asm__note {
@@ -2066,8 +2066,8 @@ const noteGroups = computed(() => {
   border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #9a4a22;
-  background: rgb(193 102 58 / 0.12);
+  color: var(--rotta-accent-ink, #9a4a22);
+  background: rgb(var(--rotta-accent-rgb, 193 102 58) / 0.12);
   cursor: pointer;
   transition:
     background-color 160ms ease,
@@ -2075,7 +2075,7 @@ const noteGroups = computed(() => {
 }
 
 .rp-asm__askphoto:hover {
-  background: rgb(193 102 58 / 0.2);
+  background: rgb(var(--rotta-accent-rgb, 193 102 58) / 0.2);
 }
 
 .rp-asm__askphoto:active {
@@ -2088,8 +2088,8 @@ const noteGroups = computed(() => {
 }
 
 :global(.dark .rp-asm__askphoto) {
-  color: #f0b48f;
-  background: rgb(240 180 143 / 0.14);
+  color: var(--rotta-accent-ink, #f0b48f);
+  background: rgb(var(--rotta-accent-rgb, 240 180 143) / 0.14);
 }
 
 .rp-photoask {

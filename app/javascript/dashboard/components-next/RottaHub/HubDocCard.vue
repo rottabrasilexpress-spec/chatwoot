@@ -559,7 +559,11 @@ const SIGNER_ICON = { driver: 'i-lucide-truck', customer: 'i-lucide-user' };
 }
 
 .hub-doc__tile.is-driver {
-  background: linear-gradient(180deg, #c57a50, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #c57a50),
+    var(--rotta-accent-bottom, #a45730)
+  );
 }
 
 .hub-doc__who {
@@ -698,7 +702,11 @@ const SIGNER_ICON = { driver: 'i-lucide-truck', customer: 'i-lucide-user' };
   min-height: 2.625rem;
   font-size: 0.875rem;
   color: #fff;
-  background: linear-gradient(180deg, #ba6b42, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #ba6b42),
+    var(--rotta-accent-bottom, #a45730)
+  );
   border-radius: 0.8rem;
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.22),

@@ -195,7 +195,7 @@ const change = computed(() => {
 .ai-act.is-pending,
 .ai-act.is-failed {
   box-shadow:
-    0 0 0 1px rgb(176 98 58 / 0.38),
+    0 0 0 1px rgb(var(--rotta-accent-rgb, 176 98 58) / 0.38),
     0 6px 18px rgb(60 40 20 / 0.08);
 }
 

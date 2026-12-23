@@ -46,10 +46,12 @@ import sessionLimit from './sessionLimit.json';
 import yearInReview from './yearInReview.json';
 
 import rottaPickup from './rottaPickup.json';
+import rottaTheme from './rottaTheme.json';
 import rottaHub from './rottaHub.json';
 
 export default {
   ...rottaPickup,
+  ...rottaTheme,
   ...rottaHub,
   ...advancedFilters,
   ...agentBots,

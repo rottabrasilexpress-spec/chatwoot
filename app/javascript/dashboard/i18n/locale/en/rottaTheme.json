@@ -1,0 +1,13 @@
+{
+  "ROTTA_THEME": {
+    "LABEL": "Colors",
+    "TITLE": "Chat colors",
+    "TRIGGER": "Chat colors: {name}",
+    "SCHEME": "Light or dark",
+    "COMBINATION": "Color combination",
+    "LIGHT": "Light",
+    "DARK": "Dark",
+    "AUTO": "Automatic",
+    "DONE": "Done"
+  }
+}

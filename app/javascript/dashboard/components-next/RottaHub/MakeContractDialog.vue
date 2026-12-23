@@ -372,11 +372,11 @@ const confirm = async (skipWait = false) => {
 
 <style scoped>
 .make-contract__file {
-  background: rgb(234 88 12 / 0.06);
-  box-shadow: inset 0 0 0 1px rgb(234 88 12 / 0.22);
+  background: rgb(var(--rotta-accent-rgb, 234 88 12) / 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--rotta-accent-rgb, 234 88 12) / 0.22);
 }
 .make-contract__file-icon {
-  color: #ea580c;
+  color: var(--rotta-accent-ink, #ea580c);
 }
 .make-contract__rows {
   /* the buttons stay on screen: the list scrolls, not the window */
@@ -414,7 +414,7 @@ const confirm = async (skipWait = false) => {
   color: rgb(var(--slate-12));
 }
 .make-contract__skip:focus-visible {
-  outline: 2px solid #ea580c;
+  outline: 2px solid var(--rotta-accent, #ea580c);
   outline-offset: 2px;
   border-radius: 6px;
 }
@@ -425,21 +425,21 @@ const confirm = async (skipWait = false) => {
   @apply bg-n-alpha-3;
 }
 .make-contract__confirm {
-  background: #ea580c;
+  background: var(--rotta-accent, #ea580c);
   color: #fff;
   box-shadow:
     0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 6px 16px -6px rgb(234 88 12 / 0.65);
+    0 6px 16px -6px rgb(var(--rotta-accent-rgb, 234 88 12) / 0.65);
   transition:
     background-color 150ms ease,
     box-shadow 150ms ease;
 }
 .make-contract__confirm:hover:not(:disabled) {
-  background: #c2410c;
+  background: var(--rotta-accent-bottom, #c2410c);
 }
 .make-contract__cancel:focus-visible,
 .make-contract__confirm:focus-visible {
-  outline: 2px solid #ea580c;
+  outline: 2px solid var(--rotta-accent, #ea580c);
   outline-offset: 2px;
 }
 .make-contract__confirm:disabled,

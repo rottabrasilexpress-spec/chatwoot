@@ -328,7 +328,11 @@ defineExpose({ focus });
 
 .ai-round.is-send {
   color: #fff;
-  background: linear-gradient(180deg, #ba6b42, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #ba6b42),
+    var(--rotta-accent-bottom, #a45730)
+  );
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22);
 }
 

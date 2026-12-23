@@ -119,9 +119,9 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 <style scoped>
 .notice {
-  --n-wall: #ece3d5;
-  --n-bubble: #dbe8c9;
-  --n-bubble-ink: #22301b;
+  --n-wall: var(--rotta-wall, #ece3d5);
+  --n-bubble: var(--rotta-wall-out, #dbe8c9);
+  --n-bubble-ink: var(--rotta-ink, #22301b);
 
   min-width: 0;
   overflow: hidden;
@@ -131,9 +131,9 @@ onBeforeUnmount(() => clearTimeout(timer));
 }
 
 :global(.dark .notice) {
-  --n-wall: #15130f;
-  --n-bubble: #33462b;
-  --n-bubble-ink: #eef4e6;
+  --n-wall: var(--rotta-wall, #15130f);
+  --n-bubble: var(--rotta-wall-out, #33462b);
+  --n-bubble-ink: var(--rotta-ink, #eef4e6);
 }
 
 .notice.is-slim > p {

@@ -1086,7 +1086,7 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
   vertical-align: middle;
-  background: rgb(186 107 66 / 0.13);
+  background: rgb(var(--rotta-accent-rgb, 186 107 66) / 0.13);
   border-radius: 999px;
 }
 

@@ -1685,53 +1685,53 @@ defineExpose({ open, restore, isBusy });
 .inv-panel,
 .inv-dock {
   /* Same muted palette as the rest of the app (_rotta-macos.scss) */
-  --g-window: rgb(250 247 242 / 0.84);
+  --g-window: var(--rotta-glass, rgb(250 247 242 / 0.84));
   --g-side: rgb(255 255 255 / 0.5);
   --g-card: rgb(255 255 255 / 0.72);
   --g-hover: rgb(13 13 13 / 0.05);
   --g-press: rgb(13 13 13 / 0.08);
   --g-line: rgb(13 13 13 / 0.08);
   --g-edge: rgb(255 255 255 / 0.75);
-  --ink: #1f1b16;
-  --ink-2: #5f574d;
-  --ink-3: #8c8174;
-  --accent: #b0623a;
+  --ink: var(--rotta-ink, #1f1b16);
+  --ink-2: var(--rotta-ink-2, #5f574d);
+  --ink-3: var(--rotta-ink-3, #8c8174);
+  --accent: var(--rotta-accent, #b0623a);
   --accent-ink: #fff;
-  --accent-soft: rgb(176 98 58 / 0.12);
-  --accent-2: #b0623a;
+  --accent-soft: rgb(var(--rotta-accent-rgb, 176 98 58) / 0.12);
+  --accent-2: var(--rotta-accent-ink, #b0623a);
   --sage: #408078;
   --sage-soft: rgb(64 128 120 / 0.14);
   --amber: #9a6a1f;
   --amber-soft: rgb(176 124 40 / 0.13);
   --brick: #a25353;
   --brick-soft: rgb(162 83 83 / 0.1);
-  --focus: rgb(176 98 58 / 0.45);
+  --focus: rgb(var(--rotta-accent-rgb, 176 98 58) / 0.45);
   font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter',
     system-ui, sans-serif;
   color: var(--ink);
 }
 :global(.dark .inv-panel),
 :global(.dark .inv-dock) {
-  --g-window: rgb(32 31 28 / 0.84);
+  --g-window: var(--rotta-glass, rgb(32 31 28 / 0.84));
   --g-side: rgb(255 255 255 / 0.05);
   --g-card: rgb(255 255 255 / 0.06);
   --g-hover: rgb(255 255 255 / 0.06);
   --g-press: rgb(255 255 255 / 0.1);
   --g-line: rgb(255 255 255 / 0.08);
   --g-edge: rgb(255 255 255 / 0.12);
-  --ink: #ede9e2;
-  --ink-2: #b4aea3;
-  --ink-3: #8c8579;
-  --accent: #c97a50;
-  --accent-soft: rgb(230 170 135 / 0.16);
-  --accent-2: #e6aa87;
+  --ink: var(--rotta-ink, #ede9e2);
+  --ink-2: var(--rotta-ink-2, #b4aea3);
+  --ink-3: var(--rotta-ink-3, #8c8579);
+  --accent: var(--rotta-accent, #c97a50);
+  --accent-soft: rgb(var(--rotta-accent-rgb, 230 170 135) / 0.16);
+  --accent-2: var(--rotta-accent-ink, #e6aa87);
   --sage: #80b6ae;
   --sage-soft: rgb(128 182 174 / 0.16);
   --amber: #e0b46a;
   --amber-soft: rgb(224 180 106 / 0.14);
   --brick: #d69292;
   --brick-soft: rgb(214 146 146 / 0.13);
-  --focus: rgb(230 170 135 / 0.5);
+  --focus: rgb(var(--rotta-accent-rgb, 230 170 135) / 0.5);
 }
 
 /* Window */
@@ -1847,7 +1847,11 @@ defineExpose({ open, restore, isBusy });
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  background: linear-gradient(180deg, #c9a58d, #a67a62);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #c9a58d),
+    var(--rotta-accent-bottom, #a67a62)
+  );
   color: #fff;
   font-size: 13px;
   font-weight: 600;
@@ -2621,7 +2625,11 @@ defineExpose({ open, restore, isBusy });
   height: 52px;
   margin-bottom: 10px;
   border-radius: 14px;
-  background: linear-gradient(180deg, #c9a58d, #a67a62);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #c9a58d),
+    var(--rotta-accent-bottom, #a67a62)
+  );
   color: #fff;
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
 }

@@ -814,9 +814,9 @@ export default {
   padding: 0.4rem 0.625rem;
   overflow: hidden;
   border-radius: 9px;
-  color: #c2410c;
-  background: rgb(234 88 12 / 0.08);
-  box-shadow: inset 0 0 0 1px rgb(234 88 12 / 0.28);
+  color: var(--rotta-accent-ink, #c2410c);
+  background: rgb(var(--rotta-accent-rgb, 234 88 12) / 0.08);
+  box-shadow: inset 0 0 0 1px rgb(var(--rotta-accent-rgb, 234 88 12) / 0.28);
   font-size: 13.5px;
   font-weight: 600;
   text-align: start;
@@ -843,10 +843,10 @@ export default {
   &:hover,
   &:focus-visible {
     color: #fff;
-    background: #ea580c;
+    background: var(--rotta-accent, #ea580c);
     box-shadow:
-      inset 0 0 0 1px #ea580c,
-      0 6px 18px -6px rgb(234 88 12 / 0.7);
+      inset 0 0 0 1px var(--rotta-accent, #ea580c),
+      0 6px 18px -6px rgb(var(--rotta-accent-rgb, 234 88 12) / 0.7);
   }
 
   &:hover::after {
@@ -855,7 +855,7 @@ export default {
   }
 
   &:focus-visible {
-    outline: 2px solid #ea580c;
+    outline: 2px solid var(--rotta-accent, #ea580c);
     outline-offset: 2px;
   }
 
@@ -879,8 +879,8 @@ export default {
 }
 
 .dark .rotta-make-contract:not(:hover):not(:focus-visible) {
-  color: #fb923c;
-  background: rgb(234 88 12 / 0.14);
+  color: var(--rotta-accent-ink, #fb923c);
+  background: rgb(var(--rotta-accent-rgb, 234 88 12) / 0.14);
 }
 
 .menu-container {

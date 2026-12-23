@@ -16,6 +16,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import RottaThemePicker from './RottaThemePicker.vue';
 import WhatsAppAppIcon from './WhatsAppAppIcon.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
@@ -30,6 +31,7 @@ import {
 import { canViewCalculator } from 'dashboard/routes/dashboard/settings/calculator/calculatorVisibility';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useRottaFollowUpAlerts } from 'dashboard/composables/useRottaFollowUpAlerts';
+import { useRottaTheme } from 'dashboard/composables/useRottaTheme';
 
 const props = defineProps({
   isMobileSidebarOpen: {
@@ -55,6 +57,7 @@ const isCallsAvailable = computed(
   () => isOnChatwootCloud.value || isEnterprise
 );
 const { t } = useI18n();
+const { theme: colorTheme } = useRottaTheme();
 
 const isACustomBrandedInstance = useMapGetter(
   'globalConfig/isACustomBrandedInstance'
@@ -677,6 +680,8 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
         'shadow-[0_0_0_100vmax_rgb(0_0_0/0.35)] md:shadow-none':
           isMobileSidebarOpen,
         'ltr:-translate-x-full rtl:translate-x-full': !isMobileSidebarOpen,
+        // A dark menu on a light page: everything in it takes its dark look.
+        dark: colorTheme.darkSidebar,
         'transition-transform duration-200 ease-out md:transition-[width]':
           !isResizing,
       },
@@ -780,6 +785,16 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
           isEffectivelyCollapsed
         "
       />
+      <div
+        class="flex w-full pb-1"
+        :class="isEffectivelyCollapsed ? 'justify-center px-1' : 'px-2'"
+      >
+        <RottaThemePicker
+          :is-collapsed="isEffectivelyCollapsed"
+          :is-mobile="isMobile"
+          :is-menu-open="isMobileSidebarOpen"
+        />
+      </div>
       <div
         class="px-1 py-1.5 flex-shrink-0 flex w-full z-50 gap-2 items-center border-t border-n-weak shadow-[0px_-2px_4px_0px_rgba(27,28,29,0.02)]"
         :class="isEffectivelyCollapsed ? 'justify-center' : 'justify-between'"

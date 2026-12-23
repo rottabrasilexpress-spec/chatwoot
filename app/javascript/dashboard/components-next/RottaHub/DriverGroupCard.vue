@@ -775,9 +775,9 @@ onBeforeUnmount(() => {
   --rg-green: #2f8f57;
   --rg-fill: rgb(120 100 80 / 0.09);
   --rg-line: rgb(60 45 30 / 0.1);
-  --rg-wall: #ece3d5;
-  --rg-bubble: #dbe8c9;
-  --rg-bubble-ink: #22301b;
+  --rg-wall: var(--rotta-wall, #ece3d5);
+  --rg-bubble: var(--rotta-wall-out, #dbe8c9);
+  --rg-bubble-ink: var(--rotta-ink, #22301b);
 
   container-type: inline-size;
   min-width: 0;
@@ -792,9 +792,9 @@ onBeforeUnmount(() => {
   --rg-green: #3f9e68;
   --rg-fill: rgb(235 220 200 / 0.09);
   --rg-line: rgb(235 220 200 / 0.12);
-  --rg-wall: #15130f;
-  --rg-bubble: #33462b;
-  --rg-bubble-ink: #eef4e6;
+  --rg-wall: var(--rotta-wall, #15130f);
+  --rg-bubble: var(--rotta-wall-out, #33462b);
+  --rg-bubble-ink: var(--rotta-ink, #eef4e6);
 
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
 }
@@ -952,7 +952,7 @@ onBeforeUnmount(() => {
 }
 
 .rg-field:focus-within {
-  background: rgb(186 107 66 / 0.08);
+  background: rgb(var(--rotta-accent-rgb, 186 107 66) / 0.08);
 }
 
 .rg-field__label {
@@ -997,7 +997,7 @@ onBeforeUnmount(() => {
   padding: 0;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #a45730;
+  color: var(--rotta-accent-ink, #a45730);
   background: transparent;
   border: 0;
 }
@@ -1036,7 +1036,11 @@ onBeforeUnmount(() => {
 }
 
 .rg-avatar.is-driver {
-  background: linear-gradient(180deg, #c57a50, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #c57a50),
+    var(--rotta-accent-bottom, #a45730)
+  );
 }
 
 .rg-person__name,
@@ -1146,7 +1150,7 @@ onBeforeUnmount(() => {
 
 .rg-bubble.is-editing {
   width: 100%;
-  box-shadow: 0 0 0 2px #ba6b42;
+  box-shadow: 0 0 0 2px var(--rotta-accent, #ba6b42);
 }
 
 .rg-bubble.is-busy .rg-bubble__text {
@@ -1222,12 +1226,16 @@ onBeforeUnmount(() => {
 
 .rg-btn.is-brand {
   color: #fff;
-  background: linear-gradient(180deg, #ba6b42, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #ba6b42),
+    var(--rotta-accent-bottom, #a45730)
+  );
 }
 
 .rg-btn.is-ai {
-  color: #8a4522;
-  background: rgb(186 107 66 / 0.16);
+  color: var(--rotta-accent-ink, #8a4522);
+  background: rgb(var(--rotta-accent-rgb, 186 107 66) / 0.16);
 }
 
 .rg-btn.is-large {
@@ -1262,7 +1270,7 @@ onBeforeUnmount(() => {
 }
 
 .rotta-group :is(button, a):focus-visible {
-  outline: 2px solid #ba6b42;
+  outline: 2px solid var(--rotta-accent, #ba6b42);
   outline-offset: 2px;
 }
 

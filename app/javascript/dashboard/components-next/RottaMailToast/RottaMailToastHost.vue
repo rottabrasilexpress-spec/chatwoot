@@ -244,8 +244,8 @@ onBeforeUnmount(() => {
   margin: 6px 0 0;
   font-size: 12px;
   font-weight: 500;
-  color: #7a4022;
-  background: rgb(186 107 66 / 0.15);
+  color: var(--rotta-accent-ink, #7a4022);
+  background: rgb(var(--rotta-accent-rgb, 186 107 66) / 0.15);
   border-radius: 999px;
 }
 

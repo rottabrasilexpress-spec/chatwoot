@@ -22,6 +22,9 @@ import {
 } from './helper/pushHelper';
 import ReconnectService from 'dashboard/helper/ReconnectService';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { useRottaTheme } from 'dashboard/composables/useRottaTheme';
+import './assets/css/rotta-themes.css';
+import './assets/css/rotta-theme-switch.css';
 import CaioAttentionAlertHost from './components-next/CaioAttentionAlert/CaioAttentionAlertHost.vue';
 import RottaLabelToastHost from './components-next/RottaLabelToast/RottaLabelToastHost.vue';
 import RottaMailToastHost from './components-next/RottaMailToast/RottaMailToastHost.vue';
@@ -68,6 +71,8 @@ export default {
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
     const { uiSettings } = useUISettings();
+    const { restoreTheme, loadSavedTheme } = useRottaTheme();
+    restoreTheme();
 
     return {
       routeMapWindow,
@@ -78,6 +83,7 @@ export default {
       currentAccountId: accountId,
       currentFontSize,
       uiSettings,
+      loadSavedTheme,
     };
   },
   data() {
@@ -102,6 +108,14 @@ export default {
   },
 
   watch: {
+    // Only when the person signs in: later answers from the server can be
+    // older than the colour just picked.
+    'currentUser.id': {
+      immediate: true,
+      handler(id) {
+        if (id) this.loadSavedTheme(this.uiSettings?.rotta_theme);
+      },
+    },
     currentAccountId: {
       immediate: true,
       handler() {

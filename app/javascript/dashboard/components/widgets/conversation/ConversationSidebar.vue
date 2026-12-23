@@ -806,7 +806,7 @@ const closeContactPanel = () => {
   height: 2rem;
   place-items: center;
   color: #fff;
-  background: #b5643c;
+  background: var(--rotta-accent, #b5643c);
   border-radius: 999px;
 }
 

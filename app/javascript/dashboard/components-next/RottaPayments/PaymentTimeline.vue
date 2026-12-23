@@ -481,7 +481,11 @@ const history = computed(() => [...props.view.log].reverse());
 
 .fin-stop.is-next .fin-stop__tile {
   color: #fff;
-  background: linear-gradient(180deg, #c57a50, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #c57a50),
+    var(--rotta-accent-bottom, #a45730)
+  );
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
 }
 

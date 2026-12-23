@@ -240,7 +240,11 @@ onBeforeUnmount(() => clearTimeout(timer));
 
 .pass__moment.is-now {
   color: #fff;
-  background: linear-gradient(180deg, #ba6b42, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #ba6b42),
+    var(--rotta-accent-bottom, #a45730)
+  );
 }
 
 .pass__moment.is-soon {
