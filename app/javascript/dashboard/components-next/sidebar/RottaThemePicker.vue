@@ -428,7 +428,6 @@ $ease: cubic-bezier(0.23, 1, 0.32, 1);
 
 .rotta-theme-panel__back {
   display: inline-flex;
-  flex: 1 1 0;
   align-items: center;
   min-height: 1.75rem;
   margin-inline-start: -0.375rem;
@@ -441,33 +440,26 @@ $ease: cubic-bezier(0.23, 1, 0.32, 1);
   &:focus-visible {
     outline: 2px solid rgb(var(--brand));
   }
-
-  /* Keeps the title in the middle when there is nothing on the other side. */
-  & ~ h2:last-child {
-    margin-inline-end: auto;
-  }
 }
 
-.rotta-theme-panel__head:has(.rotta-theme-panel__back)::after {
-  flex: 1 1 0;
-  content: '';
-}
-
-.is-sheet .rotta-theme-panel__head:has(.rotta-theme-panel__back) {
-  &::after {
-    display: none;
-  }
+/* The title stays in the middle, with or without "Pronto". */
+.rotta-theme-panel__head:has(.rotta-theme-panel__back) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
 
   .rotta-theme-panel__back {
-    min-height: 44px;
-    margin-block: -0.625rem;
-    font-size: 1rem;
+    justify-self: start;
   }
 
   .rotta-theme-panel__done {
-    flex: 1 1 0;
-    text-align: end;
+    justify-self: end;
   }
+}
+
+.is-sheet .rotta-theme-panel__back {
+  min-height: 44px;
+  margin-block: -0.625rem;
+  font-size: 1rem;
 }
 
 .rotta-theme-own {

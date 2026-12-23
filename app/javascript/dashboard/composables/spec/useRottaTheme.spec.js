@@ -113,6 +113,30 @@ describe('useRottaTheme', () => {
     expect(customColors.value).toMatchObject({ side: 'mata', out: 'ceu' });
   });
 
+  it('keeps both picks when the second comes before the page is repainted', () => {
+    // A slow computer: the browser takes a while to run the change.
+    const waiting = [];
+    document.startViewTransition = change => {
+      waiting.push(change);
+      return { ready: Promise.resolve(), finished: new Promise(() => {}) };
+    };
+    const { pickTheme, pickColor, theme, customColors } = useRottaTheme();
+    pickTheme('noite');
+    waiting.splice(0).forEach(change => change());
+    pickTheme('personalizada');
+    pickColor('out', 'folha');
+    pickColor('list', 'nevoa');
+    const expected = { ...CUSTOM_STARTS.noite, out: 'folha', list: 'nevoa' };
+    expect(customColors.value).toEqual(expected);
+    expect(LocalStorage.get('rotta_custom_colors')).toEqual(expected);
+    // Nothing on the page changes before its turn.
+    expect(theme.value.id).toBe('noite');
+
+    waiting.splice(0).forEach(change => change());
+    expect(theme.value.light.out).toBe('#B7DCC5');
+    expect(sideColor()).toBe('#263442');
+  });
+
   it('brings the custom colours back on reload and at sign in', () => {
     LocalStorage.set('rotta_custom_colors', { side: 'nevoa' });
     LocalStorage.set('rotta_theme', 'personalizada');

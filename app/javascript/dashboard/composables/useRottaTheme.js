@@ -21,8 +21,11 @@ const STYLE_ID = 'rotta-custom-theme';
 
 // Shared by the whole app: the picker, the sidebar and App.vue read the same.
 const themeId = ref(DEFAULT_THEME);
-// The picks of the custom combination; null until the person makes one.
+// The picks of the custom combination; null until the person makes one. They
+// change at the click. The page follows a moment later, with the fade, so what
+// it shows is kept apart: a quick second pick must not miss the first.
 const customColors = ref(null);
+const paintedColors = ref(null);
 const scheme = ref('auto');
 const isDark = ref(false);
 
@@ -30,7 +33,7 @@ let softTimer = null;
 let currentFade = null;
 
 const themeOf = id =>
-  id === CUSTOM_THEME ? customTheme(customColors.value) : findTheme(id);
+  id === CUSTOM_THEME ? customTheme(paintedColors.value) : findTheme(id);
 
 // The ready combinations come in rotta-themes.css. The custom one is worked out
 // here, by the same rules, each time a colour changes.
@@ -45,6 +48,7 @@ const paintCustom = () => {
 };
 
 const setTheme = id => {
+  paintedColors.value = customColors.value;
   const theme = themeOf(id);
   if (theme.id === CUSTOM_THEME) paintCustom();
   themeId.value = theme.id;
@@ -114,7 +118,7 @@ export function useRottaTheme() {
     const { id: saved } = themeOf(id);
     const isSame =
       saved === themeId.value &&
-      (saved !== CUSTOM_THEME || sameColors(colors, customColors.value));
+      (saved !== CUSTOM_THEME || sameColors(colors, paintedColors.value));
     customColors.value = colors;
     if (colors)
       LocalStorage.set(LOCAL_STORAGE_KEYS.ROTTA_CUSTOM_COLORS, colors);
@@ -131,7 +135,7 @@ export function useRottaTheme() {
       const id = LocalStorage.get(ROTTA_THEME);
       const colors = storedColors() || customColors.value;
       const repaint =
-        id === CUSTOM_THEME && !sameColors(colors, customColors.value);
+        id === CUSTOM_THEME && !sameColors(colors, paintedColors.value);
       customColors.value = colors;
       if (id && (id !== themeId.value || repaint))
         fadeColors(() => setTheme(id));
@@ -141,10 +145,8 @@ export function useRottaTheme() {
   const applyColors = colors => {
     LocalStorage.set(LOCAL_STORAGE_KEYS.ROTTA_CUSTOM_COLORS, colors);
     LocalStorage.set(LOCAL_STORAGE_KEYS.ROTTA_THEME, CUSTOM_THEME);
-    fadeColors(() => {
-      customColors.value = colors;
-      setTheme(CUSTOM_THEME);
-    });
+    customColors.value = colors;
+    fadeColors(() => setTheme(CUSTOM_THEME));
     updateUISettings({
       rotta_theme: CUSTOM_THEME,
       rotta_custom_colors: colors,
