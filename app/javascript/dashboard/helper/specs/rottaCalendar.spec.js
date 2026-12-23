@@ -7,6 +7,7 @@ import {
   dateRange,
   eventsOf,
   eventsOn,
+  evidence,
   fitWeek,
   groupLog,
   lastDay,
@@ -19,6 +20,7 @@ import {
   shiftMonth,
   shortDay,
   shownDates,
+  tidyMove,
   tripBars,
   tripProgress,
   tripStatus,
@@ -196,6 +198,49 @@ describe('rottaCalendar', () => {
     expect(tripProgress(move(1, TODAY, TODAY), '2026-12-24')).toBe(1);
   });
 
+  it('shows what already happened, whatever the day says', () => {
+    const done = { pickup: true, delivery: false };
+    const loaded = move(1, TODAY, '2026-12-28', { done });
+    expect(tripStatus(loaded, TODAY).text).toBe('Na estrada, chega em 5 dias');
+    expect(eventsOf(loaded).map(event => event.done)).toEqual([true, false]);
+    const delivered = { pickup: true, delivery: true };
+    expect(
+      tripStatus(move(1, '2026-12-19', TODAY, { done: delivered }), TODAY).text
+    ).toBe('Entregue hoje');
+    expect(
+      tripStatus(
+        move(1, '2026-12-19', '2026-12-22', { done: delivered }),
+        TODAY
+      ).text
+    ).toBe('Entregue ter, 22/12');
+  });
+
+  it('does not ask for helpers of what is over', () => {
+    const helpers = {
+      origin: { count: 2, status: 'pending' },
+      destination: none,
+    };
+    const waiting = move(1, TODAY, '2026-12-28', { helpers });
+    expect(crewState(waiting, 'origin', TODAY)).toBe('pending');
+    const done = { pickup: true, delivery: false };
+    expect(crewState({ ...waiting, done }, 'origin', TODAY)).toBe('past');
+    expect(allNeeds([{ ...waiting, done }], TODAY)).toEqual([]);
+  });
+
+  it('says where the AI got the day from', () => {
+    expect(evidence({})).toBe('A IA leu na conversa');
+    expect(evidence({ audio: true })).toBe('A IA ouviu num áudio');
+    expect(evidence({ said_by: 'cliente' })).toBe(
+      'A IA leu o que o cliente escreveu'
+    );
+    expect(evidence({ said_by: 'cliente', audio: true })).toBe(
+      'A IA ouviu o cliente dizer num áudio'
+    );
+    expect(evidence({ said_by: 'Kelvin', audio: true })).toBe(
+      'A IA ouviu Kelvin dizer num áudio'
+    );
+  });
+
   it('draws each trip as pickup, road and delivery', () => {
     const bars = (...args) =>
       tripBars(move(...args), '2026-12-01', '2026-12-31').map(
@@ -301,5 +346,58 @@ describe('rottaCalendar', () => {
     expect(shownDates(move(1, '2027-01-10', '2027-01-15')).delivery_on).toBe(
       '2027-01-15'
     );
+  });
+});
+
+describe('tidyMove', () => {
+  const place = (origin, address) => {
+    const tidy = tidyMove({ origin, origin_address: address });
+    return [tidy.origin, tidy.origin_address, tidy.origin_full];
+  };
+
+  it('shows only the city and the state, whatever the profile holds', () => {
+    const street =
+      'rua toribio arroyo valero, 960, apto 13, jardim ouro verde, sao jose do rio preto/sp';
+    expect(place('João Pessoa/PB', '')).toEqual([
+      'João Pessoa - PB',
+      '',
+      'João Pessoa/PB',
+    ]);
+    expect(place('Lauro de Freitas (BA)', 'Rua A, 10')).toEqual([
+      'Lauro de Freitas - BA',
+      'Rua A, 10',
+      'Rua A, 10',
+    ]);
+    expect(place(street, '')).toEqual([
+      'Sao Jose do Rio Preto - SP',
+      street,
+      street,
+    ]);
+  });
+
+  it('keeps the neighbourhood and looks for the state in the address', () => {
+    expect(place('Penha de França, São Paulo/SP', '').slice(0, 2)).toEqual([
+      'São Paulo - SP',
+      'Penha de França, São Paulo/SP',
+    ]);
+    expect(place('Caraguatatuba', 'Rua B, 5, Caraguatatuba - SP')[0]).toBe(
+      'Caraguatatuba - SP'
+    );
+    expect(place('', '')).toEqual(['', '', '']);
+  });
+});
+
+describe('finished moves without a delivery day', () => {
+  const finished = starts =>
+    move(9, starts, null, { stage: 'finished', delivery_source: null });
+
+  it('are over after some weeks and never ask for the day', () => {
+    expect(tripStatus(finished('2026-12-01'), TODAY).key).toBe('done');
+    expect(tripStatus(finished('2026-12-20'), TODAY).key).toBe('open');
+    expect(
+      tripBars(finished('2026-12-20'), '2026-12-01', '2026-12-31').map(
+        ({ kind }) => kind
+      )
+    ).toEqual(['pickup']);
   });
 });

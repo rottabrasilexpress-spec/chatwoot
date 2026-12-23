@@ -106,16 +106,24 @@ class Rotta::Calendar::DateChange
 
   def sentence(entry)
     now = day_text(entry['to'], entry['to_end'])
+    return happened(entry, now) if entry['done']
     return "#{NAMES[entry['kind']]} sem data" if now.nil?
 
     old = day_text(entry['from'], entry['from_end'])
     "#{NAMES[entry['kind']]} agora em #{now}#{" (antes #{old})" if old}"
   end
 
+  def happened(entry, day)
+    old = day_text(entry['from'], entry['from_end'])
+    "#{NAMES[entry['kind']]} feita em #{day}#{" (no calendário estava #{old})" if old}"
+  end
+
   def reason(entry)
     return '' if entry['quote'].blank?
 
-    " · a IA leu na conversa#{", de #{entry['by']}" if entry['by'].present?}: “#{entry['quote'].squish.truncate(120)}”"
+    said_by = entry['said_by'].presence || entry['by'].presence
+    who = said_by && (said_by == 'cliente' ? ', do cliente' : ", de #{said_by}")
+    " · a IA #{entry['audio'] ? 'ouviu no áudio' : 'leu na conversa'}#{who}: “#{entry['quote'].squish.truncate(120)}”"
   end
 
   def day_text(first, last)

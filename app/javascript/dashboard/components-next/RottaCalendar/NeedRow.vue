@@ -24,8 +24,10 @@ const text = computed(() => {
       ? what
       : `${what}, ${shortDay(day, today.value)} (${relativeDay(day, today.value)})`;
   }
-  if (type === 'request')
-    return `${KINDS[request.kind].name} em ${shortDay(request.date, today.value)}? Conferir`;
+  if (type === 'request') {
+    const what = request.reason === 'feita' ? 'feita em' : 'em';
+    return `${KINDS[request.kind].name} ${what} ${shortDay(request.date, today.value)}? Conferir`;
+  }
   return 'Falta a data de entrega';
 });
 </script>
@@ -112,7 +114,7 @@ const text = computed(() => {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.35;
   color: var(--f-amber);
 }
@@ -129,7 +131,7 @@ const text = computed(() => {
   flex-shrink: 0;
   min-height: 1.75rem;
   padding: 0.125rem 0.6875rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -142,7 +144,7 @@ const text = computed(() => {
   .cal-need__btn.cal-need__btn {
     min-height: 2.375rem;
     padding-inline: 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--t-sm);
   }
 }
 </style>

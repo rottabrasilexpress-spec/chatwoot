@@ -17,6 +17,7 @@ import {
 import {
   KINDS,
   dateRange,
+  evidence,
   helpersText,
   plural,
   relativeDay,
@@ -104,12 +105,14 @@ const undo = async notice => {
 };
 const sentence = change => {
   const name = KINDS[change.kind].name;
-  return `${name} agora em ${dateRange(change.to, change.to_end, today.value)}`;
+  const day = dateRange(change.to, change.to_end, today.value);
+  return change.done ? `${name} feita em ${day}` : `${name} agora em ${day}`;
 };
-const before = change =>
-  change.from
-    ? `Antes era ${dateRange(change.from, change.from_end, today.value)}`
-    : 'Antes estava sem data';
+const before = change => {
+  if (!change.from) return 'Antes estava sem data';
+  const day = dateRange(change.from, change.from_end, today.value);
+  return change.done ? `No calendário estava ${day}` : `Antes era ${day}`;
+};
 </script>
 
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
@@ -155,7 +158,8 @@ const before = change =>
       <p v-if="notice.changes[0].quote" class="cal-notice__quote">
         <Icon icon="i-lucide-sparkles" />
         <span>
-          A IA leu na conversa: <q>{{ notice.changes[0].quote }}</q>
+          {{ evidence(notice.changes[0]) }}:
+          <q>{{ notice.changes[0].quote }}</q>
         </span>
       </p>
       <div class="cal-notice__buttons">
@@ -217,9 +221,9 @@ const before = change =>
                   :size="36"
                   rounded-full
                 />
-                <span class="cal-tile"
-                  ><Icon :icon="KINDS[row.kind].icon"
-                /></span>
+                <span class="cal-tile">
+                  <Icon :icon="KINDS[row.kind].icon" />
+                </span>
               </span>
               <span>
                 <b>{{ row.name }}</b>
@@ -334,13 +338,13 @@ const before = change =>
 .cal-notice__text {
   flex: 1;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.4;
 }
 
 .cal-notice__text b {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 650;
   line-height: 1.3;
 }
@@ -357,7 +361,7 @@ const before = change =>
 }
 
 .cal-notice__text small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 .cal-notice__close {
@@ -379,7 +383,7 @@ const before = change =>
   gap: 0.375rem;
   padding: 0.5rem 0.625rem;
   margin: 0.625rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--f-ink-2);
   background: var(--f-field);
@@ -434,7 +438,7 @@ const before = change =>
   align-items: center;
   width: 100%;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.35;
   color: var(--f-ink-2);
   text-align: left;
@@ -450,7 +454,7 @@ const before = change =>
 
 .cal-notice__who b {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 600;
   color: var(--f-ink);
   text-overflow: ellipsis;
@@ -473,7 +477,7 @@ const before = change =>
   bottom: -0.25rem;
   width: 1.1875rem;
   height: 1.1875rem;
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
   border-radius: 0.375rem;
   box-shadow: 0 0 0 2px var(--f-card);
 }
@@ -484,7 +488,7 @@ const before = change =>
   justify-content: space-between;
   min-height: 2rem;
   margin-top: 0.625rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--f-sage);
 }

@@ -42,7 +42,7 @@ class Rotta::Calendar::HelperAlerts
     RottaMovePlan::PLACES.filter_map do |place|
       helper = move[:helpers][place]
       day = day_of(move, place, today)
-      next unless helper[:status] == 'pending' && day && day.between?(today, today + DAYS_AHEAD)
+      next unless helper[:status] == 'pending' && day && day.between?(today, today + DAYS_AHEAD) && !move[:done][KINDS[place].to_sym]
 
       { id: move[:id], contact_id: move[:contact_id], name: move[:name], photo: move[:photo], place: place, kind: KINDS[place], count: helper[:count],
         day: day, days: (day - today).to_i, city: move[place == 'origin' ? :origin : :destination] }

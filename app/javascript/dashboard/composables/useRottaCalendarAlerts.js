@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import api from 'dashboard/api/rottaCalendar';
 import { pickupRevision } from 'dashboard/composables/useRottaPickupDialog';
+import { shortPlace } from 'dashboard/helper/rottaRoute';
 
 const REFRESH_MS = 5 * 60 * 1000;
 const EMPTY = { waiting: 0, rows: [], day: '' };
@@ -18,7 +19,11 @@ const refresh = async () => {
   const asked = account;
   try {
     const { data } = await api.alerts();
-    if (asked === account) alerts.value = data;
+    if (asked !== account) return;
+    alerts.value = {
+      ...data,
+      rows: data.rows.map(row => ({ ...row, city: shortPlace(row.city) })),
+    };
   } catch {
     // The next round tries again; what is on screen stays.
   }

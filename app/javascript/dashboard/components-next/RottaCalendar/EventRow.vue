@@ -62,6 +62,9 @@ const showCrew = computed(() =>
         <span v-if="event.first !== event.last" class="cal-row__other">
           Entre {{ dateRange(event.first, event.last, today) }}
         </span>
+        <span v-if="event.done" class="cal-pill is-green cal-row__done">
+          <Icon icon="i-lucide-check" />{{ kind.done }}
+        </span>
         <span v-if="isPickup && missingDelivery(move)" class="cal-row__missing">
           Sem data de entrega
         </span>
@@ -78,6 +81,11 @@ const showCrew = computed(() =>
 </template>
 
 <style scoped>
+.cal-row__done {
+  align-self: flex-start;
+  margin-top: 0.1875rem;
+}
+
 .cal-row {
   position: relative;
   padding: 0.25rem 0;
@@ -119,7 +127,7 @@ const showCrew = computed(() =>
   bottom: -0.25rem;
   width: 1.25rem;
   height: 1.25rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   border-radius: 0.375rem;
   box-shadow: 0 0 0 2px var(--f-card);
 }
@@ -129,14 +137,14 @@ const showCrew = computed(() =>
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.35;
   color: var(--f-ink-2);
 }
 
 .cal-row__text b {
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 600;
   color: var(--f-ink);
   text-overflow: ellipsis;

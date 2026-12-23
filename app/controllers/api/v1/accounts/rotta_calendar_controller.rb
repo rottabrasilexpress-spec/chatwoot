@@ -128,15 +128,19 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     current.present? && expected.present? && DATE_FIELDS.all? { |field| current[field].to_s == expected[field].to_s }
   end
 
-  # as: the person says it is the pickup or the delivery when the AI was in doubt.
+  # as: the person says it is the pickup or the delivery when the AI was in
+  # doubt. 'feita': it already happened on that day.
   def accept_request(request)
     kind = NAMES_OF_KIND.include?(params[:as]) ? params[:as] : request['kind']
     first, last = request.values_at('date', 'until').map { |value| RottaPickup.parse_date(value) }
     # A range is one single day for the delivery: the last one is the safe one.
     first, last = [last || first, nil] if kind == 'delivery'
+    done = request['reason'] == 'feita'
     Rotta::Calendar::DateChange.new(@conversation).apply!(
-      { kind => [first, last] }, origin: { source: 'person', by: current_user.name, quote: request['quote'], message_id: request['message_id'] }
+      { kind => [first, last] },
+      origin: { source: 'person', by: current_user.name, quote: request['quote'], message_id: request['message_id'], done: done || nil }
     )
+    RottaMovePlan.for(@conversation).reload.mark_done!(kind => first) if done
   end
 
   def render_move(extra = {})

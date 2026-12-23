@@ -51,6 +51,16 @@ class RottaMovePlan < ApplicationRecord
     watch['requests'].to_h
   end
 
+  # The days the pickup and the delivery really happened, once somebody says so.
+  def mark_done!(days)
+    update!(watch: watch.merge('done' => watch['done'].to_h.merge(days.transform_values(&:iso8601)))) if days.any?
+  end
+
+  # Only while the calendar still shows that day.
+  def done?(kind, day)
+    day.present? && watch['done'].to_h[kind] == day.iso8601
+  end
+
   def scanned_id
     watch['scanned_id'].to_i
   end

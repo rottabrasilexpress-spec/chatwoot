@@ -310,12 +310,17 @@ provide(CALENDAR, {
       () => api.undo(move.id, ids),
       'Pronto, a data voltou a ser a de antes.'
     ),
-  answer: (move, request, accept, as) =>
-    run(
+  answer: (move, request, accept, as) => {
+    const said =
+      request.reason === 'feita'
+        ? `Marcado como ${KINDS[request.kind].done.toLowerCase()}.`
+        : 'Data mudada.';
+    return run(
       `request-${move.id}-${request.kind}`,
       () => api.answer(move.id, request, accept, as),
-      accept ? 'Data mudada.' : ''
-    ),
+      accept ? said : ''
+    );
+  },
 });
 
 // Dropping on another day only asks: nothing changes by accident.
@@ -712,7 +717,7 @@ const endPull = event => {
 
 .cal-top__nav .is-today {
   padding: 0 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--f-ink);
   background: var(--f-field);
@@ -782,20 +787,20 @@ const endPull = event => {
 
 .cal-search__list b {
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .cal-search__list small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 
 .cal-search__none {
   padding: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
 }
 
@@ -817,7 +822,7 @@ const endPull = event => {
   align-items: center;
   height: 2.125rem;
   padding: 0 0.75rem 0 0.3125rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--f-ink);
   white-space: nowrap;
@@ -847,7 +852,7 @@ const endPull = event => {
   place-items: center;
   width: 1.5rem;
   height: 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   color: #fff;
   background: var(--k-fill);
   border-radius: 999px;
@@ -933,7 +938,7 @@ const endPull = event => {
   max-width: 26rem;
   padding: 3rem 1rem;
   margin: 0 auto;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   line-height: 1.5;
   color: var(--f-ink-2);
   text-align: center;
@@ -946,13 +951,18 @@ const endPull = event => {
 /* ---- Details */
 .cal-side {
   flex-shrink: 0;
-  width: 22.5rem;
+  width: clamp(22.5rem, 18vw, 30rem);
   height: 100%;
   padding: 1.125rem 1.125rem 1.5rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: var(--f-paper);
   border-left: 0.5px solid var(--f-line);
+  outline: none;
+}
+
+/* It takes the focus to be read aloud, not to be marked. */
+.cal-side.cal-side[tabindex]:focus-visible {
   outline: none;
 }
 
@@ -970,7 +980,7 @@ const endPull = event => {
   align-items: center;
   height: 2rem;
   padding: 0 0.625rem 0 0.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 550;
   color: var(--f-accent);
   background: transparent;
@@ -1165,7 +1175,7 @@ const endPull = event => {
   width: min(21rem, calc(100vw - 2rem));
   padding: 1.375rem 1.25rem 1.125rem;
   margin: auto;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.5;
   color: var(--f-ink);
   text-align: center;

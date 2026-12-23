@@ -6,6 +6,8 @@ class Rotta::Calendar::Moves
   PROFILE_KEYS = %w[rotta_move_profile rottaMoveProfile].freeze
   NO_SERVICE = /\A(?:n[ãa]o\b.*|nenhum[a]?\b.*|sem\b.*|-+)\z/i
   LOG_SHOWN = 12
+  # How long "a entrega já foi feita?" waits for an answer.
+  HAPPENED_DAYS = 15
   # A concluded move without messages for this long has nothing left to deliver.
   QUIET = 120.days
 
@@ -40,7 +42,8 @@ class Rotta::Calendar::Moves
       origin_address: text(profile['origin_address']), destination_address: text(profile['destination_address']),
       agreed: text(profile['collection_window']), helpers: Rotta::Calendar::HelperCrew.new(profile, plan).to_h,
       services: { disassembly: services(profile['disassembly_items']), assembly: services(profile['assembly_items']) },
-      freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: open_requests(plan, pickup)
+      freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: open_requests(plan, pickup),
+      done: { pickup: plan&.done?('pickup', pickup.starts_on) || false, delivery: plan&.done?('delivery', delivery_on) || false }
     }
   end
 
@@ -93,9 +96,11 @@ class Rotta::Calendar::Moves
 
   # What the client asked for or the AI was not sure about, until its day passes.
   def open_requests(plan, pickup)
+    today = RottaPickup.today
     plan&.requests.to_h.values.select do |request|
       now = request['kind'] == 'delivery' ? pickup.delivery_on : pickup.starts_on
-      (request['until'] || request['date']) >= RottaPickup.today.iso8601 && (now&.iso8601 != request['date'] || request['until'].present?)
+      oldest = request['reason'] == 'feita' ? today - HAPPENED_DAYS : today
+      (request['until'] || request['date']) >= oldest.iso8601 && (now&.iso8601 != request['date'] || request['until'].present?)
     end
   end
 end

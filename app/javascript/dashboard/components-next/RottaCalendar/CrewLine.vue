@@ -97,7 +97,7 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
 .cal-crew__place {
   flex-shrink: 0;
   width: 3.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
 }
 
@@ -108,7 +108,7 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
   align-items: center;
   min-width: 0;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.3;
   color: var(--f-ink);
 }
@@ -123,7 +123,7 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
 
 .cal-crew__text small {
   display: block;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 
@@ -147,14 +147,14 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
   flex-shrink: 0;
   min-height: 1.75rem;
   padding: 0.125rem 0.6875rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 @media (pointer: coarse) {
   .cal-crew__btn.cal-crew__btn {
     min-height: 2.375rem;
     padding-inline: 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--t-sm);
   }
 }
 </style>

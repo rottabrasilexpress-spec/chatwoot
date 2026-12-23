@@ -1,6 +1,7 @@
 import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue';
 import api from 'dashboard/api/rottaCalendar';
 import { pickupRevision } from 'dashboard/composables/useRottaPickupDialog';
+import { tidyMove } from 'dashboard/helper/rottaCalendar';
 
 const REFRESH_MS = 5 * 60 * 1000;
 
@@ -34,7 +35,7 @@ export const useRottaCalendar = () => {
         load();
         return;
       }
-      moves.value = data.moves;
+      moves.value = data.moves.map(tidyMove);
       ready.value = true;
       failed.value = false;
     } catch {
@@ -50,8 +51,9 @@ export const useRottaCalendar = () => {
     load();
   };
 
-  const replace = move => {
-    if (!move) return;
+  const replace = answer => {
+    if (!answer) return;
+    const move = tidyMove(answer);
     revision += 1;
     const known = moves.value.some(({ id }) => id === move.id);
     moves.value = known

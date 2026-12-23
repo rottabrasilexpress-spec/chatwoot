@@ -1,4 +1,5 @@
 import { isValidPickupDate } from './rottaPickup';
+import { shortPlace } from './rottaRoute';
 
 // Days are always "2026-12-27" texts: they sort, compare and never slip with
 // the time zone.
@@ -87,17 +88,21 @@ export const KINDS = {
     many: 'Coletas',
     icon: 'i-lucide-truck',
     place: 'origin',
+    done: 'Coletado',
   },
   delivery: {
     name: 'Entrega',
     many: 'Entregas',
     icon: 'i-lucide-package-check',
     place: 'destination',
+    done: 'Entregue',
   },
 };
 const ORDER = { pickup: 0, delivery: 1 };
 
 export const pickupEnd = move => move.ends_on || move.starts_on;
+// Somebody said it happened, on the day the calendar shows.
+export const isDone = (move, kind) => Boolean(move.done?.[kind]);
 
 // What a move puts on the calendar: its pickup, one day or a window, and its
 // delivery.
@@ -119,6 +124,7 @@ export const eventsOf = move => {
     ...event,
     key: `${move.id}-${event.kind}`,
     id: move.id,
+    done: isDone(move, event.kind),
     move,
   }));
 };
@@ -182,8 +188,9 @@ export const fitWeek = ({ segments, lines }, room) => {
 export const crewState = (move, place, today) => {
   const { status } = move.helpers[place];
   if (status !== 'pending') return status;
-  const day = place === 'origin' ? pickupEnd(move) : move.delivery_on;
-  return day && day < today ? 'past' : 'pending';
+  const kind = place === 'origin' ? 'pickup' : 'delivery';
+  const day = kind === 'pickup' ? pickupEnd(move) : move.delivery_on;
+  return isDone(move, kind) || (day && day < today) ? 'past' : 'pending';
 };
 export const crewOf = (event, today) => ({
   ...event.move.helpers[KINDS[event.kind].place],
@@ -258,17 +265,29 @@ export const countsFor = (events, first, last, today) => {
   );
 };
 
+// Finished weeks ago and nobody wrote the delivery down: it is over.
+const longFinished = (move, today) =>
+  move.stage === 'finished' && diffDays(pickupEnd(move), today) > 15;
 // Where the trip is today, in one line.
 export const tripStatus = (move, today) => {
   const { starts_on: start, delivery_on: delivery } = move;
+  if (isDone(move, 'delivery'))
+    return {
+      key: 'done',
+      text:
+        delivery === today
+          ? 'Entregue hoje'
+          : `Entregue ${shortDay(delivery, today)}`,
+    };
   if (today < start)
     return { key: 'waiting', text: `Coleta ${relativeDay(start, today)}` };
-  if (today <= pickupEnd(move))
+  if (today <= pickupEnd(move) && !isDone(move, 'pickup'))
     return {
       key: 'pickup',
       text: move.ends_on ? 'Na janela de coleta' : 'Coleta hoje',
     };
-  if (!delivery) return { key: 'open', text: 'Sem data de entrega' };
+  if (!delivery && !longFinished(move, today))
+    return { key: 'open', text: 'Sem data de entrega' };
   if (today < delivery)
     return {
       key: 'road',
@@ -293,14 +312,16 @@ export const tripBars = (move, first, last) => {
   const loaded = pickupEnd(move);
   const { starts_on: start, delivery_on: delivery } = move;
   const sameDay = delivery && delivery <= loaded;
-  const parts = [{ kind: 'pickup', first: start, last: loaded }];
-  if (!delivery)
+  const parts = [
+    { kind: sameDay ? 'both' : 'pickup', first: start, last: loaded },
+  ];
+  if (missingDelivery(move))
     parts.push({
       kind: 'open',
       first: addDays(loaded, 1),
       last: addDays(loaded, 4),
     });
-  else if (!sameDay) {
+  else if (delivery && !sameDay) {
     if (diffDays(loaded, delivery) > 1)
       parts.push({
         kind: 'road',
@@ -308,7 +329,7 @@ export const tripBars = (move, first, last) => {
         last: addDays(delivery, -1),
       });
     parts.push({ kind: 'delivery', first: delivery, last: delivery });
-  } else parts[0].kind = 'both';
+  }
   return parts
     .filter(part => part.first <= last && part.last >= first)
     .map(part => ({
@@ -324,6 +345,35 @@ const plain = value =>
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase();
+const wordCount = value => (plain(value).match(/[a-z0-9]+/g) || []).length;
+const WITH_STATE = / - [A-Z]{2}$/;
+
+// The profile may hold a city or a whole address. The screen always shows
+// "Cidade - UF"; the rest of the text stays for the details and the map.
+const tidyPlace = (text, address) => {
+  const place = shortPlace(text);
+  const other = WITH_STATE.test(place) ? '' : shortPlace(address);
+  const extra = wordCount(text) > wordCount(place) ? text : '';
+  return {
+    place: WITH_STATE.test(other) ? other : place,
+    address: address || extra,
+    full: address || text,
+  };
+};
+export const tidyMove = move => {
+  const from = tidyPlace(move.origin, move.origin_address);
+  const to = tidyPlace(move.destination, move.destination_address);
+  return {
+    ...move,
+    origin: from.place,
+    origin_address: from.address,
+    origin_full: from.full,
+    destination: to.place,
+    destination_address: to.address,
+    destination_full: to.full,
+  };
+};
+
 // Name, city or phone; the ones still to happen come first.
 export const searchMoves = (moves, query, today) => {
   const words = plain(query).split(/\s+/).filter(Boolean);
@@ -331,7 +381,14 @@ export const searchMoves = (moves, query, today) => {
   return moves
     .filter(move => {
       const text = plain(
-        [move.name, move.origin, move.destination, move.phone].join(' ')
+        [
+          move.name,
+          move.phone,
+          move.origin,
+          move.destination,
+          move.origin_full,
+          move.destination_full,
+        ].join(' ')
       );
       return words.every(word => text.includes(word));
     })
@@ -340,6 +397,14 @@ export const searchMoves = (moves, query, today) => {
         (move.delivery_on || move.starts_on) < today ? 1 : 0;
       return late(a) - late(b) || a.starts_on.localeCompare(b.starts_on);
     });
+};
+
+// Where the AI got a day from, for people to judge it at a glance.
+export const evidence = ({ audio, said_by: author }) => {
+  if (!author) return audio ? 'A IA ouviu num áudio' : 'A IA leu na conversa';
+  const who = author === 'cliente' ? 'o cliente' : author;
+  if (!audio) return `A IA leu o que ${who} escreveu`;
+  return `A IA ouviu ${who === author ? `${who} dizer` : 'o cliente dizer'} num áudio`;
 };
 
 // One change of the history: the pickup and the delivery that moved together.
@@ -356,6 +421,8 @@ export const groupLog = log => {
         source: entry.source,
         by: entry.by,
         quote: entry.quote,
+        audio: entry.audio,
+        said_by: entry.said_by,
         entries: [entry],
       });
   });

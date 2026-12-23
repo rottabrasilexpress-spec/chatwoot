@@ -2,7 +2,12 @@
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useCalendarActions } from './actions';
-import { KINDS, dateRange } from 'dashboard/helper/rottaCalendar';
+import {
+  KINDS,
+  dateRange,
+  evidence,
+  relativeDay,
+} from 'dashboard/helper/rottaCalendar';
 
 // A day the AI read in the conversation but will not change by itself: the
 // client asked for it, nobody answered yet, or it was not clear.
@@ -20,6 +25,12 @@ const day = computed(() =>
   dateRange(props.request.date, props.request.until, today.value)
 );
 const unclear = computed(() => props.request.reason === 'qual');
+const happened = computed(() => props.request.reason === 'feita');
+// "Hoje" and "ontem" are easier to answer than a date.
+const when = computed(() => {
+  const near = relativeDay(props.request.date, today.value);
+  return ['hoje', 'ontem'].includes(near) ? near : `em ${day.value}`;
+});
 const title = computed(() => {
   const first = props.move.name.split(' ')[0];
   switch (props.request.reason) {
@@ -31,17 +42,29 @@ const title = computed(() => {
       return `A ${kind.value} ficou entre ${day.value}`;
     case 'qual':
       return `Combinaram ${day.value}. É a coleta ou a entrega?`;
+    case 'feita':
+      return `A ${kind.value} já foi feita ${when.value}?`;
     default:
       return `A ${kind.value} mudou para ${day.value}?`;
   }
 });
 const hint = computed(() => {
-  if (props.request.reason === 'proposta')
-    return 'O cliente ainda não respondeu.';
-  if (props.request.reason === 'longe')
+  const { move, request } = props;
+  if (request.reason === 'proposta') return 'O cliente ainda não respondeu.';
+  if (request.reason === 'longe')
     return 'É bem longe da data de agora, por isso a IA não mudou sozinha.';
-  return 'A IA leu na conversa e espera a sua confirmação.';
+  if (!happened.value) return `${evidence(request)}. Espera a sua confirmação.`;
+  const shown =
+    request.kind === 'delivery'
+      ? dateRange(move.delivery_on, null, today.value)
+      : dateRange(move.starts_on, move.ends_on, today.value);
+  return `${evidence(request)}. No calendário está ${shown}.`;
 });
+const accept = computed(() =>
+  happened.value
+    ? `Sim, foi ${KINDS[props.request.kind].done.toLowerCase()}`
+    : `Mudar a ${kind.value}`
+);
 const yes = as => answer(props.move, props.request, true, as);
 </script>
 
@@ -73,7 +96,7 @@ const yes = as => answer(props.move, props.request, true, as);
           :disabled="busy"
           @click="yes()"
         >
-          {{ busy ? 'Salvando…' : `Mudar a ${kind}` }}
+          {{ busy ? 'Salvando…' : accept }}
         </button>
         <button
           type="button"
@@ -81,7 +104,7 @@ const yes = as => answer(props.move, props.request, true, as);
           :disabled="busy"
           @click="answer(move, request, false)"
         >
-          Deixar como está
+          {{ happened ? 'Ainda não' : 'Deixar como está' }}
         </button>
       </div>
     </div>
@@ -107,7 +130,7 @@ const yes = as => answer(props.move, props.request, true, as);
 
 .cal-ask h3 {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 650;
   line-height: 1.35;
 }
@@ -115,13 +138,13 @@ const yes = as => answer(props.move, props.request, true, as);
 .cal-ask q {
   display: block;
   margin-top: 0.1875rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.4;
 }
 
 .cal-ask p {
   margin: 0.1875rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 

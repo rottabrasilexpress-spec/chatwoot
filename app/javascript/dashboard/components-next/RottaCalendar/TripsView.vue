@@ -62,10 +62,19 @@ const trips = computed(() =>
         a.move.name.localeCompare(b.move.name, 'pt-BR')
     )
 );
-// On a phone the trips still to happen come first.
-const cards = computed(() => {
-  const over = ({ status }) => Number(['done', 'late'].includes(status.key));
-  return [...trips.value].sort((a, b) => over(a) - over(b));
+// The trips still to happen come first; the finished ones close the list.
+const groups = computed(() => {
+  const over = trips.value.filter(({ status }) => status.key === 'done');
+  const open = trips.value.filter(({ status }) => status.key !== 'done');
+  if (!open.length || !over.length) return [{ key: 'all', list: trips.value }];
+  return [
+    { key: 'open', list: open },
+    {
+      key: 'done',
+      title: plural(over.length, 'viagem concluída', 'viagens concluídas'),
+      list: over,
+    },
+  ];
 });
 const label = ({ move, status }) =>
   [
@@ -79,7 +88,7 @@ const label = ({ move, status }) =>
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <template>
   <ul v-if="compact" class="cal-cards">
-    <li v-for="trip in cards" :key="trip.move.id">
+    <li v-for="trip in groups.flatMap(({ list }) => list)" :key="trip.move.id">
       <button
         type="button"
         class="cal-card"
@@ -165,55 +174,60 @@ const label = ({ move, status }) =>
             }"
           />
         </div>
-        <button
-          v-for="trip in trips"
-          :key="trip.move.id"
-          type="button"
-          class="cal-trips__row"
-          :class="{ 'is-selected': trip.move.id === selectedId }"
-          :aria-label="label(trip)"
-          :title="label(trip)"
-          @click="emit('move', trip.move.id)"
-        >
-          <span class="cal-trips__who">
-            <Avatar
-              :name="trip.move.name"
-              :src="trip.move.photo || ''"
-              :size="32"
-              rounded-full
-            />
-            <span>
-              <b>{{ trip.move.name }}</b>
-              <small>{{ trip.route || trip.status.text }}</small>
-            </span>
-            <span v-if="trip.waiting" class="cal-pill is-amber">
-              <Icon icon="i-lucide-user-round-plus" />{{ trip.waiting }}
-            </span>
-          </span>
-          <span class="cal-trips__grid cal-trips__track">
-            <span
-              v-for="bar in trip.bars"
-              :key="bar.kind"
-              class="cal-bar"
-              :class="[
-                `is-${bar.kind}`,
-                { 'is-cut': bar.first < first, 'goes-on': bar.last > last },
-              ]"
-              :style="{ gridColumn: `${bar.from + 1} / ${bar.to + 2}` }"
-            >
-              <Icon v-if="bar.kind === 'pickup'" icon="i-lucide-truck" />
-              <Icon
-                v-else-if="bar.kind === 'delivery'"
-                icon="i-lucide-package-check"
+        <template v-for="{ key, title, list } in groups" :key="key">
+          <p v-if="title" class="cal-trips__group">
+            <span>{{ title }}</span>
+          </p>
+          <button
+            v-for="trip in list"
+            :key="trip.move.id"
+            type="button"
+            class="cal-trips__row"
+            :class="{ 'is-selected': trip.move.id === selectedId }"
+            :aria-label="label(trip)"
+            :title="label(trip)"
+            @click="emit('move', trip.move.id)"
+          >
+            <span class="cal-trips__who">
+              <Avatar
+                :name="trip.move.name"
+                :src="trip.move.photo || ''"
+                :size="32"
+                rounded-full
               />
-              <Icon v-else-if="bar.kind === 'both'" icon="i-lucide-truck" />
-              <template v-else-if="bar.kind === 'open'">sem data</template>
-              <template v-else-if="bar.to > bar.from">
-                {{ plural(bar.days, 'dia', 'dias') }}
-              </template>
+              <span>
+                <b>{{ trip.move.name }}</b>
+                <small>{{ trip.route || trip.status.text }}</small>
+              </span>
+              <span v-if="trip.waiting" class="cal-pill is-amber">
+                <Icon icon="i-lucide-user-round-plus" />{{ trip.waiting }}
+              </span>
             </span>
-          </span>
-        </button>
+            <span class="cal-trips__grid cal-trips__track">
+              <span
+                v-for="bar in trip.bars"
+                :key="bar.kind"
+                class="cal-bar"
+                :class="[
+                  `is-${bar.kind}`,
+                  { 'is-cut': bar.first < first, 'goes-on': bar.last > last },
+                ]"
+                :style="{ gridColumn: `${bar.from + 1} / ${bar.to + 2}` }"
+              >
+                <Icon v-if="bar.kind === 'pickup'" icon="i-lucide-truck" />
+                <Icon
+                  v-else-if="bar.kind === 'delivery'"
+                  icon="i-lucide-package-check"
+                />
+                <Icon v-else-if="bar.kind === 'both'" icon="i-lucide-truck" />
+                <template v-else-if="bar.kind === 'open'">sem data</template>
+                <template v-else-if="bar.to > bar.from">
+                  {{ plural(bar.days, 'dia', 'dias') }}
+                </template>
+              </span>
+            </span>
+          </button>
+        </template>
       </div>
     </div>
   </div>
@@ -262,7 +276,7 @@ const label = ({ move, status }) =>
   display: flex;
   align-items: center;
   padding: 0 0.875rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--f-ink-2);
   background: var(--f-card);
@@ -279,7 +293,7 @@ const label = ({ move, status }) =>
 }
 
 .cal-trips__head small {
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
 }
 
 .cal-trips__head b {
@@ -287,7 +301,7 @@ const label = ({ move, status }) =>
   place-items: center;
   width: 1.375rem;
   height: 1.375rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 600;
   color: var(--f-ink);
   border-radius: 999px;
@@ -323,6 +337,25 @@ const label = ({ move, status }) =>
 .cal-trips__shade .is-today {
   background: linear-gradient(var(--f-accent), var(--f-accent)) center / 1.5px
     100% no-repeat;
+}
+
+.cal-trips__group {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  background: var(--f-paper);
+  border-top: 0.5px solid var(--f-line);
+  border-bottom: 0.5px solid var(--f-line);
+}
+
+.cal-trips__group span {
+  position: sticky;
+  left: 0;
+  display: inline-block;
+  padding: 0.375rem 0.875rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--f-ink-2);
 }
 
 .cal-trips__row {
@@ -367,12 +400,12 @@ const label = ({ move, status }) =>
 }
 
 .cal-trips__who b {
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
 }
 
 .cal-trips__who small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 
@@ -387,7 +420,7 @@ const label = ({ move, status }) =>
   min-width: 0;
   height: 1.625rem;
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -449,6 +482,13 @@ const label = ({ move, status }) =>
   background: color-mix(in srgb, var(--f-card), var(--f-accent) 11%);
 }
 
+/* Very wide screens: the whole name and route. */
+@media (min-width: 1900px) {
+  .cal-trips__table {
+    --who: 24rem;
+  }
+}
+
 /* Phones: a card per trip */
 .cal-cards {
   display: flex;
@@ -484,7 +524,7 @@ const label = ({ move, status }) =>
   flex: 1;
   flex-direction: column;
   min-width: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
 }
 
@@ -539,7 +579,7 @@ const label = ({ move, status }) =>
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
 }
 

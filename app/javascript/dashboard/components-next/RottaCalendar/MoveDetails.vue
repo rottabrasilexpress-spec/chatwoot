@@ -16,10 +16,13 @@ import { hubTone } from 'dashboard/helper/rottaHubTrail';
 import { openPayments } from 'dashboard/helper/rottaPayments';
 import { openRouteMap } from 'dashboard/helper/rottaRouteMap';
 import {
+  KINDS,
   canUndo,
   dateRange,
   diffDays,
+  evidence,
   groupLog,
+  isDone,
   pickupEnd,
   plural,
   relativeDay,
@@ -61,6 +64,7 @@ const stops = computed(() => {
       icon: 'i-lucide-truck',
       when: dateRange(move.starts_on, move.ends_on, today.value),
       ago: relativeDay(move.starts_on, today.value),
+      done: isDone(move, 'pickup') && KINDS.pickup.done,
       place: move.origin,
       address: move.origin_address,
     },
@@ -70,13 +74,15 @@ const stops = computed(() => {
       icon: 'i-lucide-package-check',
       when: dateRange(move.delivery_on, null, today.value),
       ago: move.delivery_on && relativeDay(move.delivery_on, today.value),
+      done: isDone(move, 'delivery') && KINDS.delivery.done,
       place: move.destination,
       address: move.destination_address,
     },
   ];
 });
 
-// The contract keeps its own dates: say it when they are not these ones.
+// The contract keeps its own dates: say it when they are not these ones, until
+// each one has happened.
 const contractGap = computed(() => {
   const { freight, starts_on: start, delivery_on: delivery } = props.move;
   if (!freight) return '';
@@ -84,10 +90,12 @@ const contractGap = computed(() => {
   const other = freight.delivery_date;
   const gaps = [
     pickup &&
+      !isDone(props.move, 'pickup') &&
       (pickup < start || pickup > pickupEnd(props.move)) &&
       `coleta ${shortDay(pickup, today.value)}`,
     other &&
       delivery &&
+      !isDone(props.move, 'delivery') &&
       other !== delivery &&
       `entrega ${shortDay(other, today.value)}`,
   ].filter(Boolean);
@@ -120,8 +128,8 @@ const target = () => ({
 const openDoc = key => openHubDoc({ ...target(), docKey: key, closed: true });
 
 const route = computed(() => ({
-  origin: props.move.origin_address || props.move.origin,
-  destination: props.move.destination_address || props.move.destination,
+  origin: props.move.origin_full,
+  destination: props.move.destination_full,
 }));
 const actions = computed(() =>
   [
@@ -162,17 +170,18 @@ const services = computed(() =>
 );
 
 const SOURCES = {
-  ai: 'A IA leu na conversa',
   person: 'Mudado por',
   hub: 'Veio do hub',
   contract: 'Veio do contrato',
   system: 'Atualizado pelo sistema',
 };
 const history = computed(() => groupLog(props.move.log));
-const author = group =>
-  group.source === 'person'
+const author = group => {
+  if (group.source === 'ai') return evidence(group);
+  return group.source === 'person'
     ? `${SOURCES.person} ${group.by || 'alguém da equipe'}`
     : SOURCES[group.source] || SOURCES.system;
+};
 const moment = value =>
   new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo',
@@ -242,7 +251,10 @@ const copy = async address => {
             <p class="cal-trip__when">
               <span>{{ stop.name }}</span>
               <b>{{ stop.when }}</b>
-              <small v-if="stop.ago">{{ stop.ago }}</small>
+              <span v-if="stop.done" class="cal-pill is-green">
+                <Icon icon="i-lucide-check" />{{ stop.done }}
+              </span>
+              <small v-else-if="stop.ago">{{ stop.ago }}</small>
             </p>
             <p v-if="stop.place" class="cal-trip__place">{{ stop.place }}</p>
             <button
@@ -350,7 +362,7 @@ const copy = async address => {
           :class="{ 'is-undone': undone(group) }"
         >
           <p v-for="entry in group.entries" :key="entry.id">
-            {{ entry.kind === 'delivery' ? 'Entrega' : 'Coleta' }}
+            {{ KINDS[entry.kind].name }}{{ entry.done ? ' feita' : '' }}
             <s v-if="entry.from">
               {{ dateRange(entry.from, entry.from_end, today) }}
             </s>
@@ -404,7 +416,7 @@ const copy = async address => {
 
 .cal-move__head p {
   margin: 0.125rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
 }
 
@@ -424,7 +436,7 @@ const copy = async address => {
   gap: 0.25rem;
   align-items: center;
   padding: 0.5625rem 0 0.4375rem;
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
   font-weight: 550;
   color: var(--f-accent);
   background: var(--f-card);
@@ -497,7 +509,7 @@ const copy = async address => {
   column-gap: 0.375rem;
   align-items: baseline;
   min-height: 1.625rem;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   line-height: 1.625rem;
 }
 
@@ -511,19 +523,19 @@ const copy = async address => {
 }
 
 .cal-trip__when small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 
 .cal-trip__place {
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 550;
 }
 
 .cal-trip__address {
   padding: 0;
   margin-top: 0.0625rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--f-ink-2);
   text-align: left;
@@ -542,7 +554,7 @@ const copy = async address => {
 
 .cal-trip .cal-trip__days {
   margin-top: 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
 }
 
@@ -550,7 +562,7 @@ const copy = async address => {
 .cal-move__gap {
   padding-top: 0.625rem;
   margin: 0.75rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.45;
   color: var(--f-ink-2);
   border-top: 0.5px solid var(--f-line);
@@ -585,7 +597,7 @@ const copy = async address => {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.4375rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
 }
 
 .cal-service > span {
@@ -619,7 +631,7 @@ const copy = async address => {
   flex-direction: column;
   align-items: flex-start;
   padding: 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
   text-align: left;
   background: var(--f-field);
@@ -634,7 +646,7 @@ const copy = async address => {
 }
 
 .cal-docs small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 .cal-docs button > :first-child {
@@ -671,7 +683,7 @@ const copy = async address => {
   min-height: 2rem;
   padding: 0.25rem 0.125rem 0;
   margin-top: 0.375rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
   background: transparent;
   border: 0;
@@ -684,15 +696,21 @@ const copy = async address => {
 }
 
 .cal-log li {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.5rem;
   padding: 0.5rem 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   line-height: 1.45;
   color: var(--f-ink-2);
 }
 
 .cal-log li + li {
   border-top: 0.5px solid var(--f-line);
+}
+
+.cal-log li > * {
+  grid-column: 1;
 }
 
 .cal-log p {
@@ -715,7 +733,7 @@ const copy = async address => {
 }
 
 .cal-log small {
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 .cal-log .is-undone p {
@@ -723,12 +741,12 @@ const copy = async address => {
 }
 
 .cal-log__undo.cal-log__undo {
-  position: absolute;
-  top: 0.4375rem;
-  right: 0;
+  grid-row: 1 / span 4;
+  grid-column: 2;
+  align-self: start;
   min-height: 1.625rem;
   padding: 0.125rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
 }
 
 @media (hover: hover) and (pointer: fine) {

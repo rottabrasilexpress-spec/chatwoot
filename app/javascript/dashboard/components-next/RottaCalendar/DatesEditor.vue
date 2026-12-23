@@ -199,7 +199,7 @@ const save = async () => {
   flex-direction: column;
   width: 100%;
   padding: 0.4375rem 0.5rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
   text-align: left;
   background: var(--f-field);
@@ -212,7 +212,7 @@ const save = async () => {
 
 .cal-edit__field b {
   overflow: hidden;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 650;
   color: var(--k);
   text-overflow: ellipsis;
@@ -237,7 +237,7 @@ const save = async () => {
   place-items: center;
   width: 1.375rem;
   height: 1.375rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   color: var(--f-ink-2);
   background: transparent;
   border: 0;
@@ -249,7 +249,7 @@ const save = async () => {
   align-items: center;
   justify-content: space-between;
   margin: 0.75rem 0 0.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
 }
 
 .cal-edit__month b {
@@ -276,7 +276,7 @@ const save = async () => {
 
 .cal-edit__grid span {
   padding: 0.25rem 0;
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
   font-weight: 600;
   color: var(--f-ink-3);
   text-align: center;
@@ -285,7 +285,7 @@ const save = async () => {
 .cal-edit__grid button {
   height: 2.125rem;
   padding: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 500;
   color: var(--f-ink);
   background: transparent;
@@ -320,7 +320,7 @@ const save = async () => {
 
 .cal-edit__problem {
   margin: 0.625rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-brick);
 }
 

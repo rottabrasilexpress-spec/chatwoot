@@ -113,14 +113,14 @@ const shownNeeds = computed(() =>
 
 .cal-dayp__head p {
   margin: 0.0625rem 0 0;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   color: var(--f-ink-2);
 }
 
 .cal-dayp__empty {
   padding: 1rem;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
   text-align: center;
   background: var(--f-field);
@@ -130,7 +130,7 @@ const shownNeeds = computed(() =>
 .cal-dayp__more.cal-dayp__more {
   align-self: flex-start;
   margin-top: 0.25rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
 }
 
 .cal-group {
@@ -144,7 +144,7 @@ const shownNeeds = computed(() =>
   align-items: center;
   padding: 0 0.25rem;
   margin: 0 0 0.375rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   color: var(--f-ink-2);
 }
@@ -172,7 +172,7 @@ const shownNeeds = computed(() =>
   width: 100%;
   min-height: 2.125rem;
   padding: 0.25rem 0.5rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   color: var(--f-ink-2);
   text-align: left;
   background: transparent;

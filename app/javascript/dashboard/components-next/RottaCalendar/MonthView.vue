@@ -31,10 +31,15 @@ const props = defineProps({
 });
 const emit = defineEmits(['day', 'event', 'drop', 'shift']);
 
-const HEAD = 33;
-const LINE = 27;
+// In rem, as in the styles: people choose the size of the text.
+const HEAD = 2.0625;
+const LINE = { tight: 1.6875, roomy: 1.9375 };
+const ROOMY_DAY = 200;
+const rem = () =>
+  parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const box = ref(null);
-const { height } = useElementSize(box);
+const { width, height } = useElementSize(box);
+const roomy = computed(() => !props.compact && width.value / 7 >= ROOMY_DAY);
 
 const dayInfo = day => {
   const list = eventsOn(props.events, day);
@@ -58,7 +63,8 @@ const dayInfo = day => {
 };
 const weeks = computed(() => {
   const list = monthWeeks(props.month);
-  const room = Math.floor((height.value / list.length - HEAD) / LINE);
+  const line = roomy.value ? LINE.roomy : LINE.tight;
+  const room = Math.floor((height.value / list.length / rem() - HEAD) / line);
   return list.map(days => ({
     days: days.map(dayInfo),
     line: Math.max(room, 1),
@@ -96,8 +102,8 @@ const dayAt = (x, y) => {
     return y >= top && y < bottom;
   });
   if (index < 0) return '';
-  const { left, width } = rows[index].getBoundingClientRect();
-  const column = Math.floor(((x - left) / width) * 7);
+  const week = rows[index].getBoundingClientRect();
+  const column = Math.floor(((x - week.left) / week.width) * 7);
   return weeks.value[index].days[column]?.day || '';
 };
 const targetOf = over => {
@@ -181,7 +187,11 @@ const onTouchEnd = event => {
 <template>
   <div
     class="cal-month"
-    :class="{ 'is-compact': compact, 'is-dragging': drag }"
+    :class="{
+      'is-compact': compact,
+      'is-roomy': roomy,
+      'is-dragging': drag,
+    }"
     @touchstart.passive="onTouchStart"
     @touchend.passive="onTouchEnd"
   >
@@ -235,6 +245,7 @@ const onTouchEnd = event => {
             :today="today"
             :selected="segment.id === selectedId"
             :paired="segment.id === hovered && segment.id !== selectedId"
+            :roomy="roomy"
             :class="{ 'is-lifted': drag?.event.key === segment.key }"
             :style="{
               gridColumn: `${segment.from + 1} / ${segment.to + 2}`,
@@ -302,7 +313,7 @@ const onTouchEnd = event => {
 
 .cal-month__names span {
   padding: 0.5rem 0.625rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 550;
   color: var(--f-ink-2);
 }
@@ -374,7 +385,7 @@ const onTouchEnd = event => {
   min-width: 1.5rem;
   height: 1.5rem;
   margin-left: -0.1875rem;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
   font-weight: 550;
   border-radius: 999px;
 }
@@ -406,7 +417,7 @@ const onTouchEnd = event => {
   display: inline-flex;
   gap: 0.125rem;
   align-items: center;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 650;
   color: var(--k);
 }
@@ -424,6 +435,10 @@ const onTouchEnd = event => {
   pointer-events: none;
 }
 
+.is-roomy .cal-week__lines {
+  grid-auto-rows: 1.75rem;
+}
+
 .cal-week__lines > * {
   pointer-events: auto;
 }
@@ -437,7 +452,7 @@ const onTouchEnd = event => {
   height: 1.375rem;
   padding: 0 0.4375rem;
   margin: 0 0.1875rem;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 600;
   color: var(--f-ink-2);
   background: transparent;
@@ -499,7 +514,7 @@ const onTouchEnd = event => {
   min-width: 1.0625rem;
   height: 1.0625rem;
   padding: 0 0.25rem;
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
   font-weight: 700;
   background: var(--k-soft);
   border-radius: 999px;

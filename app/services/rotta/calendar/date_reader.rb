@@ -9,7 +9,7 @@ class Rotta::Calendar::DateReader
   MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
   TIMEOUT = 45
   KINDS = { 'coleta' => 'pickup', 'entrega' => 'delivery' }.freeze
-  STATUSES = { 'combinado' => 'agreed', 'proposta' => 'proposed', 'pedido' => 'asked' }.freeze
+  STATUSES = { 'combinado' => 'agreed', 'proposta' => 'proposed', 'pedido' => 'asked', 'feito' => 'done' }.freeze
   WEEKDAYS = %w[domingo segunda terça quarta quinta sexta sábado].freeze
 
   PROMPT = <<~PROMPT.freeze
@@ -26,22 +26,31 @@ class Rotta::Calendar::DateReader
       "ele consegue passar aí na segunda, tá?", "capaz de ser entregue hoje") e o cliente ainda não respondeu a isso.
     - "pedido": o CLIENTE pediu, prefere ou avisou outro dia ("conseguem dia 12?", "sábado fica melhor", "só posso dia
       29", "o motorista me falou que chega hoje") e a EQUIPE ainda não confirmou.
+    - "feito": a coleta ou a entrega JÁ ACONTECEU ou está acontecendo na hora da mensagem ("entregue", "foi descarregado",
+      "estão descarregando", "ele chegou aqui com a mudança", "já foi coletada a mudança", "carregou tudo, saiu agora").
+      Vale mesmo que a agenda diga outro dia: é assim que se descobre que adiantou ou atrasou.
+      date é o dia em que aconteceu: o dia da mensagem, se não falarem outro ("ontem"). O caminhão que chega na ORIGEM
+      para carregar ("o motorista já chegou", no dia da coleta) ainda não é nada feito.
     NÃO aponte:
     - pergunta da EQUIPE ainda sem resposta ("pode ser dia 9?") e pergunta do cliente só para saber o dia ("ele vem amanhã
       ou domingo?", "é dia 19, né?");
     - promessa de resposta ("vou verificar com o motorista", "te confirmo amanhã");
     - o que a ASSISTENTE ou um QUADRO PRONTO dizem: eles não decidem o dia;
     - dia de pagamento, vencimento de parcela, contrato, documento, visita, viagem do cliente ou outra mudança;
-    - horário sem dia, prazo em dias ("de 5 a 8 dias úteis"), e coleta ou entrega que já aconteceu.
+    - dia do montador, da montagem ou desmontagem, dos ajudantes, ou de buscar o que ficou faltando;
+    - horário sem dia, prazo em dias ("de 5 a 8 dias úteis"), pergunta se já aconteceu ("já entregou?"), agradecimento e
+      reclamação do que chegou quebrado ou faltando.
     Se a mensagem não diz se é coleta ou entrega, use a conversa: carregar, buscar e "passar aí" são coleta; chegar no
-    destino, entregar e descarregar são entrega. Sem pista, é a coleta enquanto o caminhão não carregou. O dia da coleta
-    que já passou na agenda ("dia_da_coleta_passou": true) quase sempre quer dizer que já carregou, mas ela pode ter sido
-    adiada. Se ficou dúvida entre coleta e entrega, "kind_claro" é false. Vale sempre o que foi dito por último.
+    destino, receber, entregar e descarregar são entrega. "dia_da_coleta" na agenda diz se ele "ainda vai chegar", "é hoje"
+    ou "já passou". Enquanto o caminhão não carregou e não há pista, dia novo é da coleta. Depois que carregou (alguém
+    disse, ou o dia já passou), dia novo é da ENTREGA, a não ser que falem que a coleta não aconteceu ou foi remarcada.
+    Se ficou dúvida entre coleta e entrega, "kind_claro" é false. Vale sempre o que foi dito por último.
+    Texto que começa com "(áudio)" é a transcrição de uma mensagem de voz: nomes podem vir errados.
     Campos de cada item:
-    - kind: "coleta" ou "entrega"; kind_claro: true ou false; status: "combinado", "proposta" ou "pedido";
+    - kind: "coleta" ou "entrega"; kind_claro: true ou false; status: "combinado", "proposta", "pedido" ou "feito";
     - date: AAAA-MM-DD, calculada a partir do dia em que a mensagem foi enviada ("amanhã", "sexta", "dia 9" é o próximo dia 9);
     - until: o último dia, em AAAA-MM-DD, quando falaram um intervalo ("entre 26 e 28"); senão null;
-    - message_id: a mensagem nova que decidiu ou pediu; quote: trecho LITERAL curto copiado dessa mensagem;
+    - message_id: a mensagem nova que decidiu, pediu ou contou; quote: trecho LITERAL curto copiado dessa mensagem;
     - team_message_id: a mensagem da EQUIPE que afirma, propõe ou aceita esse dia (pode ser a mesma), ou null;
     - confidence: 0 a 1.
     Se a mesma mensagem decide os dois dias, devolva dois itens. Na dúvida, não aponte.
@@ -64,7 +73,7 @@ class Rotta::Calendar::DateReader
     @api_key = api_key.to_s.strip
   end
 
-  # agenda: { coleta:, coleta_ate:, dia_da_coleta_passou:, entrega:, rota: }; messages: [{ id:, at:, from:, text:, new: }]
+  # agenda: { coleta:, coleta_ate:, dia_da_coleta:, entrega:, rota: }; messages: [{ id:, at:, from:, text:, new: }]
   def read(agenda:, messages:, now: Time.current)
     raise Error, 'OPENROUTER_API_KEY ausente' if @api_key.blank?
 

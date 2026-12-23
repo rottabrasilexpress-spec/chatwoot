@@ -90,16 +90,17 @@ const shown = computed(() =>
 </template>
 
 <style scoped>
+/* As many days side by side as fit. */
 .cal-agenda {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  align-items: stretch;
-  max-width: 46rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+  gap: 1rem 1.25rem;
+  align-items: start;
 }
 
 .cal-agenda > .fin-btn {
-  align-self: flex-start;
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .cal-agenda section.is-past {
@@ -113,7 +114,7 @@ const shown = computed(() =>
   align-items: baseline;
   padding: 0 0.25rem;
   margin: 0 0 0.375rem;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   font-weight: 400;
   color: var(--f-ink-2);
 }
@@ -125,7 +126,7 @@ const shown = computed(() =>
 
 .cal-agenda h2 span {
   margin-left: auto;
-  font-size: 0.8125rem;
+  font-size: var(--t-sm);
 }
 
 .cal-agenda h2 .is-today {
@@ -142,9 +143,10 @@ const shown = computed(() =>
 }
 
 .cal-agenda__end {
+  grid-column: 1 / -1;
   padding: 1.25rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--t-md);
   color: var(--f-ink-2);
   text-align: center;
   background: var(--f-field);

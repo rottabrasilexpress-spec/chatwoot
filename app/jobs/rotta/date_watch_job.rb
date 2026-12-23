@@ -28,20 +28,21 @@ class Rotta::DateWatchJob < ApplicationJob
     Rails.logger.warn("[Rotta::DateWatch] schedule error=#{e.class}")
   end
 
-  # A voice note, a text with a day in it, or a short answer right after one.
+  # A voice note, a text with a day in it, "foi entregue", or a short answer right
+  # after one of them.
   def self.worth_reading?(message)
-    return true if message.attachments.any? { |file| file.file_type.to_s == 'audio' }
+    return true if Rotta::Calendar::AudioText.audio?(message)
 
     text = message.content.to_s
     # Ready-made texts (payment board, contract notice) only repeat the dates.
     return false if message.outgoing? && Rotta::Calendar::DateWatch.ready_made?(text)
-    return true if Rotta::Calendar::DateMentions.any?(text, message.created_at)
+    return true if Rotta::Calendar::DateWatch.about_dates?(text, message.created_at)
     return false if text.blank? || text.length > SHORT_ANSWER
 
     message.conversation.messages.where(private: false, message_type: %i[incoming outgoing])
            .where('messages.id < ? AND messages.created_at >= ?', message.id, RECENT_WINDOW.ago).includes(:attachments)
            .reorder(id: :desc).limit(RECENT_MESSAGES).any? do |item|
-      Rotta::Calendar::DateMentions.any?(Rotta::Calendar::DateWatch.text_of(item), item.created_at)
+      Rotta::Calendar::DateWatch.about_dates?(Rotta::Calendar::DateWatch.text_of(item), item.created_at)
     end
   end
 
@@ -51,7 +52,7 @@ class Rotta::DateWatchJob < ApplicationJob
     conversation = Conversation.find_by(id: conversation_id)
     return unless Rotta::Calendar::DateWatch.follows?(conversation)
 
-    result = Rotta::Calendar::DateWatch.new(conversation).call
+    result = Rotta::Calendar::DateWatch.new(conversation).call(patient: !retried)
     self.class.set(wait: AUDIO_RETRY).perform_later(conversation_id, message_id, true) if result[:status] == 'aguarda_audio' && !retried
     Rails.logger.info("[Rotta::DateWatch] conversation_id=#{conversation.id} status=#{result[:status]} changed=#{Array(result[:changed]).join(',')}")
   rescue StandardError => e

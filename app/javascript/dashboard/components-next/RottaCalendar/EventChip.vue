@@ -16,19 +16,22 @@ const props = defineProps({
   today: { type: String, required: true },
   selected: { type: Boolean, default: false },
   paired: { type: Boolean, default: false },
+  // Wide days: bigger, and with the city.
+  roomy: { type: Boolean, default: false },
 });
 
 const kind = computed(() => KINDS[props.event.kind]);
 const crew = computed(() => crewOf(props.event, props.today));
 const waiting = computed(() => crew.value.state === 'pending');
-const past = computed(() => props.event.last < props.today);
+const past = computed(() => props.event.done || props.event.last < props.today);
+const place = computed(() => props.event.move[kind.value.place]);
 const title = computed(() => {
   const { move, first, last } = props.event;
-  const place = move[kind.value.place];
   return [
     `${kind.value.name} de ${move.name}`,
-    place && `em ${place}`,
+    place.value && `em ${place.value}`,
     dateRange(first, last, props.today),
+    props.event.done && kind.value.done.toLowerCase(),
     waiting.value && `falta contratar ${helpersText(crew.value.count)}`,
   ]
     .filter(Boolean)
@@ -47,6 +50,7 @@ const title = computed(() => {
         'is-selected': selected,
         'is-paired': paired,
         'is-past': past,
+        'is-roomy': roomy,
         'opens-before': event.opensBefore,
         'goes-on': event.goesOn,
       },
@@ -59,12 +63,18 @@ const title = computed(() => {
     <Avatar
       :name="event.move.name"
       :src="event.move.photo || ''"
-      :size="18"
+      :size="roomy ? 20 : 18"
       rounded-full
       class="cal-chip__photo"
     />
     <span class="cal-chip__name">{{ event.move.name }}</span>
+    <span v-if="roomy && place" class="cal-chip__place">{{ place }}</span>
     <span v-if="waiting" class="cal-chip__crew">{{ crew.count }}</span>
+    <Icon
+      v-else-if="event.done"
+      icon="i-lucide-circle-check-big"
+      class="cal-chip__icon"
+    />
   </button>
 </template>
 
@@ -106,9 +116,34 @@ const title = computed(() => {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: 0.75rem;
+  font-size: var(--t-xs);
   font-weight: 600;
   line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-chip.is-roomy {
+  gap: 0.3125rem;
+  height: 1.75rem;
+  padding: 0 0.3125rem 0 0.375rem;
+}
+
+.is-roomy .cal-chip__icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.is-roomy .cal-chip__name {
+  font-size: var(--t-sm);
+  line-height: 1.75rem;
+}
+
+.cal-chip__place {
+  flex-shrink: 0;
+  max-width: 56%;
+  overflow: hidden;
+  font-size: max(0.71875rem, 11.5px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -117,10 +152,10 @@ const title = computed(() => {
   display: grid;
   flex-shrink: 0;
   place-items: center;
-  min-width: 1.0625rem;
-  height: 1.0625rem;
+  min-width: 1.125rem;
+  height: 1.125rem;
   padding: 0 0.1875rem;
-  font-size: 0.6875rem;
+  font-size: var(--t-2xs);
   font-weight: 700;
   color: #3d2703;
   background: var(--f-amber-fill);
