@@ -10,6 +10,7 @@ import {
 import { useI18n } from 'vue-i18n';
 import ContactPanel from 'dashboard/routes/dashboard/conversation/ContactPanel.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { PROFILE_WINDOW } from 'dashboard/composables/useFloatingWindow';
 import { useWindowSize } from '@vueuse/core';
 import { vOnClickOutside } from '@vueuse/components';
 
@@ -128,7 +129,7 @@ const closeContactWindow = () =>
 // 18/12 (Kelvin): the profile is a real macOS window: drag it by the title
 // bar, resize it by any edge or corner, minimize it to a pill, fill the
 // screen, and "Usar o chat por trás" leaves the conversation usable behind it.
-const FRAME_KEY = 'rotta.contactWindowFrame';
+const FRAME_KEY = PROFILE_WINDOW.storageKey;
 const PASS_KEY = 'rotta.contactWindowPassthrough';
 const MIN_W = 560;
 const MIN_H = 420;
@@ -153,8 +154,8 @@ const clampFrame = value => {
 };
 const defaultFrame = () => {
   const { w, h } = viewport();
-  const width = Math.min(1040, w - EDGE * 2);
-  const height = Math.min(840, h - EDGE * 2);
+  const width = Math.min(PROFILE_WINDOW.width, w - EDGE * 2);
+  const height = Math.min(PROFILE_WINDOW.height, h - EDGE * 2);
   return clampFrame({
     w: width,
     h: height,

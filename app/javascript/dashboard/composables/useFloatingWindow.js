@@ -8,13 +8,24 @@ const SMALL_SCREEN = 720;
 // the title bar to grab it back, as on macOS.
 const GRAB = 140;
 const BAR = 56;
-// Room left above and below a window that follows its content, so it can be
-// dragged in every direction.
-const FIT_MARGIN = 32;
 const SIDE_MARGIN = 20;
 const SIDE_TOP = 68;
 const SIDE_BOTTOM = 196;
 const SIDE_SHORTEST = 480;
+
+// The large windows open like the client's profile: the same size, or the one
+// the person left it with. Each group remembers its own after being resized.
+export const PROFILE_WINDOW = Object.freeze({
+  width: 1040,
+  height: 840,
+  storageKey: 'rotta.contactWindowFrame',
+});
+export const LARGE_WINDOW = Object.freeze({
+  width: PROFILE_WINDOW.width,
+  height: PROFILE_WINDOW.height,
+  storageKey: 'rotta.documentWindowFrame',
+  startKey: PROFILE_WINDOW.storageKey,
+});
 
 export const RESIZE_EDGES = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'];
 
@@ -23,7 +34,7 @@ const FRONT = 70;
 const frontWindow = shallowRef(null);
 
 // side: opens against the right edge instead of the middle. storageKey keeps
-// where the person left it.
+// where the person left it; startKey is the window to copy until then.
 export function useFloatingWindow({
   width,
   height,
@@ -31,6 +42,7 @@ export function useFloatingWindow({
   minHeight,
   side = false,
   storageKey = '',
+  startKey = '',
 }) {
   const frame = reactive({ x: 0, y: 0, w: 0, h: 0 });
   const maximized = ref(false);
@@ -63,9 +75,10 @@ export function useFloatingWindow({
     frame.y = Math.round((viewport.h - frame.h) / 2);
     clamp();
   };
-  const savedFrame = () => {
+  const savedFrame = name => {
+    if (!name) return null;
     try {
-      const saved = JSON.parse(window.localStorage.getItem(storageKey));
+      const saved = JSON.parse(window.localStorage.getItem(name));
       return ['x', 'y', 'w', 'h'].every(key => Number.isFinite(saved?.[key]))
         ? saved
         : null;
@@ -74,7 +87,7 @@ export function useFloatingWindow({
     }
   };
   center();
-  const saved = storageKey ? savedFrame() : null;
+  const saved = savedFrame(storageKey) || savedFrame(startKey);
   if (saved) Object.assign(frame, saved);
   else if (side) {
     // Between the header and the message field: neither gets covered.
@@ -86,19 +99,6 @@ export function useFloatingWindow({
     frame.y = SIDE_TOP;
   }
   if (saved || side) clamp();
-
-  // Until the person moves or resizes it, the window can follow its content:
-  // no empty space below a short one, no scrolling when a long one would fit.
-  let touched = false;
-  let fitted = false;
-  const fitHeight = contentHeight => {
-    if (touched || !contentHeight) return;
-    frame.h = Math.min(Math.ceil(contentHeight), viewport.h - FIT_MARGIN * 2);
-    clamp();
-    if (!fitted) frame.y = Math.round((viewport.h - frame.h) / 2);
-    fitted = true;
-    clamp();
-  };
 
   const onMove = event => {
     if (!gesture) return;
@@ -140,7 +140,6 @@ export function useFloatingWindow({
     if (event.button !== 0 || maximized.value || isSmallScreen.value) return;
     if (edge === 'move' && event.target.closest('button, a, input')) return;
     event.preventDefault();
-    touched = true;
     gesture = { edge, x: event.clientX, y: event.clientY, start: { ...frame } };
     dragging.value = true;
     window.addEventListener('pointermove', onMove);
@@ -180,7 +179,6 @@ export function useFloatingWindow({
     bringToFront,
     dragging,
     filled,
-    fitHeight,
     isSmallScreen,
     maximized,
     startGesture,

@@ -8,6 +8,24 @@
     "LIGHT": "Light",
     "DARK": "Dark",
     "AUTO": "Automatic",
-    "DONE": "Done"
+    "DONE": "Done",
+    "CUSTOM": {
+      "NAME": "Custom",
+      "HINT": "Choose the color of each part",
+      "NOTE": "The tones already match each other. The text adjusts by itself.",
+      "START_OVER": "Start over",
+      "UNDO": "Undo"
+    },
+    "PARTS": {
+      "SIDE": "Sidebar",
+      "LIST": "Conversation list",
+      "BAR": "Top bar",
+      "CANVAS": "Conversation background",
+      "OUT": "Our bubble",
+      "IN": "Client bubble",
+      "FIELD": "Message field",
+      "ACCENT": "Buttons and selection",
+      "NOTICE": "Quick notices"
+    }
   }
 }

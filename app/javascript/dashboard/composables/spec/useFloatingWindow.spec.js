@@ -1,5 +1,9 @@
 import { effectScope } from 'vue';
-import { useFloatingWindow } from '../useFloatingWindow';
+import {
+  LARGE_WINDOW,
+  PROFILE_WINDOW,
+  useFloatingWindow,
+} from '../useFloatingWindow';
 
 const pointer = (type, x, y) => {
   const event = new Event(type, { cancelable: true });
@@ -62,16 +66,27 @@ describe('useFloatingWindow', () => {
     expect(pick(win)).toEqual([390, 250, 440, 380]);
   });
 
-  it('follows its content until somebody moves it', () => {
-    const win = start();
-    win.fitHeight(500);
-    expect(pick(win)).toEqual([230, 180, 900, 500]);
-    // A longer content keeps room to be dragged up and down.
-    win.fitHeight(4000);
-    expect(pick(win)[3]).toBe(796);
-    drag(win, 'move', 0, 10);
-    win.fitHeight(400);
-    expect(pick(win)[3]).toBe(796);
+  it('opens the large windows like the profile, then remembers its own', () => {
+    window.innerWidth = 1600;
+    window.innerHeight = 1000;
+    window.localStorage.clear();
+    expect(pick(start(LARGE_WINDOW))).toEqual([280, 80, 1040, 840]);
+
+    // The person left the profile bigger and to the left.
+    const profile = { x: 40, y: 30, w: 1200, h: 900 };
+    window.localStorage.setItem(
+      PROFILE_WINDOW.storageKey,
+      JSON.stringify(profile)
+    );
+    const win = start(LARGE_WINDOW);
+    expect(pick(win)).toEqual([40, 30, 1200, 900]);
+
+    drag(win, 'se', -100, -50);
+    expect(pick(start(LARGE_WINDOW))).toEqual([40, 30, 1100, 850]);
+    expect(
+      JSON.parse(window.localStorage.getItem(PROFILE_WINDOW.storageKey))
+    ).toEqual(profile);
+    window.localStorage.clear();
   });
 
   it('fills the screen when maximised and comes back', () => {

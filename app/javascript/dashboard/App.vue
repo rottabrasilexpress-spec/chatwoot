@@ -114,7 +114,11 @@ export default {
     'currentUser.id': {
       immediate: true,
       handler(id) {
-        if (id) this.loadSavedTheme(this.uiSettings?.rotta_theme);
+        if (id)
+          this.loadSavedTheme(
+            this.uiSettings?.rotta_theme,
+            this.uiSettings?.rotta_custom_colors
+          );
       },
     },
     currentAccountId: {

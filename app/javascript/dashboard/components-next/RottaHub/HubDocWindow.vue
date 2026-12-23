@@ -8,6 +8,7 @@ import { useStore } from 'vuex';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { useAlert } from 'dashboard/composables';
+import { LARGE_WINDOW } from 'dashboard/composables/useFloatingWindow';
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import RottaWindow from 'dashboard/components-next/RottaWindow/RottaWindow.vue';
@@ -243,9 +244,7 @@ const goToHub = () =>
     ref="windowRef"
     v-model:minimized="hubDocWindow.minimized"
     :label="title"
-    :width="940"
-    :height="720"
-    fit
+    v-bind="LARGE_WINDOW"
     @close="closeHubDoc"
   >
     <template #center>

@@ -2,6 +2,7 @@ import { useRottaTheme } from '../useRottaTheme';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { ROTTA_THEMES } from 'dashboard/helper/rottaThemes';
+import { CUSTOM_STARTS } from 'dashboard/helper/rottaCustomTheme';
 
 vi.mock('dashboard/composables/useUISettings');
 
@@ -73,6 +74,83 @@ describe('useRottaTheme', () => {
     expect(themeId.value).toBe('salvia');
     expect(LocalStorage.get('rotta_theme')).toBe('salvia');
     expect(updateUISettings).not.toHaveBeenCalled();
+  });
+
+  const sideColor = () =>
+    document
+      .getElementById('rotta-custom-theme')
+      ?.textContent.match(/--rotta-side-bg: (#\w+);/)[1];
+
+  it('starts the custom combination from the colours on screen', () => {
+    const { pickTheme, theme, customColors } = useRottaTheme();
+    pickTheme('salvia');
+    pickTheme('personalizada');
+    expect(root.dataset.rottaTheme).toBe('personalizada');
+    expect(theme.value.name).toBe('Personalizada');
+    expect(customColors.value).toEqual(CUSTOM_STARTS.salvia);
+    expect(sideColor()).toBe('#d3ddcc');
+    expect(updateUISettings).toHaveBeenLastCalledWith({
+      rotta_theme: 'personalizada',
+      rotta_custom_colors: CUSTOM_STARTS.salvia,
+    });
+  });
+
+  it('changes one part at a time and remembers it', () => {
+    const { pickTheme, pickColor, theme, customColors } = useRottaTheme();
+    pickTheme('personalizada');
+    pickColor('side', 'mata');
+    expect(theme.value.darkSidebar).toBe(true);
+    pickColor('out', 'ceu');
+    expect(customColors.value).toMatchObject({ side: 'mata', out: 'ceu' });
+    expect(LocalStorage.get('rotta_custom_colors')).toEqual(customColors.value);
+
+    updateUISettings.mockClear();
+    pickColor('out', 'ceu');
+    expect(updateUISettings).not.toHaveBeenCalled();
+
+    pickTheme('nevoa');
+    pickTheme('personalizada');
+    expect(customColors.value).toMatchObject({ side: 'mata', out: 'ceu' });
+  });
+
+  it('brings the custom colours back on reload and at sign in', () => {
+    LocalStorage.set('rotta_custom_colors', { side: 'nevoa' });
+    LocalStorage.set('rotta_theme', 'personalizada');
+    const { restoreTheme, loadSavedTheme, customColors } = useRottaTheme();
+    restoreTheme();
+    expect(sideColor()).toBe('#d3dde7');
+
+    loadSavedTheme('personalizada', { side: 'argila', out: 'inexistente' });
+    expect(sideColor()).toBe('#e5d0c7');
+    expect(customColors.value.out).toBe('musgo');
+
+    // Someone else signs in on the same browser.
+    loadSavedTheme('linho', undefined);
+    expect(LocalStorage.get('rotta_custom_colors')).toBeNull();
+    expect(updateUISettings).not.toHaveBeenCalled();
+  });
+
+  it('follows a custom colour picked in another tab', () => {
+    const { followOtherTabs, customColors, themeId } = useRottaTheme();
+    const stop = followOtherTabs();
+    const change = key =>
+      window.dispatchEvent(new StorageEvent('storage', { key }));
+    LocalStorage.set('rotta_custom_colors', CUSTOM_STARTS.argila);
+    change('rotta_custom_colors');
+    expect(themeId.value).toBe('atual');
+    LocalStorage.set('rotta_theme', 'personalizada');
+    change('rotta_theme');
+    expect(sideColor()).toBe('#e5d0c7');
+
+    LocalStorage.set('rotta_custom_colors', {
+      ...CUSTOM_STARTS.argila,
+      side: 'pedra',
+    });
+    change('rotta_custom_colors');
+    expect(customColors.value.side).toBe('pedra');
+    expect(sideColor()).not.toBe('#e5d0c7');
+    expect(updateUISettings).not.toHaveBeenCalled();
+    stop();
   });
 
   it('falls back to the default when the saved name is unknown', () => {

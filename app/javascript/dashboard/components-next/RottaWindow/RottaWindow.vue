@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import {
   RESIZE_EDGES,
   useFloatingWindow,
@@ -17,11 +17,11 @@ const props = defineProps({
   height: { type: Number, default: 700 },
   minWidth: { type: Number, default: 440 },
   minHeight: { type: Number, default: 380 },
-  // Follows the height of its content until it is moved or resized.
-  fit: { type: Boolean, default: false },
   // Opens against the right edge, and remembers where it was left.
   side: { type: Boolean, default: false },
   storageKey: { type: String, default: '' },
+  // The window whose size and place it copies until it has its own.
+  startKey: { type: String, default: '' },
   // The content fills the window and scrolls by itself.
   flush: { type: Boolean, default: false },
   // Which place its pill takes when several windows are minimised.
@@ -34,7 +34,6 @@ const {
   bringToFront,
   dragging,
   filled,
-  fitHeight,
   isSmallScreen,
   maximized,
   startGesture,
@@ -47,6 +46,7 @@ const {
   minHeight: props.minHeight,
   side: props.side,
   storageKey: props.storageKey,
+  startKey: props.startKey,
 });
 
 const root = ref(null);
@@ -55,20 +55,7 @@ const focus = async () => {
   await nextTick();
   root.value?.focus({ preventScroll: true });
 };
-const bar = ref(null);
-const content = ref(null);
-let observer = null;
-const BODY_PADDING = 32;
-onMounted(() => {
-  focus();
-  if (!props.fit || typeof ResizeObserver === 'undefined') return;
-  observer = new ResizeObserver(() => {
-    const height = content.value?.offsetHeight;
-    if (height) fitHeight(height + bar.value.offsetHeight + BODY_PADDING);
-  });
-  observer.observe(content.value);
-});
-onBeforeUnmount(() => observer?.disconnect());
+onMounted(focus);
 watch(minimized, value => !value && focus());
 
 const onBarDoubleClick = event => {
@@ -94,7 +81,6 @@ defineExpose({ focus });
         @keydown.esc.stop="emit('close')"
       >
         <header
-          ref="bar"
           class="rw__bar"
           @pointerdown="startGesture('move', $event)"
           @dblclick="onBarDoubleClick"
@@ -140,7 +126,7 @@ defineExpose({ focus });
           </div>
         </header>
         <div class="rw__body" :class="{ 'is-flush': flush }">
-          <div ref="content"><slot /></div>
+          <div><slot /></div>
         </div>
         <footer v-if="isSmallScreen && $slots.actions" class="rw__foot">
           <slot name="actions" />

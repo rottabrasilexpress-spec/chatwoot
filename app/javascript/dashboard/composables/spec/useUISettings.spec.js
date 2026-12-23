@@ -65,10 +65,12 @@ describe('useUISettings', () => {
       rotta_theme: 'atual',
     };
     LocalStorage.set('rotta_theme', 'noite');
+    LocalStorage.set('rotta_custom_colors', { side: 'mata' });
     useUISettings().updateUISettings({ is_ct_labels_open: false });
     expect(mockDispatch.mock.calls[0][1].uiSettings).toMatchObject({
       is_ct_labels_open: false,
       rotta_theme: 'noite',
+      rotta_custom_colors: { side: 'mata' },
     });
 
     useUISettings().updateUISettings({ rotta_theme: 'salvia' });

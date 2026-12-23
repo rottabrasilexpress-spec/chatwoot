@@ -144,7 +144,11 @@ export function useUISettings() {
   // may have been picked in another tab since, so the newest pick goes along.
   const latestTheme = () => {
     const id = LocalStorage.get(LOCAL_STORAGE_KEYS.ROTTA_THEME);
-    return id ? { rotta_theme: id } : {};
+    const colors = LocalStorage.get(LOCAL_STORAGE_KEYS.ROTTA_CUSTOM_COLORS);
+    return {
+      ...(id && { rotta_theme: id }),
+      ...(colors && { rotta_custom_colors: colors }),
+    };
   };
 
   const updateUISettings = (settings = {}) => {

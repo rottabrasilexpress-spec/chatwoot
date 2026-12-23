@@ -16,6 +16,7 @@ import PaymentMessages from './PaymentMessages.vue';
 import PaymentCosts from './PaymentCosts.vue';
 import PaymentOverview from './PaymentOverview.vue';
 import {
+  LARGE_WINDOW,
   RESIZE_EDGES,
   useFloatingWindow,
 } from 'dashboard/composables/useFloatingWindow';
@@ -49,8 +50,7 @@ const {
   toggleMaximize,
   windowStyle,
 } = useFloatingWindow({
-  width: 980,
-  height: 740,
+  ...LARGE_WINDOW,
   minWidth: 440,
   minHeight: 420,
 });

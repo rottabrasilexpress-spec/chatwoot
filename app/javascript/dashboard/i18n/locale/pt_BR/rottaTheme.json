@@ -8,6 +8,24 @@
     "LIGHT": "Claro",
     "DARK": "Escuro",
     "AUTO": "Automático",
-    "DONE": "Pronto"
+    "DONE": "Pronto",
+    "CUSTOM": {
+      "NAME": "Personalizada",
+      "HINT": "Escolha a cor de cada parte",
+      "NOTE": "Os tons já combinam entre si. O texto se ajusta sozinho.",
+      "START_OVER": "Recomeçar",
+      "UNDO": "Desfazer"
+    },
+    "PARTS": {
+      "SIDE": "Menu lateral",
+      "LIST": "Lista de conversas",
+      "BAR": "Barra do topo",
+      "CANVAS": "Fundo da conversa",
+      "OUT": "Nosso balão",
+      "IN": "Balão do cliente",
+      "FIELD": "Campo de mensagem",
+      "ACCENT": "Botões e seleção",
+      "NOTICE": "Avisos rápidos"
+    }
   }
 }
