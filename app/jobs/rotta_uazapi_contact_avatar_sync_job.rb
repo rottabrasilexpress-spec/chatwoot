@@ -74,12 +74,13 @@ class RottaUazapiContactAvatarSyncJob < ApplicationJob
     sync_profile_name(contact, profile_name)
     return if image_url.blank?
 
-    previous_blob_id = contact.avatar.blob&.id
+    # The same photo comes back as a new file every time: compare what is in it.
+    previous_photo = contact.avatar.blob&.checksum
     Avatar::AvatarFromUrlJob.perform_now(contact, image_url)
     contact.reload
 
     return unless contact.avatar.attached?
-    return if previous_blob_id.present? && previous_blob_id == contact.avatar.blob&.id
+    return if previous_photo.present? && previous_photo == contact.avatar.blob&.checksum
 
     dispatch_contact_update(contact)
   rescue StandardError => e
@@ -199,7 +200,7 @@ class RottaUazapiContactAvatarSyncJob < ApplicationJob
 
   def dispatch_contact_update(contact)
     Rails.configuration.dispatcher.dispatch(
-      ::CONTACT_UPDATED,
+      Events::Types::CONTACT_UPDATED,
       Time.zone.now,
       contact: contact,
       changed_attributes: { 'avatar' => [nil, contact.avatar_url] }

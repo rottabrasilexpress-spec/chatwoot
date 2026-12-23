@@ -50,6 +50,26 @@ RSpec.describe RottaUazapiContactAvatarSyncJob, type: :job do
     expect(attributes['rotta_uazapi_profile_name']).to eq('Contato atualizado')
   end
 
+  it 'tells the screens only when the photo is another one' do
+    stub_request(:post, 'https://uazapi.test/chat/details').to_return(status: 200, body: { image: 'https://cdn.uazapi.test/avatar.jpg' }.to_json)
+    photo = 'first'
+    allow(Avatar::AvatarFromUrlJob).to receive(:perform_now) do |avatarable, _url|
+      avatarable.avatar.attach(io: StringIO.new(photo), filename: 'avatar.jpg', content_type: 'image/jpeg')
+    end
+    told = 0
+    allow(Rails.configuration.dispatcher).to receive(:dispatch) do |event, _at, data|
+      told += 1 if event == Events::Types::CONTACT_UPDATED && data[:changed_attributes]&.key?('avatar')
+    end
+
+    described_class.new.send(:sync_contact, contact)
+    described_class.new.send(:sync_contact, contact)
+    expect(told).to eq(1)
+    photo = 'second'
+    described_class.new.send(:sync_contact, contact)
+    expect(told).to eq(2)
+    expect(contact.reload.additional_attributes['rotta_uazapi_avatar_sync_status']).to eq('found')
+  end
+
   it 'does not replace a manually named contact with the provider profile name' do
     contact.update!(name: 'Cliente VIP')
 
