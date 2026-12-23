@@ -6,8 +6,7 @@ RSpec.describe Rotta::Calendar::Sweep do
   let(:today) { RottaPickup.today }
 
   before do
-    allow(Rotta::Calendar::Store).to receive(:new).and_return(store)
-    allow(Rotta::Calendar::Transfer).to receive(:done?).and_return(true)
+    allow(Rotta::Calendar::Store).to receive_messages(configured?: true, new: store)
     store.insert([RottaMovePlan.blank_row(conversation.id)])
   end
 

@@ -43,6 +43,7 @@ COPY \
   db/migrate/20261207210000_settle_stale_uazapi_calls.rb \
   db/migrate/20261222180000_create_rotta_ai_memories.rb \
   db/migrate/20261223190000_create_rotta_move_plans.rb \
+  db/migrate/20261223233000_drop_rotta_move_plans.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb

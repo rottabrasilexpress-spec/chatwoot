@@ -6,7 +6,7 @@ class Rotta::Calendar::Sweep
   LIMIT = 60
 
   def self.call(store: Rotta::Calendar::Store.new)
-    return 0 unless Rotta::Calendar::Transfer.done?
+    return 0 unless Rotta::Calendar::Store.configured?
 
     ids = store.ids
     there = Conversation.where(id: ids).pluck(:id)

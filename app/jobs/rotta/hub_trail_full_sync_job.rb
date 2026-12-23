@@ -15,10 +15,9 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
 
   private
 
-  # Takes the record to Supabase as soon as its key is on the server, and drops
-  # from there the moves concluded two months ago and the erased conversations.
+  # Moves concluded two months ago, and conversations erased here, leave the
+  # calendar's record in Supabase.
   def tidy_calendar_record
-    Rotta::Calendar::Transfer.call
     Rotta::Calendar::Sweep.call
   rescue StandardError => e
     Rails.logger.error("[Rotta::Calendar] record not tidied: #{e.class} #{e.message.first(160)}")

@@ -1,8 +1,6 @@
 # The calendar's own record of a closed move: which helpers were already hired,
 # every change of its dates and what the AI read in the conversation. The dates
-# themselves live in RottaPickup. It is kept in Supabase (Rotta::Calendar::Store);
-# LocalTable is the chat's old table, in use only until Rotta::Calendar::Transfer
-# has copied it.
+# themselves live in RottaPickup. It is kept in Supabase (Rotta::Calendar::Store).
 class RottaMovePlan
   PLACES = %w[origin destination].freeze
   LOG_LIMIT = 40
@@ -52,7 +50,7 @@ class RottaMovePlan
     end
 
     def keeper
-      Rotta::Calendar::Transfer.done? ? Rotta::Calendar::Store.new : Rotta::Calendar::LocalTable.new
+      Rotta::Calendar::Store.new
     end
 
     # Called by RottaPickup.save_for! with the dates before and after. origin:

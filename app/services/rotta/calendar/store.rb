@@ -51,10 +51,9 @@ class Rotta::Calendar::Store
     end
   end
 
-  # A row that is already there stays as it is, unless overwrite.
-  def insert(rows, overwrite: false)
-    resolution = overwrite ? 'merge-duplicates' : 'ignore-duplicates'
-    call(:post, 'on_conflict=conversation_id', body: rows, prefer: "resolution=#{resolution},return=minimal", retries: 1)
+  # A row that is already there stays as it is.
+  def insert(rows)
+    call(:post, 'on_conflict=conversation_id', body: rows, prefer: 'resolution=ignore-duplicates,return=minimal', retries: 1)
   end
 
   # Returns the row as saved.
