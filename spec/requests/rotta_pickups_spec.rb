@@ -99,4 +99,16 @@ RSpec.describe 'Rotta pickup dates' do
       expect(response.parsed_body['items'].pluck('reminder_kind')).to eq(['pickup'])
     end
   end
+
+  it 'does not remind about what the calendar already has as done' do
+    allow(Rotta::Calendar::Store).to receive(:new).and_return(FakeCalendarStore.new)
+    travel_to(Time.utc(2026, 11, 20, 15)) do
+      post label_url, params: { add: ['clientes-fechados'],
+                                pickup: { starts_on: '2026-11-20', delivery_on: '2026-11-22' } },
+                      headers: headers, as: :json
+      RottaMovePlan.for(conversation).mark_done!('pickup' => Date.new(2026, 11, 20))
+      get "#{base}/rotta_pickups/reminders?include_delivery=true", headers: headers
+      expect(response.parsed_body['items'].pluck('reminder_kind')).to eq(['delivery'])
+    end
+  end
 end

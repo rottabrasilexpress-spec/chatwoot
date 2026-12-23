@@ -50,6 +50,7 @@ class Api::V1::Accounts::RottaPickupsController < Api::V1::Accounts::BaseControl
     today = RottaPickup.today
     due = reminder_candidates(today)
     due.reject! { |_, kind, _| kind == 'delivery' } unless params[:include_delivery] == 'true'
+    due = still_to_happen(due)
     unless due.empty?
       read = Redis::Alfred.with { |redis| redis.mget(*due.map { |pickup, kind, _| reminder_key(pickup, today, kind) }) }
       due = due.zip(read).filter_map { |reminder, confirmed| reminder unless confirmed }
@@ -154,6 +155,12 @@ class Api::V1::Accounts::RottaPickupsController < Api::V1::Accounts::BaseControl
         [pickup, kind, scheduled_on] if scheduled_on && window.cover?(scheduled_on)
       end
     end
+  end
+
+  # What the calendar already has as "Coletado" or "Entregue" needs no reminder.
+  def still_to_happen(due)
+    plans = RottaMovePlan.load(due.map { |pickup, _, _| pickup.conversation }.uniq)
+    due.reject { |pickup, kind, scheduled_on| plans[pickup.conversation_id]&.done?(kind, scheduled_on) }
   end
 
   def reminder_card(pickup, today, kind, scheduled_on)

@@ -149,7 +149,8 @@ watch(index, value => {
 });
 
 const onKey = event => {
-  if (!shown.value) return;
+  // A question of the chat on top, like the daily reminders, is answered first.
+  if (!shown.value || document.querySelector('dialog:modal')) return;
   if (event.key === 'Tab') {
     const buttons = [...card.value.querySelectorAll('button')];
     const move = event.shiftKey ? -1 : 1;
