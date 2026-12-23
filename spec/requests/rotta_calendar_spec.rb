@@ -12,6 +12,7 @@ RSpec.describe 'Rotta calendar' do
   let(:today) { RottaPickup.today }
 
   before do
+    allow(Rotta::Calendar::Store).to receive(:new).and_return(FakeCalendarStore.new)
     create(:label, account: account, title: 'clientes-fechados')
     conversation.update_labels(['clientes-fechados'])
     RottaPickup.save_for!(conversation, starts_on: (today + 3).iso8601, ends_on: nil, delivery_on: (today + 6).iso8601)
@@ -26,6 +27,19 @@ RSpec.describe 'Rotta calendar' do
     move = call(:get, base)['moves'].sole
     expect(move).to include('id' => conversation.display_id, 'name' => 'Marina', 'origin' => 'Contagem - MG', 'delivery_source' => 'chat')
     expect(move['helpers']).to eq('origin' => { 'count' => 2, 'status' => 'pending' }, 'destination' => { 'count' => 0, 'status' => 'none' })
+  end
+
+  it 'lets a move go two months after the delivery, and four without a delivery day' do
+    pickup = conversation.reload.rotta_pickup
+    shown = -> { call(:get, base, from: (today - 200).iso8601, to: today.iso8601)['moves'].size }
+    pickup.update!(starts_on: today - 90, delivery_on: today - 2.months)
+    expect(shown.call).to eq(1)
+    pickup.update!(delivery_on: today - 2.months - 1)
+    expect(shown.call).to eq(0)
+    pickup.update!(delivery_on: nil)
+    expect(shown.call).to eq(1)
+    pickup.update!(starts_on: today - 4.months - 1)
+    expect(shown.call).to eq(0)
   end
 
   it 'asks for the helpers until somebody confirms them' do

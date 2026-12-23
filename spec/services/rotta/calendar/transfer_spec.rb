@@ -6,7 +6,7 @@ RSpec.describe Rotta::Calendar::Transfer do
   let(:rows) { {} }
   let(:store) do
     instance_double(Rotta::Calendar::Store, rows: rows).tap do |double|
-      allow(double).to receive(:insert) { |items| items.each { |item| rows[item['conversation_id']] = item.merge('version' => 0) } }
+      allow(double).to receive(:insert) { |items, **| items.each { |item| rows[item['conversation_id']] = item.merge('version' => 0) } }
     end
   end
 
@@ -25,6 +25,13 @@ RSpec.describe Rotta::Calendar::Transfer do
     allow(store).to receive(:insert)
     expect { described_class.call }.to raise_error(Rotta::Calendar::Store::Error)
     expect(described_class).not_to be_done
+    expect(RottaMovePlan.find(conversation).helpers).to eq(hired)
+  end
+
+  it 'replaces the copy of an attempt that failed' do
+    rows[conversation.id] = RottaMovePlan.blank_row(conversation.id).merge('version' => 0)
+    expect(described_class.call).to eq(1)
+    expect(store).to have_received(:insert).with(anything, overwrite: true)
     expect(RottaMovePlan.find(conversation).helpers).to eq(hired)
   end
 

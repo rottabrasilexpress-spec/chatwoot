@@ -42,6 +42,14 @@ export const shiftMonth = (month, amount) => {
 };
 export const lastDay = month => addDays(`${shiftMonth(month, 1)}-01`, -1);
 
+// A move leaves the calendar two months after its delivery (RottaPickup.over).
+export const MONTHS_KEPT = 2;
+export const oldestKept = today => {
+  const month = shiftMonth(monthOf(today), -MONTHS_KEPT);
+  const day = `${month}-${today.slice(8)}`;
+  return day > lastDay(month) ? lastDay(month) : day;
+};
+
 // Only the weeks the month needs, starting on Sunday like the calendars here.
 export const monthWeeks = month => {
   const first = `${month}-01`;

@@ -8,6 +8,7 @@ RSpec.describe Rotta::Calendar::DateWatch do
   let(:said) { "Coleta dia #{wanted.strftime('%d/%m')}" }
 
   before do
+    allow(Rotta::Calendar::Store).to receive(:new).and_return(FakeCalendarStore.new)
     create(:label, account: account, title: 'clientes-fechados')
     conversation.update_labels(['clientes-fechados'])
     RottaPickup.save_for!(conversation, starts_on: (today + 5).iso8601, ends_on: nil, delivery_on: (today + 12).iso8601)

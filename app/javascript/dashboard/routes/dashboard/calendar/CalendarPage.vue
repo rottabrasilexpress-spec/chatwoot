@@ -39,6 +39,7 @@ import {
   monthTitle,
   monthWeeks,
   movedDates,
+  oldestKept,
   searchMoves,
   shiftMonth,
   shownDates,
@@ -101,6 +102,7 @@ const edit = ref('');
 const sideOpen = ref(false);
 const filter = ref('');
 const title = computed(() => monthTitle(month.value));
+const hasLeft = computed(() => `${month.value}-01` < oldestKept(today.value));
 
 watch(view, value => window.localStorage.setItem(VIEW_KEY, value));
 // The next weeks are always loaded, whatever month is open, for the list of
@@ -486,6 +488,14 @@ const endPull = event => {
           />
         </button>
       </div>
+
+      <p v-if="hasLeft" class="cal-page__note">
+        <Icon icon="i-lucide-history" />
+        <span>
+          Mudanças entregues há mais de 2 meses saem do calendário. A conversa e
+          os documentos do cliente continuam guardados.
+        </span>
+      </p>
 
       <div class="cal-page__view" :aria-busy="loading">
         <span v-if="loading && !ready" class="cal-loading" aria-hidden="true" />
@@ -946,6 +956,27 @@ const endPull = event => {
 
 .cal-page__state p {
   margin: 0;
+}
+
+.cal-page__note {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  align-items: flex-start;
+  align-self: flex-start;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--f-ink-2);
+  background: var(--f-paper);
+  border: 0.5px solid var(--f-line);
+  border-radius: 0.625rem;
+}
+
+.cal-page__note > :first-child {
+  flex-shrink: 0;
+  margin-top: 0.125rem;
 }
 
 /* ---- Details */

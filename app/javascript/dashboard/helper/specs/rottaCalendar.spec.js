@@ -14,6 +14,7 @@ import {
   longDay,
   monthWeeks,
   movedDates,
+  oldestKept,
   onTheRoad,
   relativeDay,
   searchMoves,
@@ -346,6 +347,14 @@ describe('rottaCalendar', () => {
     expect(shownDates(move(1, '2027-01-10', '2027-01-15')).delivery_on).toBe(
       '2027-01-15'
     );
+  });
+});
+
+describe('oldestKept', () => {
+  it('is two months back, also when that month is shorter', () => {
+    expect(oldestKept(TODAY)).toBe('2026-10-23');
+    expect(oldestKept('2027-01-05')).toBe('2026-11-05');
+    expect(oldestKept('2027-04-30')).toBe('2027-02-28');
   });
 });
 

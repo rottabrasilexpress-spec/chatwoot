@@ -16,7 +16,7 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
   private
 
   # Takes the record to Supabase as soon as its key is on the server, and drops
-  # from there the conversations that were erased here.
+  # from there the moves concluded two months ago and the erased conversations.
   def tidy_calendar_record
     Rotta::Calendar::Transfer.call
     Rotta::Calendar::Sweep.call

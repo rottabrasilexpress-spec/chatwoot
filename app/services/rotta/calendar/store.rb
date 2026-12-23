@@ -12,7 +12,7 @@ class Rotta::Calendar::Store
   TABLE = 'calendar_plans'.freeze
   FIELDS = 'conversation_id,helpers,date_log,watch,version'.freeze
   OPEN_TIMEOUT_SECONDS = 2
-  READ_TIMEOUT_SECONDS = 3
+  READ_TIMEOUT_SECONDS = 4
   IDS_PER_CALL = 200
   PAGE = 1000
 
@@ -51,9 +51,10 @@ class Rotta::Calendar::Store
     end
   end
 
-  # A row that is already there stays as it is.
-  def insert(rows)
-    call(:post, 'on_conflict=conversation_id', body: rows, prefer: 'resolution=ignore-duplicates,return=minimal', retries: 1)
+  # A row that is already there stays as it is, unless overwrite.
+  def insert(rows, overwrite: false)
+    resolution = overwrite ? 'merge-duplicates' : 'ignore-duplicates'
+    call(:post, 'on_conflict=conversation_id', body: rows, prefer: "resolution=#{resolution},return=minimal", retries: 1)
   end
 
   # Returns the row as saved.
@@ -81,14 +82,15 @@ class Rotta::Calendar::Store
   rescue Faraday::TimeoutError
     # Not again: somebody is waiting for the screen.
     raise Error, 'O banco do Calendário demorou demais.'
-  rescue Faraday::Error, JSON::ParserError, Error => e
+  rescue Faraday::Error, JSON::ParserError, ArgumentError, Error => e
     (retries -= 1) >= 0 ? retry : raise(Error, e.is_a?(Error) ? e.message : "Banco do Calendário indisponível (#{e.class.name.demodulize}).")
   end
 
   # The new keys ("sb_secret_…") go only in apikey; the old ones are tokens too.
+  # Supabase answers in gzip and Faraday hands it over as it came: ask for text.
   def headers(prefer)
     secret = self.class.secret
     { 'apikey' => secret, 'Authorization' => ("Bearer #{secret}" unless secret.start_with?('sb_')),
-      'Content-Type' => 'application/json', 'Prefer' => prefer }.compact
+      'Content-Type' => 'application/json', 'Accept-Encoding' => 'identity', 'Prefer' => prefer }.compact
   end
 end

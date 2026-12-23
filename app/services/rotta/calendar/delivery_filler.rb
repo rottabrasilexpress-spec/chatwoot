@@ -8,6 +8,7 @@ class Rotta::Calendar::DeliveryFiller
 
   def call
     waiting = @account.conversations.tagged_with(RottaPickup::CLOSED_LABEL).joins(:rotta_pickup).where(rotta_pickups: { delivery_on: nil })
+                      .where.not(id: RottaPickup.over.select(:conversation_id))
                       .includes(:contact, :rotta_pickup).to_a
     plans = RottaMovePlan.load(waiting)
     waiting.count { |conversation| fill(conversation, plans[conversation.id]) }

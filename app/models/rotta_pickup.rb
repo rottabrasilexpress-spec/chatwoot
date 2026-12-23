@@ -6,10 +6,19 @@ class RottaPickup < ApplicationRecord
   LEGACY_SUFFIX = /\s+(?<suffix>(?<start>\d{2}\/\d{2}\/\d{4})(?:\s+até\s+(?<end>\d{2}\/\d{2}(?:\/\d{4})?))?)\z/i
   SCHEDULE_CHANGED_EVENT = 'conversation.rotta_pickup_changed'.freeze
   TIME_ZONE = 'America/Sao_Paulo'.freeze
+  # A concluded move leaves the calendar two months after its delivery. Without a
+  # delivery day it may still be on the road: it waits four, from the pickup.
+  KEPT_AFTER_DELIVERY = 2.months
+  KEPT_WITHOUT_DELIVERY = 4.months
 
   belongs_to :conversation
   validates :starts_on, presence: true
   validate :ordered_dates
+
+  scope :over, lambda {
+    where(delivery_on: ...(today - KEPT_AFTER_DELIVERY))
+      .or(where(delivery_on: nil).where('GREATEST(rotta_pickups.starts_on, rotta_pickups.ends_on) < ?', today - KEPT_WITHOUT_DELIVERY))
+  }
 
   def self.today
     Time.current.in_time_zone(TIME_ZONE).to_date

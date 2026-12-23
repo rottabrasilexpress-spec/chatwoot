@@ -1,6 +1,7 @@
 # The moves the calendar shows: every closed or concluded client with a pickup
 # date, each one with what the team needs at a glance (who, where, helpers,
 # services, papers). "Finalizados" counts too: some still have to be delivered.
+# RottaPickup.over says when a move leaves.
 class Rotta::Calendar::Moves
   LABELS = [RottaPickup::CLOSED_LABEL, RottaPickup::FINISHED_LABEL].freeze
   PROFILE_KEYS = %w[rotta_move_profile rottaMoveProfile].freeze
@@ -57,6 +58,7 @@ class Rotta::Calendar::Moves
     unless @account.account_users.find_by!(user: @user).administrator?
       scope = scope.where(inbox_id: @user.inboxes.select(:id)).or(scope.where(team_id: @user.teams.select(:id)))
     end
+    scope = scope.where.not(id: RottaPickup.over.select(:conversation_id))
     scope.includes(:rotta_pickup, { taggings: :tag }, contact: { avatar_attachment: :blob }).to_a.uniq
   end
 

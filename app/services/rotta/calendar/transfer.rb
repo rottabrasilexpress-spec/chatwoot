@@ -30,7 +30,8 @@ class Rotta::Calendar::Transfer
       Record.connection.execute("LOCK TABLE #{Record.quoted_table_name} IN SHARE ROW EXCLUSIVE MODE")
       rows = Record.order(:id).map { |record| record.attributes.slice('conversation_id', 'helpers', 'date_log', 'watch') }
       count = rows.size
-      rows.each_slice(100) { |slice| @store.insert(slice) }
+      # Nobody reads the copy yet: one left by an attempt that failed is replaced.
+      rows.each_slice(100) { |slice| @store.insert(slice, overwrite: true) }
       copied = @store.rows(rows.pluck('conversation_id'))
       wrong = rows.reject { |row| copied[row['conversation_id']]&.slice(*row.keys) == row }
       raise Rotta::Calendar::Store::Error, "#{wrong.size} de #{count} registros não conferem no Supabase." if wrong.any?
