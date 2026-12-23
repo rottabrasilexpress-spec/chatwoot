@@ -1,4 +1,5 @@
 import { computed, nextTick, ref } from 'vue';
+import { useEventListener } from '@vueuse/core';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { LocalStorage } from 'shared/helpers/localStorage';
 import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
@@ -79,6 +80,14 @@ export function useRottaTheme() {
     if (saved !== themeId.value) setTheme(saved);
   };
 
+  // The open tabs change colours together. The tab of the pick already saved it.
+  const followOtherTabs = () =>
+    useEventListener(window, 'storage', ({ key }) => {
+      if (key !== LOCAL_STORAGE_KEYS.ROTTA_THEME) return;
+      const id = LocalStorage.get(LOCAL_STORAGE_KEYS.ROTTA_THEME);
+      if (id && id !== themeId.value) fadeColors(() => setTheme(id));
+    });
+
   const pickTheme = id => {
     if (id === themeId.value) return;
     fadeColors(() => setTheme(id));
@@ -103,6 +112,7 @@ export function useRottaTheme() {
     readScheme,
     restoreTheme,
     loadSavedTheme,
+    followOtherTabs,
     pickTheme,
     pickScheme,
   };

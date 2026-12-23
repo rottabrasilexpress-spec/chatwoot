@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { LocalStorage } from 'shared/helpers/localStorage';
 import {
   useUISettings,
   DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
@@ -56,6 +57,26 @@ describe('useUISettings', () => {
         channel_email_quoted_reply_enabled: true,
       },
     });
+  });
+
+  it('keeps the colours picked in another tab when saving something else', () => {
+    getUISettingsMock.value = {
+      ...getUISettingsMock.value,
+      rotta_theme: 'atual',
+    };
+    LocalStorage.set('rotta_theme', 'noite');
+    useUISettings().updateUISettings({ is_ct_labels_open: false });
+    expect(mockDispatch.mock.calls[0][1].uiSettings).toMatchObject({
+      is_ct_labels_open: false,
+      rotta_theme: 'noite',
+    });
+
+    useUISettings().updateUISettings({ rotta_theme: 'salvia' });
+    expect(mockDispatch.mock.calls[1][1].uiSettings.rotta_theme).toBe('salvia');
+
+    LocalStorage.clearAll();
+    const { rotta_theme: _, ...original } = getUISettingsMock.value;
+    getUISettingsMock.value = original;
   });
 
   it('toggles sidebar UI state correctly', () => {

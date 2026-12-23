@@ -71,8 +71,9 @@ export default {
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
     const { uiSettings } = useUISettings();
-    const { restoreTheme, loadSavedTheme } = useRottaTheme();
+    const { restoreTheme, loadSavedTheme, followOtherTabs } = useRottaTheme();
     restoreTheme();
+    followOtherTabs();
 
     return {
       routeMapWindow,

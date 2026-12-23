@@ -1,5 +1,7 @@
 import { computed } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
+import { LocalStorage } from 'shared/helpers/localStorage';
+import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 
 export const DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER = Object.freeze([
   { name: 'conversation_actions' },
@@ -138,10 +140,18 @@ export function useUISettings() {
   const store = useStore();
   const uiSettings = computed(() => getters.getUISettings.value);
 
+  // Every save sends all the preferences this tab has in memory. The colours
+  // may have been picked in another tab since, so the newest pick goes along.
+  const latestTheme = () => {
+    const id = LocalStorage.get(LOCAL_STORAGE_KEYS.ROTTA_THEME);
+    return id ? { rotta_theme: id } : {};
+  };
+
   const updateUISettings = (settings = {}) => {
     store.dispatch('updateUISettings', {
       uiSettings: {
         ...uiSettings.value,
+        ...latestTheme(),
         ...settings,
       },
     });

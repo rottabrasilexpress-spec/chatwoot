@@ -48,6 +48,22 @@ describe('useRottaTheme', () => {
     expect(updateUISettings).not.toHaveBeenCalled();
   });
 
+  it('follows the colours picked in another tab, without saving again', () => {
+    const { followOtherTabs, themeId } = useRottaTheme();
+    const stop = followOtherTabs();
+    LocalStorage.set('rotta_theme', 'noite');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'rotta_theme' }));
+    expect(themeId.value).toBe('noite');
+    expect(root.dataset.rottaTheme).toBe('noite');
+
+    window.dispatchEvent(new StorageEvent('storage', { key: 'color_scheme' }));
+    LocalStorage.clearAll();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'rotta_theme' }));
+    expect(themeId.value).toBe('noite');
+    expect(updateUISettings).not.toHaveBeenCalled();
+    stop();
+  });
+
   it('uses the colours saved for the person when they sign in', () => {
     LocalStorage.set('rotta_theme', 'argila');
     const { restoreTheme, loadSavedTheme, themeId } = useRottaTheme();
