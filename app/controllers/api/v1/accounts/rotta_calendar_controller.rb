@@ -6,6 +6,8 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   NAMES_OF_KIND = %w[pickup delivery].freeze
   DATE_FIELDS = [:starts_on, :ends_on, :delivery_on].freeze
 
+  rescue_from RottaMovePlan::Unavailable, with: :record_unavailable
+
   before_action :set_conversation, only: [:crew, :dates, :undo, :answer, :read, :reading]
 
   def index
@@ -30,10 +32,9 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     count = place_count(place)
     return refuse('Este cliente não tem ajudantes nesse local.') unless count&.positive?
 
-    plan = RottaMovePlan.for(@conversation)
-    plan.with_lock do
-      hired = { 'count' => count, 'by' => current_user.name, 'by_id' => current_user.id, 'at' => Time.current.iso8601 }
-      plan.update!(helpers: hired? ? plan.helpers.merge(place => hired) : plan.helpers.except(place))
+    hired = { 'count' => count, 'by' => current_user.name, 'by_id' => current_user.id, 'at' => Time.current.iso8601 }
+    RottaMovePlan.for(@conversation).change! do |plan|
+      { helpers: hired? ? plan.helpers.merge(place => hired) : plan.helpers.except(place) }
     end
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
@@ -67,9 +68,9 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     return refuse('Esse pedido já foi respondido.', :conflict) unless request && request['message_id'].to_i == params[:message_id].to_i
 
     accept_request(request) if accepted?
-    plan.reload.with_lock do
+    plan.change! do
       dismissed = (Array(plan.watch['dismissed']) + ["#{request['kind']}:#{request['message_id']}"]).last(30)
-      plan.update!(watch: plan.watch.merge('requests' => plan.requests.except(request['kind']), 'dismissed' => dismissed))
+      { watch: plan.watch.merge('requests' => plan.requests.except(request['kind']), 'dismissed' => dismissed) }
     end
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
@@ -145,12 +146,17 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
       { kind => [first, last] },
       origin: { source: 'person', by: current_user.name, quote: request['quote'], message_id: request['message_id'], done: done || nil }
     )
-    RottaMovePlan.for(@conversation).reload.mark_done!(kind => first) if done
+    RottaMovePlan.for(@conversation).mark_done!(kind => first) if done
   end
 
   def render_move(extra = {})
     conversation = Current.account.conversations.find(@conversation.id)
     render json: { move: moves.card(conversation) }.merge(extra)
+  end
+
+  def record_unavailable(error)
+    Rails.logger.warn("[Rotta::Calendar] #{error.message}")
+    refuse('O calendário não conseguiu salvar agora. Tente de novo em instantes.', :service_unavailable)
   end
 
   def refuse(message, status = :unprocessable_entity)

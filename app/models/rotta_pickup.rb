@@ -90,6 +90,9 @@ class RottaPickup < ApplicationRecord
                                          { account_id: account.id, id: conversation.display_id, rotta_pickup: conversation_dates })
   end
 
+  # What the last save_for! wrote in the calendar's record.
+  attr_accessor :logged_changes
+
   def self.save_for!(conversation, submitted)
     start = parse_date(submitted[:starts_on])
     finish = parse_date(submitted[:ends_on])
@@ -108,7 +111,8 @@ class RottaPickup < ApplicationRecord
 
     pickup.update!(starts_on: start, ends_on: finish, delivery_on: delivery, note: submitted[:note].to_s.strip.first(240).presence)
     pickup.sync_contact_name!
-    RottaMovePlan.log_dates!(conversation, before, pickup.conversation_dates, submitted[:origin] || current_author) if before
+    origin = submitted[:origin] || current_author
+    pickup.logged_changes = before ? RottaMovePlan.log_dates!(conversation, before, pickup.conversation_dates, origin) : []
     pickup
   end
 

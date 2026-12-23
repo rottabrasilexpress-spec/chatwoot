@@ -7,14 +7,16 @@ class Rotta::Calendar::DeliveryFiller
   end
 
   def call
-    @account.conversations.tagged_with(RottaPickup::CLOSED_LABEL).joins(:rotta_pickup).where(rotta_pickups: { delivery_on: nil })
-            .includes(:contact, :rotta_pickup, :rotta_move_plan).to_a.count { |conversation| fill(conversation) }
+    waiting = @account.conversations.tagged_with(RottaPickup::CLOSED_LABEL).joins(:rotta_pickup).where(rotta_pickups: { delivery_on: nil })
+                      .includes(:contact, :rotta_pickup).to_a
+    plans = RottaMovePlan.load(waiting)
+    waiting.count { |conversation| fill(conversation, plans[conversation.id]) }
   end
 
   private
 
-  def fill(conversation)
-    return false if removed_by_hand?(conversation.rotta_move_plan)
+  def fill(conversation, plan)
+    return false if removed_by_hand?(plan)
 
     pickup = conversation.with_lock do
       current = RottaPickup.find_by(conversation_id: conversation.id)

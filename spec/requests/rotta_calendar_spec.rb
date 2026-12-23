@@ -50,7 +50,7 @@ RSpec.describe 'Rotta calendar' do
 
   it 'accepts the day the client asked for' do
     request = { 'kind' => 'pickup', 'date' => (today + 2).iso8601, 'message_id' => 7, 'reason' => 'pedido', 'quote' => 'pode ser antes?' }
-    RottaMovePlan.for(conversation).update!(watch: { 'requests' => { 'pickup' => request } })
+    RottaMovePlan.for(conversation).change! { { watch: { 'requests' => { 'pickup' => request } } } }
     move = call(:post, "#{move_url}/request", kind: 'pickup', message_id: 7, accept: true)['move']
     expect(move).to include('starts_on' => (today + 2).iso8601, 'requests' => [])
     call(:post, "#{move_url}/request", kind: 'pickup', message_id: 7, accept: true)

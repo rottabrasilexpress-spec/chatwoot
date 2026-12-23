@@ -1,48 +1,120 @@
 # The calendar's own record of a closed move: which helpers were already hired,
 # every change of its dates and what the AI read in the conversation. The dates
-# themselves live in RottaPickup.
-class RottaMovePlan < ApplicationRecord
+# themselves live in RottaPickup. It is kept in Supabase (Rotta::Calendar::Store);
+# LocalTable is the chat's old table, in use only until Rotta::Calendar::Transfer
+# has copied it.
+class RottaMovePlan
   PLACES = %w[origin destination].freeze
   LOG_LIMIT = 40
   DATE_FIELDS = { 'pickup' => [:starts_on, :ends_on], 'delivery' => [:delivery_on, nil] }.freeze
+  SAVE_ATTEMPTS = 4
+  Unavailable = Rotta::Calendar::Store::Error
 
-  belongs_to :conversation
+  attr_reader :conversation_id, :helpers, :date_log, :watch, :version
 
-  def self.for(conversation)
-    find_or_create_by!(conversation_id: conversation.id)
-  end
+  class << self
+    # The record as it is now; a new one when the move has none yet.
+    def for(conversation)
+      attempts = 0
+      begin
+        row = keeper.rows([conversation.id])[conversation.id]
+        return new(row) if row
 
-  # Called by RottaPickup.save_for! with the dates before and after. origin:
-  # { source: 'person' | 'ai' | 'hub' | 'contract', by:, quote:, message_id: },
-  # with pickup: or delivery: for what belongs to only one of them.
-  # The savepoint keeps a problem here from undoing the date that was saved.
-  def self.log_dates!(conversation, before, after, origin)
-    entries = date_entries(before, after, origin.to_h.compact)
-    return [] if entries.empty?
-
-    transaction(requires_new: true) do
-      plan = self.for(conversation)
-      watch = plan.watch
-      # A date set by a person wins over everything said up to now.
-      requests = plan.requests.except(*entries.pluck('kind'))
-      watch = watch.merge('requests' => requests, 'scanned_id' => conversation.messages.maximum(:id)) if origin.to_h[:source] == 'person'
-      plan.update!(date_log: (plan.date_log + entries).last(LOG_LIMIT), watch: watch)
+        keeper.insert([blank_row(conversation.id)])
+        new(keeper.rows([conversation.id]).fetch(conversation.id))
+      rescue Rotta::Calendar::Store::Conflict
+        retry if (attempts += 1) < SAVE_ATTEMPTS
+        raise
+      end
     end
-    entries
-  rescue ActiveRecord::ActiveRecordError => e
-    Rails.logger.warn("[Rotta::Calendar] date log conversation=#{conversation.display_id} error=#{e.class}")
-    []
+
+    # nil when the move has none yet.
+    def find(conversation)
+      load([conversation])[conversation.id]
+    end
+
+    # { conversation_id => plan }. When Supabase does not answer, what it said
+    # last: the calendar goes on showing the helpers already hired.
+    def load(conversations)
+      ids = conversations.map(&:id)
+      return {} if ids.empty?
+
+      rows = keeper.rows(ids)
+      Rotta::Calendar::LastKnown.save(rows)
+      rows.transform_values { |row| new(row) }
+    rescue Unavailable => e
+      Rails.logger.warn("[Rotta::Calendar] #{e.message}")
+      Rotta::Calendar::LastKnown.rows(ids).transform_values { |row| new(row) }
+    end
+
+    def blank_row(conversation_id)
+      { 'conversation_id' => conversation_id, 'helpers' => {}, 'date_log' => [], 'watch' => {} }
+    end
+
+    def keeper
+      Rotta::Calendar::Transfer.done? ? Rotta::Calendar::Store.new : Rotta::Calendar::LocalTable.new
+    end
+
+    # Called by RottaPickup.save_for! with the dates before and after. origin:
+    # { source: 'person' | 'ai' | 'hub' | 'contract', by:, quote:, message_id: },
+    # with pickup: or delivery: for what belongs to only one of them.
+    # The date is already saved: a log that could not be written goes later.
+    def log_dates!(conversation, before, after, origin)
+      entries = date_entries(before, after, origin.to_h.compact)
+      return [] if entries.empty?
+
+      # A date set by a person wins over everything said up to now.
+      scanned_id = conversation.messages.maximum(:id) if origin.to_h[:source] == 'person'
+      begin
+        self.for(conversation).add_entries!(entries, scanned_id: scanned_id)
+      rescue Unavailable => e
+        Rails.logger.warn("[Rotta::Calendar] date log conversation=#{conversation.display_id} #{e.message}")
+        Rotta::PlanLogJob.set(wait: Rotta::PlanLogJob::WAIT).perform_later(conversation.id, entries, scanned_id)
+      end
+      entries
+    end
+
+    def date_entries(before, after, origin)
+      DATE_FIELDS.filter_map do |kind, (first, last)|
+        old = [before[first], last && before[last]].map { |day| day&.iso8601 }
+        new = [after[first], last && after[last]].map { |day| day&.iso8601 }
+        next if old == new
+
+        detail = origin.except(:pickup, :delivery).merge(origin[kind.to_sym].to_h)
+        { 'id' => SecureRandom.hex(6), 'at' => Time.current.iso8601, 'kind' => kind, 'from' => old.first, 'from_end' => old.last,
+          'to' => new.first, 'to_end' => new.last }.merge(detail.stringify_keys).compact
+      end
+    end
   end
 
-  def self.date_entries(before, after, origin)
-    DATE_FIELDS.filter_map do |kind, (first, last)|
-      old = [before[first], last && before[last]].map { |day| day&.iso8601 }
-      new = [after[first], last && after[last]].map { |day| day&.iso8601 }
-      next if old == new
+  def initialize(row)
+    take(row)
+  end
 
-      detail = origin.except(:pickup, :delivery).merge(origin[kind.to_sym].to_h)
-      { 'id' => SecureRandom.hex(6), 'at' => Time.current.iso8601, 'kind' => kind, 'from' => old.first, 'from_end' => old.last,
-        'to' => new.first, 'to_end' => new.last }.merge(detail.stringify_keys).compact
+  # Reads the record again, asks the block what to save and saves it. When
+  # somebody saved in between, once more over what they left: the block may run
+  # again, so it only calculates. nil saves nothing.
+  def change!
+    attempts = 0
+    begin
+      take(self.class.keeper.rows([conversation_id])[conversation_id] || raise(Unavailable, 'O registro do Calendário não foi encontrado.'))
+      fields = yield(self)
+      take(self.class.keeper.update(conversation_id, version, fields)) if fields
+    rescue Rotta::Calendar::Store::Conflict
+      retry if (attempts += 1) < SAVE_ATTEMPTS
+      raise
+    end
+    self
+  end
+
+  # The same entry never enters twice.
+  def add_entries!(entries, scanned_id: nil)
+    change! do
+      fresh = entries.reject { |entry| date_log.any? { |item| item['id'] == entry['id'] } }
+      next if fresh.empty?
+
+      watched = scanned_id ? watch.merge('requests' => requests.except(*fresh.pluck('kind')), 'scanned_id' => scanned_id) : watch
+      { date_log: (date_log + fresh).last(LOG_LIMIT), watch: watched }
     end
   end
 
@@ -53,7 +125,9 @@ class RottaMovePlan < ApplicationRecord
 
   # The days the pickup and the delivery really happened, once somebody says so.
   def mark_done!(days)
-    update!(watch: watch.merge('done' => watch['done'].to_h.merge(days.transform_values(&:iso8601)))) if days.any?
+    return if days.empty?
+
+    change! { { watch: watch.merge('done' => watch['done'].to_h.merge(days.transform_values(&:iso8601))) } }
   end
 
   # Only while the calendar still shows that day.
@@ -69,5 +143,11 @@ class RottaMovePlan < ApplicationRecord
   def set_by_person_at(kind)
     entry = date_log.reverse.find { |item| item['kind'] == kind && item['source'] == 'person' }
     entry && Time.zone.parse(entry['at'])
+  end
+
+  private
+
+  def take(row)
+    @conversation_id, @helpers, @date_log, @watch, @version = row.values_at('conversation_id', 'helpers', 'date_log', 'watch', 'version')
   end
 end

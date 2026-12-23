@@ -52,7 +52,6 @@ class Rotta::Calendar::DateChange
 
   def move(origin)
     pickup = nil
-    before = nil
     @conversation.with_lock do
       current = @conversation.rotta_pickup || RottaPickup.from_name(@conversation)
       next if current.nil?
@@ -67,12 +66,7 @@ class Rotta::Calendar::DateChange
 
     @conversation.association(:rotta_pickup).reset
     pickup.broadcast_schedule_change
-    logged(before, pickup, origin)
-  end
-
-  def logged(before, pickup, origin)
-    count = RottaMovePlan.date_entries(before, pickup.conversation_dates, origin).size
-    RottaMovePlan.for(@conversation).reload.date_log.last(count)
+    pickup.logged_changes
   end
 
   # A pickup pushed past the delivery takes the delivery along, with the same
@@ -98,9 +92,8 @@ class Rotta::Calendar::DateChange
   end
 
   def mark_undone(ids)
-    plan = RottaMovePlan.for(@conversation)
-    plan.with_lock do
-      plan.update!(date_log: plan.date_log.map { |item| ids.include?(item['id']) ? item.merge('undone' => true) : item })
+    RottaMovePlan.for(@conversation).change! do |plan|
+      { date_log: plan.date_log.map { |item| ids.include?(item['id']) ? item.merge('undone' => true) : item } }
     end
   end
 

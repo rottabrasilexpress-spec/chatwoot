@@ -68,7 +68,7 @@ class Rotta::Calendar::DateWatch
     # On the day itself the truck may still arrive and not unload.
     def delivered?(conversation, pickup)
       day = pickup.delivery_on
-      day.present? && day < RottaPickup.today && conversation.rotta_move_plan&.done?('delivery', day)
+      day.present? && day < RottaPickup.today && RottaMovePlan.find(conversation)&.done?('delivery', day)
     end
 
     # Long after the delivery nothing in the conversation is about this move.
@@ -137,7 +137,7 @@ class Rotta::Calendar::DateWatch
     @pickup = @conversation.rotta_pickup
     return { status: 'sem_data' } unless @pickup
 
-    @plan = dry_run ? (@conversation.rotta_move_plan || RottaMovePlan.new(conversation: @conversation)) : RottaMovePlan.for(@conversation)
+    @plan = dry_run ? RottaMovePlan.find(@conversation) || RottaMovePlan.new(RottaMovePlan.blank_row(@conversation.id)) : RottaMovePlan.for(@conversation)
     load_messages
     return { status: 'aguarda_audio' } if patient && waiting_audio?
     return { status: 'nada_novo' } if @fresh.empty?
@@ -422,8 +422,7 @@ class Rotta::Calendar::DateWatch
   def save(decisions)
     entries = change(decisions.select { |item| item[:action] == 'change' })
     marked = decisions.select { |item| item[:done] && item[:action] != 'ask' }
-    plan = RottaMovePlan.for(@conversation).reload
-    plan.mark_done!(marked.to_h { |item| [item[:kind], item[:date]] })
+    @plan.mark_done!(marked.to_h { |item| [item[:kind], item[:date]] })
     remember(decisions)
     @conversation.reload.rotta_pickup&.broadcast_schedule_change if marked.any? && entries.empty?
     Rotta::Calendar::DateChange.new(@conversation).announce(entries)
@@ -443,15 +442,14 @@ class Rotta::Calendar::DateWatch
 
   # One open question for the pickup and one for the delivery.
   def remember(decisions)
-    plan = RottaMovePlan.for(@conversation).reload
-    plan.with_lock do
+    @plan.change! do |plan|
       requests = plan.requests.reject { |kind, item| answered?(item) || decisions.any? { |one| one[:kind] == kind } }
       decisions.each do |item|
         next if item[:action] != 'ask' || Array(plan.watch['dismissed']).include?("#{item[:kind]}:#{item[:message_id]}")
 
         requests[item[:kind]] = request_from(item)
       end
-      plan.update!(watch: plan.watch.merge('scanned_id' => [plan.scanned_id, @context.last[:id]].max, 'requests' => requests))
+      { watch: plan.watch.merge('scanned_id' => [plan.scanned_id, @context.last[:id]].max, 'requests' => requests) }
     end
   end
 

@@ -13,6 +13,10 @@ RSpec.describe Rotta::Calendar::DateWatch do
     RottaPickup.save_for!(conversation, starts_on: (today + 5).iso8601, ends_on: nil, delivery_on: (today + 12).iso8601)
   end
 
+  def plan
+    RottaMovePlan.find(conversation)
+  end
+
   def say(text, by: :team)
     team = { message_type: :outgoing, content_attributes: { uazapi_track_source: 'chatwoot-human' } }
     create(:message, conversation: conversation, account: account, content: text, **(by == :team ? team : { message_type: :incoming }))
@@ -27,13 +31,13 @@ RSpec.describe Rotta::Calendar::DateWatch do
   it 'moves the pickup when the team states another day' do
     expect(read(say(said))[:changed]).to eq(['pickup'])
     expect(conversation.reload.rotta_pickup.starts_on).to eq(wanted)
-    expect(conversation.rotta_move_plan.date_log.last).to include('source' => 'ai', 'quote' => said)
+    expect(plan.date_log.last).to include('source' => 'ai', 'quote' => said)
   end
 
   it 'only suggests what the client asked for alone' do
     read(say(said, by: :client), status: 'asked')
     expect(conversation.reload.rotta_pickup.starts_on).to eq(today + 5)
-    expect(conversation.rotta_move_plan.requests['pickup']).to include('date' => wanted.iso8601, 'reason' => 'pedido')
+    expect(plan.requests['pickup']).to include('date' => wanted.iso8601, 'reason' => 'pedido')
   end
 
   it 'moves the delivery to the day the team says it was delivered, and stops asking' do
@@ -42,8 +46,8 @@ RSpec.describe Rotta::Calendar::DateWatch do
 
     expect(result[:changed]).to eq(['delivery'])
     expect(conversation.reload.rotta_pickup.delivery_on).to eq(today)
-    expect(conversation.rotta_move_plan).to be_done('delivery', today)
-    expect(conversation.rotta_move_plan.date_log.last).to include('done' => true)
+    expect(plan).to be_done('delivery', today)
+    expect(plan.date_log.last).to include('done' => true)
   end
 
   it 'asks a person when only the client tells it arrived' do
@@ -51,7 +55,7 @@ RSpec.describe Rotta::Calendar::DateWatch do
     read(say('Estão descarregando', by: :client), kind: 'delivery', status: 'done', date: today)
 
     expect(conversation.reload.rotta_pickup.delivery_on).to eq(today + 4)
-    expect(conversation.rotta_move_plan.requests['delivery']).to include('reason' => 'feita', 'said_by' => 'cliente')
+    expect(plan.requests['delivery']).to include('reason' => 'feita', 'said_by' => 'cliente')
   end
 
   it 'knows the team on the phone from the assistant' do
@@ -69,7 +73,7 @@ RSpec.describe Rotta::Calendar::DateWatch do
     message.attachments.create!(account_id: account.id, file_type: :audio, meta: { 'rotta_transcript' => said })
 
     expect(read(message, quote: said)[:changed]).to eq(['pickup'])
-    expect(conversation.reload.rotta_move_plan.date_log.last).to include('audio' => true)
+    expect(plan.date_log.last).to include('audio' => true)
   end
 
   it 'ignores a day that nobody wrote' do

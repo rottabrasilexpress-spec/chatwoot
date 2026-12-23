@@ -19,19 +19,20 @@ class Rotta::Calendar::Moves
   # Moves with a pickup or a delivery between the two days; the closed ones that
   # still lack the delivery day always come, so they can be completed.
   def between(first, last)
-    conversations(first - QUIET).filter_map { |conversation| card(conversation) }.select do |move|
+    found = conversations(first - QUIET)
+    plans = RottaMovePlan.load(found)
+    found.filter_map { |conversation| card(conversation, plans[conversation.id]) }.select do |move|
       pending = move[:stage] == 'closed' && move[:delivery_on].nil?
       pending || overlaps?(move, first, last)
     end
   end
 
-  def card(conversation)
+  def card(conversation, plan = RottaMovePlan.find(conversation))
     pickup = conversation.rotta_pickup || RottaPickup.from_name(conversation)
     return unless pickup
 
     contact = conversation.contact
     profile = profile_of(contact)
-    plan = conversation.rotta_move_plan
     freight = Rotta::Calendar::FreightDates.find(contact, pickup)
     delivery_on, delivery_source = Rotta::Calendar::FreightDates.delivery(pickup, freight)
     {
@@ -56,7 +57,7 @@ class Rotta::Calendar::Moves
     unless @account.account_users.find_by!(user: @user).administrator?
       scope = scope.where(inbox_id: @user.inboxes.select(:id)).or(scope.where(team_id: @user.teams.select(:id)))
     end
-    scope.includes(:rotta_pickup, :rotta_move_plan, { taggings: :tag }, contact: { avatar_attachment: :blob }).to_a.uniq
+    scope.includes(:rotta_pickup, { taggings: :tag }, contact: { avatar_attachment: :blob }).to_a.uniq
   end
 
   def closed?(conversation)
