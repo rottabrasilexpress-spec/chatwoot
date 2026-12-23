@@ -66,6 +66,16 @@ const toReceive = computed(() =>
     0
   )
 );
+// The groups add up only the next instalment of each client. Without a word
+// about it, they do not match the total above.
+const inNextInstalments = computed(() =>
+  groups.value.reduce((sum, group) => sum + group.amount, 0)
+);
+const splitNote = computed(() =>
+  toReceive.value - inNextInstalments.value >= 0.01
+    ? `${formatBRL(inNextInstalments.value)} nas parcelas abaixo. O restante vence depois.`
+    : ''
+);
 
 const detail = row => {
   if (!row.view) return 'Os pagamentos aparecem depois da assinatura.';
@@ -82,6 +92,7 @@ const detail = row => {
       <p>
         <small>A receber dos clientes fechados</small>
         <strong>{{ state === 'ready' ? formatBRL(toReceive) : '—' }}</strong>
+        <small v-if="state === 'ready' && splitNote">{{ splitNote }}</small>
       </p>
       <input
         v-model="search"
