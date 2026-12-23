@@ -93,18 +93,12 @@ const lastMessageFromContact = computed(() =>
 const typingUsersForConversation = useMapGetter(
   'conversationTypingStatus/getUserList'
 );
-const isAnyoneTyping = computed(
-  () => typingUsersForConversation.value(props.chat.id).length > 0
+// Like WhatsApp: only the client typing shows here, not a colleague.
+const isContactTyping = computed(() =>
+  typingUsersForConversation
+    .value(props.chat.id)
+    .some(user => user.type?.toLowerCase() === 'contact')
 );
-const typingPreview = computed(() => {
-  const typingUsers = typingUsersForConversation.value(props.chat.id);
-  const contact = typingUsers.find(
-    user => user.type === 'Contact' || user.type === 'contact'
-  );
-  return t('CONVERSATION.TYPING.ONE', {
-    user: contact?.name || t('CONVERSATION.CONTACT'),
-  });
-});
 
 const voiceCallData = computed(() => {
   const last = lastMessageInChat.value;
@@ -330,10 +324,10 @@ const selectedModel = computed({
       />
       <div class="rotta-card-preview-row">
         <p
-          v-if="isAnyoneTyping"
+          v-if="isContactTyping"
           class="my-0 mx-2 leading-6 h-6 flex-1 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-sm text-n-emerald-11 font-medium"
         >
-          {{ typingPreview }}
+          {{ t('TYPING.SHORT') }}
         </p>
         <VoiceCallStatus
           v-else-if="voiceCallData.status"

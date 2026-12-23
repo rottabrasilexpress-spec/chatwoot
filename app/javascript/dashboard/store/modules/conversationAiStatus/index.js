@@ -1,5 +1,6 @@
 import ConversationApi from 'dashboard/api/conversations';
 import types from 'dashboard/store/mutation-types';
+import { emitter } from 'shared/helpers/mitt';
 
 const STATUS_TTL_MS = 20000;
 const BATCH_SIZE = 100;
@@ -16,19 +17,40 @@ export const CHANGE_COOLDOWN_MS = 1500;
 // this chat). While the automation catches up, reads that still show the old
 // state are ignored for this long; later reads reconcile it.
 export const EXPECTED_HOLD_MS = 12000;
+// A message takes longer than a click: WhatsApp has to echo it to the
+// automation first. Past this, a read that still disagrees means it failed.
+// Shorter than the last read above, which then gives the verdict.
+export const MESSAGE_HOLD_MS = 34000;
+// Once a read agrees, a real change made elsewhere should show soon.
+const SETTLE_MS = 6000;
+// A verdict that comes much later (the tab was hidden) changes the switch
+// without a warning about something the agent no longer remembers.
+const WARN_WITHIN_MS = 120000;
+// Messages older than this only bring news (delivered, read), not a change.
+const RECENT_MESSAGE_MS = 60000;
 // A failed read keeps the last known position and tries again soon.
 export const RETRY_DELAY_MS = 4000;
 const MAX_RETRIES = 3;
 const KNOWN_STATES = ['active', 'blocked'];
-// "att, Rotta" turns the assistant back on; any other message sent by an
-// agent pauses it.
-const RESUME_COMMAND = /^\s*att\W{0,3}rotta\W*$/i;
+// "att, Rotta" turns the assistant back on, anywhere in the message; any other
+// message sent by an agent pauses it. Same rule as the automation, node "É att,
+// rotta?": change both together.
+const RESUME_COMMAND = /\batt\s*[,;:-]?\s*rott?a\b/i;
+export const turnsAiOn = content =>
+  RESUME_COMMAND.test(
+    String(content || '')
+      // The editor saves Shift+Enter as a backslash before the line break.
+      .replace(/\\\r?\n/g, '\n')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+  );
 
 const state = {
   records: {},
   subscribers: {},
   busy: {},
   expected: {},
+  clickedAt: {},
 };
 
 const newRequestId = () => {
@@ -72,12 +94,18 @@ export const mutations = {
     });
   },
   SET_BUSY(currentState, { conversationId, busy }) {
-    if (busy) currentState.busy[conversationId] = true;
-    else delete currentState.busy[conversationId];
+    if (busy) {
+      currentState.busy[conversationId] = true;
+      currentState.clickedAt[conversationId] = Date.now();
+    } else delete currentState.busy[conversationId];
   },
   // Shows a state right away (optimistic). With `until`, reads that still
-  // disagree are ignored until then; without it, the hold is dropped.
-  SET_EXPECTED(currentState, { conversationId, status, until }) {
+  // disagree are ignored until then; without it, the hold is dropped. With
+  // `byMessage`, nobody waits for an answer: the reads give the verdict.
+  SET_EXPECTED(
+    currentState,
+    { conversationId, status, until, byMessage = false }
+  ) {
     const previous = currentState.records[conversationId];
     currentState.records[conversationId] = {
       state: status,
@@ -86,8 +114,15 @@ export const mutations = {
       isFetching: false,
       requestId: (previous?.requestId || 0) + 1,
     };
-    if (until) currentState.expected[conversationId] = { state: status, until };
-    else delete currentState.expected[conversationId];
+    if (until) {
+      currentState.expected[conversationId] = {
+        state: status,
+        until,
+        byMessage,
+        before: previous?.state,
+        confirmed: false,
+      };
+    } else delete currentState.expected[conversationId];
   },
   // A state confirmed by a change: newer than any read already in flight.
   SET_CONFIRMED(currentState, { conversationId, status }) {
@@ -109,8 +144,17 @@ export const mutations = {
     if (record?.requestId !== requestId) return;
 
     const expected = currentState.expected[conversationId];
+    if (expected?.byMessage && status === expected.state) {
+      if (!expected.confirmed) {
+        expected.confirmed = true;
+        expected.until = Math.min(expected.until, Date.now() + SETTLE_MS);
+      }
+    }
     if (expected && Date.now() >= expected.until) {
-      delete currentState.expected[conversationId];
+      // Without an answer there is no verdict yet: `fetchBatch` tries again.
+      if (status !== 'unknown' || !expected.byMessage) {
+        delete currentState.expected[conversationId];
+      }
     } else if (expected && status !== expected.state) {
       // The automation has not caught up yet: keep what the agent did.
       record.isFetching = false;
@@ -144,6 +188,23 @@ export const getters = {
 let queuedConversationIds = new Set();
 const retryCounts = new Map();
 let batchTimer;
+
+// The agent acted and the automation did not follow: the only time the switch
+// speaks up about a message.
+const warn = (rootGetters, conversationId, key) => {
+  const name = rootGetters
+    ?.getConversationById?.(Number(conversationId))
+    ?.meta?.sender?.name?.trim();
+  emitter.emit('newToastMessage', {
+    message: `CONVERSATION.AI_STATUS.${key}`,
+    action: {
+      usei18n: true,
+      params: { name: name || `#${conversationId}` },
+      variant: 'danger',
+      duration: 8000,
+    },
+  });
+};
 
 const scheduleBatch = dispatch => {
   if (batchTimer) return;
@@ -270,7 +331,21 @@ export const actions = {
       false
     );
   },
-  async fetchBatch({ commit, dispatch, state: currentState }, conversationIds) {
+  async fetchBatch(
+    { commit, dispatch, state: currentState, rootGetters },
+    conversationIds
+  ) {
+    // What a message should have changed by now, and no read has shown yet.
+    const overdue = new Map(
+      conversationIds
+        .map(id => [id, currentState.expected[id]])
+        .filter(
+          ([, expected]) =>
+            expected?.byMessage &&
+            !expected.confirmed &&
+            Date.now() >= expected.until
+        )
+    );
     const requestIds = new Map(
       conversationIds.map(id => [id, currentState.records[id]?.requestId])
     );
@@ -311,9 +386,19 @@ export const actions = {
     // times while the switch is on screen; it keeps its last position meanwhile.
     conversationIds.forEach(conversationId => {
       const record = currentState.records[conversationId];
+      const expected = currentState.expected[conversationId];
+      const late = overdue.get(conversationId);
+      const fresh = late && Date.now() - late.until < WARN_WITHIN_MS;
+      if (fresh && !expected && record?.state !== late.state) {
+        warn(
+          rootGetters,
+          conversationId,
+          late.state === 'active' ? 'NOT_TURNED_ON' : 'NOT_TURNED_OFF'
+        );
+      }
       const failed =
         record &&
-        !currentState.expected[conversationId] &&
+        !(expected && Date.now() < expected.until) &&
         record.fetchedAt === 0;
       if (!failed) {
         retryCounts.delete(conversationId);
@@ -322,6 +407,12 @@ export const actions = {
       const tries = retryCounts.get(conversationId) || 0;
       if (tries >= MAX_RETRIES) {
         retryCounts.delete(conversationId);
+        if (late && expected && KNOWN_STATES.includes(late.before)) {
+          commit('SET_EXPECTED', { conversationId, status: late.before });
+          if (fresh && late.before !== late.state) {
+            warn(rootGetters, conversationId, 'NOT_CONFIRMED');
+          }
+        }
         return;
       }
       retryCounts.set(conversationId, tries + 1);
@@ -334,41 +425,105 @@ export const actions = {
   },
 };
 
+// Isabela writes through the same user as the team; how the message left
+// WhatsApp tells them apart (see `author` in copilot/snapshot.rb).
+const isFromPerson = message => {
+  const from = message.content_attributes || {};
+  if (from.uazapi_track_source) {
+    return from.uazapi_track_source === 'chatwoot-human';
+  }
+  return from.uazapi_from_me === true && !from.uazapi_was_sent_by_api;
+};
+
+const MAX_REMEMBERED_MESSAGES = 200;
+
 export const conversationAiStatusPlugin = store => {
   const refreshTimers = new Map();
+  // What each message sent by a person did to the switch, by message id.
+  const effects = new Map();
+  const remember = (key, effect) => {
+    if (!key) return;
+    effects.set(String(key), effect);
+    if (effects.size > MAX_REMEMBERED_MESSAGES) {
+      effects.delete(effects.keys().next().value);
+    }
+  };
+
+  const applyMessage = message => {
+    const id = String(message.conversation_id);
+    const { records, busy } = store.state.conversationAiStatus;
+    const record = records[id];
+    if (
+      !record?.toggleable ||
+      !KNOWN_STATES.includes(record.state) ||
+      busy[id]
+    ) {
+      return { id };
+    }
+    const desired = turnsAiOn(message.content) ? 'active' : 'blocked';
+    const effect = { id, desired, before: record.state };
+    store.commit('conversationAiStatus/SET_EXPECTED', {
+      conversationId: id,
+      status: desired,
+      until: Date.now() + MESSAGE_HOLD_MS,
+      byMessage: true,
+    });
+    return effect;
+  };
+
+  // The message never left: the automation will not hear about it.
+  const undoMessage = ({ id, desired, before }) => {
+    const expected = store.state.conversationAiStatus.expected[id];
+    if (!expected?.byMessage || expected.state !== desired) return;
+    store.commit('conversationAiStatus/SET_EXPECTED', {
+      conversationId: id,
+      status: before,
+    });
+    if (before !== desired) warn(store.getters, id, 'MESSAGE_NOT_SENT');
+  };
+
+  // A message sent by a person pauses the assistant ("att, Rotta" turns it
+  // on). The switch shows it at once; the reads below confirm it later.
+  const followMessage = message => {
+    if (
+      message?.message_type !== 1 ||
+      message.private ||
+      !message.conversation_id
+    ) {
+      return;
+    }
+    const { id: messageId, echo_id: echoId, status } = message;
+    if (status === 'progress') {
+      remember(echoId || messageId, applyMessage(message));
+      return;
+    }
+    const known = effects.get(String(messageId)) || effects.get(String(echoId));
+    if (known) {
+      remember(messageId, known);
+      if (status === 'failed' && known.desired && !known.undone) {
+        known.undone = true;
+        undoMessage(known);
+      }
+      return;
+    }
+    // Sent by a colleague, from another tab or from the phone.
+    const sentAt = Number(message.created_at) * 1000;
+    const clickedAt =
+      store.state.conversationAiStatus.clickedAt[message.conversation_id] || 0;
+    if (
+      status === 'failed' ||
+      !isFromPerson(message) ||
+      !(Math.abs(Date.now() - sentAt) < RECENT_MESSAGE_MS) ||
+      sentAt + 1000 <= clickedAt
+    ) {
+      return;
+    }
+    remember(messageId, applyMessage(message));
+  };
 
   store.subscribe(mutation => {
     const payload = mutation.payload;
-    // A message the agent sends from this chat pauses the assistant ("att,
-    // Rotta" turns it on): the switch shows it at once, and the reads below
-    // confirm it once WhatsApp echoes the message to the automation.
-    if (
-      mutation.type === types.ADD_MESSAGE &&
-      payload?.status === 'progress' &&
-      payload?.message_type === 1 &&
-      !payload?.private &&
-      payload?.conversation_id
-    ) {
-      const sentId = String(payload.conversation_id);
-      const record = store.state.conversationAiStatus.records[sentId];
-      if (
-        record?.toggleable &&
-        KNOWN_STATES.includes(record.state) &&
-        !store.state.conversationAiStatus.busy[sentId]
-      ) {
-        store.commit('conversationAiStatus/SET_EXPECTED', {
-          conversationId: sentId,
-          status: RESUME_COMMAND.test(
-            String(payload.content || '')
-              .normalize('NFD')
-              .replace(/[\u0300-\u036f]/g, '')
-          )
-            ? 'active'
-            : 'blocked',
-          until: Date.now() + EXPECTED_HOLD_MS,
-        });
-      }
-    }
+    if (mutation.type === types.ADD_MESSAGE) followMessage(payload);
     let conversationId;
     // An activity note ("Fulano ligou a IA") changes nothing on WhatsApp.
     if (mutation.type === types.ADD_MESSAGE && payload?.message_type !== 2) {

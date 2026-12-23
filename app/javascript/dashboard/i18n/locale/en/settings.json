@@ -563,6 +563,8 @@
         "MODEL_DESCRIPTION": "Select the AI model to use for converting audio messages into text transcripts"
       },
       "HELP_CENTER_SEARCH": {
+        "MODEL_TITLE": "Indexing model",
+        "MODEL_DESCRIPTION": "AI model used to index the help center articles.",
         "TITLE": "Help Center Search Indexing",
         "DESCRIPTION": "Use AI for context aware search inside your help center articles."
       },

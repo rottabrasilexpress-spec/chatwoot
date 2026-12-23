@@ -26,6 +26,10 @@
       "THIS_CLIENT": "this client",
       "BUSY": "This conversation's AI is already being changed. Wait a moment.",
       "FAILED": "A IA de {name} não mudou e o botão voltou como estava.",
+      "NOT_TURNED_ON": "The AI for {name} did not turn on: the automation (n8n) did not confirm the command. Try the switch.",
+      "NOT_TURNED_OFF": "The AI for {name} is still on: the automation (n8n) did not confirm the pause. Turn it off with the switch.",
+      "NOT_CONFIRMED": "The AI for {name} could not be confirmed in the automation (n8n). The switch is back where it was.",
+      "MESSAGE_NOT_SENT": "The message to {name} was not sent, so the AI stays as it was.",
       "OFFLINE": "Sem conexão com o servidor."
     },
     "CSAT_REPLY_MESSAGE": "Please rate the conversation",
@@ -736,6 +740,7 @@
     "NO_TRANSLATIONS_AVAILABLE": "No translations are available for this content"
   },
   "TYPING": {
+    "SHORT": "typing…",
     "ONE": "{user} is typing",
     "TWO": "{user} and {secondUser} are typing",
     "MULTIPLE": "{user} and {count} others are typing"

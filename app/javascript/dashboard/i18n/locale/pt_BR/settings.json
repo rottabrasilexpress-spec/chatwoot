@@ -564,6 +564,8 @@
         "MODEL_DESCRIPTION": "Selecione o modelo de IA que será usado para converter mensagens de áudio em transcrições de texto"
       },
       "HELP_CENTER_SEARCH": {
+        "MODEL_TITLE": "Modelo de indexação",
+        "MODEL_DESCRIPTION": "Modelo de IA usado para indexar os artigos da central de ajuda.",
         "TITLE": "Indexação de Pesquisa da Central de Ajuda",
         "DESCRIPTION": "Use IA para realizar buscas com reconhecimento de contexto nos artigos da sua central de ajuda."
       },

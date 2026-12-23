@@ -29,7 +29,9 @@ const showPopover = () => {
 };
 
 const onNewToastMessage = ({ message: originalMessage, action }) => {
-  const message = action?.usei18n ? t(originalMessage) : originalMessage;
+  const message = action?.usei18n
+    ? t(originalMessage, action.params || {})
+    : originalMessage;
   const duration = action?.duration || props.duration;
 
   snackMessages.value.push({

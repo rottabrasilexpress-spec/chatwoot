@@ -300,6 +300,7 @@
         },
         "SUBMIT_BUTTON": "Criar canal do WhatsApp",
         "EMBEDDED_SIGNUP": {
+          "SDK_LOAD_ERROR": "Não foi possível carregar o cadastro da Meta. Verifique a conexão e tente de novo.",
           "TITLE": "Configuração rápida com a Meta",
           "DESC": "Use a configuração rápida com a Meta para conectar um novo número ou um número existente do aplicativo WhatsApp Business. Você será redirecionado para a Meta para acessar sua conta do WhatsApp Business. Ter acesso de administrador ajudará a tornar a configuração mais simples e rápida.",
           "BENEFITS": {

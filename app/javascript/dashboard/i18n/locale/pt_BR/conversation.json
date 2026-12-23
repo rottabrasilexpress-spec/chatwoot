@@ -497,6 +497,10 @@
       "THIS_CLIENT": "este cliente",
       "BUSY": "A IA desta conversa já está sendo alterada. Aguarde um instante.",
       "FAILED": "A IA de {name} não mudou e o botão voltou como estava.",
+      "NOT_TURNED_ON": "A IA de {name} não ligou: a automação (n8n) não confirmou o comando. Tente pelo botão.",
+      "NOT_TURNED_OFF": "A IA de {name} continua ligada: a automação (n8n) não confirmou a pausa. Desligue pelo botão.",
+      "NOT_CONFIRMED": "Não foi possível confirmar a IA de {name} na automação (n8n). O botão voltou como estava.",
+      "MESSAGE_NOT_SENT": "A mensagem para {name} não foi enviada, então a IA continua como estava.",
       "OFFLINE": "Sem conexão com o servidor."
     }
   },
@@ -653,6 +657,7 @@
     "NO_TRANSLATIONS_AVAILABLE": "Nenhuma tradução está disponível para este conteúdo"
   },
   "TYPING": {
+    "SHORT": "digitando…",
     "ONE": "{user} está digitando",
     "TWO": "{user} e {secondUser} estão digitando",
     "MULTIPLE": "{user} e {count} outros estão digitando"

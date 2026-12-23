@@ -12,6 +12,7 @@ const defaultChat = {
   created_at: 1700000000,
 };
 
+let typing = [];
 const mountComponent = (chat, currentContact = {}, stubs = {}) =>
   shallowMount(ConversationCard, {
     props: {
@@ -34,7 +35,7 @@ const mountComponent = (chat, currentContact = {}, stubs = {}) =>
             },
             conversationTypingStatus: {
               namespaced: true,
-              getters: { getUserList: () => () => [] },
+              getters: { getUserList: () => () => typing },
             },
           },
         }),
@@ -47,6 +48,17 @@ const mountComponent = (chat, currentContact = {}, stubs = {}) =>
   });
 
 describe('ConversationCard', () => {
+  afterEach(() => {
+    typing = [];
+  });
+
+  it('says the client is typing, and not when a colleague is', () => {
+    typing = [{ id: 1, name: 'Caio', type: 'user' }];
+    expect(mountComponent({}).text()).not.toContain('TYPING');
+    typing = [{ id: 2, name: 'Vanessa', type: 'contact' }];
+    expect(mountComponent({}).text()).toContain('TYPING.SHORT');
+  });
+
   it('does not reserve the labels row when only a persisted SLA policy id is present', () => {
     const wrapper = mountComponent({ sla_policy_id: 1, applied_sla: null });
 

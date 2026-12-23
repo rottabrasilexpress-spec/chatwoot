@@ -20,22 +20,15 @@ const typingUsersForConversation = useMapGetter(
   'conversationTypingStatus/getUserList'
 );
 const { t } = useI18n();
-const isAnyoneTyping = computed(
-  () =>
+// Like WhatsApp: only the client typing shows here, not a colleague.
+const isContactTyping = computed(() =>
+  Boolean(
     props.conversationId &&
-    typingUsersForConversation.value(props.conversationId).length > 0
+      typingUsersForConversation
+        .value(props.conversationId)
+        .some(user => user.type?.toLowerCase() === 'contact')
+  )
 );
-const typingPreview = computed(() => {
-  const typingUsers = props.conversationId
-    ? typingUsersForConversation.value(props.conversationId)
-    : [];
-  const contact = typingUsers.find(
-    user => user.type === 'Contact' || user.type === 'contact'
-  );
-  return t('CONVERSATION.TYPING.ONE', {
-    user: contact?.name || t('CONVERSATION.CONTACT'),
-  });
-});
 </script>
 
 <template>
@@ -43,8 +36,8 @@ const typingPreview = computed(() => {
     class="grid grid-cols-[1fr_auto] gap-1.5"
     :class="props.showExpandedPreview ? 'items-end' : 'items-center'"
   >
-    <span v-if="isAnyoneTyping" class="text-n-emerald-11 font-medium truncate">
-      {{ typingPreview }}
+    <span v-if="isContactTyping" class="text-n-emerald-11 font-medium truncate">
+      {{ t('TYPING.SHORT') }}
     </span>
     <VoiceCallStatus
       v-else-if="props.voiceCallStatus"

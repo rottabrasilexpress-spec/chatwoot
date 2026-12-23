@@ -300,6 +300,7 @@
         },
         "SUBMIT_BUTTON": "Create WhatsApp Channel",
         "EMBEDDED_SIGNUP": {
+          "SDK_LOAD_ERROR": "The Meta sign-up could not be loaded. Check the connection and try again.",
           "TITLE": "Quick setup with Meta",
           "DESC": "Use Quick setup with Meta to connect a new number or an existing number from the WhatsApp Business app. You will be redirected to Meta to log into your WhatsApp Business account. Having admin access will help make the setup smooth and easy.",
           "BENEFITS": {

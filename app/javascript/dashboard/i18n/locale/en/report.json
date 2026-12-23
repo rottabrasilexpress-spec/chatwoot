@@ -447,6 +447,7 @@
     }
   },
   "CSAT_REPORTS": {
+    "DOWNLOAD_FAILED": "The CSAT reports could not be downloaded. Try again.",
     "HEADER": "CSAT Reports",
     "NO_RECORDS": "No responses yet",
     "NO_RECORDS_DESCRIPTION": "CSAT survey responses will appear here once customers start providing feedback.",

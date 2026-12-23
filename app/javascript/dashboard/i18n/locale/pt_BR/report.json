@@ -443,6 +443,7 @@
     }
   },
   "CSAT_REPORTS": {
+    "DOWNLOAD_FAILED": "Não foi possível baixar os relatórios CSAT. Tente de novo.",
     "HEADER": "Relatórios CSAT",
     "NO_RECORDS": "Ainda não há respostas",
     "NO_RECORDS_DESCRIPTION": "As respostas da pesquisa de CSAT aparecerão aqui assim que os clientes começarem a fornecer comentários.",
