@@ -59,6 +59,46 @@ describe('MessagesView', () => {
     expect(context.scrollToLatest).not.toHaveBeenCalled();
   });
 
+  describe('when something changes height near the end', () => {
+    // 1000 px of messages in a 400 px panel, at the end, then it grows.
+    const keep = ({ grew, ...state }) => {
+      const panel = {
+        scrollHeight: 1000 + grew,
+        scrollTop: 600,
+        clientHeight: 400,
+      };
+      const context = {
+        conversationPanel: panel,
+        hasUserScrolled: false,
+        isLoadingPrevious: false,
+        jumpedAt: 0,
+        $route: { query: {} },
+        $nextTick: callback => callback(),
+        ...MessagesView.methods,
+        ...state,
+      };
+      context.keepLatestInView();
+      return panel.scrollTop;
+    };
+
+    it('keeps the latest message in view', () => {
+      expect(keep({ grew: 140 })).toBe(1140);
+    });
+
+    it('leaves the person where they are reading', () => {
+      expect(keep({ grew: 140, hasUserScrolled: true })).toBe(600);
+      expect(keep({ grew: 140, isLoadingPrevious: true })).toBe(600);
+      expect(keep({ grew: 140, jumpedAt: Date.now() })).toBe(600);
+      expect(keep({ grew: 140, $route: { query: { messageId: '9' } } })).toBe(
+        600
+      );
+    });
+
+    it('does not skip a text longer than the screen', () => {
+      expect(keep({ grew: 900 })).toBe(600);
+    });
+  });
+
   it('positions the message panel at its actual scroll end', () => {
     const panel = { scrollHeight: 2400, scrollTop: 300 };
     const context = {

@@ -44,7 +44,11 @@ import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import {
   getLiveMessageAction,
   isNearBottom as isMessagePanelNearBottom,
+  watchMessagePanelSize,
 } from './helpers/liveMessageScrollHelper';
+
+// Time a jump to a quoted message takes to leave the end of the conversation.
+const JUMP_MS = 1000;
 
 export default {
   components: {
@@ -101,6 +105,8 @@ export default {
       pendingScrollTop: 0,
       scrollFrameId: null,
       historyLoadPromise: null,
+      jumpedAt: 0,
+      stopWatchingSize: null,
     };
   },
 
@@ -326,6 +332,10 @@ export default {
 
   mounted() {
     this.addScrollListener();
+    this.stopWatchingSize = watchMessagePanelSize(
+      this.conversationPanel,
+      this.keepLatestInView
+    );
     this.fetchAllAttachmentsFromCurrentChat();
     this.fetchSuggestions();
     this.$nextTick(() => this.loadAllPreviousMessages());
@@ -334,6 +344,7 @@ export default {
   unmounted() {
     this.removeBusListeners();
     this.removeScrollListener();
+    this.stopWatchingSize?.();
   },
 
   methods: {
@@ -389,6 +400,7 @@ export default {
         const messageElement = document.getElementById('message' + messageId);
         if (messageElement) {
           this.isProgrammaticScroll = true;
+          this.jumpedAt = Date.now();
           messageElement.scrollIntoView({ behavior: 'smooth' });
           this.fetchPreviousMessages();
         } else {
@@ -457,6 +469,15 @@ export default {
     scrollToLatestOnOpen() {
       if (this.$route?.query?.messageId) return;
       this.scrollToLatest();
+    },
+    // Who is at the end stays at the end. Who scrolled up is left alone, and a
+    // text longer than the screen is not skipped.
+    keepLatestInView() {
+      if (this.hasUserScrolled || this.isLoadingPrevious) return;
+      if (Date.now() - this.jumpedAt < JUMP_MS) return;
+      if (this.isNearBottom(1)) return;
+      if (!this.isNearBottom(this.conversationPanel.clientHeight)) return;
+      this.scrollToLatestOnOpen();
     },
     scrollToBottom() {
       this.isProgrammaticScroll = true;

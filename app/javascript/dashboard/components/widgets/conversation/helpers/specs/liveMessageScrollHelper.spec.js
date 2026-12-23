@@ -1,4 +1,8 @@
-import { getLiveMessageAction, isNearBottom } from '../liveMessageScrollHelper';
+import {
+  getLiveMessageAction,
+  isNearBottom,
+  watchMessagePanelSize,
+} from '../liveMessageScrollHelper';
 
 describe('live message scroll helper', () => {
   it('detects when the message panel is close enough to its end', () => {
@@ -49,5 +53,57 @@ describe('live message scroll helper', () => {
         wasNearBottom: true,
       })
     ).toEqual({ type: 'ignore' });
+  });
+});
+
+describe('watchMessagePanelSize', () => {
+  let observers;
+  let panel;
+  const addDay = () => panel.appendChild(document.createElement('li'));
+
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback) {
+          this.callback = callback;
+          this.targets = new Set();
+          observers.push(this);
+        }
+
+        observe(target) {
+          this.targets.add(target);
+        }
+
+        unobserve(target) {
+          this.targets.delete(target);
+        }
+
+        disconnect() {
+          this.targets.clear();
+        }
+      }
+    );
+    panel = document.createElement('ul');
+    Array.from({ length: 6 }, addDay);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('follows the panel and the end of the conversation, not the whole history', async () => {
+    const onResize = vi.fn();
+    const stop = watchMessagePanelSize(panel, onResize);
+    const [sizes] = observers;
+    const lastDays = () => [...panel.children].slice(-3);
+    expect([...sizes.targets]).toEqual([panel, ...lastDays()]);
+    sizes.callback();
+    expect(onResize).toHaveBeenCalledOnce();
+
+    addDay();
+    await Promise.resolve();
+    expect(new Set(sizes.targets)).toEqual(new Set([panel, ...lastDays()]));
+
+    stop();
+    expect(sizes.targets.size).toBe(0);
   });
 });

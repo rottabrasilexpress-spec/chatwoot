@@ -21,6 +21,14 @@ export function useSidebarKeyboardShortcuts(toggleShortcutModalFn) {
     '$mod+Escape': {
       action: () => toggleShortcutModalFn(false),
     },
+    // Only with the menu collapsed: open, its search field takes Ctrl/⌘ K.
+    '$mod+KeyK': {
+      action: event => {
+        event.preventDefault();
+        navigateToRoute('search');
+      },
+      allowOnFocusedInput: true,
+    },
     'Alt+KeyC': {
       action: () => navigateToRoute('home'),
     },
