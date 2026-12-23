@@ -399,7 +399,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     return head :forbidden unless Current.account_user&.administrator?
 
     job = RottaArchivedConversationRetentionJob
-    render json: { report: Rails.cache.read(job::REPORT_KEY), log: Array(Rails.cache.read(job::LOG_KEY)).last(200) }
+    render json: { report: job.report, log: job.log.last(200) }
   end
 
   def start_route_insights(cache_key, origin, destination)

@@ -8,6 +8,9 @@
 #
 # Until DRY_RUN_UNTIL it only records who would be deleted (REPORT_KEY).
 # Deletions are logged by id only, never with client data.
+#
+# The report and the log live in Redis: Rails.cache is a folder on disk, and the
+# job runs in another container than the one that answers the screen.
 class RottaArchivedConversationRetentionJob < ApplicationJob
   queue_as :housekeeping
 
@@ -19,6 +22,14 @@ class RottaArchivedConversationRetentionJob < ApplicationJob
   LOG_SIZE = 1000
   ARCHIVED = '(^|,)(\\[[0-9]+\\] |[0-9]+-)?arquivados?(,|$)'.freeze
   CLOSED = '(^|,)(\\[[0-9]+\\] |[0-9]+-)?clientes?-fechados?(,|$)'.freeze
+
+  def self.report
+    JSON.parse(Redis::Alfred.get(REPORT_KEY).presence || 'null')
+  end
+
+  def self.log
+    JSON.parse(Redis::Alfred.get(LOG_KEY).presence || '[]')
+  end
 
   def perform(dry_run: nil)
     dry_run = Time.current <= Time.zone.parse(DRY_RUN_UNTIL) if dry_run.nil?
@@ -81,18 +92,17 @@ class RottaArchivedConversationRetentionJob < ApplicationJob
   end
 
   def write_report(dry_run, entries)
-    Rails.cache.write(REPORT_KEY, {
-                        'generated_at' => Time.current.iso8601,
-                        'dry_run' => dry_run,
-                        'count' => entries.size,
-                        'contacts' => entries
-                      })
+    Redis::Alfred.set(REPORT_KEY, {
+      'generated_at' => Time.current.iso8601,
+      'dry_run' => dry_run,
+      'count' => entries.size,
+      'contacts' => entries
+    }.to_json)
     Rails.logger.info("[Rotta cleanup] #{dry_run ? 'dry-run' : 'live'} candidates=#{entries.size}")
   end
 
   def append_log(entry)
-    log = Array(Rails.cache.read(LOG_KEY))
-    Rails.cache.write(LOG_KEY, (log + [entry]).last(LOG_SIZE))
+    Redis::Alfred.set(LOG_KEY, (self.class.log + [entry]).last(LOG_SIZE).to_json)
   end
 
   def rotta_account_id
