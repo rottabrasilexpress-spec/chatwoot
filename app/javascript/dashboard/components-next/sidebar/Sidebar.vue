@@ -19,6 +19,7 @@ import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import RottaCredits from './RottaCredits.vue';
 import RottaThemePicker from './RottaThemePicker.vue';
 import WhatsAppAppIcon from './WhatsAppAppIcon.vue';
+import CalendarAppIcon from './CalendarAppIcon.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
 import SidebarChangelogButton from './SidebarChangelogButton.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
@@ -32,6 +33,7 @@ import {
 import { canViewCalculator } from 'dashboard/routes/dashboard/settings/calculator/calculatorVisibility';
 import { useAdmin } from 'dashboard/composables/useAdmin';
 import { useRottaFollowUpAlerts } from 'dashboard/composables/useRottaFollowUpAlerts';
+import { useRottaCalendarAlerts } from 'dashboard/composables/useRottaCalendarAlerts';
 import { useRottaTheme } from 'dashboard/composables/useRottaTheme';
 
 const props = defineProps({
@@ -108,6 +110,9 @@ const { isAdmin: isFollowUpAdmin } = useAdmin();
 const { alertCount: followUpAlertCount } = useRottaFollowUpAlerts({
   enabled: isFollowUpAdmin,
 });
+
+// Helpers still to be hired for the next days.
+const { waiting: calendarAlertCount } = useRottaCalendarAlerts(accountId);
 
 const fetchConversationUnreadCounts = ([currentAccountId, isEnabled]) => {
   const isRottaAccount = Number(currentAccountId) === 1;
@@ -492,6 +497,14 @@ const allMenuItems = computed(() => {
       icon: 'i-lucide-tags',
       to: accountScopedRoute('labels_list'),
       activeOn: ['labels_list', 'labels_wrapper'],
+    },
+    {
+      name: 'RottaCalendar',
+      label: 'Calendário',
+      icon: h(CalendarAppIcon),
+      to: accountScopedRoute('rotta_calendar'),
+      activeOn: ['rotta_calendar'],
+      alertCount: calendarAlertCount.value,
     },
     {
       name: 'RouteMap',

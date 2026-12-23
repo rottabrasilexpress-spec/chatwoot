@@ -123,14 +123,16 @@ module RottaHub
       if current && (current.ends_on || current.starts_on) >= RottaPickup.today && !guessed?(conversation, current)
         return current if current.persisted?
 
-        return RottaPickup.save_for!(conversation, starts_on: current.starts_on.iso8601, ends_on: current.ends_on&.iso8601)
+        return RottaPickup.save_for!(conversation, starts_on: current.starts_on.iso8601, ends_on: current.ends_on&.iso8601,
+                                               origin: { source: 'contract' })
       end
       return unless move_day
 
       delivery_on = RottaPickup.parse_date(@freight['delivery_date']) if @freight
       delivery_on = nil if delivery_on && delivery_on < move_day
       @guessed_day = move_day.iso8601 if @draft
-      RottaPickup.save_for!(conversation, starts_on: move_day.iso8601, ends_on: nil, delivery_on: delivery_on&.iso8601)
+      RottaPickup.save_for!(conversation, starts_on: move_day.iso8601, ends_on: nil, delivery_on: delivery_on&.iso8601,
+                                         origin: { source: 'contract' })
     end
 
     def guessed?(conversation, pickup)

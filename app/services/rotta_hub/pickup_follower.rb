@@ -48,7 +48,8 @@ module RottaHub
       current = conversation.rotta_pickup
       delivery = @new_delivery || current.delivery_on
       delivery = nil if delivery && delivery < @new_pickup
-      RottaPickup.save_for!(conversation, starts_on: @new_pickup.iso8601, ends_on: nil, delivery_on: delivery&.iso8601, note: current.note)
+      RottaPickup.save_for!(conversation, starts_on: @new_pickup.iso8601, ends_on: nil, delivery_on: delivery&.iso8601, note: current.note,
+                                         origin: { source: 'hub' })
     end
 
     def note(conversation)

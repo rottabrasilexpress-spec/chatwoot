@@ -57,6 +57,7 @@ class Conversation < ApplicationRecord
   include Labelable
 
   has_one :rotta_pickup
+  has_one :rotta_move_plan
   include LlmFormattable
   include AssignmentHandler
   include AutoAssignmentHandler

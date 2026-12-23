@@ -1,0 +1,59 @@
+require 'rails_helper'
+
+RSpec.describe 'Rotta calendar' do
+  let(:account) { create(:account) }
+  let(:agent) { create(:user, account: account, role: :administrator, name: 'Kelvin') }
+  let(:profile) { { 'origin' => 'Contagem - MG', 'destination' => 'Irecê - BA', 'helpers_origin' => '2', 'helpers_destination' => '0' } }
+  let(:contact) { create(:contact, account: account, name: 'Marina', custom_attributes: { 'rotta_move_profile' => profile }) }
+  let(:conversation) { create(:conversation, account: account, contact: contact) }
+  let(:headers) { agent.create_new_auth_token }
+  let(:base) { "/api/v1/accounts/#{account.id}/rotta_calendar" }
+  let(:move_url) { "#{base}/moves/#{conversation.display_id}" }
+  let(:today) { RottaPickup.today }
+
+  before do
+    create(:label, account: account, title: 'clientes-fechados')
+    conversation.update_labels(['clientes-fechados'])
+    RottaPickup.save_for!(conversation, starts_on: (today + 3).iso8601, ends_on: nil, delivery_on: (today + 6).iso8601)
+  end
+
+  def call(verb, url, params = {})
+    public_send(verb, url, params: params, headers: headers, as: (verb == :get ? nil : :json))
+    response.parsed_body
+  end
+
+  it 'shows closed clients with places, helpers and dates' do
+    move = call(:get, base)['moves'].sole
+    expect(move).to include('id' => conversation.display_id, 'name' => 'Marina', 'origin' => 'Contagem - MG', 'delivery_source' => 'chat')
+    expect(move['helpers']).to eq('origin' => { 'count' => 2, 'status' => 'pending' }, 'destination' => { 'count' => 0, 'status' => 'none' })
+  end
+
+  it 'asks for the helpers until somebody confirms them' do
+    expect(call(:get, "#{base}/alerts")).to include('waiting' => 1)
+    move = call(:patch, "#{move_url}/crew", place: 'origin', hired: true)['move']
+    expect(move.dig('helpers', 'origin')).to include('status' => 'hired', 'by' => 'Kelvin')
+    expect(call(:get, "#{base}/alerts")).to include('waiting' => 0, 'rows' => [])
+    # One more helper in the profile opens the question again.
+    contact.reload.update!(custom_attributes: contact.custom_attributes.deep_merge('rotta_move_profile' => { 'helpers_origin' => '3' }))
+    expect(call(:get, "#{base}/alerts")).to include('waiting' => 1)
+  end
+
+  it 'saves dates, refuses a screen that was behind and takes a change back' do
+    shown = { starts_on: (today + 3).iso8601, ends_on: '', delivery_on: (today + 6).iso8601 }
+    move = call(:patch, "#{move_url}/dates", starts_on: (today + 4).iso8601, ends_on: '', delivery_on: (today + 7).iso8601, expected: shown)['move']
+    expect(move['log'].pluck('kind')).to contain_exactly('pickup', 'delivery')
+    call(:patch, "#{move_url}/dates", starts_on: (today + 5).iso8601, ends_on: '', delivery_on: (today + 7).iso8601, expected: shown)
+    expect(response).to have_http_status(:conflict)
+    move = call(:post, "#{move_url}/undo", entry_ids: move['log'].pluck('id'))['move']
+    expect(move).to include('starts_on' => (today + 3).iso8601, 'delivery_on' => (today + 6).iso8601)
+  end
+
+  it 'accepts the day the client asked for' do
+    request = { 'kind' => 'pickup', 'date' => (today + 2).iso8601, 'message_id' => 7, 'reason' => 'pedido', 'quote' => 'pode ser antes?' }
+    RottaMovePlan.for(conversation).update!(watch: { 'requests' => { 'pickup' => request } })
+    move = call(:post, "#{move_url}/request", kind: 'pickup', message_id: 7, accept: true)['move']
+    expect(move).to include('starts_on' => (today + 2).iso8601, 'requests' => [])
+    call(:post, "#{move_url}/request", kind: 'pickup', message_id: 7, accept: true)
+    expect(response).to have_http_status(:conflict)
+  end
+end

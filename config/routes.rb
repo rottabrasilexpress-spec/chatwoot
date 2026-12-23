@@ -59,6 +59,14 @@ Rails.application.routes.draw do
               post :acknowledge
             end
           end
+          get 'rotta_calendar', to: 'rotta_calendar#index'
+          get 'rotta_calendar/alerts', to: 'rotta_calendar#alerts'
+          post 'rotta_calendar/alerts/later', to: 'rotta_calendar#later'
+          patch 'rotta_calendar/moves/:id/crew', to: 'rotta_calendar#crew'
+          patch 'rotta_calendar/moves/:id/dates', to: 'rotta_calendar#dates'
+          post 'rotta_calendar/moves/:id/undo', to: 'rotta_calendar#undo'
+          post 'rotta_calendar/moves/:id/request', to: 'rotta_calendar#answer'
+          post 'rotta_calendar/moves/:id/read', to: 'rotta_calendar#read'
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
           get 'rotta_hub/reminder', to: 'rotta_hub#reminder'

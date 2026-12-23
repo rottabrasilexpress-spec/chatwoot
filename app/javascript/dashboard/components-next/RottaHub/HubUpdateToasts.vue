@@ -80,9 +80,9 @@ const openHub = update => {
 <template>
   <Teleport to="body">
     <section
-      v-if="hubUpdates.length"
+      v-if="hubUpdates.length || $slots.default"
       :aria-label="$t('ROTTA_HUB.UPDATES.LABEL')"
-      class="fixed top-16 right-4 z-[72] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2"
+      class="pointer-events-none fixed top-16 right-4 z-[72] flex max-h-[calc(100dvh-5rem)] w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 [&>*]:pointer-events-auto"
     >
       <button
         v-if="hubUpdates.length > 1"
@@ -172,6 +172,8 @@ const openHub = update => {
           </div>
         </li>
       </TransitionGroup>
+      <!-- The other notices of the corner, always below these. -->
+      <slot />
     </section>
   </Teleport>
 </template>

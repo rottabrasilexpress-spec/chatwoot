@@ -99,6 +99,7 @@ class RottaPickup < ApplicationRecord
     end
 
     pickup = find_or_initialize_by(conversation: conversation)
+    before = pickup.conversation_dates if pickup.persisted?
     delivery = submitted.key?(:delivery_on) ? parse_date(submitted[:delivery_on]) : pickup.delivery_on
     if (submitted[:delivery_on].present? && delivery.nil?) || (delivery && delivery < start)
       conversation.errors.add(:base, 'Informe uma data de entrega válida, igual ou posterior à coleta.')
@@ -107,7 +108,13 @@ class RottaPickup < ApplicationRecord
 
     pickup.update!(starts_on: start, ends_on: finish, delivery_on: delivery, note: submitted[:note].to_s.strip.first(240).presence)
     pickup.sync_contact_name!
+    RottaMovePlan.log_dates!(conversation, before, pickup.conversation_dates, submitted[:origin] || current_author) if before
     pickup
+  end
+
+  # Who is changing the date when the caller does not say: the person signed in.
+  def self.current_author
+    Current.user ? { source: 'person', by: Current.user.name } : { source: 'system' }
   end
 
   def sync_contact_name!

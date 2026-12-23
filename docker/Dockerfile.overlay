@@ -42,6 +42,7 @@ COPY \
   db/migrate/20261207190000_remove_whatsapp_tilde_from_contact_names.rb \
   db/migrate/20261207210000_settle_stale_uazapi_calls.rb \
   db/migrate/20261222180000_create_rotta_ai_memories.rb \
+  db/migrate/20261223190000_create_rotta_move_plans.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
@@ -101,11 +102,11 @@ COPY app/models/conversation.rb /app/app/models/conversation.rb
 COPY app/presenters /app/app/presenters
 COPY app/models/conversation_following.rb /app/app/models/conversation_following.rb
 COPY app/controllers/api/v1/accounts/conversation_followings_controller.rb /app/app/controllers/api/v1/accounts/conversation_followings_controller.rb
-COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb /app/app/controllers/api/v1/accounts/rotta_pickups_controller.rb
+COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb /app/app/controllers/api/v1/accounts/
 COPY app/controllers/api/v1/accounts/bulk_actions_controller.rb /app/app/controllers/api/v1/accounts/bulk_actions_controller.rb
 COPY app/views/api/v1/accounts/conversations/labels/create.json.jbuilder /app/app/views/api/v1/accounts/conversations/labels/create.json.jbuilder
 COPY app/models/contact.rb /app/app/models/contact.rb
-COPY app/models/rotta_pickup.rb /app/app/models/rotta_pickup.rb
+COPY app/models/rotta_pickup.rb app/models/rotta_move_plan.rb /app/app/models/
 COPY app/models/message.rb /app/app/models/message.rb
 COPY app/models/deleted_message_content.rb /app/app/models/deleted_message_content.rb
 COPY enterprise/app/models/copilot_message.rb /app/enterprise/app/models/copilot_message.rb

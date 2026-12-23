@@ -1,0 +1,61 @@
+# Reads the pickup and delivery days of a closed client a moment after the last
+# message of a burst: the team's proposal and the client's "pode ser" usually
+# come together. See Rotta::Calendar::DateWatch.
+class Rotta::DateWatchJob < ApplicationJob
+  queue_as :low
+
+  QUIET_PERIOD = 45.seconds
+  AUDIO_RETRY = 2.minutes
+  KEY_PREFIX = 'rotta:date_watch:'.freeze
+  KEY_TTL = 1.hour.to_i
+  AUTOMATIC = false
+  # "Pode", "fechado, obrigada": short answers to a day said just before.
+  SHORT_ANSWER = 90
+  RECENT_MESSAGES = 8
+  RECENT_WINDOW = 2.days
+
+  def self.schedule(message)
+    return unless AUTOMATIC && (message.incoming? || message.outgoing?)
+    return if message.private? || !Rotta::Calendar::DateReader.available?
+
+    conversation = message.conversation
+    return unless conversation&.account_id == ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i
+    return unless Rotta::Calendar::DateWatch.follows?(conversation) && worth_reading?(message)
+
+    Redis::Alfred.set("#{KEY_PREFIX}#{conversation.id}", message.id.to_s, ex: KEY_TTL)
+    set(wait: QUIET_PERIOD).perform_later(conversation.id, message.id)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::DateWatch] schedule error=#{e.class}")
+  end
+
+  # A voice note, a text with a day in it, or a short answer right after one.
+  def self.worth_reading?(message)
+    return true if message.attachments.any? { |file| file.file_type.to_s == 'audio' }
+
+    text = message.content.to_s
+    # Ready-made texts (payment board, contract notice) only repeat the dates.
+    return false if message.outgoing? && Rotta::Calendar::DateWatch.ready_made?(text)
+    return true if Rotta::Calendar::DateMentions.any?(text, message.created_at)
+    return false if text.blank? || text.length > SHORT_ANSWER
+
+    message.conversation.messages.where(private: false, message_type: %i[incoming outgoing])
+           .where('messages.id < ? AND messages.created_at >= ?', message.id, RECENT_WINDOW.ago).includes(:attachments)
+           .reorder(id: :desc).limit(RECENT_MESSAGES).any? do |item|
+      Rotta::Calendar::DateMentions.any?(Rotta::Calendar::DateWatch.text_of(item), item.created_at)
+    end
+  end
+
+  def perform(conversation_id, message_id, retried = false)
+    return unless AUTOMATIC && Redis::Alfred.get("#{KEY_PREFIX}#{conversation_id}") == message_id.to_s
+
+    conversation = Conversation.find_by(id: conversation_id)
+    return unless Rotta::Calendar::DateWatch.follows?(conversation)
+
+    result = Rotta::Calendar::DateWatch.new(conversation).call
+    self.class.set(wait: AUDIO_RETRY).perform_later(conversation_id, message_id, true) if result[:status] == 'aguarda_audio' && !retried
+    Rails.logger.info("[Rotta::DateWatch] conversation_id=#{conversation.id} status=#{result[:status]} changed=#{Array(result[:changed]).join(',')}")
+  rescue StandardError => e
+    # The messages stay unread and go again with the next one.
+    Rails.logger.warn("[Rotta::DateWatch] conversation_id=#{conversation_id} error=#{e.class} #{e.message.to_s.first(120)}")
+  end
+end

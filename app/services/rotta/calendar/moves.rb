@@ -1,0 +1,101 @@
+# The moves the calendar shows: every closed or concluded client with a pickup
+# date, each one with what the team needs at a glance (who, where, helpers,
+# services, papers). "Finalizados" counts too: some still have to be delivered.
+class Rotta::Calendar::Moves
+  LABELS = [RottaPickup::CLOSED_LABEL, RottaPickup::FINISHED_LABEL].freeze
+  PROFILE_KEYS = %w[rotta_move_profile rottaMoveProfile].freeze
+  NO_SERVICE = /\A(?:n[ãa]o\b.*|nenhum[a]?\b.*|sem\b.*|-+)\z/i
+  LOG_SHOWN = 12
+  # A concluded move without messages for this long has nothing left to deliver.
+  QUIET = 120.days
+
+  def initialize(account, user)
+    @account = account
+    @user = user
+  end
+
+  # Moves with a pickup or a delivery between the two days; the closed ones that
+  # still lack the delivery day always come, so they can be completed.
+  def between(first, last)
+    conversations(first - QUIET).filter_map { |conversation| card(conversation) }.select do |move|
+      pending = move[:stage] == 'closed' && move[:delivery_on].nil?
+      pending || overlaps?(move, first, last)
+    end
+  end
+
+  def card(conversation)
+    pickup = conversation.rotta_pickup || RottaPickup.from_name(conversation)
+    return unless pickup
+
+    contact = conversation.contact
+    profile = profile_of(contact)
+    plan = conversation.rotta_move_plan
+    freight = Rotta::Calendar::FreightDates.find(contact, pickup)
+    delivery_on, delivery_source = Rotta::Calendar::FreightDates.delivery(pickup, freight)
+    {
+      id: conversation.display_id, contact_id: contact.id, name: RottaHub::ClosedLabel.plain_name(contact), phone: contact.phone_number,
+      photo: contact.avatar_url.presence, stage: closed?(conversation) ? 'closed' : 'finished',
+      starts_on: pickup.starts_on, ends_on: window_end(pickup), delivery_on: delivery_on, delivery_source: delivery_source, note: pickup.note,
+      origin: text(profile['origin']), destination: text(profile['destination']),
+      origin_address: text(profile['origin_address']), destination_address: text(profile['destination_address']),
+      agreed: text(profile['collection_window']), helpers: Rotta::Calendar::HelperCrew.new(profile, plan).to_h,
+      services: { disassembly: services(profile['disassembly_items']), assembly: services(profile['assembly_items']) },
+      freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: open_requests(plan, pickup)
+    }
+  end
+
+  private
+
+  def conversations(active_since)
+    scope = @account.conversations.tagged_with(LABELS, any: true)
+    closed = @account.conversations.tagged_with(RottaPickup::CLOSED_LABEL).select(:id)
+    scope = scope.where(id: closed).or(scope.where(last_activity_at: active_since.beginning_of_day..))
+    unless @account.account_users.find_by!(user: @user).administrator?
+      scope = scope.where(inbox_id: @user.inboxes.select(:id)).or(scope.where(team_id: @user.teams.select(:id)))
+    end
+    scope.includes(:rotta_pickup, :rotta_move_plan, { taggings: :tag }, contact: { avatar_attachment: :blob }).to_a.uniq
+  end
+
+  def closed?(conversation)
+    conversation.labels_for_display.include?(RottaPickup::CLOSED_LABEL)
+  end
+
+  def overlaps?(move, first, last)
+    return true if move[:starts_on] <= last && (move[:ends_on] || move[:starts_on]) >= first
+
+    # On the road during the whole period: the trip view still draws it.
+    move[:delivery_on].present? && move[:starts_on] <= last && move[:delivery_on] >= first
+  end
+
+  def window_end(pickup)
+    pickup.ends_on if pickup.ends_on && pickup.ends_on > pickup.starts_on
+  end
+
+  def profile_of(contact)
+    PROFILE_KEYS.map { |key| contact.custom_attributes.to_h[key] }.find { |value| value.is_a?(Hash) } || {}
+  end
+
+  def text(value)
+    value.to_s.squish.presence if value.is_a?(String)
+  end
+
+  # "• guarda-roupa; • cama" as a list; "Não precisa" is no service at all.
+  def services(value)
+    value.to_s.split(/\n|;\s*/).map { |line| line.sub(/\A(?:[•\-*✅❌]\uFE0F?\s*)+/, '').sub(/\Asim\s*(?:→|->|:|-)\s*/i, '').strip }
+         .reject { |line| line.blank? || line.match?(NO_SERVICE) }.first(12)
+  end
+
+  def papers(freight)
+    stages = Array(freight.dig('payments', 'stages'))
+    { id: freight['id'], code: freight['code'], collection_date: freight['collection_date'], delivery_date: freight['delivery_date'],
+      docs: freight['docs'].to_h.transform_values { |doc| doc.to_h['state'] }, paid: stages.count { |stage| stage['paid'] }, stages: stages.size }
+  end
+
+  # What the client asked for or the AI was not sure about, until its day passes.
+  def open_requests(plan, pickup)
+    plan&.requests.to_h.values.select do |request|
+      now = request['kind'] == 'delivery' ? pickup.delivery_on : pickup.starts_on
+      (request['until'] || request['date']) >= RottaPickup.today.iso8601 && (now&.iso8601 != request['date'] || request['until'].present?)
+    end
+  end
+end

@@ -19,6 +19,7 @@ import globalAi from './settings/globalAi/globalAi.routes';
 import quotePdf from './quotePdf/quotePdf.routes';
 import routeMap from './routeMap/routeMap.routes';
 import gmail from './gmail/gmail.routes';
+import calendar from './calendar/calendar.routes';
 
 export default {
   routes: [
@@ -34,6 +35,7 @@ export default {
         ...quotePdf.routes,
         ...routeMap.routes,
         ...gmail.routes,
+        ...calendar.routes,
         ...settings.routes,
         ...callRoutes,
         ...contactRoutes,

@@ -32,6 +32,7 @@ class RottaAutomaticLabelListener < BaseListener
     Rotta::AutoProfileJob.schedule(message)
     Rotta::ContractPrecheckJob.schedule(message)
     Rotta::PaymentWatchJob.schedule(message)
+    Rotta::DateWatchJob.schedule(message)
   end
 
   private
