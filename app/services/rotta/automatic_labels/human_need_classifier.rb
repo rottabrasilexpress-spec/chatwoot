@@ -86,6 +86,30 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
 
+  # A client who already closed: the main prompt ignores refusals, which is right
+  # before the contract and wrong after it.
+  CLOSED_EXIT_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    Este cliente JÁ FECHOU a mudança (contrato feito ou em andamento) ou já fez a mudança. As regras acharam na
+    última mensagem dele uma palavra de desistência, recusa ou devolução. Decida se alguém da equipe precisa ver
+    essa mensagem agora. Um cancelamento que passa despercebido faz a empresa mandar um caminhão à toa.
+
+    Marque alert=true quando o cliente:
+    - desiste da mudança, diz que não vai mais fazer, que não precisa mais ou que fechou com outra empresa;
+    - pede de volta o sinal ou outro valor pago, ou cobra ressarcimento, reembolso ou indenização da empresa;
+    - desiste de levar um item, troca um item ou tira um serviço (ajudante, montagem) do que foi contratado, porque
+      a lista do contrato e do inventário muda;
+    - diz que está insatisfeito com o serviço e não quer continuar.
+    Marque alert=false quando a palavra fala de outro assunto:
+    - resolveu algo por conta própria sem mudar a mudança contratada ("já consegui o montador", "já arrumei as caixas");
+    - devolução que não envolve a empresa (entregar as chaves do imóvel, devolver um produto de loja);
+    - pergunta ou lembrança sobre o que contratou ("fechei com seguro ou sem?");
+    - só agradece, se despede ou diz que não quer mais nada além do que já foi combinado.
+    Use as mensagens recentes só como contexto. Não invente fatos. Na dúvida, marque alert=true.
+    Retorne SOMENTE JSON válido:
+    {"alert":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
+  PROMPT
+
   REJECTION_PROMPT = <<~PROMPT.freeze
     Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
     Decida se a ÚLTIMA mensagem do cliente é uma RECUSA DEFINITIVA: o cliente deixa claro que não vai fechar
@@ -144,6 +168,12 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     end
   end
 
+  ClosedExitDecision = Struct.new(:alert, :confidence, :reason, keyword_init: true) do
+    def alert?
+      alert == true
+    end
+  end
+
   ResumeDecision = Struct.new(:resume, :confidence, :reason, keyword_init: true) do
     def resume?
       resume == true
@@ -199,6 +229,18 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   # Whether the client's last message is a final refusal, to archive the
   # conversation with a farewell (see RejectionArchive).
   # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
+  def closed_exit_decision(context)
+    messages = [
+      { role: 'system', content: CLOSED_EXIT_PROMPT },
+      { role: 'user', content: JSON.generate(sanitize_context(context)) }
+    ]
+    parse_closed_exit(request([MODEL, *FALLBACK_MODELS], messages))
+  rescue Error => e
+    raise unless e.message.include?('JSON')
+
+    parse_closed_exit(request(FALLBACK_MODELS, messages))
+  end
+
   def rejection_decision(context)
     messages = [
       { role: 'system', content: REJECTION_PROMPT },
@@ -348,6 +390,17 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
                  reason: parsed['reason'].to_s.strip.first(240))
   rescue TypeError, ArgumentError => e
     raise Error, "Classificação inválida: #{e.message}"
+  end
+
+  def parse_closed_exit(content)
+    parsed = parse_json(content)
+    confidence = Float(parsed['confidence'])
+    raise Error, 'Confiança fora do intervalo permitido.' unless confidence.between?(0, 1)
+
+    ClosedExitDecision.new(alert: parsed['alert'] == true, confidence: confidence,
+                           reason: parsed['reason'].to_s.strip.first(240))
+  rescue TypeError, ArgumentError => e
+    raise Error, "Decisão de cliente fechado inválida: #{e.message}"
   end
 
   def parse_resume(content)

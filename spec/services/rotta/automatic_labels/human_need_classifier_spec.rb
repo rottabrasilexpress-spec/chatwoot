@@ -50,6 +50,22 @@ RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
     end.to raise_error(described_class::Error)
   end
 
+  it 'decides whether a closed client is giving up' do
+    http_client = double
+    request = nil
+    allow(http_client).to receive(:post) do |*arguments|
+      request = arguments
+      response_with('{"alert":true,"confidence":0.95,"reason":"desistiu da mudança"}')
+    end
+
+    decision = described_class.new(http_client:, api_key: 'test-key')
+                              .closed_exit_decision(last_message: 'Desisti da mudança', phase: 'closed')
+
+    system_message = JSON.parse(request[1][:body])['messages'][0]['content']
+    expect(system_message).to eq(described_class::CLOSED_EXIT_PROMPT)
+    expect(decision).to have_attributes(alert?: true, confidence: 0.95, reason: 'desistiu da mudança')
+  end
+
   it 'decides whether an archived client goes back to the assistant' do
     http_client = double
     request = nil

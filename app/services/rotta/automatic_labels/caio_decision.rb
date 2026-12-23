@@ -26,6 +26,11 @@ class Rotta::AutomaticLabels::CaioDecision
   QUOTE_MARKERS = '(or[çc]amento (final|atualizado)|proposta (comercial|final)|forma (e m[ée]todo )?de pagamento|' \
                   'op[çc][ãa]o[[:space:]]*[0-9][^a-z]{0,6}[(]?R[$])'.freeze
   CANCEL = /\bcancel\w*/
+  # A closed client can give up without the word "cancelar": "desisti da
+  # mudança", "fechei com outra", "quero meu sinal de volta".
+  CLOSED_EXIT = /\b(?:desist\w*|devolv\w*|devoluc\w*|estorn\w*|reembols\w*|ressarc\w*|(?:sinal|dinheiro|valor)\ de\ volta|
+                    nao\ (?:vou|vamos|iremos|vai|quero|queremos)\ mais\ (?:me\ |nos\ )?(?:mudar|viajar|fazer|levar|ir))\b/x
+  CLOSED_EXIT_MIN_CONFIDENCE = 0.6
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
   # decision waits for that answer instead of paying for a second transcription.
@@ -151,6 +156,20 @@ class Rotta::AutomaticLabels::CaioDecision
     audio_fallback(phase, e.message)
   end
 
+  # Judges a closed client's voice note by its transcription. A person usually
+  # talks to closed clients, so no assistant answer tells what the audio said.
+  # Only giving up and changing the date count: the rest is daily talk.
+  def closed_voice_outcome(spoken)
+    @text = spoken.to_s
+    @analysis = Rules.analyze(@text)
+    phase = detect_phase
+    return skip('nao_esta_fechado', phase) unless phase == 'closed'
+    return applied('remarcacao', phase, detail: 'Pelo áudio') if @analysis.text.match?(Rules::RESCHEDULE)
+    return skip('audio_sem_desistencia', phase) unless @analysis.text.match?(CANCEL) || closed_exit_signal?
+
+    closed_exit_outcome(phase)
+  end
+
   def audio_replies
     company_messages_after.where('messages.created_at <= ?', @message.created_at + AUDIO_REPLY_WINDOW)
                           .reorder(:created_at, :id).limit(AUDIO_REPLY_MESSAGES).to_a
@@ -187,6 +206,11 @@ class Rotta::AutomaticLabels::CaioDecision
     attachment = attachment_outcome(phase)
     return attachment if attachment
 
+    if phase == 'closed' && closed_exit_signal?
+      leaving = closed_exit_outcome(phase)
+      return leaving if leaving.apply? || @analysis.decline
+    end
+
     post = phase == 'post_quote'
     return applied('aceite', phase, source: 'contexto') if post && @analysis.acceptance && company_offered_to_advance?
 
@@ -205,6 +229,27 @@ class Rotta::AutomaticLabels::CaioDecision
     return ask_llm(phase, hint: nil) if @analysis.hint && @llm
 
     skip('sem_sinal_de_fechamento', phase, wait: waits_for_reply?(phase))
+  end
+
+  def closed_exit_signal?
+    @analysis.decline || @analysis.text.match?(CLOSED_EXIT)
+  end
+
+  # The words alone also show up in "já consegui o montador" or "devolver as
+  # chaves": the AI reads the context. When it cannot answer, Caio is called,
+  # because a cancellation nobody saw costs more than one extra alert.
+  def closed_exit_outcome(phase)
+    return applied('reclamacao', phase, detail: 'Cliente fechado pode estar desistindo') unless @llm
+
+    decision = @classifier.closed_exit_decision(llm_context(phase, nil))
+    if decision.alert? && decision.confidence >= CLOSED_EXIT_MIN_CONFIDENCE
+      return applied('reclamacao', phase, source: 'ia', confidence: decision.confidence,
+                                          detail: "Cliente fechado: #{decision.reason}".first(240))
+    end
+
+    skip('fechado_sem_desistencia', phase, detail: decision.reason, confidence: decision.confidence)
+  rescue Classifier::Error => e
+    applied('reclamacao', phase, detail: "Cliente fechado pode estar desistindo (IA indisponível: #{e.message})".first(240))
   end
 
   def post_quote_check(phase)

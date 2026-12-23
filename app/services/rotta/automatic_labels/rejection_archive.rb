@@ -102,6 +102,11 @@ class Rotta::AutomaticLabels::RejectionArchive
     skip('ia_indisponivel', 'erro' => e.message.first(240))
   end
 
+  # What the client said in a voice note; nil while its file is not synced.
+  def spoken_text
+    audio_file && transcript
+  end
+
   # How the negotiation stands before the message, for the AI: whether the
   # company already answered it with a discount or a final value. nil when
   # none of its last messages did.

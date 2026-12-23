@@ -8,6 +8,8 @@ class Rotta::AutomaticLabels::Processor
   UNANSWERED_MINUTES = 30
   # The assistant may answer an audio in several messages: wait for all of them.
   AUDIO_REVIEW_DELAY = 45.seconds
+  # A closed client's voice note is transcribed once its file is synced.
+  CLOSED_VOICE_DELAY = 25.seconds
   # A client who returns often sends several messages in a row: the assistant
   # gets them together.
   ARCHIVE_RESUME_DELAY = 15.seconds
@@ -31,6 +33,7 @@ class Rotta::AutomaticLabels::Processor
       apply_caio_attention
       apply_archive_ai_on
     end
+    schedule_closed_voice if @settings['caio_attention'] && client && !resumed
     schedule_rejection_archive if @settings['rejection_archive'] && client && !resumed
     schedule_route_decline_archive if @settings['rejection_archive'] && outgoing?
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
@@ -68,6 +71,24 @@ class Rotta::AutomaticLabels::Processor
     return apply_caio_outcome(outcome, 'caio_audio') if outcome.apply?
 
     record('caio_audio', 'skipped', nil, outcome.log_metadata)
+  end
+
+  # Runs for a closed client's voice note: giving up by voice must reach a
+  # person too, even with the assistant off.
+  def review_closed_voice
+    return unless @conversation && @account && @settings['caio_attention']
+    return if caio_label_present? || @conversation.rotta_archived?
+    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_closed_voice")
+
+    spoken = Rotta::AutomaticLabels::RejectionArchive.new(@message).spoken_text
+    return wait_for_closed_voice if spoken.nil?
+
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).closed_voice_outcome(spoken)
+    return apply_caio_outcome(outcome, 'caio_closed_voice') if outcome.apply?
+
+    record('caio_closed_voice', 'skipped', nil, outcome.log_metadata)
+  rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
+    record('caio_closed_voice', 'skipped', nil, 'reason' => 'transcricao_falhou', 'erro' => e.message.first(240))
   end
 
   # Runs ARCHIVE_RESUME_DELAY after an archived client went back to the
@@ -265,6 +286,21 @@ class Rotta::AutomaticLabels::Processor
     return if earlier_reply.exists?
 
     Rotta::CaioAudioReviewJob.set(wait: AUDIO_REVIEW_DELAY).perform_later(pending.message_id)
+  end
+
+  def schedule_closed_voice
+    return unless canonical_labels.intersect?(Rotta::AutomaticLabels::CaioDecision::CLOSED_STAGES)
+    return if caio_label_present? || !Rotta::AutomaticLabels::RejectionArchive.audio?(@message)
+
+    Rotta::ClosedVoiceReviewJob.set(wait: CLOSED_VOICE_DELAY).perform_later(@message.id)
+  end
+
+  # Not synced yet: looks again later and logs nothing, so the retry decides.
+  def wait_for_closed_voice
+    archive = Rotta::AutomaticLabels::RejectionArchive
+    return record('caio_closed_voice', 'skipped', nil, 'reason' => 'audio_sem_arquivo') if @message.created_at < archive::AUDIO_WAIT.ago
+
+    Rotta::ClosedVoiceReviewJob.set(wait: archive::AUDIO_RETRY).perform_later(@message.id)
   end
 
   # A message that reads as a final refusal: RejectionArchive reads the whole
