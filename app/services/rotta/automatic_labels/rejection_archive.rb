@@ -325,7 +325,7 @@ class Rotta::AutomaticLabels::RejectionArchive
   end
 
   def event_key
-    "#{@message.id}:#{KEY}"
+    "#{@message.id}:#{self.class::KEY}"
   end
 
   def skip(reason, metadata = {})
@@ -336,7 +336,7 @@ class Rotta::AutomaticLabels::RejectionArchive
   def record(status, metadata)
     RottaAutomaticLabelLog.create_with(
       account: @account, conversation: @conversation, message: @message,
-      automation_key: KEY, status: status, metadata: metadata
+      automation_key: self.class::KEY, status: status, metadata: metadata
     ).find_or_create_by!(account: @account, event_key: event_key)
   rescue ActiveRecord::RecordNotUnique
     nil

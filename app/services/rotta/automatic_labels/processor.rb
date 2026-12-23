@@ -32,6 +32,7 @@ class Rotta::AutomaticLabels::Processor
       apply_archive_ai_on
     end
     schedule_rejection_archive if @settings['rejection_archive'] && client && !resumed
+    schedule_route_decline_archive if @settings['rejection_archive'] && outgoing?
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
@@ -272,6 +273,14 @@ class Rotta::AutomaticLabels::Processor
     return unless Rotta::AutomaticLabels::RejectionArchive.candidate?(@message)
 
     Rotta::RejectionArchiveJob.set(wait: Rotta::AutomaticLabels::RejectionArchive::DELAY).perform_later(@message.id)
+  end
+
+  # The company said it does not serve the route (same city or too close):
+  # RouteDeclineArchive archives the client a little later.
+  def schedule_route_decline_archive
+    return unless Rotta::AutomaticLabels::RouteDeclineArchive.candidate?(@message)
+
+    Rotta::RouteDeclineArchiveJob.set(wait: Rotta::AutomaticLabels::RouteDeclineArchive::DELAY).perform_later(@message.id)
   end
 
   def schedule_unanswered_check
