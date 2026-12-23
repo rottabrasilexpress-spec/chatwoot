@@ -1,9 +1,11 @@
 <script setup>
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { onBeforeUnmount, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
 import { countPdfPages } from '../helpers/rottaMessageUi';
+import { drawsPdfInPage } from 'dashboard/helper/pdfViewer';
 import { rememberPdfPages } from './pdfPages.js';
+import PdfPages from './PdfPages.vue';
 
 // In-app PDF viewer (WhatsApp's document preview): a dark scrim, the file in
 // the browser's own PDF viewer, download and "open original".
@@ -18,6 +20,8 @@ const open = defineModel('open', { type: Boolean, default: false });
 const { t } = useI18n();
 const state = ref('idle');
 const previewSrc = ref('');
+// Set instead of previewSrc where the browser does not show a PDF in a page.
+const pagesFile = shallowRef(null);
 const closeButton = ref(null);
 let objectUrl = '';
 // Each load gets a token; closing or reopening bumps it and aborts the
@@ -36,6 +40,7 @@ const release = () => {
   if (objectUrl) URL.revokeObjectURL(objectUrl);
   objectUrl = '';
   previewSrc.value = '';
+  pagesFile.value = null;
 };
 
 const load = async () => {
@@ -64,10 +69,14 @@ const load = async () => {
       })
       .catch(() => {});
     release();
-    objectUrl = URL.createObjectURL(
-      new Blob([blob], { type: 'application/pdf' })
-    );
-    previewSrc.value = objectUrl;
+    if (drawsPdfInPage()) {
+      objectUrl = URL.createObjectURL(
+        new Blob([blob], { type: 'application/pdf' })
+      );
+      previewSrc.value = objectUrl;
+    } else {
+      pagesFile.value = blob;
+    }
     state.value = 'ready';
   } catch {
     if (isCurrent()) state.value = 'error';
@@ -162,8 +171,9 @@ onBeforeUnmount(() => {
           </button>
         </header>
         <div class="rotta-pdf__body">
+          <PdfPages v-if="pagesFile" :blob="pagesFile" />
           <iframe
-            v-if="state === 'ready'"
+            v-else-if="state === 'ready'"
             :src="previewSrc"
             :title="fileName"
             class="rotta-pdf__frame"

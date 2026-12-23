@@ -521,6 +521,9 @@
       "ERROR": "Could not load the preview of this PDF.",
       "RETRY": "Try again",
       "CLOSE": "Close preview",
+      "PAGE": "Page {number} of {total}",
+      "MORE_PAGES": "Showing {shown} of {total} pages. Download the file to see the rest.",
+      "PAGES_ERROR": "This PDF could not be shown here. Download the file to open it.",
       "OPEN_ORIGINAL": "Open original"
     },
     "AUDIO": {

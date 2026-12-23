@@ -99,6 +99,59 @@ describe('MessagesView', () => {
     });
   });
 
+  describe('when the end grows before the scroll is noticed', () => {
+    // The panel goes to the end; a photo or a link card opens in the same
+    // instant, and only then the browser tells about the scroll.
+    const open = ({ grew, movedTo }) => {
+      const frames = [];
+      vi.stubGlobal('requestAnimationFrame', callback => frames.push(callback));
+      const panel = {
+        scrollHeight: 1000,
+        clientHeight: 400,
+        top: 0,
+        get scrollTop() {
+          return this.top;
+        },
+        set scrollTop(value) {
+          this.top = Math.min(value, this.scrollHeight - this.clientHeight);
+        },
+      };
+      const context = {
+        conversationPanel: panel,
+        hasUserScrolled: false,
+        isLoadingPrevious: false,
+        jumpedAt: 0,
+        scrollFrameId: null,
+        $route: { query: {} },
+        $nextTick: callback => callback(),
+        ...MessagesView.methods,
+        fetchPreviousMessages: vi.fn(),
+      };
+      context.scrollToLatest();
+      panel.scrollHeight += grew;
+      if (movedTo !== undefined) panel.scrollTop = movedTo;
+      context.handleScroll({ target: panel });
+      frames.forEach(run => run());
+      context.keepLatestInView();
+      vi.unstubAllGlobals();
+      return {
+        hidden: panel.scrollHeight - panel.scrollTop - panel.clientHeight,
+        reading: context.hasUserScrolled,
+      };
+    };
+
+    it('still ends at the latest message', () => {
+      expect(open({ grew: 300 })).toEqual({ hidden: 0, reading: false });
+    });
+
+    it('leaves alone a person who scrolled up in that instant', () => {
+      expect(open({ grew: 300, movedTo: 200 })).toEqual({
+        hidden: 700,
+        reading: true,
+      });
+    });
+  });
+
   it('positions the message panel at its actual scroll end', () => {
     const panel = { scrollHeight: 2400, scrollTop: 300 };
     const context = {

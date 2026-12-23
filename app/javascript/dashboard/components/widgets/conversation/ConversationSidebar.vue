@@ -34,6 +34,9 @@ const activeTab = computed(() => {
 });
 
 const isNarrowScreen = computed(() => windowWidth.value <= 1180);
+// Below this the panel covers the conversation; from here up they fit side by
+// side, because the list has already left the screen.
+const isOverlay = computed(() => windowWidth.value < 960);
 
 // The contact opens as a large window by default, like a macOS inspector
 // window. From the window it can be pinned to the side, and from the side
@@ -302,7 +305,7 @@ const panelStyle = computed(() =>
 );
 
 const closeContactPanel = () => {
-  if (isNarrowScreen.value && uiSettings.value?.is_contact_sidebar_open) {
+  if (isOverlay.value && uiSettings.value?.is_contact_sidebar_open) {
     updateUISettings({
       is_contact_sidebar_open: false,
       is_copilot_panel_open: false,
@@ -926,7 +929,7 @@ const closeContactPanel = () => {
   outline: none;
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 959px) {
   .rotta-conversation-sidebar {
     position: fixed !important;
     inset-block: 0;

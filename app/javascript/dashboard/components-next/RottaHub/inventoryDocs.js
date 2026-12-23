@@ -2,13 +2,13 @@
 // ClickSign takes, and the files prepared in the browser before the hub reads
 // them (photos shrunk, PDFs rendered to images with their text layer).
 
+import { loadPdfjs } from 'dashboard/helper/pdfViewer';
+
 export const DOC_SLOTS = ['cnh', 'crlv', 'rntrc'];
 export const MAX_FILES = 3;
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const MAX_PDF_BYTES = 2 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2000;
-const PDFJS_VERSION = '3.11.174';
-const PDFJS_BASE = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
 
 export const SLOT_FIELDS = {
   cnh: [
@@ -134,25 +134,6 @@ const prepareImage = async file => {
     data: await blobToBase64(blob),
     size: blob.size,
   };
-};
-
-let pdfjsPromise = null;
-const loadPdfjs = () => {
-  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  pdfjsPromise ||= new Promise((resolve, reject) => {
-    const script = document.createElement('script');
-    script.src = `${PDFJS_BASE}/pdf.min.js`;
-    script.onload = () => {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = `${PDFJS_BASE}/pdf.worker.min.js`;
-      resolve(window.pdfjsLib);
-    };
-    script.onerror = () => {
-      pdfjsPromise = null;
-      reject(new Error('PDF_READER_UNAVAILABLE'));
-    };
-    document.head.append(script);
-  });
-  return pdfjsPromise;
 };
 
 // The same as the hub's own inventory tab: up to two pages rendered to JPEG

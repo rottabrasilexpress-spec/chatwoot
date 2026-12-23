@@ -106,6 +106,8 @@ export default {
       scrollFrameId: null,
       historyLoadPromise: null,
       jumpedAt: 0,
+      // Where the code last put the panel. Still there means nobody scrolled.
+      placedAt: null,
       stopWatchingSize: null,
     };
   },
@@ -458,6 +460,7 @@ export default {
 
       this.isProgrammaticScroll = true;
       this.conversationPanel.scrollTop = this.conversationPanel.scrollHeight;
+      this.placedAt = this.conversationPanel.scrollTop;
       this.hasNewMessages = false;
       this.newMessagesCount = 0;
       this.isAwayFromBottom = false;
@@ -564,6 +567,9 @@ export default {
                 this.conversationPanel.scrollHeight - this.heightBeforeLoad;
               this.conversationPanel.scrollTop =
                 this.scrollTopBeforeLoad + heightDifference;
+              if (isMessagePanelNearBottom(this.conversationPanel)) {
+                this.placedAt = this.conversationPanel.scrollTop;
+              }
               this.setScrollParams();
             }
 
@@ -640,7 +646,8 @@ export default {
         if (this.isProgrammaticScroll || this.isNearBottom()) {
           this.isProgrammaticScroll = false;
           this.hasUserScrolled = false;
-        } else {
+        } else if (scrollTop !== this.placedAt) {
+          // Otherwise the end grew before this frame: a photo, a link card.
           this.hasUserScrolled = true;
         }
         if (this.isNearBottom()) {

@@ -521,6 +521,9 @@
       "ERROR": "Não foi possível carregar a visualização deste PDF.",
       "RETRY": "Tentar de novo",
       "CLOSE": "Fechar visualização",
+      "PAGE": "Página {number} de {total}",
+      "MORE_PAGES": "Aqui aparecem {shown} de {total} páginas. Baixe o arquivo para ver o resto.",
+      "PAGES_ERROR": "Não foi possível mostrar este PDF aqui. Baixe o arquivo para abrir.",
       "OPEN_ORIGINAL": "Abrir original"
     },
     "AUDIO": {
