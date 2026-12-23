@@ -67,6 +67,7 @@ Rails.application.routes.draw do
           post 'rotta_calendar/moves/:id/undo', to: 'rotta_calendar#undo'
           post 'rotta_calendar/moves/:id/request', to: 'rotta_calendar#answer'
           post 'rotta_calendar/moves/:id/read', to: 'rotta_calendar#read'
+          get 'rotta_calendar/moves/:id/read', to: 'rotta_calendar#reading'
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
           get 'rotta_hub/reminder', to: 'rotta_hub#reminder'

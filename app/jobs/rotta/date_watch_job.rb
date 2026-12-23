@@ -8,7 +8,7 @@ class Rotta::DateWatchJob < ApplicationJob
   AUDIO_RETRY = 2.minutes
   KEY_PREFIX = 'rotta:date_watch:'.freeze
   KEY_TTL = 1.hour.to_i
-  AUTOMATIC = false
+  AUTOMATIC = true
   # "Pode", "fechado, obrigada": short answers to a day said just before.
   SHORT_ANSWER = 90
   RECENT_MESSAGES = 8

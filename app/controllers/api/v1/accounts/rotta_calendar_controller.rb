@@ -6,7 +6,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   NAMES_OF_KIND = %w[pickup delivery].freeze
   DATE_FIELDS = [:starts_on, :ends_on, :delivery_on].freeze
 
-  before_action :set_conversation, only: [:crew, :dates, :undo, :answer, :read]
+  before_action :set_conversation, only: [:crew, :dates, :undo, :answer, :read, :reading]
 
   def index
     today = RottaPickup.today
@@ -75,18 +75,23 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     render_move
   end
 
-  # "Conferir na conversa": the AI reads the last days again and, when it finds
-  # another day, leaves it as a suggestion. dry_run only tells what it found.
+  # "Ler a conversa": the AI reads the last days again and, when it finds
+  # another day, leaves it as a suggestion. It listens to the voice notes too,
+  # which takes longer than a request may: the screen comes back for the answer.
+  # dry_run only tells what it found.
   def read
-    since = (params[:days].presence || READ_DAYS).to_i.clamp(1, READ_DAYS).days.ago
-    dry_run = ActiveModel::Type::Boolean.new.cast(params[:dry_run])
-    result = Rotta::Calendar::DateWatch.new(@conversation).call(since: since, suggest: !dry_run, dry_run: dry_run)
-    return render json: result if dry_run
+    days = (params[:days].presence || READ_DAYS).to_i.clamp(1, READ_DAYS)
+    Rotta::MoveReadJob.start(@conversation, days: days, dry_run: ActiveModel::Type::Boolean.new.cast(params[:dry_run]) || false)
+    render json: { reading: true }, status: :accepted
+  end
 
-    @conversation.rotta_pickup&.broadcast_schedule_change if result[:decisions].present?
-    render_move(found: result[:decisions].to_a.size)
-  rescue Rotta::Calendar::DateReader::Error
-    refuse('A IA não respondeu agora. Tente de novo em instantes.', :bad_gateway)
+  def reading
+    result = Rotta::MoveReadJob.result(@conversation)
+    return render json: { reading: true }, status: :accepted if result && result['reading']
+    return refuse('A IA não respondeu agora. Tente de novo em instantes.', :bad_gateway) if result.nil? || result['error']
+    return render json: result if result['dry_run']
+
+    render_move(found: result['found'])
   end
 
   private

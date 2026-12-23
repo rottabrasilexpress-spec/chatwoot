@@ -2,6 +2,13 @@
 import ApiClient from './ApiClient';
 import { coalescedGet } from './coalescedGet';
 
+const READ_EVERY = 2000;
+const READ_LIMIT = 120000;
+const pause = ms =>
+  new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+
 // The calendar of pickups and deliveries. Every change answers with the whole
 // move again, so the screen never guesses.
 class RottaCalendarAPI extends ApiClient {
@@ -47,9 +54,22 @@ class RottaCalendarAPI extends ApiClient {
     });
   }
 
-  // The AI reads the last days of the conversation again.
-  read(id) {
-    return axios.post(`${this.url}/moves/${id}/read`, {});
+  // The AI reads the last days of the conversation again, in the background:
+  // with many voice notes it takes almost a minute.
+  async read(id) {
+    const url = `${this.url}/moves/${id}/read`;
+    await axios.post(url, {});
+    const limit = Date.now() + READ_LIMIT;
+    let response;
+    do {
+      // eslint-disable-next-line no-await-in-loop
+      await pause(READ_EVERY);
+      // eslint-disable-next-line no-await-in-loop
+      response = await axios.get(url);
+    } while (response.data.reading && Date.now() < limit);
+    if (!response.data.reading) return response;
+    const error = 'A leitura demorou demais. Tente de novo em instantes.';
+    throw Object.assign(new Error(error), { response: { data: { error } } });
   }
 }
 

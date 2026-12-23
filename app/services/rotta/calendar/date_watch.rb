@@ -8,7 +8,9 @@
 # range for the delivery, a "talvez" or a jump of weeks waits for one click.
 class Rotta::Calendar::DateWatch
   LABELS = [RottaPickup::CLOSED_LABEL, RottaPickup::FINISHED_LABEL].freeze
-  CONTEXT = 24
+  CONTEXT = 30
+  # Read again by hand: the whole period, not only the end of it.
+  LONG_CONTEXT = 100
   CONTEXT_WINDOW = 10.days
   # First reading of a move: only what has just been said is new.
   FIRST_READING = 20.minutes
@@ -16,6 +18,7 @@ class Rotta::Calendar::DateWatch
   EVIDENCE_MESSAGES = 12
   # Voice notes listened to in one reading, the newest first.
   AUDIOS = 8
+  LONG_AUDIOS = 24
   # A delivery may be late without anybody changing the calendar.
   AFTER_DELIVERY = 12.days
   WITHOUT_DELIVERY = 15.days
@@ -48,6 +51,10 @@ class Rotta::Calendar::DateWatch
   NOT_YET = /\b(nao|ainda|quase|sera|vai|vao|seria|pode|podem|consegue\w*|falta\w*|quando|se)\b/
   # "Já foi coletada, tá bom?" tells; "já foi coletada?" asks.
   POLITE_END = /[\s,.]+(?:ta bom|ta ok|ta|ok|beleza|blz|viu|combinado|tudo bem)\s*\?+\s*\z/
+  # WhatsApp replies arrive as "> quoted text", a line and "**Reply:**"; the
+  # quote of a voice note or photo is its raw data.
+  REPLY = /\A(?<quote>.*?)\n-{3,}\s*\*\*Reply:\*\*\s*(?<answer>.+)\z/m
+  RAW_MEDIA = /\{.*"(?:URL|directPath|mediaKey)".*/m
   PLACEHOLDER = /\A\[(?:audio|voice|image|document|file|video|sticker|ptt)[^\]]*\]\z/i
 
   class << self
@@ -75,11 +82,19 @@ class Rotta::Calendar::DateWatch
     end
 
     def text_of(message)
-      content = message.content.to_s.strip
+      content = answer_of(message.content.to_s.strip)
       return content if content.present? && !content.match?(PLACEHOLDER)
 
       spoken = Rotta::Calendar::AudioText.of(message)
       spoken.present? ? "#{AUDIO_MARK} #{spoken}" : ''
+    end
+
+    def answer_of(content)
+      reply = content.match(REPLY)
+      return content unless reply
+
+      quote = reply[:quote].gsub(/^\s*>\s?/, '').sub(RAW_MEDIA, '(mídia)').squish
+      "(em resposta a: “#{quote.truncate(160)}”) #{reply[:answer].strip}"
     end
 
     # Isabela and the system write through the same user as the team; ready-made
@@ -138,9 +153,11 @@ class Rotta::Calendar::DateWatch
   def load_messages
     since = CONTEXT_WINDOW.ago
     rows = @conversation.messages.where(private: false, message_type: %i[incoming outgoing]).where('created_at >= ?', since)
-                        .includes(:attachments, :sender).reorder(id: :desc).limit(CONTEXT).to_a
-    Rotta::Calendar::AudioText.listen(rows.select { |message| Rotta::Calendar::AudioText.pending?(message) }.first(AUDIOS))
-    @rows = rows.reverse.reject { |message| message.content_attributes.to_h['deleted'] }.index_by(&:id)
+                        .includes(:attachments, :sender).reorder(id: :desc).limit(@since ? LONG_CONTEXT : CONTEXT).to_a
+    waiting = rows.select { |message| Rotta::Calendar::AudioText.pending?(message) }
+    Rotta::Calendar::AudioText.listen(waiting.first(@since ? LONG_AUDIOS : AUDIOS))
+    # What was erased, or never left, was not said.
+    @rows = rows.reverse.reject { |message| message.content_attributes.to_h['deleted'] || (message.outgoing? && message.failed?) }.index_by(&:id)
     last_read = @plan.scanned_id
     @context = @rows.values.filter_map do |message|
       text = self.class.text_of(message)
@@ -191,15 +208,20 @@ class Rotta::Calendar::DateWatch
   # The last word about each day is the one that counts; the pickup goes first
   # because the delivery is measured from it.
   def decide_all(suggest)
-    events = @reader.read(agenda: agenda, messages: @context)
+    events = @reader.read(agenda: agenda, messages: @context).sort_by.with_index { |event, index| [event[:message_id], index] }
     decisions = %w[pickup delivery].filter_map do |kind|
-      events.select { |event| event[:kind] == kind }.filter_map { |event| decide(event) }.last.tap do |item|
+      final(events.select { |event| event[:kind] == kind }.filter_map { |event| decide(event) }).tap do |item|
         @new_pickup = item[:date] if item && kind == 'pickup' && item[:action] == 'change'
       end
     end
     # Read again by hand: older messages only suggest.
     decisions.each { |item| item.merge!(action: 'ask', reason: item[:done] ? 'feita' : 'conferir') if item[:action] == 'change' } if suggest
     decisions
+  end
+
+  # The team said it happened: "o montador vai sexta" does not undo that.
+  def final(items)
+    items.reverse.find { |item| item[:done] && item[:action] != 'ask' } || items.last
   end
 
   # nil when the reading is not backed by the messages; otherwise what to do:

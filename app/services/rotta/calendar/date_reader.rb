@@ -45,7 +45,8 @@ class Rotta::Calendar::DateReader
     ou "já passou". Enquanto o caminhão não carregou e não há pista, dia novo é da coleta. Depois que carregou (alguém
     disse, ou o dia já passou), dia novo é da ENTREGA, a não ser que falem que a coleta não aconteceu ou foi remarcada.
     Se ficou dúvida entre coleta e entrega, "kind_claro" é false. Vale sempre o que foi dito por último.
-    Texto que começa com "(áudio)" é a transcrição de uma mensagem de voz: nomes podem vir errados.
+    Texto que começa com "(áudio)" é a transcrição de uma mensagem de voz: nomes podem vir errados. "(em resposta a: …)"
+    mostra a mensagem antiga que a pessoa citou: o que ela disse agora vem depois do parêntese.
     Campos de cada item:
     - kind: "coleta" ou "entrega"; kind_claro: true ou false; status: "combinado", "proposta", "pedido" ou "feito";
     - date: AAAA-MM-DD, calculada a partir do dia em que a mensagem foi enviada ("amanhã", "sexta", "dia 9" é o próximo dia 9);

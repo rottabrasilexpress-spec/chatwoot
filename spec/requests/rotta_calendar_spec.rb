@@ -56,4 +56,15 @@ RSpec.describe 'Rotta calendar' do
     call(:post, "#{move_url}/request", kind: 'pickup', message_id: 7, accept: true)
     expect(response).to have_http_status(:conflict)
   end
+
+  it 'reads the conversation in the background and comes back for the answer' do
+    watch = instance_double(Rotta::Calendar::DateWatch, call: { status: 'lido', decisions: [{ kind: 'pickup' }] })
+    allow(Rotta::Calendar::DateWatch).to receive(:new).and_return(watch)
+
+    call(:post, "#{move_url}/read")
+    expect(response).to have_http_status(:accepted)
+    expect(call(:get, "#{move_url}/read")).to eq('reading' => true)
+    Rotta::MoveReadJob.perform_now(conversation.id, 10, false)
+    expect(call(:get, "#{move_url}/read")).to include('found' => 1, 'move' => include('id' => conversation.display_id))
+  end
 end
