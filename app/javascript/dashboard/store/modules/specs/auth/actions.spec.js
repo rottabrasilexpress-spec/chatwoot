@@ -141,20 +141,36 @@ describe('#actions', () => {
   });
 
   describe('#updateUISettings', () => {
-    it('sends correct actions if API is success', async () => {
+    it('sends the change and keeps what this tab shows', async () => {
+      // The answer brings what another tab or device changed in the meantime.
       axios.put.mockResolvedValue({
         data: {
           id: 1,
           name: 'John',
           availability_status: 'offline',
-          ui_settings: { is_contact_sidebar_open: true },
+          ui_settings: {
+            is_contact_sidebar_open: false,
+            conversation_display_type: 'expanded',
+            rotta_label_shortcuts: ['novo'],
+          },
         },
         headers: { expiry: 581842904 },
       });
+      const state = {
+        currentUser: {
+          ui_settings: {
+            is_contact_sidebar_open: false,
+            conversation_display_type: 'condensed',
+          },
+        },
+      };
       await actions.updateUISettings(
-        { commit, dispatch },
+        { commit, dispatch, state },
         { uiSettings: { is_contact_sidebar_open: false } }
       );
+      expect(axios.put).toHaveBeenCalledWith('/api/v1/profile', {
+        profile: { ui_settings_changes: { is_contact_sidebar_open: false } },
+      });
       expect(commit.mock.calls).toEqual([
         [
           types.SET_CURRENT_USER_UI_SETTINGS,
@@ -166,7 +182,11 @@ describe('#actions', () => {
             id: 1,
             name: 'John',
             availability_status: 'offline',
-            ui_settings: { is_contact_sidebar_open: true },
+            ui_settings: {
+              is_contact_sidebar_open: false,
+              conversation_display_type: 'condensed',
+              rotta_label_shortcuts: ['novo'],
+            },
           },
         ],
       ]);

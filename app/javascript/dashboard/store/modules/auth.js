@@ -154,7 +154,7 @@ export const actions = {
     }
   },
 
-  updateUISettings: async ({ commit }, params) => {
+  updateUISettings: async ({ commit, state: _state }, params) => {
     try {
       commit(types.SET_CURRENT_USER_UI_SETTINGS, params);
 
@@ -163,8 +163,16 @@ export const actions = {
       );
 
       if (!isImpersonating) {
-        const response = await authAPI.updateUISettings(params);
-        commit(types.SET_CURRENT_USER, response.data);
+        const { data } = await authAPI.updateUISettings(params);
+        // The answer also has what other tabs and devices changed. This tab
+        // keeps what it shows: a phone hides the list, a computer must not.
+        commit(types.SET_CURRENT_USER, {
+          ...data,
+          ui_settings: {
+            ...data.ui_settings,
+            ..._state.currentUser.ui_settings,
+          },
+        });
       }
     } catch (error) {
       // Ignore error

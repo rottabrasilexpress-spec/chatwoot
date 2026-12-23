@@ -1,5 +1,4 @@
 import { ref } from 'vue';
-import { LocalStorage } from 'shared/helpers/localStorage';
 import {
   useUISettings,
   DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
@@ -43,56 +42,19 @@ describe('useUISettings', () => {
     });
   });
 
-  it('updates UI settings correctly', () => {
+  it('sends only what changed, so another tab keeps its own choices', () => {
     const { updateUISettings } = useUISettings();
     updateUISettings({ enter_to_send_enabled: true });
     expect(mockDispatch).toHaveBeenCalledWith('updateUISettings', {
-      uiSettings: {
-        enter_to_send_enabled: true,
-        is_ct_labels_open: true,
-        conversation_sidebar_items_order:
-          DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
-        contact_sidebar_items_order: DEFAULT_CONTACT_SIDEBAR_ITEMS_ORDER,
-        editor_message_key: 'enter',
-        channel_email_quoted_reply_enabled: true,
-      },
+      uiSettings: { enter_to_send_enabled: true },
     });
-  });
-
-  it('keeps the colours picked in another tab when saving something else', () => {
-    getUISettingsMock.value = {
-      ...getUISettingsMock.value,
-      rotta_theme: 'atual',
-    };
-    LocalStorage.set('rotta_theme', 'noite');
-    LocalStorage.set('rotta_custom_colors', { side: 'mata' });
-    useUISettings().updateUISettings({ is_ct_labels_open: false });
-    expect(mockDispatch.mock.calls[0][1].uiSettings).toMatchObject({
-      is_ct_labels_open: false,
-      rotta_theme: 'noite',
-      rotta_custom_colors: { side: 'mata' },
-    });
-
-    useUISettings().updateUISettings({ rotta_theme: 'salvia' });
-    expect(mockDispatch.mock.calls[1][1].uiSettings.rotta_theme).toBe('salvia');
-
-    LocalStorage.clearAll();
-    const { rotta_theme: _, ...original } = getUISettingsMock.value;
-    getUISettingsMock.value = original;
   });
 
   it('toggles sidebar UI state correctly', () => {
     const { toggleSidebarUIState } = useUISettings();
     toggleSidebarUIState('is_ct_labels_open');
     expect(mockDispatch).toHaveBeenCalledWith('updateUISettings', {
-      uiSettings: {
-        is_ct_labels_open: false,
-        conversation_sidebar_items_order:
-          DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
-        contact_sidebar_items_order: DEFAULT_CONTACT_SIDEBAR_ITEMS_ORDER,
-        editor_message_key: 'enter',
-        channel_email_quoted_reply_enabled: true,
-      },
+      uiSettings: { is_ct_labels_open: false },
     });
   });
 
@@ -120,15 +82,7 @@ describe('useUISettings', () => {
     const { setSignatureFlagForInbox } = useUISettings();
     setSignatureFlagForInbox('email', true);
     expect(mockDispatch).toHaveBeenCalledWith('updateUISettings', {
-      uiSettings: {
-        is_ct_labels_open: true,
-        conversation_sidebar_items_order:
-          DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
-        contact_sidebar_items_order: DEFAULT_CONTACT_SIDEBAR_ITEMS_ORDER,
-        email_signature_enabled: true,
-        editor_message_key: 'enter',
-        channel_email_quoted_reply_enabled: true,
-      },
+      uiSettings: { email_signature_enabled: true },
     });
   });
 
@@ -141,14 +95,7 @@ describe('useUISettings', () => {
     const { setQuotedReplyFlagForInbox } = useUISettings();
     setQuotedReplyFlagForInbox('Channel::Email', false);
     expect(mockDispatch).toHaveBeenCalledWith('updateUISettings', {
-      uiSettings: {
-        is_ct_labels_open: true,
-        conversation_sidebar_items_order:
-          DEFAULT_CONVERSATION_SIDEBAR_ITEMS_ORDER,
-        contact_sidebar_items_order: DEFAULT_CONTACT_SIDEBAR_ITEMS_ORDER,
-        editor_message_key: 'enter',
-        channel_email_quoted_reply_enabled: false,
-      },
+      uiSettings: { channel_email_quoted_reply_enabled: false },
     });
   });
 

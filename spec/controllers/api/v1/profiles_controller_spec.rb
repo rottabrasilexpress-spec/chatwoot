@@ -197,6 +197,18 @@ RSpec.describe 'Profile API', type: :request do
         json_response = response.parsed_body
         expect(json_response['ui_settings']['is_contact_sidebar_open']).to be(false)
       end
+
+      it 'merges the changed ui settings with what another tab saved' do
+        agent.update!(ui_settings: { rotta_theme: 'noite', locale: 'pt_BR' })
+
+        put '/api/v1/profile',
+            params: { profile: { ui_settings_changes: { is_contact_sidebar_open: false, locale: nil } } },
+            headers: agent.create_new_auth_token,
+            as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(agent.reload.ui_settings).to eq('rotta_theme' => 'noite', 'locale' => nil, 'is_contact_sidebar_open' => false)
+      end
     end
 
     context 'when an authenticated user updates email' do

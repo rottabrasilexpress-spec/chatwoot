@@ -65,7 +65,7 @@ export default {
 
   updateUISettings({ uiSettings }) {
     return axios.put(endPoints('profileUpdate').url, {
-      profile: { ui_settings: uiSettings },
+      profile: { ui_settings_changes: uiSettings },
     });
   },
 

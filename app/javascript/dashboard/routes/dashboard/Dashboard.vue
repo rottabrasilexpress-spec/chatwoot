@@ -131,7 +131,9 @@ export default {
           });
         } else {
           this.updateUISettings({
-            conversation_display_type: this.previouslyUsedDisplayType,
+            // Always a value: without one, the phone's choice would stay saved.
+            conversation_display_type:
+              this.previouslyUsedDisplayType || LAYOUT_TYPES.CONDENSED,
           });
         }
       },

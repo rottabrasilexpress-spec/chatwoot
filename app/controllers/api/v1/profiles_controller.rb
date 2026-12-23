@@ -13,6 +13,7 @@ class Api::V1::ProfilesController < Api::BaseController
     @user.assign_attributes(profile_params)
     @user.custom_attributes.merge!(custom_attributes_params)
     @user.save!
+    merge_ui_settings_changes
   end
 
   def avatar
@@ -67,6 +68,16 @@ class Api::V1::ProfilesController < Api::BaseController
       :account_id,
       ui_settings: {}
     )
+  end
+
+  # The dashboard sends only the preferences that changed, so a tab left open
+  # for hours does not undo a choice made in another one. The lock keeps both of
+  # two changes that arrive together.
+  def merge_ui_settings_changes
+    changes = params.require(:profile).permit(ui_settings_changes: {})[:ui_settings_changes]
+    return if changes.blank?
+
+    @user.with_lock { @user.update!(ui_settings: (@user.ui_settings || {}).merge(changes.to_h)) }
   end
 
   def custom_attributes_params
