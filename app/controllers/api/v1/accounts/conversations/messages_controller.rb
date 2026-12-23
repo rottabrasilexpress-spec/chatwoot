@@ -185,10 +185,17 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
       lock_key = "rotta-uazapi-incoming:#{@conversation.account_id}:#{provider_id}"
       sql = ApplicationRecord.sanitize_sql_array(['SELECT pg_advisory_xact_lock(hashtext(?))', lock_key])
       ApplicationRecord.connection.execute(sql)
-      existing = @conversation.messages.find_by(source_id: source_ids.flat_map { |id| [id, "uazapi:#{id}"] })
-      existing ||= pending_uazapi_import_message(provider_id, source_ids)
+      # The send may be confirmed between the first two searches, and then
+      # neither finds it: look once more before building a second bubble.
+      existing = imported_uazapi_message(source_ids) || pending_uazapi_import_message(provider_id, source_ids) ||
+                 imported_uazapi_message(source_ids)
       existing || Messages::MessageBuilder.new(user, @conversation, params.merge(source_id: provider_id)).perform
     end
+  end
+
+  # Never the answer remembered from an equal search a moment ago.
+  def imported_uazapi_message(source_ids)
+    Message.uncached { @conversation.messages.find_by(source_id: source_ids.flat_map { |id| [id, "uazapi:#{id}"] }) }
   end
 
   def pending_uazapi_import_message(provider_id, source_ids)
