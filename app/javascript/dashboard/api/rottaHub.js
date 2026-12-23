@@ -17,6 +17,13 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // What is left on OpenRouter; refresh reads it again now.
+  aiCredits(refresh = false) {
+    return axios.get(`${this.url}/ai_credits`, {
+      params: refresh ? { refresh: true } : {},
+    });
+  }
+
   // When the last reminder of this document went out ({ at, agent } or null).
   lastReminder(contactId, envelopeId) {
     return axios.get(`${this.url}/reminder`, {

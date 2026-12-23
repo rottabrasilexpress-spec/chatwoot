@@ -47,11 +47,13 @@ import yearInReview from './yearInReview.json';
 
 import rottaPickup from './rottaPickup.json';
 import rottaTheme from './rottaTheme.json';
+import rottaCredits from './rottaCredits.json';
 import rottaHub from './rottaHub.json';
 
 export default {
   ...rottaPickup,
   ...rottaTheme,
+  ...rottaCredits,
   ...rottaHub,
   ...advancedFilters,
   ...agentBots,

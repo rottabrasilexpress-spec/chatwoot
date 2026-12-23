@@ -16,6 +16,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import RottaCredits from './RottaCredits.vue';
 import RottaThemePicker from './RottaThemePicker.vue';
 import WhatsAppAppIcon from './WhatsAppAppIcon.vue';
 import SidebarChangelogCard from './SidebarChangelogCard.vue';
@@ -786,9 +787,14 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
         "
       />
       <div
-        class="flex w-full pb-1"
-        :class="isEffectivelyCollapsed ? 'justify-center px-1' : 'px-2'"
+        class="flex flex-col w-full pb-1"
+        :class="isEffectivelyCollapsed ? 'items-center px-1' : 'px-2'"
       >
+        <RottaCredits
+          :is-collapsed="isEffectivelyCollapsed"
+          :is-mobile="isMobile"
+          :is-menu-open="isMobileSidebarOpen"
+        />
         <RottaThemePicker
           :is-collapsed="isEffectivelyCollapsed"
           :is-mobile="isMobile"

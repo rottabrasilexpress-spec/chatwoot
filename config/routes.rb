@@ -92,6 +92,7 @@ Rails.application.routes.draw do
           post 'rotta_hub/divergence_override', to: 'rotta_hub#divergence_override'
           get 'rotta_hub/closing_gaps', to: 'rotta_hub#closing_gaps'
           get 'rotta_hub/archived_cleanup', to: 'rotta_hub#archived_cleanup'
+          get 'rotta_hub/ai_credits', to: 'rotta_hub#ai_credits'
           get 'rotta_hub/link_preview/image', to: 'rotta_hub#link_preview_image'
           resource :calculator, only: [], controller: :calculator do
             post :calculate

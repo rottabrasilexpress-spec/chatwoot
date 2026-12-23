@@ -13,7 +13,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup]
+  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
   before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
@@ -391,6 +391,15 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: data
   rescue ActionController::ParameterMissing => e
     render json: { error: e.message }, status: :unprocessable_entity
+  end
+
+  # What is left on OpenRouter (Rotta::OpenRouterCredits). refresh=true is the
+  # "Atualizar" button.
+  def ai_credits
+    response.headers['Cache-Control'] = 'no-store'
+    render json: Rotta::OpenRouterCredits.new.call(force: ActiveModel::Type::Boolean.new.cast(params[:refresh]))
+  rescue Rotta::OpenRouterCredits::Error => e
+    render json: { error: e.message }, status: :bad_gateway
   end
 
   # Relatorio da limpeza diaria dos arquivados (so administradores): quem

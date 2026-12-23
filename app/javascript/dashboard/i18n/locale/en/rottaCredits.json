@@ -1,0 +1,36 @@
+{
+  "ROTTA_CREDITS": {
+    "LABEL": "Credits",
+    "TITLE": "OpenRouter credits",
+    "TRIGGER": "OpenRouter credits: {amount}. {status}",
+    "LOADING": "Checking",
+    "NONE": "No reading",
+    "LEVEL": {
+      "good": "Plenty left",
+      "medium": "Getting lower",
+      "low": "Running out, top up",
+      "empty": "The AI may be stopped"
+    },
+    "LASTS": "Lasts about {days} days at this pace",
+    "LASTS_ONE": "Lasts about 1 day at this pace",
+    "LASTS_LESS": "Lasts less than 1 day at this pace",
+    "LASTS_LONG": "Lasts more than 30 days at this pace",
+    "ESTIMATE": "The average shows after the first day. Until then the forecast uses US$ 4 per day.",
+    "TODAY": "Spent today",
+    "AVERAGE": "Average per day",
+    "LEGEND": {
+      "good": "7+ days",
+      "medium": "3 to 7 days",
+      "low": "Less than 3 days"
+    },
+    "LEGEND_TITLE": "What each colour means",
+    "UPDATED": "Updated at {time}",
+    "UPDATED_ON": "Updated on {date} at {time}",
+    "REFRESH": "Refresh",
+    "REFRESHING": "Refreshing",
+    "FAILED": "Could not refresh now. This is the last balance read.",
+    "FAILED_EMPTY": "Could not read the balance. Tap Refresh to try again.",
+    "ADD": "Add credits",
+    "DONE": "Done"
+  }
+}

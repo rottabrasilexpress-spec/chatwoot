@@ -1,0 +1,36 @@
+{
+  "ROTTA_CREDITS": {
+    "LABEL": "Créditos",
+    "TITLE": "Créditos da OpenRouter",
+    "TRIGGER": "Créditos da OpenRouter: {amount}. {status}",
+    "LOADING": "Consultando",
+    "NONE": "Sem leitura",
+    "LEVEL": {
+      "good": "Saldo tranquilo",
+      "medium": "Saldo intermediário",
+      "low": "Acabando, recarregue",
+      "empty": "A IA pode estar parada"
+    },
+    "LASTS": "Dura cerca de {days} dias no ritmo atual",
+    "LASTS_ONE": "Dura cerca de 1 dia no ritmo atual",
+    "LASTS_LESS": "Dura menos de 1 dia no ritmo atual",
+    "LASTS_LONG": "Dura mais de 30 dias no ritmo atual",
+    "ESTIMATE": "A média de gasto aparece depois do primeiro dia. Até lá, a previsão usa US$ 4 por dia.",
+    "TODAY": "Gasto hoje",
+    "AVERAGE": "Média por dia",
+    "LEGEND": {
+      "good": "7+ dias",
+      "medium": "3 a 7 dias",
+      "low": "Menos de 3 dias"
+    },
+    "LEGEND_TITLE": "O que cada cor quer dizer",
+    "UPDATED": "Atualizado às {time}",
+    "UPDATED_ON": "Atualizado em {date} às {time}",
+    "REFRESH": "Atualizar",
+    "REFRESHING": "Atualizando",
+    "FAILED": "Não consegui atualizar agora. Este é o último saldo lido.",
+    "FAILED_EMPTY": "Não consegui ler o saldo. Toque em Atualizar para tentar de novo.",
+    "ADD": "Adicionar créditos",
+    "DONE": "Pronto"
+  }
+}
