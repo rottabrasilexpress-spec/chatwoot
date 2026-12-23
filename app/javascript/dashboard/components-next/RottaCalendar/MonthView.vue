@@ -4,6 +4,11 @@ import { useElementSize } from '@vueuse/core';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import EventChip from './EventChip.vue';
 import {
+  holidayOf,
+  holidayShort,
+  holidayText,
+} from 'dashboard/helper/rottaHolidays';
+import {
   FILTERS,
   KINDS,
   WEEKDAYS,
@@ -35,28 +40,42 @@ const emit = defineEmits(['day', 'event', 'drop', 'shift']);
 const HEAD = 2.0625;
 const LINE = { tight: 1.6875, roomy: 1.9375 };
 const ROOMY_DAY = 200;
+const SNUG_DAY = 150;
+const PLACE_DAY = 250;
 const rem = () =>
   parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 const box = ref(null);
 const { width, height } = useElementSize(box);
 const roomy = computed(() => !props.compact && width.value / 7 >= ROOMY_DAY);
 
+const snug = computed(() => width.value / 7 < SNUG_DAY);
+
 const dayInfo = day => {
-  const list = eventsOn(props.events, day);
+  const all = eventsOn(props.events, day);
+  const list = all.filter(({ done }) => !done);
+  const holiday = holidayOf(day);
   const pickups = list.filter(({ kind }) => kind === 'pickup').length;
   const deliveries = list.length - pickups;
-  const helpers = list.some(event => FILTERS.helpers(event, props.today));
+  const waiting = list.some(
+    event =>
+      FILTERS.crew(event, props.today) || FILTERS.dates(event, props.today)
+  );
+  const over = all.length - list.length;
   const parts = [
     `${weekdayName(day)}, ${longDay(day, props.today)}`,
     pickups && plural(pickups, 'coleta', 'coletas'),
     deliveries && plural(deliveries, 'entrega', 'entregas'),
-    helpers && 'ajudantes a contratar',
+    over && plural(over, 'já feita', 'já feitas'),
+    waiting && 'com pendência',
+    holiday && holidayText(holiday),
   ];
   return {
     day,
     pickups,
     deliveries,
-    helpers,
+    over,
+    waiting,
+    holiday,
     outside: monthOf(day) !== props.month,
     label: parts.filter(Boolean).join(', '),
   };
@@ -71,6 +90,12 @@ const weeks = computed(() => {
     ...fitWeek(weekLines(props.events, days), Math.max(room, 1)),
   }));
 });
+
+const holidays = computed(() =>
+  weeks.value
+    .flatMap(({ days }) => days)
+    .filter(({ holiday, outside }) => holiday && !outside)
+);
 
 // The pickup and the delivery of the same client light up together.
 const hovered = ref(null);
@@ -210,6 +235,8 @@ const onTouchEnd = event => {
             'is-outside': info.outside,
             'is-today': info.day === today,
             'is-selected': info.day === selectedDay,
+            'is-holiday': info.holiday,
+            'is-off': info.holiday?.national,
             'is-target': drag && targetOf(drag.over) && info.day === drag.over,
           }"
           :data-day="info.day"
@@ -224,7 +251,17 @@ const onTouchEnd = event => {
             @keydown="onKey($event, info.day)"
           >
             <span class="cal-day__number">{{ dayNumber(info.day) }}</span>
-            <span class="cal-day__counts">
+            <span
+              v-if="info.holiday && !compact"
+              class="cal-day__holiday"
+              :title="holidayText(info.holiday)"
+            >
+              {{ snug ? holidayShort(info.holiday) : info.holiday.name }}
+            </span>
+            <span
+              v-if="compact || !snug || !info.holiday"
+              class="cal-day__counts"
+            >
               <span v-if="info.pickups" class="is-pickup">
                 <Icon v-if="!compact" :icon="KINDS.pickup.icon" />
                 {{ info.pickups }}
@@ -233,8 +270,12 @@ const onTouchEnd = event => {
                 <Icon v-if="!compact" :icon="KINDS.delivery.icon" />
                 {{ info.deliveries }}
               </span>
+              <span v-if="info.over && compact" class="is-over">
+                <Icon icon="i-lucide-x" />
+                <template v-if="info.over > 1">{{ info.over }}</template>
+              </span>
             </span>
-            <span v-if="compact && info.helpers" class="cal-day__alert" />
+            <span v-if="compact && info.waiting" class="cal-day__alert" />
           </button>
         </div>
         <div v-if="!compact" class="cal-week__lines">
@@ -246,6 +287,8 @@ const onTouchEnd = event => {
             :selected="segment.id === selectedId"
             :paired="segment.id === hovered && segment.id !== selectedId"
             :roomy="roomy"
+            :snug="snug"
+            :with-place="width / 7 >= PLACE_DAY"
             :class="{ 'is-lifted': drag?.event.key === segment.key }"
             :style="{
               gridColumn: `${segment.from + 1} / ${segment.to + 2}`,
@@ -273,6 +316,12 @@ const onTouchEnd = event => {
         </div>
       </div>
     </div>
+    <p v-if="compact && holidays.length" class="cal-month__off">
+      <span v-for="item in holidays" :key="item.day">
+        <b>{{ dayNumber(item.day) }}</b>
+        {{ item.holiday.name }}
+      </span>
+    </p>
     <Teleport to="body">
       <div
         v-if="drag"
@@ -348,7 +397,7 @@ const onTouchEnd = event => {
 /* Weekends a shade deeper, as in the calendars of the Mac. */
 .cal-day:first-child,
 .cal-day:last-of-type:nth-child(7) {
-  background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.025);
+  background: rgb(var(--c-ink-rgb) / 0.025);
 }
 
 .cal-day__button {
@@ -393,6 +442,27 @@ const onTouchEnd = event => {
 .cal-day.is-outside .cal-day__number {
   color: var(--f-ink-3);
   opacity: 0.75;
+}
+
+.cal-day__holiday {
+  flex: 1;
+  min-width: 0;
+  margin: 0 0.125rem;
+  overflow: hidden;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  line-height: 1.5rem;
+  color: var(--c-holiday);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-day.is-holiday .cal-day__number {
+  color: var(--c-holiday);
+}
+
+.cal-day.is-off.is-off {
+  background: var(--c-holiday-soft);
 }
 
 .cal-day.is-today .cal-day__number {
@@ -509,15 +579,44 @@ const onTouchEnd = event => {
   margin-top: 0.0625rem;
 }
 
-.is-compact .cal-day__counts span {
+.is-compact .cal-day__counts > span {
   justify-content: center;
   min-width: 1.0625rem;
   height: 1.0625rem;
   padding: 0 0.25rem;
   font-size: var(--t-2xs);
   font-weight: 700;
+  color: color-mix(in srgb, var(--k), var(--f-ink) 20%);
   background: var(--k-soft);
   border-radius: 999px;
+}
+
+.is-compact .cal-day__counts .is-over {
+  color: var(--f-ink-2);
+  background: var(--c-over);
+}
+
+.is-compact .is-over > :first-child {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+/* The days are too narrow for the names. */
+.cal-month__off {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.875rem;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: var(--t-xs);
+  line-height: 1.5;
+  color: var(--f-ink-2);
+  border-top: 0.5px solid var(--f-line);
+}
+
+.cal-month__off b {
+  font-weight: 650;
+  color: var(--c-holiday);
 }
 
 .cal-day__alert {
@@ -532,7 +631,7 @@ const onTouchEnd = event => {
 
 @media (hover: hover) and (pointer: fine) {
   .cal-day:not(.is-selected) .cal-day__button:hover {
-    background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.035);
+    background: rgb(var(--c-ink-rgb) / 0.035);
   }
 
   .cal-more:hover {

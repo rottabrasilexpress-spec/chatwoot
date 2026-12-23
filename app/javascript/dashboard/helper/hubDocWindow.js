@@ -14,6 +14,8 @@ export const hubDocWindow = reactive({
   conversationId: null,
   freightId: '',
   docKey: 'contract',
+  // Days known by who opened it, for a client without a freight on the hub.
+  dates: {},
   // Label "Clientes Fechados" where the window was opened from.
   closed: false,
   // Changes on every opening, even of the same document.
@@ -27,6 +29,7 @@ export const openHubDoc = ({
   freightId = '',
   docKey = 'contract',
   closed = false,
+  dates = {},
 } = {}) => {
   if (!contactId) return;
   Object.assign(hubDocWindow, {
@@ -38,6 +41,7 @@ export const openHubDoc = ({
     freightId: freightId || '',
     docKey: docKey || 'contract',
     closed,
+    dates,
     request: hubDocWindow.request + 1,
   });
 };

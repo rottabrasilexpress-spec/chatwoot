@@ -3,7 +3,9 @@ import { computed, ref } from 'vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import EventRow from './EventRow.vue';
 import NeedRow from './NeedRow.vue';
+import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useCalendarActions } from './actions';
+import { holidayOf, holidayText } from 'dashboard/helper/rottaHolidays';
 import {
   allNeeds,
   eventsOn,
@@ -22,9 +24,13 @@ const props = defineProps({
   moves: { type: Array, required: true },
 });
 
-const NEEDS_SHOWN = 4;
+const NEEDS_SHOWN = 5;
 const { today, open } = useCalendarActions();
 const list = computed(() => eventsOn(props.events, props.day));
+const holiday = computed(() => holidayOf(props.day));
+const working = computed(
+  () => props.day >= today.value && list.value.some(({ done }) => !done)
+);
 const road = computed(() => onTheRoad(props.moves, props.day));
 const summary = computed(() => {
   const pickups = list.value.filter(({ kind }) => kind === 'pickup').length;
@@ -49,6 +55,15 @@ const shownNeeds = computed(() =>
     <header class="cal-dayp__head">
       <h2>{{ weekdayName(day) }}</h2>
       <p>{{ longDay(day, today) }}, {{ relativeDay(day, today) }}</p>
+      <p v-if="holiday" class="cal-dayp__holiday">
+        <Icon icon="i-lucide-party-popper" />
+        <span>
+          <b>{{ holidayText(holiday) }}</b>
+          <template v-if="working">
+            Confirme se o motorista, a equipe e o prédio trabalham neste dia.
+          </template>
+        </span>
+      </p>
     </header>
 
     <section v-if="list.length" class="cal-group" :aria-label="summary">
@@ -117,6 +132,31 @@ const shownNeeds = computed(() =>
   color: var(--f-ink-2);
 }
 
+.cal-dayp__head .cal-dayp__holiday {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  margin-top: 0.625rem;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--f-ink);
+  background: var(--c-holiday-soft);
+  border-radius: 0.875rem;
+}
+
+.cal-dayp__holiday > :first-child {
+  flex-shrink: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--c-holiday);
+}
+
+.cal-dayp__holiday b {
+  display: block;
+  font-weight: 600;
+  color: var(--c-holiday);
+}
+
 .cal-dayp__empty {
   padding: 1rem;
   margin: 0;
@@ -150,7 +190,7 @@ const shownNeeds = computed(() =>
 }
 
 .cal-group__list {
-  padding: 0.125rem 0;
+  padding: 0;
   margin: 0;
   background: var(--f-card);
   border-radius: 1rem;

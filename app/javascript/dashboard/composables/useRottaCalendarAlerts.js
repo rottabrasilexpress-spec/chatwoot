@@ -6,7 +6,7 @@ import { shortPlace } from 'dashboard/helper/rottaRoute';
 const REFRESH_MS = 5 * 60 * 1000;
 const EMPTY = { waiting: 0, rows: [], day: '' };
 
-// Helpers still to be hired for the next days. The sidebar number and the
+// Helpers and fitters still to be hired for the next days. The sidebar number and the
 // pop-up read the same answer, asked once for both.
 const alerts = shallowRef(EMPTY);
 const screens = new Set();
@@ -47,7 +47,8 @@ const stop = () => {
 
 const without = item => {
   const rows = alerts.value.rows.filter(
-    row => row.id !== item.id || row.place !== item.place
+    row =>
+      row.id !== item.id || row.place !== item.place || row.role !== item.role
   );
   return { ...alerts.value, rows };
 };
@@ -79,7 +80,7 @@ export const useRottaCalendarAlerts = accountId => {
     rows: computed(() => alerts.value.rows),
     refresh,
     hire: async (row, hired = true) => {
-      const { data } = await api.crew(row.id, row.place, hired);
+      const { data } = await api.crew(row.id, row, hired);
       return data.move;
     },
     forget: row => {

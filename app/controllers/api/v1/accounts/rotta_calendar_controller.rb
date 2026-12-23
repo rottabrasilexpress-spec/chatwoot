@@ -8,7 +8,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
 
   rescue_from RottaMovePlan::Unavailable, with: :record_unavailable
 
-  before_action :set_conversation, only: [:crew, :dates, :undo, :answer, :read, :reading]
+  before_action :set_conversation, only: [:crew, :done, :dates, :undo, :answer, :read, :reading]
 
   def index
     today = RottaPickup.today
@@ -22,20 +22,38 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   end
 
   def later
-    helper_alerts.later!(Array(params.permit(items: [:id, :place, :days])[:items]))
+    helper_alerts.later!(Array(params.permit(items: [:id, :place, :role, :days])[:items]))
     head :no_content
   end
 
-  # "Já contratei" (or taking it back) for the helpers of one place.
+  # "Já contratei" (or taking it back) for the helpers of one place, or for who
+  # takes the furniture apart and puts it together there.
   def crew
-    place = params[:place].to_s
-    count = place_count(place)
-    return refuse('Este cliente não tem ajudantes nesse local.') unless count&.positive?
+    key, needed = needed_at(params[:place].to_s)
+    return refuse('Este cliente não tem ajudantes nem montagem nesse local.') if needed.blank?
 
-    hired = { 'count' => count, 'by' => current_user.name, 'by_id' => current_user.id, 'at' => Time.current.iso8601 }
+    hired = needed.merge('by' => current_user.name, 'by_id' => current_user.id, 'at' => Time.current.iso8601)
     RottaMovePlan.for(@conversation).change! do |plan|
-      { helpers: hired? ? plan.helpers.merge(place => hired) : plan.helpers.except(place) }
+      { helpers: hired? ? plan.helpers.merge(key => hired) : plan.helpers.except(key) }
     end
+    @conversation.rotta_pickup&.broadcast_schedule_change
+    render_move
+  end
+
+  # "Já foi coletado", "Já foi entregue", or taking it back. When the calendar
+  # had a later day it happened today, and the date changes with it.
+  def done
+    kind = params[:kind].to_s
+    card = on_calendar? ? moves.card(@conversation) : nil
+    day = card&.dig({ 'pickup' => :starts_on, 'delivery' => :delivery_on }[kind])
+    return refuse('Este cliente está sem essa data no calendário.') if day.nil?
+    return take_back(kind) unless ActiveModel::Type::Boolean.new.cast(params[:done])
+
+    today = RottaPickup.today
+    return refuse('A coleta está para depois de hoje. Mude a data dela primeiro.') if kind == 'delivery' && card[:starts_on] > today
+
+    happened_today(kind) if day > today
+    RottaMovePlan.for(@conversation).mark_done!(kind => [day, today].min)
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
   end
@@ -114,10 +132,27 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     @conversation.label_list.intersect?(Rotta::Calendar::Moves::LABELS)
   end
 
-  def place_count(place)
+  # What the move needs in that place, under the key it is kept with.
+  def needed_at(place)
     return unless RottaMovePlan::PLACES.include?(place) && on_calendar?
 
-    moves.card(@conversation)&.dig(:helpers, place, :count)
+    card = moves.card(@conversation)
+    if params[:role] == 'fitter'
+      items = card&.dig(:fitters, place, :items)
+      return [Rotta::Calendar::Fitters.key(place), items.present? ? { 'items' => items } : nil]
+    end
+    count = card&.dig(:helpers, place, :count)
+    [place, count&.positive? ? { 'count' => count } : nil]
+  end
+
+  def happened_today(kind)
+    Rotta::Calendar::DateChange.new(@conversation).apply!({ kind => [RottaPickup.today] }, origin: { source: 'person', by: current_user.name, done: true })
+  end
+
+  def take_back(kind)
+    RottaMovePlan.for(@conversation).change! { |plan| { watch: plan.watch.merge('done' => plan.watch['done'].to_h.except(kind)) } }
+    @conversation.rotta_pickup&.broadcast_schedule_change
+    render_move
   end
 
   def hired?

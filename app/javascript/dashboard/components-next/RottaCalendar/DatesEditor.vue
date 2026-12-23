@@ -13,6 +13,7 @@ import {
   shortDay,
   weekdayName,
 } from 'dashboard/helper/rottaCalendar';
+import { holidayOf, holidayText } from 'dashboard/helper/rottaHolidays';
 
 // Pickup (one day or a window) and delivery on a small calendar: choose what
 // to change, touch the day, save.
@@ -61,6 +62,15 @@ const problem = computed(() => {
     return 'A entrega está antes da coleta. Escolha outro dia para uma delas.';
   return '';
 });
+// Worth knowing before promising the day; it never stops anybody.
+const holidays = computed(() =>
+  FIELDS.map(({ key, label }) => ({ label, day: dates[key] }))
+    .filter(({ day }) => day && holidayOf(day))
+    .map(
+      ({ label, day }) =>
+        `${label} em ${shortDay(day)}: ${holidayText(holidayOf(day))}.`
+    )
+);
 const changed = computed(
   () =>
     dates.pickup !== (props.move.starts_on || '') ||
@@ -72,6 +82,7 @@ const dayClass = day => ({
   'is-today': day === today.value,
   'is-pickup': day >= dates.pickup && day <= lastPickup.value && dates.pickup,
   'is-delivery': day === dates.delivery,
+  'is-holiday': holidayOf(day),
   'is-road': dates.delivery && day > lastPickup.value && day < dates.delivery,
 });
 const describe = day => {
@@ -80,6 +91,7 @@ const describe = day => {
     `${weekdayName(day)}, ${longDay(day, today.value)}`,
     marks['is-pickup'] && 'coleta',
     marks['is-delivery'] && 'entrega',
+    marks['is-holiday'] && holidayText(marks['is-holiday']),
   ]
     .filter(Boolean)
     .join(', ');
@@ -159,6 +171,7 @@ const save = async () => {
           type="button"
           :class="dayClass(day)"
           :aria-label="describe(day)"
+          :title="holidayOf(day) ? holidayText(holidayOf(day)) : null"
           @click="pick(day)"
         >
           {{ dayNumber(day) }}
@@ -167,6 +180,9 @@ const save = async () => {
     </div>
 
     <p v-if="problem" class="cal-edit__problem" role="alert">{{ problem }}</p>
+    <p v-for="text in holidays" :key="text" class="cal-edit__holiday">
+      <Icon icon="i-lucide-party-popper" />{{ text }}
+    </p>
     <div class="cal-edit__actions">
       <button type="button" class="fin-btn" @click="emit('close')">
         Cancelar
@@ -184,6 +200,27 @@ const save = async () => {
 </template>
 
 <style scoped>
+.cal-edit__holiday {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  margin: 0.5rem 0 0;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-holiday);
+}
+
+.cal-edit__holiday > :first-child {
+  flex-shrink: 0;
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.cal-edit__grid button.is-holiday:not(.is-pickup, .is-delivery) {
+  font-weight: 700;
+  color: var(--c-holiday);
+}
+
 .cal-edit__fields {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

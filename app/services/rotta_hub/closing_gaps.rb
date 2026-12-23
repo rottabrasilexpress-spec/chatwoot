@@ -6,7 +6,7 @@ module RottaHub
   class ClosingGaps
     MARKS = /\A(?:[\s\u2705\u274C\u2714\u2716\u2611\u274E•*·-]|\uFE0F)+/u
     GENERIC = /\A(?:os |as |uns |umas )?(?:m[óo]veis|tudo|todos|todas|alguns|algumas|coisas|itens|o que (?:precisar|for preciso)|a definir|quais|v[áa]rios)\b/i
-    PENDING = /a definir|ainda n[ãa]o (?:disse|informou|falou)|n[ãa]o informad|pendente|a confirmar|n[ãa]o especificad/i
+    PENDING = /a definir|ainda n(?:ã|a)o (?:disse|informou|falou)|n(?:ã|a)o informad|pendente|a confirmar|n(?:ã|a)o especificad/i
     SERVICES = { 'disassembly_items' => 'DESMONTAGEM na origem', 'assembly_items' => 'MONTAGEM no destino' }.freeze
 
     def initialize(conversation)
@@ -44,7 +44,7 @@ module RottaHub
       return if text.empty?
 
       first = text.lines.first.to_s.sub(MARKS, '').strip
-      return if first.match?(/\A(?:n[ãa]o|nenhum|nenhuma|nada)\b/i)
+      return if first.match?(/\A(?:n(?:ã|a)o|nenhum|nenhuma|nada)\b/i)
 
       pieces = furniture(text)
       return unless pieces.empty? || text.match?(PENDING)
@@ -58,7 +58,7 @@ module RottaHub
       text.lines.flat_map do |raw|
         line = raw.sub(/\A[\s•*-]*/, '').sub(MARKS, '').strip
         line = line.sub(/\Asim\b[\s:→>–—-]*/i, '')
-        next [] if line.empty? || line.match?(/\An[ãa]o precisa/i)
+        next [] if line.empty? || line.match?(/\An(?:ã|a)o precisa/i)
 
         line.split(/\s*[,;]\s*|\s+e\s+(?=\D)/i)
       end.map { |piece| piece.gsub(/\(.*?\)/, '').sub(/\A\[\d+\]\s*/, '').strip }

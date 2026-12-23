@@ -33,7 +33,7 @@ import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
 import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
-import { isRottaTourActive } from './components-next/RottaTour/tourConfig';
+import { hasNews } from './components-next/RottaNews/newsConfig';
 
 export default {
   name: 'App',
@@ -51,8 +51,8 @@ export default {
     CaioAttentionAlertHost,
     RottaLabelToastHost,
     RottaMailToastHost,
-    RottaUpdateTour: defineAsyncComponent(
-      () => import('./components-next/RottaTour/RottaUpdateTour.vue')
+    RottaNewsTour: defineAsyncComponent(
+      () => import('./components-next/RottaNews/RottaNewsTour.vue')
     ),
     RouteMapWindow: defineAsyncComponent(
       () => import('./components-next/RottaMap/RouteMapWindow.vue')
@@ -100,8 +100,9 @@ export default {
       currentUser: 'getCurrentUser',
       authUIFlags: 'getAuthUIFlags',
     }),
-    showRottaTour() {
-      return isRottaTourActive(this.uiSettings);
+    // Once the person is known: before that the settings are empty.
+    showRottaNews() {
+      return Boolean(this.currentUser?.id) && hasNews(this.uiSettings);
     },
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
@@ -212,8 +213,8 @@ export default {
     <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
     <PaymentWindow v-if="currentAccountId && paymentWindow.open" />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
-    <RottaUpdateTour
-      v-if="currentAccountId && hideOnOnboardingView && showRottaTour"
+    <RottaNewsTour
+      v-if="currentAccountId && hideOnOnboardingView && showRottaNews"
     />
   </div>
   <LoadingState v-else />

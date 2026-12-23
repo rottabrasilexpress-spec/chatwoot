@@ -74,6 +74,25 @@ const target = computed(() => ({
 }));
 const isClient = computed(() => paymentWindow.view === 'client');
 
+// Outside the conversation (calendar, notices) nobody has loaded this client
+// yet; what is already on screen stays while the newest payments come.
+const loadingContact = ref(false);
+const contactFailed = ref(false);
+const loadContact = async () => {
+  const id = paymentWindow.contactId;
+  if (!id) return;
+  loadingContact.value = true;
+  contactFailed.value = false;
+  try {
+    await store.dispatch('contacts/show', { id });
+  } catch {
+    if (paymentWindow.contactId === id) contactFailed.value = true;
+  } finally {
+    if (paymentWindow.contactId === id) loadingContact.value = false;
+  }
+};
+watch(() => paymentWindow.contactId, loadContact, { immediate: true });
+
 const { busy, finance, financeError, load, save } = usePaymentActions(target);
 watch(() => `${target.value.contactId}|${target.value.freightId}`, load, {
   immediate: true,
@@ -357,9 +376,19 @@ const freightLabel = item =>
               </div>
             </div>
           </template>
+          <p v-else-if="loadingContact" class="fin-window__empty" role="status">
+            Carregando os pagamentos…
+          </p>
+          <div v-else-if="contactFailed" class="fin-window__empty" role="alert">
+            <p>Não deu para carregar os pagamentos. Confira a internet.</p>
+            <button type="button" class="fin-btn is-main" @click="loadContact">
+              Tentar de novo
+            </button>
+          </div>
           <p v-else class="fin-window__empty">
-            Os pagamentos aparecem aqui depois que o contrato for assinado e o
-            valor do frete estiver no hub.
+            {{ contact.name || 'Este cliente' }} ainda não tem pagamentos no
+            hub. Eles aparecem aqui quando o contrato for feito com o valor do
+            frete.
           </p>
         </div>
         <template v-if="!filled">

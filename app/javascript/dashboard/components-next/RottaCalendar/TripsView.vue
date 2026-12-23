@@ -5,11 +5,12 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import {
   WEEKDAYS,
   addDays,
-  crewState,
   dateRange,
   dayNumber,
   diffDays,
+  isOver,
   lastDay,
+  pendingCrew,
   plural,
   shortDay,
   tripBars,
@@ -17,6 +18,7 @@ import {
   tripStatus,
   weekday,
 } from 'dashboard/helper/rottaCalendar';
+import { holidayOf, holidayText } from 'dashboard/helper/rottaHolidays';
 
 // Every trip of the month on its own line, from the truck to the box.
 const props = defineProps({
@@ -34,17 +36,21 @@ const last = computed(() => lastDay(props.month));
 const days = computed(() =>
   Array.from({ length: diffDays(first.value, last.value) + 1 }, (_, index) => {
     const day = addDays(first.value, index);
-    return { day, week: weekday(day) };
+    const holiday = holidayOf(day);
+    return { day, week: weekday(day), holiday };
   })
 );
-const waiting = move =>
-  ['origin', 'destination'].reduce(
-    (sum, place) =>
-      crewState(move, place, props.today) === 'pending'
-        ? sum + move.helpers[place].count
-        : sum,
-    0
+// Which roles are still missing, whatever the place.
+const waiting = move => {
+  const missing = ['pickup', 'delivery'].flatMap(kind =>
+    pendingCrew({ move, kind }, props.today)
   );
+  return [...new Map(missing.map(crew => [crew.role, crew])).values()];
+};
+// The X goes from the truck to the box.
+const span = bars => ({
+  gridColumn: `${bars[0].from + 1} / ${bars[bars.length - 1].to + 2}`,
+});
 const trips = computed(() =>
   props.moves
     .map(move => ({
@@ -52,6 +58,7 @@ const trips = computed(() =>
       bars: tripBars(move, first.value, last.value),
       status: tripStatus(move, props.today),
       progress: tripProgress(move, props.today),
+      over: isOver(move),
       waiting: waiting(move),
       route: [move.origin, move.destination].filter(Boolean).join(' → '),
     }))
@@ -64,9 +71,9 @@ const trips = computed(() =>
 );
 // The trips still to happen come first; the finished ones close the list.
 const groups = computed(() => {
-  const over = trips.value.filter(({ status }) => status.key === 'done');
-  const open = trips.value.filter(({ status }) => status.key !== 'done');
-  if (!open.length || !over.length) return [{ key: 'all', list: trips.value }];
+  const over = trips.value.filter(trip => trip.over);
+  const open = trips.value.filter(trip => !trip.over);
+  if (!over.length) return [{ key: 'all', list: open }];
   return [
     { key: 'open', list: open },
     {
@@ -76,68 +83,88 @@ const groups = computed(() => {
     },
   ];
 });
-const label = ({ move, status }) =>
+const label = ({ move, status, waiting: missing }) =>
   [
     move.name,
     `coleta ${dateRange(move.starts_on, move.ends_on, props.today)}`,
     `entrega ${dateRange(move.delivery_on, null, props.today)}`,
     status.text,
-  ].join(', ');
+    missing.length && 'falta contratar',
+  ]
+    .filter(Boolean)
+    .join(', ');
 </script>
 
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <template>
   <ul v-if="compact" class="cal-cards">
-    <li v-for="trip in groups.flatMap(({ list }) => list)" :key="trip.move.id">
-      <button
-        type="button"
-        class="cal-card"
-        :class="{ 'is-selected': trip.move.id === selectedId }"
-        @click="emit('move', trip.move.id)"
-      >
-        <span class="cal-card__who">
-          <Avatar
-            :name="trip.move.name"
-            :src="trip.move.photo || ''"
-            :size="40"
-            rounded-full
-          />
-          <span>
-            <b>{{ trip.move.name }}</b>
-            <span :class="{ 'is-amber': trip.status.key === 'open' }">
-              {{ trip.status.text }}
+    <template v-for="{ key, title, list } in groups" :key="key">
+      <li v-if="title" class="cal-cards__group">{{ title }}</li>
+      <li v-for="trip in list" :key="trip.move.id">
+        <button
+          type="button"
+          class="cal-card"
+          :class="{
+            'is-selected': trip.move.id === selectedId,
+            'is-done cal-x': trip.over,
+          }"
+          @click="emit('move', trip.move.id)"
+        >
+          <span class="cal-card__who">
+            <Avatar
+              :name="trip.move.name"
+              :src="trip.move.photo || ''"
+              :size="40"
+              rounded-full
+            />
+            <span>
+              <b>{{ trip.move.name }}</b>
+              <span
+                :class="{
+                  'is-amber': ['open', 'late'].includes(trip.status.key),
+                }"
+              >
+                {{ trip.status.text }}
+              </span>
+            </span>
+            <span v-if="trip.waiting.length" class="cal-pill is-amber">
+              <Icon
+                v-for="crew in trip.waiting"
+                :key="crew.role"
+                :icon="crew.icon"
+              />
+              Contratar
             </span>
           </span>
-          <span v-if="trip.waiting" class="cal-pill is-amber">
-            <Icon icon="i-lucide-user-round-plus" />{{ trip.waiting }}
+          <span
+            class="cal-card__road"
+            :class="{ 'is-open': !trip.move.delivery_on }"
+            :style="{ '--done': trip.progress }"
+            aria-hidden="true"
+          >
+            <span class="cal-tile is-pickup"
+              ><Icon icon="i-lucide-truck"
+            /></span>
+            <i />
+            <span class="cal-tile is-delivery">
+              <Icon icon="i-lucide-package-check" />
+            </span>
           </span>
-        </span>
-        <span
-          class="cal-card__road"
-          :class="{ 'is-open': !trip.move.delivery_on }"
-          :style="{ '--done': trip.progress }"
-          aria-hidden="true"
-        >
-          <span class="cal-tile is-pickup"><Icon icon="i-lucide-truck" /></span>
-          <i />
-          <span class="cal-tile is-delivery">
-            <Icon icon="i-lucide-package-check" />
+          <span class="cal-card__ends">
+            <span class="is-pickup">
+              <b>
+                {{ dateRange(trip.move.starts_on, trip.move.ends_on, today) }}
+              </b>
+              {{ trip.move.origin || 'Origem não informada' }}
+            </span>
+            <span class="is-delivery">
+              <b>{{ dateRange(trip.move.delivery_on, null, today) }}</b>
+              {{ trip.move.destination || 'Destino não informado' }}
+            </span>
           </span>
-        </span>
-        <span class="cal-card__ends">
-          <span class="is-pickup">
-            <b>
-              {{ dateRange(trip.move.starts_on, trip.move.ends_on, today) }}
-            </b>
-            {{ trip.move.origin || 'Origem não informada' }}
-          </span>
-          <span class="is-delivery">
-            <b>{{ dateRange(trip.move.delivery_on, null, today) }}</b>
-            {{ trip.move.destination || 'Destino não informado' }}
-          </span>
-        </span>
-      </button>
-    </li>
+        </button>
+      </li>
+    </template>
   </ul>
 
   <div v-else class="cal-trips" :style="{ '--days': days.length }">
@@ -148,14 +175,20 @@ const label = ({ move, status }) =>
         </span>
         <div class="cal-trips__grid">
           <button
-            v-for="{ day, week } in days"
+            v-for="{ day, week, holiday } in days"
             :key="day"
             type="button"
             :class="{
               'is-today': day === today,
               'is-selected': day === selectedDay,
+              'is-holiday': holiday,
             }"
-            :aria-label="shortDay(day, today)"
+            :aria-label="
+              [shortDay(day, today), holiday && holidayText(holiday)]
+                .filter(Boolean)
+                .join(', ')
+            "
+            :title="holiday ? holidayText(holiday) : null"
             @click="emit('day', day)"
           >
             <small>{{ WEEKDAYS[week].charAt(0) }}</small>
@@ -166,9 +199,10 @@ const label = ({ move, status }) =>
       <div class="cal-trips__body">
         <div class="cal-trips__shade cal-trips__grid" aria-hidden="true">
           <span
-            v-for="{ day, week } in days"
+            v-for="{ day, week, holiday } in days"
             :key="day"
             :class="{
+              'is-off': holiday?.national,
               'is-weekend': week === 0 || week === 6,
               'is-today': day === today,
             }"
@@ -183,7 +217,10 @@ const label = ({ move, status }) =>
             :key="trip.move.id"
             type="button"
             class="cal-trips__row"
-            :class="{ 'is-selected': trip.move.id === selectedId }"
+            :class="{
+              'is-selected': trip.move.id === selectedId,
+              'is-done': trip.over,
+            }"
             :aria-label="label(trip)"
             :title="label(trip)"
             @click="emit('move', trip.move.id)"
@@ -199,8 +236,16 @@ const label = ({ move, status }) =>
                 <b>{{ trip.move.name }}</b>
                 <small>{{ trip.route || trip.status.text }}</small>
               </span>
-              <span v-if="trip.waiting" class="cal-pill is-amber">
-                <Icon icon="i-lucide-user-round-plus" />{{ trip.waiting }}
+              <span
+                v-if="trip.waiting.length"
+                class="cal-pill is-amber"
+                title="Falta contratar"
+              >
+                <Icon
+                  v-for="crew in trip.waiting"
+                  :key="crew.role"
+                  :icon="crew.icon"
+                />
               </span>
             </span>
             <span class="cal-trips__grid cal-trips__track">
@@ -225,6 +270,11 @@ const label = ({ move, status }) =>
                   {{ plural(bar.days, 'dia', 'dias') }}
                 </template>
               </span>
+              <span
+                v-if="trip.over"
+                class="cal-trips__x cal-x"
+                :style="span(trip.bars)"
+              />
             </span>
           </button>
         </template>
@@ -307,6 +357,11 @@ const label = ({ move, status }) =>
   border-radius: 999px;
 }
 
+.cal-trips__head .is-holiday small,
+.cal-trips__head .is-holiday b {
+  color: var(--c-holiday);
+}
+
 .cal-trips__head .is-selected b {
   background: var(--f-accent-soft);
 }
@@ -331,7 +386,11 @@ const label = ({ move, status }) =>
 }
 
 .cal-trips__shade .is-weekend {
-  background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.035);
+  background: rgb(var(--c-ink-rgb) / 0.035);
+}
+
+.cal-trips__shade .is-off {
+  background: var(--c-holiday-soft);
 }
 
 .cal-trips__shade .is-today {
@@ -413,6 +472,32 @@ const label = ({ move, status }) =>
   align-items: center;
 }
 
+.cal-trips__track > * {
+  grid-row: 1;
+}
+
+/* A trip that is over: no colour, crossed out from the truck to the box. */
+.cal-trips__x {
+  height: 1.625rem;
+  color: var(--f-ink);
+  border-radius: 0.5rem;
+}
+
+.is-done .cal-bar.cal-bar {
+  color: var(--f-ink-2);
+  background: rgb(var(--c-ink-rgb) / 0.09);
+}
+
+.is-done .cal-trips__who b {
+  font-weight: 550;
+  color: var(--f-ink-2);
+}
+
+.is-done :is(.cal-trips__who, .cal-card__who) > :first-child {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
 .cal-bar {
   display: flex;
   align-items: center;
@@ -455,7 +540,7 @@ const label = ({ move, status }) =>
 
 .cal-bar.is-road {
   color: var(--f-ink-2);
-  background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.09);
+  background: rgb(var(--c-ink-rgb) / 0.09);
 }
 
 .cal-bar.is-open {
@@ -513,6 +598,34 @@ const label = ({ move, status }) =>
   box-shadow: 0 0 0 0.5px var(--f-line);
 }
 
+.cal-cards__group {
+  padding: 0.5rem 0.25rem 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--f-ink-2);
+}
+
+.cal-card.is-done {
+  background-color: color-mix(in srgb, var(--f-card), var(--f-ink) 4%);
+}
+
+.cal-card.is-done {
+  text-shadow: var(--c-halo);
+}
+
+.cal-card.is-done .cal-card__who b,
+.cal-card.is-done .cal-card__ends b {
+  color: var(--f-ink-2);
+}
+
+.cal-card.is-done .cal-tile {
+  background: var(--f-ink-3);
+}
+
+.cal-card.is-done .cal-card__road i::after {
+  background: var(--f-ink-3);
+}
+
 .cal-card__who {
   display: flex;
   gap: 0.625rem;
@@ -552,7 +665,7 @@ const label = ({ move, status }) =>
   flex: 1;
   height: 0.3125rem;
   overflow: hidden;
-  background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.11);
+  background: rgb(var(--c-ink-rgb) / 0.11);
   border-radius: 999px;
 }
 

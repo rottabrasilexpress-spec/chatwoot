@@ -56,18 +56,11 @@ const VIEWS = [
   { key: 'list', name: 'Lista' },
 ];
 const CHIPS = [
-  { key: 'pickup', name: 'Coletas', icon: KINDS.pickup.icon },
-  { key: 'delivery', name: 'Entregas', icon: KINDS.delivery.icon },
-  {
-    key: 'helpers',
-    name: 'Ajudantes a contratar',
-    icon: 'i-lucide-user-round-plus',
-  },
-  {
-    key: 'dates',
-    name: 'Datas para conferir',
-    icon: 'i-lucide-calendar-search',
-  },
+  { key: 'pickup', name: 'Coletas a fazer', icon: KINDS.pickup.icon },
+  { key: 'delivery', name: 'Entregas a fazer', icon: KINDS.delivery.icon },
+  { key: 'crew', name: 'Falta contratar', icon: 'i-lucide-user-round-plus' },
+  { key: 'dates', name: 'Para conferir', icon: 'i-lucide-calendar-search' },
+  { key: 'done', name: 'Já feitas', icon: 'i-lucide-x' },
 ];
 
 const route = useRoute();
@@ -300,11 +293,24 @@ provide(CALENDAR, {
   read,
   saveDates,
   isBusy: key => Boolean(busy[key]),
-  hire: (move, place, hired) =>
+  hire: (move, crew, hired) => {
+    const who =
+      crew.role === 'fitter' ? 'Montador marcado' : 'Ajudantes marcados';
+    return run(
+      `crew-${move.id}-${crew.role}-${crew.place}`,
+      () => api.crew(move.id, crew, hired),
+      hired
+        ? `${who} como ${crew.role === 'fitter' ? 'contratado' : 'contratados'}.`
+        : ''
+    );
+  },
+  mark: (move, kind, done) =>
     run(
-      `crew-${move.id}-${place}`,
-      () => api.crew(move.id, place, hired),
-      hired ? 'Ajudantes marcados como contratados.' : ''
+      `done-${move.id}-${kind}`,
+      () => api.done(move.id, kind, done),
+      done
+        ? `${move.name}: marcado como ${KINDS[kind].done.toLowerCase()}.`
+        : 'Pronto, voltou a ficar em aberto.'
     ),
   undo: (move, ids) =>
     run(
@@ -857,6 +863,11 @@ const endPull = event => {
   --k-fill: var(--c-delivery-fill);
 }
 
+.cal-filters .is-done {
+  --k: var(--f-ink-2);
+  --k-soft: var(--f-field);
+}
+
 .cal-filters__icon {
   display: grid;
   place-items: center;
@@ -866,6 +877,11 @@ const endPull = event => {
   color: #fff;
   background: var(--k-fill);
   border-radius: 999px;
+}
+
+.cal-filters .is-done .cal-filters__icon {
+  color: var(--f-ink-2);
+  background: var(--f-field);
 }
 
 .cal-filters b {
@@ -1183,7 +1199,7 @@ const endPull = event => {
   width: 2.25rem;
   height: 0.3125rem;
   content: '';
-  background: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.22);
+  background: rgb(var(--c-ink-rgb) / 0.22);
   border-radius: 999px;
   transform: translateX(-50%);
 }

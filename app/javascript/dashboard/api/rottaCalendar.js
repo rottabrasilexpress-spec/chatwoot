@@ -29,12 +29,23 @@ class RottaCalendarAPI extends ApiClient {
   // "Ainda não": quiet for this person until the next reminder.
   later(items) {
     return axios.post(`${this.url}/alerts/later`, {
-      items: items.map(({ id, place, days }) => ({ id, place, days })),
+      items: items.map(({ id, place, role, days }) => ({
+        id,
+        place,
+        role,
+        days,
+      })),
     });
   }
 
-  crew(id, place, hired) {
-    return axios.patch(`${this.url}/moves/${id}/crew`, { place, hired });
+  // role: 'helper' or 'fitter'.
+  crew(id, { place, role }, hired) {
+    return axios.patch(`${this.url}/moves/${id}/crew`, { place, role, hired });
+  }
+
+  // "Já foi coletado", "Já foi entregue", or taking it back.
+  done(id, kind, done) {
+    return axios.patch(`${this.url}/moves/${id}/done`, { kind, done });
   }
 
   dates(id, dates, expected) {

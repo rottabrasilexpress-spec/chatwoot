@@ -58,6 +58,7 @@ const trail = computed(() => readHubTrail(contact.value));
 const freight = computed(
   () =>
     trail.value?.freights.find(item => item.id === hubDocWindow.freightId) || {
+      ...hubDocWindow.dates,
       id: hubDocWindow.freightId,
       docs: {},
     }

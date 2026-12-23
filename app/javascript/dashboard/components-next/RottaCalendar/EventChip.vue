@@ -4,26 +4,32 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import {
   KINDS,
-  crewOf,
+  crewText,
   dateRange,
-  helpersText,
+  pendingCrew,
+  unconfirmedKind,
 } from 'dashboard/helper/rottaCalendar';
 
 // One pickup or delivery on the month: colour and drawing say which, the
-// photo and the name say whose.
+// photo and the name say whose. What is over is crossed out from corner to
+// corner; amber is what the team still has to do.
 const props = defineProps({
   event: { type: Object, required: true },
   today: { type: String, required: true },
   selected: { type: Boolean, default: false },
   paired: { type: Boolean, default: false },
-  // Wide days: bigger, and with the city.
+  // Wide days: bigger; the widest ones have the city too.
   roomy: { type: Boolean, default: false },
+  withPlace: { type: Boolean, default: false },
+  // Narrow days: one mark for everybody still to be hired.
+  snug: { type: Boolean, default: false },
 });
 
 const kind = computed(() => KINDS[props.event.kind]);
-const crew = computed(() => crewOf(props.event, props.today));
-const waiting = computed(() => crew.value.state === 'pending');
-const past = computed(() => props.event.done || props.event.last < props.today);
+const missing = computed(() => pendingCrew(props.event, props.today));
+const doubt = computed(
+  () => unconfirmedKind(props.event.move, props.today) === props.event.kind
+);
 const place = computed(() => props.event.move[kind.value.place]);
 const title = computed(() => {
   const { move, first, last } = props.event;
@@ -32,7 +38,8 @@ const title = computed(() => {
     place.value && `em ${place.value}`,
     dateRange(first, last, props.today),
     props.event.done && kind.value.done.toLowerCase(),
-    waiting.value && `falta contratar ${helpersText(crew.value.count)}`,
+    doubt.value && 'já passou, confirme se foi feita',
+    ...missing.value.map(crew => `falta contratar ${crewText(crew)}`),
   ]
     .filter(Boolean)
     .join(', ');
@@ -49,7 +56,7 @@ const title = computed(() => {
       {
         'is-selected': selected,
         'is-paired': paired,
-        'is-past': past,
+        'is-done cal-x': event.done,
         'is-roomy': roomy,
         'opens-before': event.opensBefore,
         'goes-on': event.goesOn,
@@ -68,13 +75,17 @@ const title = computed(() => {
       class="cal-chip__photo"
     />
     <span class="cal-chip__name">{{ event.move.name }}</span>
-    <span v-if="roomy && place" class="cal-chip__place">{{ place }}</span>
-    <span v-if="waiting" class="cal-chip__crew">{{ crew.count }}</span>
-    <Icon
-      v-else-if="event.done"
-      icon="i-lucide-circle-check-big"
-      class="cal-chip__icon"
-    />
+    <span v-if="withPlace && place" class="cal-chip__place">{{ place }}</span>
+    <span v-if="missing.length" class="cal-chip__crew">
+      <Icon v-if="snug" icon="i-lucide-user-round-plus" />
+      <template v-else>
+        <template v-for="crew in missing" :key="crew.role">
+          <Icon :icon="crew.icon" />
+          <template v-if="crew.count && roomy">{{ crew.count }}</template>
+        </template>
+      </template>
+    </span>
+    <span v-else-if="doubt" class="cal-chip__crew is-doubt">?</span>
   </button>
 </template>
 
@@ -141,7 +152,7 @@ const title = computed(() => {
 
 .cal-chip__place {
   flex-shrink: 0;
-  max-width: 56%;
+  max-width: 42%;
   overflow: hidden;
   font-size: max(0.71875rem, 11.5px);
   text-overflow: ellipsis;
@@ -149,9 +160,11 @@ const title = computed(() => {
 }
 
 .cal-chip__crew {
-  display: grid;
+  display: inline-flex;
   flex-shrink: 0;
-  place-items: center;
+  gap: 0.125rem;
+  align-items: center;
+  justify-content: center;
   min-width: 1.125rem;
   height: 1.125rem;
   padding: 0 0.1875rem;
@@ -162,20 +175,41 @@ const title = computed(() => {
   border-radius: 999px;
 }
 
-.cal-chip.is-past {
-  opacity: 0.68;
+.cal-chip__crew > :deep(svg),
+.cal-chip__crew > :not(.is-doubt) {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.cal-chip.is-done {
+  color: var(--f-ink-2);
+  background-color: var(--c-over);
+}
+
+.is-done .cal-chip__name {
+  font-weight: 550;
+  text-shadow: var(--c-halo);
+}
+
+.is-done .cal-chip__photo {
+  filter: grayscale(1);
+  opacity: 0.75;
 }
 
 .cal-chip.is-paired {
   box-shadow: inset 0 0 0 1.5px var(--k);
-  opacity: 1;
 }
 
-.cal-chip.is-selected {
+.cal-chip.is-selected:not(.is-done) {
   color: #fff;
   background: var(--k-fill);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
-  opacity: 1;
+}
+
+.cal-chip.is-selected.is-done {
+  color: var(--f-ink);
+  background-color: var(--c-over);
+  box-shadow: inset 0 0 0 1.5px var(--f-ink-2);
 }
 
 .cal-chip.opens-before {
@@ -193,7 +227,6 @@ const title = computed(() => {
 @media (hover: hover) and (pointer: fine) {
   .cal-chip:hover:not(.is-selected) {
     box-shadow: inset 0 0 0 1px var(--k-line);
-    opacity: 1;
   }
 
   .cal-chip.is-paired:hover:not(.is-selected) {

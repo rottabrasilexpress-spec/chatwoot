@@ -1,5 +1,6 @@
 /* Calendar: green is always a pickup and red always a delivery, as in the
-   closed clients' list. Amber is something a person still has to do. */
+   closed clients' list. Amber is something a person still has to do, plum is a
+   holiday, and what is over loses its colour and gets an X. */
 .rotta-cal {
   /* Small texts never get too small for those who chose a smaller interface. */
   --t-2xs: max(0.6875rem, 11px);
@@ -7,6 +8,10 @@
   --t-sm: max(0.8125rem, 13px);
   --t-md: max(0.875rem, 13.5px);
 
+  --c-ink-rgb: var(--rotta-ink-rgb, 60 45 30);
+  /* Clears the X around the letters, so the name is still easy to read. */
+  --c-halo: 0 0 2px var(--f-card), 0 0 2px var(--f-card), 0 0 3px var(--f-card),
+    0 0 3px var(--f-card);
   --c-pickup: #2c6643;
   --c-pickup-soft: rgb(63 138 90 / 0.17);
   --c-pickup-line: rgb(63 138 90 / 0.36);
@@ -15,9 +20,14 @@
   --c-delivery-soft: rgb(181 71 61 / 0.14);
   --c-delivery-line: rgb(181 71 61 / 0.32);
   --c-delivery-fill: linear-gradient(180deg, #b9594d, #9b3d33);
+  --c-holiday: #67507f;
+  --c-holiday-soft: rgb(116 88 146 / 0.12);
+  --c-over: rgb(var(--c-ink-rgb) / 0.05);
+  --c-x: rgb(var(--c-ink-rgb) / 0.34);
 }
 
 .dark .rotta-cal {
+  --c-ink-rgb: var(--rotta-ink-rgb, 255 245 230);
   --c-pickup: #93d6aa;
   --c-pickup-soft: rgb(110 200 145 / 0.18);
   --c-pickup-line: rgb(110 200 145 / 0.36);
@@ -26,6 +36,27 @@
   --c-delivery-soft: rgb(230 115 102 / 0.19);
   --c-delivery-line: rgb(230 115 102 / 0.38);
   --c-delivery-fill: linear-gradient(180deg, #b85d52, #9b4036);
+  --c-holiday: #d6c5ee;
+  --c-holiday-soft: rgb(180 150 220 / 0.15);
+  --c-over: rgb(var(--c-ink-rgb) / 0.07);
+  --c-x: rgb(var(--c-ink-rgb) / 0.36);
+}
+
+/* From corner to corner, whatever the shape: the middle of a gradient "to a
+   corner" is the line that joins the other two. */
+.rotta-cal .cal-x.cal-x {
+  background-image: linear-gradient(
+      to top right,
+      transparent calc(50% - 1.1px),
+      var(--c-x) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 1.1px)
+    ),
+    linear-gradient(
+      to bottom right,
+      transparent calc(50% - 1.1px),
+      var(--c-x) calc(50% - 0.5px) calc(50% + 0.5px),
+      transparent calc(50% + 1.1px)
+    );
 }
 
 .rotta-cal .is-pickup {
@@ -84,13 +115,18 @@
 }
 
 .rotta-cal .cal-pill.is-amber {
-  color: var(--f-amber);
+  color: color-mix(in srgb, var(--f-amber), var(--f-ink) 15%);
   background: var(--f-amber-soft);
 }
 
 .rotta-cal .cal-pill.is-green {
-  color: var(--f-sage);
+  color: color-mix(in srgb, var(--f-sage), var(--f-ink) 30%);
   background: var(--f-sage-soft);
+}
+
+.rotta-cal .cal-pill.is-holiday {
+  color: var(--c-holiday);
+  background: var(--c-holiday-soft);
 }
 
 .rotta-cal .cal-pill.is-quiet {

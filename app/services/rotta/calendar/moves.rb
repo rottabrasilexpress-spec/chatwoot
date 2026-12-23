@@ -5,7 +5,6 @@
 class Rotta::Calendar::Moves
   LABELS = [RottaPickup::CLOSED_LABEL, RottaPickup::FINISHED_LABEL].freeze
   PROFILE_KEYS = %w[rotta_move_profile rottaMoveProfile].freeze
-  NO_SERVICE = /\A(?:n[ãa]o\b.*|nenhum[a]?\b.*|sem\b.*|-+)\z/i
   LOG_SHOWN = 12
   # How long "a entrega já foi feita?" waits for an answer.
   HAPPENED_DAYS = 15
@@ -36,16 +35,19 @@ class Rotta::Calendar::Moves
     profile = profile_of(contact)
     freight = Rotta::Calendar::FreightDates.find(contact, pickup)
     delivery_on, delivery_source = Rotta::Calendar::FreightDates.delivery(pickup, freight)
+    finished = !closed?(conversation)
+    fitters = Rotta::Calendar::Fitters.new(profile, plan).to_h
+    outcome = Rotta::Calendar::Outcome.new(pickup: pickup, delivery_on: delivery_on, plan: plan, finished: finished, freight: freight).to_h
     {
       id: conversation.display_id, contact_id: contact.id, name: RottaHub::ClosedLabel.plain_name(contact), phone: contact.phone_number,
-      photo: contact.avatar_url.presence, stage: closed?(conversation) ? 'closed' : 'finished',
+      photo: contact.avatar_url.presence, stage: finished ? 'finished' : 'closed',
       starts_on: pickup.starts_on, ends_on: window_end(pickup), delivery_on: delivery_on, delivery_source: delivery_source, note: pickup.note,
       origin: text(profile['origin']), destination: text(profile['destination']),
       origin_address: text(profile['origin_address']), destination_address: text(profile['destination_address']),
       agreed: text(profile['collection_window']), helpers: Rotta::Calendar::HelperCrew.new(profile, plan).to_h,
-      services: { disassembly: services(profile['disassembly_items']), assembly: services(profile['assembly_items']) },
+      fitters: fitters, services: { disassembly: fitters['origin'][:items], assembly: fitters['destination'][:items] },
       freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: open_requests(plan, pickup),
-      done: { pickup: plan&.done?('pickup', pickup.starts_on) || false, delivery: plan&.done?('delivery', delivery_on) || false }
+      done: outcome.transform_values(&:present?), done_by: outcome.compact
     }
   end
 
@@ -83,12 +85,6 @@ class Rotta::Calendar::Moves
 
   def text(value)
     value.to_s.squish.presence if value.is_a?(String)
-  end
-
-  # "• guarda-roupa; • cama" as a list; "Não precisa" is no service at all.
-  def services(value)
-    value.to_s.split(/\n|;\s*/).map { |line| line.sub(/\A(?:[•\-*✅❌]\uFE0F?\s*)+/, '').sub(/\Asim\s*(?:→|->|:|-)\s*/i, '').strip }
-         .reject { |line| line.blank? || line.match?(NO_SERVICE) }.first(12)
   end
 
   def papers(freight)

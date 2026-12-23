@@ -59,6 +59,25 @@ RSpec.describe Rotta::Calendar::DateWatch do
     expect(plan.requests['delivery']).to include('reason' => 'feita', 'said_by' => 'cliente')
   end
 
+  it 'takes the thanks after the delivery day as the end, and never before it' do
+    RottaPickup.save_for!(conversation, starts_on: (today - 9).iso8601, ends_on: nil, delivery_on: (today - 2).iso8601)
+    thanks = say('Obrigada por tudo, super recomendo!', by: :client)
+    expect(described_class.goodbye?(conversation.reload, thanks.content)).to be(true)
+    read(thanks, kind: 'delivery', status: 'thanked', date: today - 2)
+    expect(plan).to be_done('delivery', today - 2)
+
+    RottaPickup.save_for!(conversation, starts_on: (today - 9).iso8601, ends_on: nil, delivery_on: (today + 2).iso8601)
+    expect(described_class.goodbye?(conversation.reload, thanks.content)).to be(false)
+    read(thanks, kind: 'delivery', status: 'thanked', date: today + 2)
+    expect(plan).not_to be_done('delivery', today + 2)
+  end
+
+  it 'does not close a delivery that came with a complaint' do
+    RottaPickup.save_for!(conversation, starts_on: (today - 9).iso8601, ends_on: nil, delivery_on: (today - 2).iso8601)
+    read(say('Obrigada, mas chegou uma caixa quebrada', by: :client), kind: 'delivery', status: 'thanked', date: today - 2)
+    expect(plan&.done?('delivery', today - 2)).to be_falsey
+  end
+
   it 'knows the team on the phone from the assistant' do
     sides = { 'A1B2C3' => {}, '3EB0D4' => { 'uazapi_was_sent_by_api' => true } }.map do |source_id, attributes|
       message = create(:message, conversation: conversation, account: account, message_type: :outgoing, content: 'oi',

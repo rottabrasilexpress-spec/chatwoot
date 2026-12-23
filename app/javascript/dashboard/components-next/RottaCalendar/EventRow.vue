@@ -8,16 +8,19 @@ import {
   KINDS,
   crewOf,
   dateRange,
+  doneReason,
   missingDelivery,
+  unconfirmedKind,
 } from 'dashboard/helper/rottaCalendar';
 
-// A pickup or a delivery in a list: who, what, where, and the helpers.
+// A pickup or a delivery in a list: who, what, where, and who to hire. What is
+// over is crossed out.
 const props = defineProps({
   event: { type: Object, required: true },
   selected: { type: Boolean, default: false },
 });
 
-const { today, open } = useCalendarActions();
+const { today, open, mark, isBusy } = useCalendarActions();
 const move = computed(() => props.event.move);
 const kind = computed(() => KINDS[props.event.kind]);
 const isPickup = computed(() => props.event.kind === 'pickup');
@@ -27,8 +30,13 @@ const other = computed(() => {
   if (isPickup.value) return destination && `Vai para ${destination}`;
   return origin && `Vem de ${origin}`;
 });
-const showCrew = computed(() =>
-  ['pending', 'hired', 'past'].includes(crewOf(props.event, today.value).state)
+const crews = computed(() =>
+  props.event.done
+    ? []
+    : crewOf(props.event, today.value).filter(({ state }) => state !== 'past')
+);
+const doubt = computed(
+  () => unconfirmedKind(move.value, today.value) === props.event.kind
 );
 </script>
 
@@ -36,7 +44,10 @@ const showCrew = computed(() =>
 <template>
   <li
     class="cal-row"
-    :class="[`is-${event.kind}`, { 'is-selected': selected }]"
+    :class="[
+      `is-${event.kind}`,
+      { 'is-selected': selected, 'is-done cal-x': event.done },
+    ]"
   >
     <button
       type="button"
@@ -62,7 +73,11 @@ const showCrew = computed(() =>
         <span v-if="event.first !== event.last" class="cal-row__other">
           Entre {{ dateRange(event.first, event.last, today) }}
         </span>
-        <span v-if="event.done" class="cal-pill is-green cal-row__done">
+        <span
+          v-if="event.done"
+          class="cal-pill is-green cal-row__done"
+          :title="doneReason(move, event.kind)"
+        >
           <Icon icon="i-lucide-check" />{{ kind.done }}
         </span>
         <span v-if="isPickup && missingDelivery(move)" class="cal-row__missing">
@@ -72,11 +87,26 @@ const showCrew = computed(() =>
       <Icon icon="i-lucide-chevron-right" class="cal-row__go" />
     </button>
     <CrewLine
-      v-if="showCrew"
+      v-for="crew in crews"
+      :key="crew.role"
       :move="move"
       :kind="event.kind"
+      :crew="crew"
       class="cal-row__crew"
     />
+    <div v-if="doubt" class="cal-row__crew cal-row__doubt">
+      <Icon icon="i-lucide-circle-help" />
+      <b>{{ kind.name }} já foi feita?</b>
+      <button
+        type="button"
+        class="fin-btn is-good"
+        :disabled="isBusy(`done-${move.id}-${event.kind}`)"
+        :aria-label="`Marcar ${move.name} como ${kind.done.toLowerCase()}`"
+        @click="mark(move, event.kind, true)"
+      >
+        {{ kind.done }}
+      </button>
+    </div>
   </li>
 </template>
 
@@ -170,26 +200,75 @@ const showCrew = computed(() =>
 
 /* The icon under the photo and the words under the name. */
 .cal-row__crew {
-  padding: 0 0.75rem 0.375rem 1.5rem;
+  gap: 1.4375rem;
+  padding: 0 0.75rem 0.375rem 1.4375rem;
 }
 
-.cal-row__crew :deep(.cal-crew__text) {
-  gap: 1.5rem;
+.cal-row__doubt {
+  display: flex;
+  align-items: center;
+  min-height: 2rem;
+  font-size: var(--t-sm);
+  color: var(--f-amber);
+}
+
+.cal-row__doubt > :first-child {
+  flex-shrink: 0;
+  width: 1.0625rem;
+  height: 1.0625rem;
+}
+
+.cal-row__doubt b {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.cal-row__doubt .fin-btn.fin-btn {
+  min-height: 1.75rem;
+  padding: 0.125rem 0.6875rem;
+  font-size: var(--t-xs);
+}
+
+@media (pointer: coarse) {
+  .cal-row__doubt .fin-btn.fin-btn {
+    min-height: 2.375rem;
+    padding-inline: 0.875rem;
+    font-size: var(--t-sm);
+  }
+}
+
+.cal-row.is-done {
+  background-color: var(--c-over);
+}
+
+.is-done .cal-row__photo {
+  filter: grayscale(1);
+  opacity: 0.75;
+}
+
+.is-done .cal-row__text {
+  text-shadow: var(--c-halo);
+}
+
+.is-done .cal-row__text b,
+.is-done .cal-row__what {
+  color: var(--f-ink-2);
 }
 
 .cal-row.is-selected {
-  background: var(--k-soft);
+  background-color: var(--k-soft);
 }
 
-.cal-row.is-selected:first-child {
+.cal-row:first-child {
   border-radius: 1rem 1rem 0 0;
 }
 
-.cal-row.is-selected:last-child {
+.cal-row:last-child {
   border-radius: 0 0 1rem 1rem;
 }
 
-.cal-row.is-selected:only-child {
+.cal-row:only-child {
   border-radius: 1rem;
 }
 

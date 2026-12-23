@@ -4,7 +4,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import { useCalendarActions } from './actions';
 import {
   KINDS,
-  helpersText,
+  crewText,
   relativeDay,
   shortDay,
 } from 'dashboard/helper/rottaCalendar';
@@ -12,14 +12,22 @@ import {
 // One thing that waits for a person, with the answer one click away.
 const props = defineProps({ need: { type: Object, required: true } });
 
-const { today, open, hire, isBusy } = useCalendarActions();
-const busy = computed(() =>
-  isBusy(`crew-${props.need.move.id}-${props.need.place}`)
-);
+const { today, open, hire, mark, isBusy } = useCalendarActions();
+const busy = computed(() => {
+  const { type, move, role, place, kind } = props.need;
+  return isBusy(
+    type === 'confirm'
+      ? `done-${move.id}-${kind}`
+      : `crew-${move.id}-${role}-${place}`
+  );
+});
 const text = computed(() => {
-  const { type, kind, count, day, request } = props.need;
-  if (type === 'helpers') {
-    const what = `${helpersText(count)} na ${KINDS[kind].name.toLowerCase()}`;
+  const { type, kind, day, request } = props.need;
+  if (type === 'confirm')
+    return `${KINDS[kind].name} era ${shortDay(day, today.value)}. Já foi feita?`;
+  if (type === 'crew') {
+    const crew = crewText(props.need);
+    const what = `${crew.charAt(0).toUpperCase()}${crew.slice(1)} na ${KINDS[kind].name.toLowerCase()}`;
     return day === '9999'
       ? what
       : `${what}, ${shortDay(day, today.value)} (${relativeDay(day, today.value)})`;
@@ -49,13 +57,22 @@ const text = computed(() => {
       </span>
     </button>
     <button
-      v-if="need.type === 'helpers'"
+      v-if="need.type === 'crew'"
       type="button"
       class="fin-btn is-good cal-need__btn"
       :disabled="busy"
-      @click="hire(need.move, need.place, true)"
+      @click="hire(need.move, need, true)"
     >
       {{ busy ? 'Salvando…' : 'Já contratei' }}
+    </button>
+    <button
+      v-else-if="need.type === 'confirm'"
+      type="button"
+      class="fin-btn is-good cal-need__btn"
+      :disabled="busy"
+      @click="mark(need.move, need.kind, true)"
+    >
+      {{ busy ? 'Salvando…' : KINDS[need.kind].done }}
     </button>
     <button
       v-else-if="need.type === 'delivery'"

@@ -1,10 +1,12 @@
-# "Os ajudantes já foram contratados?": the question the team gets while the
-# pickup or the delivery is close and nobody has confirmed the helpers yet.
+# "A equipe já foi contratada?": the question the team gets while the pickup or
+# the delivery is close and nobody has confirmed the helpers, or who takes the
+# furniture apart and puts it together, yet.
 # "Já contratei" answers for everybody; "Ainda não" only quiets it for the
 # person who clicked, and it comes back sooner the closer the day is.
 class Rotta::Calendar::HelperAlerts
   DAYS_AHEAD = 5
   KINDS = { 'origin' => 'pickup', 'destination' => 'delivery' }.freeze
+  ROLES = { 'helper' => :helpers, 'fitter' => :fitters }.freeze
   LIMIT = 30
 
   def initialize(account, user)
@@ -22,9 +24,10 @@ class Rotta::Calendar::HelperAlerts
 
   def later!(items)
     items.first(LIMIT).each do |item|
-      next unless RottaMovePlan::PLACES.include?(item[:place])
+      role = item[:role].presence || 'helper'
+      next unless RottaMovePlan::PLACES.include?(item[:place]) && ROLES.key?(role)
 
-      Redis::Alfred.set(key(item[:id].to_i, item[:place]), '1', ex: self.class.pause_for(item[:days].to_i).to_i)
+      Redis::Alfred.set(key(item[:id].to_i, item[:place], role), '1', ex: self.class.pause_for(item[:days].to_i).to_i)
     end
   end
 
@@ -39,13 +42,13 @@ class Rotta::Calendar::HelperAlerts
   private
 
   def rows_of(move, today)
-    RottaMovePlan::PLACES.filter_map do |place|
-      helper = move[:helpers][place]
+    RottaMovePlan::PLACES.product(ROLES.to_a).filter_map do |place, (role, field)|
+      needed = move[field][place]
       day = day_of(move, place, today)
-      next unless helper[:status] == 'pending' && day && day.between?(today, today + DAYS_AHEAD) && !move[:done][KINDS[place].to_sym]
+      next unless needed[:status] == 'pending' && day && day.between?(today, today + DAYS_AHEAD) && !move[:done][KINDS[place]]
 
-      { id: move[:id], contact_id: move[:contact_id], name: move[:name], photo: move[:photo], place: place, kind: KINDS[place], count: helper[:count],
-        day: day, days: (day - today).to_i, city: move[place == 'origin' ? :origin : :destination] }
+      { id: move[:id], contact_id: move[:contact_id], name: move[:name], photo: move[:photo], place: place, kind: KINDS[place], role: role,
+        count: needed[:count], items: needed[:items], day: day, days: (day - today).to_i, city: move[place == 'origin' ? :origin : :destination] }.compact
     end
   end
 
@@ -57,10 +60,10 @@ class Rotta::Calendar::HelperAlerts
   end
 
   def quiet?(row)
-    Redis::Alfred.get(key(row[:id], row[:place])).present?
+    Redis::Alfred.get(key(row[:id], row[:place], row[:role])).present?
   end
 
-  def key(conversation_id, place)
-    "rotta_calendar:later:#{@account.id}:#{@user.id}:#{conversation_id}:#{place}"
+  def key(conversation_id, place, role)
+    "rotta_calendar:later:#{@account.id}:#{@user.id}:#{conversation_id}:#{role == 'fitter' ? Rotta::Calendar::Fitters.key(place) : place}"
   end
 end

@@ -2,86 +2,83 @@
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useCalendarActions } from './actions';
-import { KINDS, crewState, helpersText } from 'dashboard/helper/rottaCalendar';
+import { KINDS, crewText, helpersText } from 'dashboard/helper/rottaCalendar';
 import { hubDayLabel } from 'dashboard/helper/rottaHubTrail';
 
-// The helpers of one place: how many, and whether the team already has them.
+// Who one place needs, helpers or a fitter, and whether the team already has
+// them. `crew` is one entry of crewOf().
 const props = defineProps({
   move: { type: Object, required: true },
   kind: { type: String, required: true },
-  // In the client's details: says who confirmed and shows the empty places.
+  crew: { type: Object, required: true },
+  // In the client's details: the furniture by name and who confirmed.
   full: { type: Boolean, default: false },
 });
 
-const { today, hire, isBusy } = useCalendarActions();
-const place = computed(() => KINDS[props.kind].place);
-const crew = computed(() => props.move.helpers[place.value]);
-const state = computed(() => crewState(props.move, place.value, today.value));
-const busy = computed(() => isBusy(`crew-${props.move.id}-${place.value}`));
+const { hire, isBusy } = useCalendarActions();
+const busy = computed(() =>
+  isBusy(`crew-${props.move.id}-${props.crew.role}-${props.crew.place}`)
+);
+const isFitter = computed(() => props.crew.role === 'fitter');
 const signature = computed(() =>
-  [crew.value.by, crew.value.at && hubDayLabel(crew.value.at)]
+  [props.crew.by, props.crew.at && hubDayLabel(props.crew.at)]
     .filter(Boolean)
     .join(', ')
 );
-// "Faltam 2 ajudantes"; the details already say it with the button.
 const text = computed(() => {
-  const { count } = crew.value;
-  const one = count === 1;
-  if (state.value === 'hired')
-    return `${helpersText(count)} ${one ? 'contratado' : 'contratados'}`;
-  return state.value === 'pending' && !props.full
-    ? `${one ? 'Falta' : 'Faltam'} ${helpersText(count)}`
-    : helpersText(count);
+  const { state, count, place } = props.crew;
+  const hired = state === 'hired';
+  if (isFitter.value) {
+    const fitter = `Montador para ${place === 'origin' ? 'desmontar' : 'montar'}`;
+    if (props.full) return fitter;
+    return hired ? 'Montador contratado' : `Falta ${crewText(props.crew)}`;
+  }
+  if (props.full) return helpersText(count);
+  if (hired)
+    return `${helpersText(count)} ${count === 1 ? 'contratado' : 'contratados'}`;
+  return `${count === 1 ? 'Falta' : 'Faltam'} ${helpersText(count)}`;
 });
-const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
+const label = computed(
+  () =>
+    `Já contratei ${crewText(props.crew)} para a ${KINDS[props.kind].name.toLowerCase()} de ${props.move.name}`
+);
 </script>
 
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <template>
-  <div class="cal-crew" :class="[`is-${state}`, { 'is-full': full }]">
-    <span v-if="full" class="cal-crew__place">{{ KINDS[kind].name }}</span>
-    <p v-if="EMPTY[state]" class="cal-crew__text cal-muted">
-      {{ EMPTY[state] }}
-    </p>
-    <template v-else>
-      <p class="cal-crew__text">
-        <Icon
-          :icon="
-            state === 'hired'
-              ? 'i-lucide-circle-check'
-              : 'i-lucide-user-round-plus'
-          "
-          class="cal-crew__icon"
-        />
-        <span>
-          <b>{{ text }}</b>
-          <small v-if="full && state === 'hired' && signature">
-            {{ signature }}
-          </small>
-        </span>
-      </p>
-      <button
-        v-if="state === 'pending'"
-        type="button"
-        class="fin-btn is-good cal-crew__btn"
-        :disabled="busy"
-        :aria-label="`Já contratei ${helpersText(crew.count)} para a ${KINDS[
-          kind
-        ].name.toLowerCase()} de ${move.name}`"
-        @click.stop="hire(move, place, true)"
-      >
-        {{ busy ? 'Salvando…' : 'Já contratei' }}
-      </button>
-      <button
-        v-else-if="state === 'hired' && full"
-        type="button"
-        class="fin-btn is-plain cal-crew__btn"
-        :disabled="busy"
-        @click.stop="hire(move, place, false)"
-      >
-        {{ busy ? 'Salvando…' : 'Desfazer' }}
-      </button>
-    </template>
+  <div class="cal-crew" :class="[`is-${crew.state}`, { 'is-full': full }]">
+    <Icon
+      :icon="crew.state === 'hired' ? 'i-lucide-circle-check' : crew.icon"
+      class="cal-crew__icon"
+    />
+    <div class="cal-crew__text">
+      <b>{{ text }}</b>
+      <ul v-if="full && isFitter">
+        <li v-for="item in crew.items" :key="item">{{ item }}</li>
+      </ul>
+      <small v-if="full && crew.state === 'hired'">
+        {{ signature ? `Contratado, ${signature}` : 'Contratado' }}
+      </small>
+    </div>
+    <button
+      v-if="crew.state === 'pending'"
+      type="button"
+      class="fin-btn is-good cal-crew__btn"
+      :disabled="busy"
+      :aria-label="label"
+      @click.stop="hire(move, crew, true)"
+    >
+      {{ busy ? 'Salvando…' : 'Já contratei' }}
+    </button>
+    <button
+      v-else-if="crew.state === 'hired' && full"
+      type="button"
+      class="fin-btn is-plain cal-crew__btn"
+      :disabled="busy"
+      @click.stop="hire(move, crew, false)"
+    >
+      {{ busy ? 'Salvando…' : 'Desfazer' }}
+    </button>
   </div>
 </template>
 
@@ -90,35 +87,20 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  justify-content: space-between;
   min-height: 2rem;
 }
 
-.cal-crew__place {
-  flex-shrink: 0;
-  width: 3.75rem;
-  font-size: var(--t-sm);
-  color: var(--f-ink-2);
-}
-
 .cal-crew__text {
-  display: flex;
   flex: 1;
-  gap: 0.375rem;
-  align-items: center;
   min-width: 0;
-  margin: 0;
   font-size: var(--t-sm);
-  line-height: 1.3;
+  line-height: 1.35;
   color: var(--f-ink);
+  overflow-wrap: anywhere;
 }
 
 .cal-crew__text b {
   font-weight: 600;
-}
-
-.cal-crew__text.cal-muted {
-  color: var(--f-ink-2);
 }
 
 .cal-crew__text small {
@@ -127,20 +109,61 @@ const EMPTY = { none: 'Sem ajudantes', unknown: 'Não informado no perfil' };
   color: var(--f-ink-2);
 }
 
+.cal-crew__text ul {
+  padding: 0;
+  margin: 0.125rem 0 0;
+  list-style: none;
+}
+
+.cal-crew__text li {
+  position: relative;
+  padding-left: 0.75rem;
+  color: var(--f-ink-2);
+}
+
+.cal-crew__text li::before {
+  position: absolute;
+  top: 0.5em;
+  left: 0.125rem;
+  width: 0.25rem;
+  height: 0.25rem;
+  content: '';
+  background: currentcolor;
+  border-radius: 999px;
+}
+
 .cal-crew__icon {
   flex-shrink: 0;
-  width: 1rem;
-  height: 1rem;
+  width: 1.0625rem;
+  height: 1.0625rem;
   color: var(--f-ink-3);
 }
 
-.is-pending .cal-crew__icon,
-.is-pending .cal-crew__text {
+.is-pending:not(.is-full) .cal-crew__text,
+.is-pending .cal-crew__icon {
   color: var(--f-amber);
 }
 
 .is-hired .cal-crew__icon {
   color: var(--f-sage);
+}
+
+.cal-crew.is-full {
+  align-items: flex-start;
+  padding: 0.4375rem 0;
+}
+
+.is-full .cal-crew__icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.is-full .cal-crew__text {
+  font-size: var(--t-md);
+}
+
+.is-full .cal-crew__text li {
+  font-size: var(--t-sm);
 }
 
 .cal-crew__btn.cal-crew__btn {

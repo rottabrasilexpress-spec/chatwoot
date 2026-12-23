@@ -3,7 +3,9 @@ import {
   allNeeds,
   canUndo,
   countsFor,
+  crewOf,
   crewState,
+  crewText,
   dateRange,
   eventsOf,
   eventsOn,
@@ -153,7 +155,7 @@ describe('rottaCalendar', () => {
     expect(needs.map(({ key }) => key)).toEqual([
       '3-request-delivery',
       '2-delivery',
-      '1-helpers-origin',
+      '1-helper-origin',
     ]);
   });
 
@@ -169,9 +171,51 @@ describe('rottaCalendar', () => {
     expect(countsFor(events, '2026-12-01', '2026-12-31', TODAY)).toEqual({
       pickup: 2,
       delivery: 0,
-      helpers: 1,
+      crew: 1,
       dates: 1,
+      done: 0,
     });
+  });
+
+  it('leaves what is over out of what is left to do', () => {
+    const done = { pickup: true, delivery: true };
+    const events = [
+      move(1, '2026-12-08', '2026-12-13', { stage: 'finished', done }),
+      move(2, '2026-12-08', '2026-12-13'),
+    ].flatMap(eventsOf);
+    // Client 2 is only asked about the delivery: it answers for both.
+    expect(countsFor(events, '2026-12-01', '2026-12-31', TODAY)).toEqual({
+      pickup: 1,
+      delivery: 1,
+      crew: 0,
+      dates: 1,
+      done: 2,
+    });
+    expect(eventsOn(events, '2026-12-13').map(({ id }) => id)).toEqual([2, 1]);
+  });
+
+  it('asks for the fitter with the furniture by name', () => {
+    const fitters = {
+      origin: { items: ['Guarda-roupa', 'Cama'], status: 'pending' },
+      destination: { items: ['Cama'], status: 'hired' },
+    };
+    const helpers = {
+      origin: { count: 1, status: 'pending' },
+      destination: none,
+    };
+    const one = move(1, '2026-12-27', '2026-12-30', { fitters, helpers });
+    const [pickup, delivery] = eventsOf(one);
+    expect(crewOf(pickup, TODAY).map(crewText)).toEqual([
+      '1 ajudante',
+      'montador para desmontar 2 móveis',
+    ]);
+    expect(crewOf(delivery, TODAY).map(({ state }) => state)).toEqual([
+      'hired',
+    ]);
+    expect(allNeeds([one], TODAY).map(({ key }) => key)).toEqual([
+      '1-helper-origin',
+      '1-fitter-origin',
+    ]);
   });
 
   it('tells where the trip is', () => {
@@ -188,12 +232,23 @@ describe('rottaCalendar', () => {
     expect(tripStatus(move(1, '2026-12-10', '2026-12-14'), TODAY).text).toBe(
       'Entrega era seg, 14/12'
     );
+    const finished = { stage: 'finished' };
     expect(
       tripStatus(
-        move(1, '2026-12-10', '2026-12-14', { stage: 'finished' }),
+        move(1, '2026-12-10', null, { ...finished, done: { pickup: true } }),
         TODAY
       ).text
     ).toBe('Concluída');
+    // Finalizados before the delivery day: still on the road.
+    expect(
+      tripStatus(
+        move(1, '2026-12-20', '2026-12-25', {
+          ...finished,
+          done: { pickup: true },
+        }),
+        TODAY
+      ).key
+    ).toBe('road');
     expect(tripProgress(move(1, '2026-12-21', '2026-12-25'), TODAY)).toBe(0.5);
     expect(tripProgress(move(1, '2026-12-21', TODAY), TODAY)).toBe(1);
     expect(tripProgress(move(1, TODAY, TODAY), '2026-12-24')).toBe(1);
@@ -397,12 +452,13 @@ describe('tidyMove', () => {
 });
 
 describe('finished moves without a delivery day', () => {
-  const finished = starts =>
-    move(9, starts, null, { stage: 'finished', delivery_source: null });
+  const finished = (starts, done) =>
+    move(9, starts, null, { stage: 'finished', delivery_source: null, done });
 
-  it('are over after some weeks and never ask for the day', () => {
-    expect(tripStatus(finished('2026-12-01'), TODAY).key).toBe('done');
-    expect(tripStatus(finished('2026-12-20'), TODAY).key).toBe('open');
+  it('are over once collected and never ask for the day', () => {
+    const collected = finished('2026-12-20', { pickup: true });
+    expect(tripStatus(collected, TODAY).key).toBe('done');
+    expect(allNeeds([collected], TODAY)).toEqual([]);
     expect(
       tripBars(finished('2026-12-20'), '2026-12-01', '2026-12-31').map(
         ({ kind }) => kind

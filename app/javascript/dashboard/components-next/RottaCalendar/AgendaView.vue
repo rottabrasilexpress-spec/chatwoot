@@ -12,6 +12,7 @@ import {
   relativeDay,
   weekdayName,
 } from 'dashboard/helper/rottaCalendar';
+import { holidayOf, holidayText } from 'dashboard/helper/rottaHolidays';
 
 // The month as a list, day after day. In the current month it starts today.
 const props = defineProps({
@@ -32,7 +33,11 @@ const groups = computed(() => {
   const first = `${props.month}-01`;
   const count = diffDays(first, lastDay(props.month)) + 1;
   return Array.from({ length: count }, (_, index) => addDays(first, index))
-    .map(day => ({ day, list: eventsOn(props.events, day) }))
+    .map(day => ({
+      day,
+      list: eventsOn(props.events, day),
+      holiday: holidayOf(day),
+    }))
     .filter(({ list }) => list.length);
 });
 const current = computed(() => monthOf(props.today) === props.month);
@@ -62,17 +67,16 @@ const shown = computed(() =>
           : `Mostrar ${plural(past.length, 'dia que já passou', 'dias que já passaram')}`
       }}
     </button>
-    <section
-      v-for="{ day, list } in shown"
-      :key="day"
-      :class="{ 'is-past': day < today }"
-    >
+    <section v-for="{ day, list, holiday } in shown" :key="day">
       <h2>
         <b>{{ weekdayName(day) }}</b>
         {{ longDay(day, today) }}
         <span :class="{ 'is-today': day === today }">
           {{ relativeDay(day, today) }}
         </span>
+        <small v-if="holiday" class="cal-pill is-holiday">
+          {{ holidayText(holiday) }}
+        </small>
       </h2>
       <ul>
         <EventRow
@@ -93,7 +97,7 @@ const shown = computed(() =>
 /* As many days side by side as fit. */
 .cal-agenda {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 27rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
   gap: 1rem 1.25rem;
   align-items: start;
 }
@@ -101,10 +105,6 @@ const shown = computed(() =>
 .cal-agenda > .fin-btn {
   grid-column: 1 / -1;
   justify-self: start;
-}
-
-.cal-agenda section.is-past {
-  opacity: 0.72;
 }
 
 .cal-agenda h2 {
@@ -135,7 +135,7 @@ const shown = computed(() =>
 }
 
 .cal-agenda ul {
-  padding: 0.125rem 0;
+  padding: 0;
   margin: 0;
   background: var(--f-card);
   border-radius: 1.125rem;

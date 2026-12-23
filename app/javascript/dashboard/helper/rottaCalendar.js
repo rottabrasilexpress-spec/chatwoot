@@ -109,8 +109,38 @@ export const KINDS = {
 const ORDER = { pickup: 0, delivery: 1 };
 
 export const pickupEnd = move => move.ends_on || move.starts_on;
-// Somebody said it happened, on the day the calendar shows.
+// It already happened: somebody said so, the client is in Finalizados, or the
+// parcel of that day was paid (Rotta::Calendar::Outcome).
 export const isDone = (move, kind) => Boolean(move.done?.[kind]);
+const lastDayOf = (move, kind) =>
+  kind === 'pickup' ? pickupEnd(move) : move.delivery_on;
+// The day is over and nobody said whether it happened.
+export const isUnconfirmed = (move, kind, today) => {
+  const day = lastDayOf(move, kind);
+  return (
+    move.stage === 'closed' &&
+    Boolean(day) &&
+    day < today &&
+    !isDone(move, kind)
+  );
+};
+// "Já foi feita?": of the two, only the last one that is late is asked.
+export const unconfirmedKind = (move, today) =>
+  ['delivery', 'pickup'].find(kind => isUnconfirmed(move, kind, today)) || '';
+// Nothing left to do in this move.
+export const isOver = move =>
+  isDone(move, 'delivery') ||
+  (move.stage === 'finished' && !move.delivery_on && isDone(move, 'pickup'));
+const DONE_BY = {
+  label: 'Cliente com a etiqueta Finalizados',
+  delivered: 'A entrega já foi feita',
+};
+export const doneReason = (move, kind) => {
+  const by = move.done_by?.[kind];
+  if (by === 'paid')
+    return `Parcela da ${kind === 'pickup' ? 'coleta' : 'entrega'} paga`;
+  return DONE_BY[by] || '';
+};
 
 // What a move puts on the calendar: its pickup, one day or a window, and its
 // delivery.
@@ -137,7 +167,9 @@ export const eventsOf = move => {
   }));
 };
 
+// What still has to happen comes first.
 const byKind = (a, b) =>
+  Number(a.done) - Number(b.done) ||
   ORDER[a.kind] - ORDER[b.kind] ||
   a.move.name.localeCompare(b.move.name, 'pt-BR');
 
@@ -162,7 +194,12 @@ export const weekLines = (events, week) => {
       opensBefore: event.first < start,
       goesOn: event.last > end,
     }))
-    .sort((a, b) => b.to - b.from - (a.to - a.from) || byKind(a, b));
+    .sort(
+      (a, b) =>
+        Number(a.done) - Number(b.done) ||
+        b.to - b.from - (a.to - a.from) ||
+        byKind(a, b)
+    );
   const lines = [];
   segments.forEach(segment => {
     let line = lines.findIndex(taken =>
@@ -191,20 +228,44 @@ export const fitWeek = ({ segments, lines }, room) => {
   };
 };
 
+// Who the team has to hire for a place: the helpers, and who takes the furniture
+// apart at the pickup and puts it together at the delivery.
+export const ROLES = {
+  helper: { field: 'helpers', icon: 'i-lucide-users-round' },
+  fitter: { field: 'fitters', icon: 'i-lucide-wrench' },
+};
+const KIND_OF = { origin: 'pickup', destination: 'delivery' };
 // 'hired', 'pending', 'past' (nobody marked and the day is over), 'none' or
 // 'unknown' (the profile does not say).
-export const crewState = (move, place, today) => {
-  const { status } = move.helpers[place];
+export const crewState = (move, place, today, role = 'helper') => {
+  const status = move[ROLES[role].field]?.[place]?.status || 'none';
   if (status !== 'pending') return status;
-  const kind = place === 'origin' ? 'pickup' : 'delivery';
-  const day = kind === 'pickup' ? pickupEnd(move) : move.delivery_on;
+  const kind = KIND_OF[place];
+  const day = lastDayOf(move, kind);
   return isDone(move, kind) || (day && day < today) ? 'past' : 'pending';
 };
-export const crewOf = (event, today) => ({
-  ...event.move.helpers[KINDS[event.kind].place],
-  state: crewState(event.move, KINDS[event.kind].place, today),
-});
+// What a pickup or a delivery needs, one entry for each role that it has.
+export const crewOf = (event, today) => {
+  const { place } = KINDS[event.kind];
+  return Object.entries(ROLES)
+    .map(([role, { field, icon }]) => ({
+      ...event.move[field]?.[place],
+      role,
+      icon,
+      place,
+      state: crewState(event.move, place, today, role),
+    }))
+    .filter(({ state }) => ['pending', 'hired', 'past'].includes(state));
+};
+export const pendingCrew = (event, today) =>
+  crewOf(event, today).filter(({ state }) => state === 'pending');
 export const helpersText = count => plural(count, 'ajudante', 'ajudantes');
+export const FITTING = { origin: 'desmontar', destination: 'montar' };
+// "2 ajudantes", "montador para desmontar 3 móveis".
+export const crewText = ({ role, count, items = [], place }) =>
+  role === 'fitter'
+    ? `montador para ${FITTING[place]} ${plural(items.length, 'móvel', 'móveis')}`
+    : helpersText(count);
 
 export const missingDelivery = move =>
   move.stage === 'closed' && !move.delivery_on;
@@ -219,18 +280,29 @@ export const needsOf = (move, today) => {
     move,
   }));
   ['pickup', 'delivery'].forEach(kind => {
-    const { place } = KINDS[kind];
-    if (crewState(move, place, today) !== 'pending') return;
     const day = kind === 'pickup' ? move.starts_on : move.delivery_on;
-    needs.push({
-      type: 'helpers',
-      key: `${move.id}-helpers-${place}`,
-      day: day && day < today ? today : day || '9999',
-      kind,
-      place,
-      count: move.helpers[place].count,
-      move,
-    });
+    // "A entrega já foi feita?", unless the conversation already asked it.
+    if (
+      unconfirmedKind(move, today) === kind &&
+      !move.requests.some(request => request.kind === kind)
+    )
+      needs.push({
+        type: 'confirm',
+        key: `${move.id}-confirm-${kind}`,
+        day,
+        kind,
+        move,
+      });
+    pendingCrew({ move, kind }, today).forEach(crew =>
+      needs.push({
+        ...crew,
+        type: 'crew',
+        key: `${move.id}-${crew.role}-${crew.place}`,
+        day: day && day < today ? today : day || '9999',
+        kind,
+        move,
+      })
+    );
   });
   if (missingDelivery(move))
     needs.push({
@@ -242,7 +314,7 @@ export const needsOf = (move, today) => {
   return needs;
 };
 
-const NEED_ORDER = { request: 0, helpers: 1, delivery: 2 };
+const NEED_ORDER = { request: 0, confirm: 1, crew: 2, delivery: 3 };
 export const allNeeds = (moves, today) =>
   moves
     .flatMap(move => needsOf(move, today))
@@ -253,13 +325,16 @@ export const allNeeds = (moves, today) =>
         NEED_ORDER[a.type] - NEED_ORDER[b.type]
     );
 
+// The numbers are what is left to do; what is over has its own.
 export const FILTERS = {
-  pickup: event => event.kind === 'pickup',
-  delivery: event => event.kind === 'delivery',
-  helpers: (event, today) => crewOf(event, today).state === 'pending',
-  dates: event =>
+  pickup: event => event.kind === 'pickup' && !event.done,
+  delivery: event => event.kind === 'delivery' && !event.done,
+  crew: (event, today) => pendingCrew(event, today).length > 0,
+  dates: (event, today) =>
     event.move.requests.some(({ kind }) => kind === event.kind) ||
+    unconfirmedKind(event.move, today) === event.kind ||
     (event.kind === 'pickup' && missingDelivery(event.move)),
+  done: event => event.done,
 };
 export const countsFor = (events, first, last, today) => {
   const inside = events.filter(
@@ -273,20 +348,14 @@ export const countsFor = (events, first, last, today) => {
   );
 };
 
-// Finished weeks ago and nobody wrote the delivery down: it is over.
-const longFinished = (move, today) =>
-  move.stage === 'finished' && diffDays(pickupEnd(move), today) > 15;
 // Where the trip is today, in one line.
 export const tripStatus = (move, today) => {
   const { starts_on: start, delivery_on: delivery } = move;
-  if (isDone(move, 'delivery'))
-    return {
-      key: 'done',
-      text:
-        delivery === today
-          ? 'Entregue hoje'
-          : `Entregue ${shortDay(delivery, today)}`,
-    };
+  if (isOver(move)) {
+    const when =
+      delivery === today ? 'hoje' : delivery && shortDay(delivery, today);
+    return { key: 'done', text: when ? `Entregue ${when}` : 'Concluída' };
+  }
   if (today < start)
     return { key: 'waiting', text: `Coleta ${relativeDay(start, today)}` };
   if (today <= pickupEnd(move) && !isDone(move, 'pickup'))
@@ -294,17 +363,14 @@ export const tripStatus = (move, today) => {
       key: 'pickup',
       text: move.ends_on ? 'Na janela de coleta' : 'Coleta hoje',
     };
-  if (!delivery && !longFinished(move, today))
-    return { key: 'open', text: 'Sem data de entrega' };
+  if (!delivery) return { key: 'open', text: 'Sem data de entrega' };
   if (today < delivery)
     return {
       key: 'road',
       text: `Na estrada, chega ${relativeDay(delivery, today)}`,
     };
   if (today === delivery) return { key: 'delivery', text: 'Entrega hoje' };
-  return move.stage === 'finished'
-    ? { key: 'done', text: 'Concluída' }
-    : { key: 'late', text: `Entrega era ${shortDay(delivery, today)}` };
+  return { key: 'late', text: `Entrega era ${shortDay(delivery, today)}` };
 };
 // 0 before the pickup, 1 from the delivery on.
 export const tripProgress = (move, today) => {

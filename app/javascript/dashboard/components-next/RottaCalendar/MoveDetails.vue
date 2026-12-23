@@ -3,9 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import CrewLine from './CrewLine.vue';
+import CrewCard from './CrewCard.vue';
 import DatesEditor from './DatesEditor.vue';
 import RequestCard from './RequestCard.vue';
+import SureButton from '../RottaPayments/SureButton.vue';
 import { useCalendarActions } from './actions';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
@@ -15,19 +16,23 @@ import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 import { hubTone } from 'dashboard/helper/rottaHubTrail';
 import { openPayments } from 'dashboard/helper/rottaPayments';
 import { openRouteMap } from 'dashboard/helper/rottaRouteMap';
+import { holidayOf, holidayText } from 'dashboard/helper/rottaHolidays';
 import {
   KINDS,
   canUndo,
   dateRange,
   diffDays,
+  doneReason,
   evidence,
   groupLog,
   isDone,
+  isOver,
   pickupEnd,
   plural,
   relativeDay,
   shortDay,
   tripStatus,
+  unconfirmedKind,
 } from 'dashboard/helper/rottaCalendar';
 
 // Everything about one client's move, and the way to each part of the chat.
@@ -39,7 +44,7 @@ const props = defineProps({
 
 const router = useRouter();
 const { accountId } = useAccount();
-const { today, undo, read, isBusy } = useCalendarActions();
+const { today, undo, read, mark, isBusy } = useCalendarActions();
 const editing = ref(props.edit);
 // Another client, not a refresh of this one: what is being chosen stays.
 watch([() => props.move.id, () => props.edit], () => {
@@ -55,6 +60,30 @@ const days = computed(() => {
     ? plural(count, 'dia de viagem', 'dias de viagem')
     : 'No mesmo dia';
 });
+const over = computed(() => isOver(props.move));
+const doubt = computed(() =>
+  props.move.requests.length ? '' : unconfirmedKind(props.move, today.value)
+);
+// "Já foi entregue" waits for the pickup, and the late one is asked on top.
+const canMark = kind => {
+  const { move } = props;
+  if (isDone(move, kind) || doubt.value === kind) return false;
+  if (kind === 'pickup') return move.starts_on <= today.value;
+  return Boolean(move.delivery_on) && move.starts_on <= today.value;
+};
+const doneInfo = kind => ({
+  done: isDone(props.move, kind) && KINDS[kind].done,
+  reason: doneReason(props.move, kind),
+  // What a person or the conversation said can be taken back here.
+  canUnmark: props.move.done_by?.[kind] === 'said',
+  canMark: canMark(kind),
+});
+const holidaysOf = (first, last) =>
+  [first, last !== first && last]
+    .filter(Boolean)
+    .map(day => holidayOf(day))
+    .filter(Boolean)
+    .map(holidayText);
 const stops = computed(() => {
   const { move } = props;
   return [
@@ -64,7 +93,8 @@ const stops = computed(() => {
       icon: 'i-lucide-truck',
       when: dateRange(move.starts_on, move.ends_on, today.value),
       ago: relativeDay(move.starts_on, today.value),
-      done: isDone(move, 'pickup') && KINDS.pickup.done,
+      holidays: holidaysOf(move.starts_on, move.ends_on),
+      ...doneInfo('pickup'),
       place: move.origin,
       address: move.origin_address,
     },
@@ -74,7 +104,8 @@ const stops = computed(() => {
       icon: 'i-lucide-package-check',
       when: dateRange(move.delivery_on, null, today.value),
       ago: move.delivery_on && relativeDay(move.delivery_on, today.value),
-      done: isDone(move, 'delivery') && KINDS.delivery.done,
+      holidays: holidaysOf(move.delivery_on),
+      ...doneInfo('delivery'),
       place: move.destination,
       address: move.destination_address,
     },
@@ -125,7 +156,17 @@ const target = () => ({
   conversationId: props.move.id,
   freightId: props.move.freight?.id || '',
 });
-const openDoc = key => openHubDoc({ ...target(), docKey: key, closed: true });
+const openDoc = key =>
+  openHubDoc({
+    ...target(),
+    docKey: key,
+    closed: true,
+    // Clients without a freight on the hub still have their dates here.
+    dates: {
+      collection_date: props.move.starts_on,
+      delivery_date: props.move.delivery_on,
+    },
+  });
 
 const route = computed(() => ({
   origin: props.move.origin_full,
@@ -162,13 +203,6 @@ const actions = computed(() =>
   ].filter(Boolean)
 );
 
-const services = computed(() =>
-  [
-    { name: 'Desmontar', items: props.move.services.disassembly },
-    { name: 'Montar', items: props.move.services.assembly },
-  ].filter(({ items }) => items.length)
-);
-
 const SOURCES = {
   person: 'Mudado por',
   hub: 'Veio do hub',
@@ -193,6 +227,7 @@ const moment = value =>
 const undone = group => group.entries.every(entry => entry.undone);
 const undoBusy = computed(() => isBusy(`undo-${props.move.id}`));
 const reading = computed(() => isBusy(`read-${props.move.id}`));
+const marking = kind => isBusy(`done-${props.move.id}-${kind}`);
 
 const copy = async address => {
   await copyTextToClipboard(address);
@@ -212,7 +247,10 @@ const copy = async address => {
       />
       <div>
         <h2>{{ move.name }}</h2>
-        <p :class="`is-${status.key}`">{{ status.text }}</p>
+        <p :class="`is-${status.key}`">
+          <Icon v-if="over" icon="i-lucide-circle-check" />
+          {{ status.text }}
+        </p>
       </div>
     </header>
 
@@ -236,6 +274,33 @@ const copy = async address => {
       :request="request"
     />
 
+    <section v-if="doubt" class="cal-doubt" :aria-label="`Confirmar ${doubt}`">
+      <h3>
+        A {{ KINDS[doubt].name.toLowerCase() }} de
+        {{ shortDay(doubt === 'pickup' ? pickupEnd(move) : move.delivery_on) }}
+        já foi feita?
+      </h3>
+      <div>
+        <button
+          type="button"
+          class="fin-btn is-good"
+          :disabled="marking(doubt)"
+          @click="mark(move, doubt, true)"
+        >
+          {{
+            marking(doubt)
+              ? 'Salvando…'
+              : `Sim, foi ${KINDS[doubt].done.toLowerCase()}`
+          }}
+        </button>
+        <button type="button" class="fin-btn" @click="editing = doubt">
+          Não, mudar a data
+        </button>
+      </div>
+    </section>
+
+    <CrewCard v-if="!over" :move="move" />
+
     <DatesEditor
       v-if="editing"
       :key="move.id"
@@ -256,6 +321,12 @@ const copy = async address => {
               </span>
               <small v-else-if="stop.ago">{{ stop.ago }}</small>
             </p>
+            <p v-if="stop.done && stop.reason" class="cal-trip__reason">
+              {{ stop.reason }}
+            </p>
+            <p v-for="text in stop.holidays" :key="text" class="cal-trip__off">
+              <Icon icon="i-lucide-party-popper" />{{ text }}
+            </p>
             <p v-if="stop.place" class="cal-trip__place">{{ stop.place }}</p>
             <button
               v-if="stop.address"
@@ -267,6 +338,23 @@ const copy = async address => {
               {{ stop.address }}
               <Icon icon="i-lucide-copy" />
             </button>
+            <SureButton
+              v-if="stop.canMark"
+              :label="`Já foi ${KINDS[stop.kind].done.toLowerCase()}`"
+              :sure="`Confirmar ${KINDS[stop.kind].name.toLowerCase()} feita`"
+              icon="i-lucide-check"
+              :disabled="marking(stop.kind)"
+              class="cal-trip__mark"
+              @confirm="mark(move, stop.kind, true)"
+            />
+            <SureButton
+              v-else-if="stop.canUnmark"
+              label="Desmarcar"
+              sure="Ainda não foi feita?"
+              :disabled="marking(stop.kind)"
+              class="cal-trip__mark"
+              @confirm="mark(move, stop.kind, false)"
+            />
             <p v-if="stop.kind === 'pickup' && days" class="cal-trip__days">
               {{ days }}
             </p>
@@ -302,27 +390,7 @@ const copy = async address => {
       </div>
     </section>
 
-    <section class="fin-card" aria-label="Ajudantes">
-      <h3 class="cal-title">Ajudantes</h3>
-      <CrewLine :move="move" kind="pickup" full />
-      <CrewLine :move="move" kind="delivery" full />
-    </section>
-
-    <section v-if="services.length" class="fin-card" aria-label="Serviços">
-      <h3 class="cal-title">Montagem e desmontagem</h3>
-      <div v-for="service in services" :key="service.name" class="cal-service">
-        <span>{{ service.name }}</span>
-        <ul>
-          <li
-            v-for="item in service.items"
-            :key="item"
-            class="cal-pill is-quiet"
-          >
-            {{ item }}
-          </li>
-        </ul>
-      </div>
-    </section>
+    <CrewCard v-if="over" :move="move" />
 
     <section v-if="move.freight" class="fin-card" aria-label="Documentos">
       <h3 class="cal-title">Documentos e pagamento</h3>
@@ -420,8 +488,43 @@ const copy = async address => {
   color: var(--f-ink-2);
 }
 
-.cal-move__head p.is-open {
+.cal-move__head p.is-open,
+.cal-move__head p.is-late {
   color: var(--f-amber);
+}
+
+.cal-move__head p.is-done {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-weight: 600;
+  color: var(--f-sage);
+}
+
+.cal-doubt {
+  padding: 0.875rem;
+  background: color-mix(in srgb, var(--f-card), #e2ab4d 13%);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--f-card), #c98b22 45%);
+}
+
+.cal-doubt h3 {
+  margin: 0;
+  font-size: var(--t-md);
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--f-ink);
+}
+
+.cal-doubt div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.cal-doubt .fin-btn {
+  flex: 1 1 auto;
 }
 
 .cal-move__actions {
@@ -552,6 +655,41 @@ const copy = async address => {
   color: var(--f-ink-3);
 }
 
+.cal-trip .cal-trip__reason {
+  font-size: var(--t-xs);
+  color: var(--f-ink-2);
+}
+
+.cal-trip .cal-trip__off {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-holiday);
+}
+
+.cal-trip__mark.cal-trip__mark {
+  display: flex;
+  width: fit-content;
+  min-height: 1.75rem;
+  padding: 0.125rem 0.6875rem;
+  margin-top: 0.375rem;
+  font-size: var(--t-xs);
+}
+
+.cal-trip__mark.cal-trip__mark:not(.is-main) {
+  color: var(--f-ink);
+  background: var(--f-field);
+}
+
+@media (pointer: coarse) {
+  .cal-trip__mark.cal-trip__mark {
+    min-height: 2.375rem;
+    font-size: var(--t-sm);
+  }
+}
+
 .cal-trip .cal-trip__days {
   margin-top: 0.5rem;
   font-size: var(--t-xs);
@@ -591,32 +729,6 @@ const copy = async address => {
 
 .cal-title {
   margin-bottom: 0.25rem;
-}
-
-.cal-service {
-  display: flex;
-  gap: 0.5rem;
-  margin-top: 0.4375rem;
-  font-size: var(--t-sm);
-}
-
-.cal-service > span {
-  flex-shrink: 0;
-  width: 5rem;
-  line-height: 1.5rem;
-  color: var(--f-ink-2);
-}
-
-.cal-service ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0;
-  margin: 0;
-}
-
-.cal-service li {
-  white-space: normal;
 }
 
 .cal-docs {

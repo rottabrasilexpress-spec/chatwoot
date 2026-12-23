@@ -78,7 +78,7 @@ module RottaHub
     def furniture
       %w[disassembly_items assembly_items].flat_map { |field| profile[field].to_s.split("\n") }.filter_map do |line|
         name = line.sub(/\A[\s•*\-]*/, '').sub(/\A\[\d+\]\s*/, '').sub(/\s*\(.*\)\s*\z/, '').strip
-        next if name.blank? || name.match?(/\A(a definir|n[ãa]o precisa)/i)
+        next if name.blank? || name.match?(/\A(?:a definir|n(?:ã|a)o\b|pendente\b)/i)
 
         name.first(80)
       end.uniq { |name| name.downcase }

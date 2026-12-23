@@ -36,7 +36,7 @@ class Rotta::DateWatchJob < ApplicationJob
     text = message.content.to_s
     # Ready-made texts (payment board, contract notice) only repeat the dates.
     return false if message.outgoing? && Rotta::Calendar::DateWatch.ready_made?(text)
-    return true if Rotta::Calendar::DateWatch.about_dates?(text, message.created_at)
+    return true if Rotta::Calendar::DateWatch.about_dates?(text, message.created_at) || Rotta::Calendar::DateWatch.goodbye?(message.conversation, text)
     return false if text.blank? || text.length > SHORT_ANSWER
 
     message.conversation.messages.where(private: false, message_type: %i[incoming outgoing])

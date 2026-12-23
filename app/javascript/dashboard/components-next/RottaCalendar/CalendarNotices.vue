@@ -16,16 +16,16 @@ import {
 } from 'dashboard/composables/useRottaDateNotices';
 import {
   KINDS,
+  crewText,
   dateRange,
   evidence,
-  helpersText,
   plural,
   relativeDay,
 } from 'dashboard/helper/rottaCalendar';
 import '../RottaPayments/tokens.css';
 import './calendar.css';
 
-// Two notices of the calendar, on any screen of the chat: the helpers that
+// Two notices of the calendar, on any screen of the chat: the people that
 // still have to be hired for the next days, and a date the AI has just moved.
 const DONE_MS = 7000;
 
@@ -39,13 +39,13 @@ const collapsed = ref(window.innerWidth < 640);
 const busy = reactive({});
 const done = reactive({});
 const timers = {};
-const keyOf = row => `${row.id}-${row.place}`;
+const keyOf = row => `${row.id}-${row.role}-${row.place}`;
 const open = computed(() => rows.value.filter(row => !done[keyOf(row)]));
 const title = computed(() => {
   const clients = new Set(open.value.map(({ id }) => id)).size;
   return clients
-    ? `${plural(clients, 'mudança próxima', 'mudanças próximas')} sem ajudante confirmado`
-    : 'Tudo certo com os ajudantes';
+    ? `${plural(clients, 'mudança próxima', 'mudanças próximas')} sem equipe confirmada`
+    : 'Tudo certo com a equipe';
 });
 // The calendar already shows this list beside the days.
 const asks = computed(
@@ -82,8 +82,11 @@ const takeBack = async row => {
 const notYet = list =>
   run(list.length > 1 ? 'all' : keyOf(list[0]), () => later(list));
 
-const crewText = ({ count, city }) =>
-  city ? `${helpersText(count)} em ${city}` : helpersText(count);
+const needText = row => {
+  const text = crewText(row);
+  const what = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+  return row.city ? `${what} em ${row.city}` : what;
+};
 
 const goTo = id =>
   router.push({
@@ -181,12 +184,12 @@ const before = change => {
       v-if="asks"
       key="helpers"
       class="cal-notice is-helpers"
-      aria-label="Ajudantes para contratar"
+      aria-label="Equipe para contratar"
     >
       <header class="cal-notice__top">
         <span class="cal-notice__app"><CalendarAppIcon /></span>
         <div class="cal-notice__text">
-          <b>Os ajudantes já foram contratados?</b>
+          <b>A equipe já foi contratada?</b>
           <p>{{ title }}</p>
         </div>
         <button
@@ -231,12 +234,12 @@ const before = change => {
                   {{ KINDS[row.kind].name }} {{ relativeDay(row.day, today) }}
                 </span>
                 <span>
-                  {{ crewText(row) }}
+                  {{ needText(row) }}
                 </span>
               </span>
             </button>
             <div v-if="done[keyOf(row)]" class="cal-notice__done">
-              <span><Icon icon="i-lucide-circle-check" /> Contratados</span>
+              <span><Icon icon="i-lucide-circle-check" /> Contratado</span>
               <button
                 type="button"
                 class="fin-btn is-plain"
@@ -298,7 +301,7 @@ const before = change => {
   background: color-mix(in srgb, var(--f-paper) 86%, transparent);
   border-radius: 1.25rem;
   box-shadow:
-    0 0 0 0.5px rgb(var(--rotta-ink-rgb, 60 45 30) / 0.16),
+    0 0 0 0.5px rgb(var(--c-ink-rgb) / 0.16),
     inset 0 0.5px 0 rgb(255 255 255 / 0.45),
     0 14px 38px rgb(40 25 15 / 0.22),
     0 2px 6px rgb(40 25 15 / 0.1);

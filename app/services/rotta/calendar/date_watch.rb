@@ -48,6 +48,10 @@ class Rotta::Calendar::DateWatch
     'delivery' => /\b(entregues?|entregou|entregamos|entregaram|descarregad[oa]s?|descarregou|descarregamos|descarregaram|desembarcad[oa]s?|finalizad[oa]s?)\b/,
     'pickup' => /\b(coletad[oa]s?|coletou|coletamos|coletaram|carregad[oa]s?|carregou|carregamos|carregaram)\b/
   }.freeze
+  # "Deu tudo certo, obrigada!": said after the delivery day, it is over.
+  THANKS = /\b(obrigad\w+|agradec\w+|gratidao|parabens|recomend\w+|amei|adorei|excelente|maravilh\w+|otim[oa]s?|nota (?:10|dez|mil)|deu (?:tudo )?certo|tudo certo|tudo certinho)\b/
+  ARRIVED = /\b(cheg(?:ou|aram)|receb\w+|entreg\w+|descarreg\w+|deu (?:tudo )?certo|recomend\w+)\b/
+  COMPLAINT = /\b(quebr\w+|falt\w+|danific\w+|risc(?:ou|ad\w+|aram)|amass\w+|estrag\w+|perd\w+|sumi\w+|reclam\w+|avari\w*|cade|ainda nao|nao cheg\w+|atras\w+|prejuizo)\b/
   NOT_YET = /\b(nao|ainda|quase|sera|vai|vao|seria|pode|podem|consegue\w*|falta\w*|quando|se)\b/
   # "Já foi coletada, tá bom?" tells; "já foi coletada?" asks.
   POLITE_END = /[\s,.]+(?:ta bom|ta ok|ta|ok|beleza|blz|viu|combinado|tudo bem)\s*\?+\s*\z/
@@ -79,6 +83,12 @@ class Rotta::Calendar::DateWatch
 
     def about_dates?(text, sent_at)
       Rotta::Calendar::DateMentions.any?(text, sent_at) || I18n.transliterate(text.to_s).downcase.match?(HAPPENED)
+    end
+
+    # Thanks only mean the end from the delivery day on.
+    def goodbye?(conversation, text)
+      day = conversation.rotta_pickup&.delivery_on
+      day.present? && day <= RottaPickup.today && I18n.transliterate(text.to_s).downcase.match?(THANKS)
     end
 
     def text_of(message)
@@ -178,20 +188,28 @@ class Rotta::Calendar::DateWatch
 
   # A reading may start with a voice note that says nothing about days.
   def about_dates?
-    @context.last(@fresh.size + NEARBY).any? { |item| self.class.about_dates?(item[:text], item[:at]) }
+    @context.last(@fresh.size + NEARBY).any? { |item| self.class.about_dates?(item[:text], item[:at]) } ||
+      @fresh.any? { |item| self.class.goodbye?(@conversation, item[:text]) }
   end
 
   def agenda
     profile = @conversation.contact&.custom_attributes.to_h['rotta_move_profile'].to_h
     day = ->(value) { value && Rotta::Calendar::DateReader.day_text(value) }
     { coleta: day.call(@pickup.starts_on), coleta_ate: day.call(@pickup.ends_on), dia_da_coleta: pickup_moment, entrega: day.call(delivery_on),
-      rota: [profile['origin'], profile['destination']].compact_blank.join(' -> ').first(160) }
+      dia_da_entrega: delivery_moment, rota: [profile['origin'], profile['destination']].compact_blank.join(' -> ').first(160) }
   end
 
   def pickup_moment
     return 'já passou' if collected?
 
     @pickup.starts_on > RottaPickup.today ? 'ainda vai chegar' : 'é hoje'
+  end
+
+  def delivery_moment
+    return if delivery_on.nil?
+    return 'é hoje' if delivery_on == RottaPickup.today
+
+    delivery_on < RottaPickup.today ? 'já passou' : 'ainda vai chegar'
   end
 
   def collected?
@@ -230,6 +248,7 @@ class Rotta::Calendar::DateWatch
     source = @fresh.find { |item| item[:id] == event[:message_id] }
     return if source.nil? || !quoted?(event, source) || event[:confidence] < MIN_TO_ASK
     return happened(event, source) if event[:status] == 'done'
+    return thanked(event, source) if event[:status] == 'thanked'
 
     source = answer_to(event, source)
     return if !dated?(event, source) || something_else?(event, source) || current?(event) || !possible?(event) || settled_by_hand?(event, source)
@@ -285,6 +304,16 @@ class Rotta::Calendar::DateWatch
     return if settled_by_hand?(event, source)
 
     sure ? item.merge(action: 'change') : item.merge(action: 'ask', reason: 'feita')
+  end
+
+  # On the day itself "obrigada" may be for the news that the truck is coming.
+  def thanked(event, source)
+    said = fold(source[:text])
+    return if event[:kind] != 'delivery' || delivery_on.nil? || delivery_on > day_of(source) || event[:confidence] < MIN_CONFIDENCE
+    return if asks?(source) || !said.match?(THANKS) || said.match?(COMPLAINT) || said.match?(MONEY)
+    return if delivery_on == day_of(source) && !said.match?(ARRIVED)
+
+    item_from(event.merge(date: delivery_on, until: nil, status: 'done'), source, nil).merge(done: true, action: 'mark')
   end
 
   def asks?(source)

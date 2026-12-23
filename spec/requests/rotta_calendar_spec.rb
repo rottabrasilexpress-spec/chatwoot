@@ -52,6 +52,41 @@ RSpec.describe 'Rotta calendar' do
     expect(call(:get, "#{base}/alerts")).to include('waiting' => 1)
   end
 
+  it 'asks for who takes the furniture apart too, by the name of each piece' do
+    services = { 'disassembly_items' => 'Guarda-roupa; Cama box', 'assembly_items' => 'NÃO (por conta do cliente)' }
+    contact.update!(custom_attributes: { 'rotta_move_profile' => profile.merge(services) })
+    move = call(:get, base)['moves'].sole
+    expect(move['fitters']['origin']).to eq('items' => ['Guarda-roupa', 'Cama box'], 'status' => 'pending')
+    expect(move['fitters']['destination']).to eq('items' => [], 'status' => 'none')
+    expect(call(:get, "#{base}/alerts")['rows'].pluck('role')).to contain_exactly('helper', 'fitter')
+
+    move = call(:patch, "#{move_url}/crew", place: 'origin', role: 'fitter', hired: true)['move']
+    expect(move.dig('fitters', 'origin')).to include('status' => 'hired', 'by' => 'Kelvin')
+    expect(move.dig('helpers', 'origin', 'status')).to eq('pending')
+    call(:patch, "#{move_url}/crew", place: 'destination', role: 'fitter', hired: true)
+    expect(response).to have_http_status(:unprocessable_entity)
+  end
+
+  it 'marks what already happened, on the day it did, and takes it back' do
+    call(:patch, "#{move_url}/done", kind: 'delivery', done: true)
+    expect(response).to have_http_status(:unprocessable_entity)
+
+    move = call(:patch, "#{move_url}/done", kind: 'pickup', done: true)['move']
+    expect(move).to include('starts_on' => today.iso8601, 'done' => { 'pickup' => true, 'delivery' => false })
+    move = call(:patch, "#{move_url}/done", kind: 'pickup', done: false)['move']
+    expect(move['done']).to eq('pickup' => false, 'delivery' => false)
+  end
+
+  it 'knows a finished client is over once the delivery day has passed' do
+    create(:label, account: account, title: 'finalizados')
+    conversation.update_labels(['finalizados'])
+    pickup = conversation.reload.rotta_pickup
+    pickup.update!(starts_on: today - 4, delivery_on: today + 1)
+    expect(call(:get, base)['moves'].sole['done']).to eq('pickup' => true, 'delivery' => false)
+    pickup.update!(delivery_on: today - 1)
+    expect(call(:get, base)['moves'].sole['done_by']).to eq('pickup' => 'delivered', 'delivery' => 'label')
+  end
+
   it 'saves dates, refuses a screen that was behind and takes a change back' do
     shown = { starts_on: (today + 3).iso8601, ends_on: '', delivery_on: (today + 6).iso8601 }
     move = call(:patch, "#{move_url}/dates", starts_on: (today + 4).iso8601, ends_on: '', delivery_on: (today + 7).iso8601, expected: shown)['move']

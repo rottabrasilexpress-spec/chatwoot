@@ -9,7 +9,7 @@ class Rotta::Calendar::DateReader
   MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
   TIMEOUT = 45
   KINDS = { 'coleta' => 'pickup', 'entrega' => 'delivery' }.freeze
-  STATUSES = { 'combinado' => 'agreed', 'proposta' => 'proposed', 'pedido' => 'asked', 'feito' => 'done' }.freeze
+  STATUSES = { 'combinado' => 'agreed', 'proposta' => 'proposed', 'pedido' => 'asked', 'feito' => 'done', 'agradeceu' => 'thanked' }.freeze
   WEEKDAYS = %w[domingo segunda terça quarta quinta sexta sábado].freeze
 
   PROMPT = <<~PROMPT.freeze
@@ -31,6 +31,10 @@ class Rotta::Calendar::DateReader
       Vale mesmo que a agenda diga outro dia: é assim que se descobre que adiantou ou atrasou.
       date é o dia em que aconteceu: o dia da mensagem, se não falarem outro ("ontem"). O caminhão que chega na ORIGEM
       para carregar ("o motorista já chegou", no dia da coleta) ainda não é nada feito.
+    - "agradeceu": com a entrega já no passado ("dia_da_entrega" é "já passou" ou "é hoje"), o CLIENTE agradece ou elogia
+      o serviço terminado, ou a EQUIPE se despede dele ("obrigada, deu tudo certo", "adorei o trabalho de vocês, super
+      recomendo", "a Rotta agradece a confiança"). kind é "entrega" e date é o dia da entrega que está na agenda.
+      Um "obrigada" que só responde outra coisa (um horário, um documento, um pagamento) não é isso.
     NÃO aponte:
     - pergunta da EQUIPE ainda sem resposta ("pode ser dia 9?") e pergunta do cliente só para saber o dia ("ele vem amanhã
       ou domingo?", "é dia 19, né?");
@@ -38,8 +42,8 @@ class Rotta::Calendar::DateReader
     - o que a ASSISTENTE ou um QUADRO PRONTO dizem: eles não decidem o dia;
     - dia de pagamento, vencimento de parcela, contrato, documento, visita, viagem do cliente ou outra mudança;
     - dia do montador, da montagem ou desmontagem, dos ajudantes, ou de buscar o que ficou faltando;
-    - horário sem dia, prazo em dias ("de 5 a 8 dias úteis"), pergunta se já aconteceu ("já entregou?"), agradecimento e
-      reclamação do que chegou quebrado ou faltando.
+    - horário sem dia, prazo em dias ("de 5 a 8 dias úteis"), pergunta se já aconteceu ("já entregou?"), agradecimento
+      antes da entrega e reclamação do que chegou quebrado ou faltando.
     Se a mensagem não diz se é coleta ou entrega, use a conversa: carregar, buscar e "passar aí" são coleta; chegar no
     destino, receber, entregar e descarregar são entrega. "dia_da_coleta" na agenda diz se ele "ainda vai chegar", "é hoje"
     ou "já passou". Enquanto o caminhão não carregou e não há pista, dia novo é da coleta. Depois que carregou (alguém
@@ -48,7 +52,7 @@ class Rotta::Calendar::DateReader
     Texto que começa com "(áudio)" é a transcrição de uma mensagem de voz: nomes podem vir errados. "(em resposta a: …)"
     mostra a mensagem antiga que a pessoa citou: o que ela disse agora vem depois do parêntese.
     Campos de cada item:
-    - kind: "coleta" ou "entrega"; kind_claro: true ou false; status: "combinado", "proposta", "pedido" ou "feito";
+    - kind: "coleta" ou "entrega"; kind_claro: true ou false; status: "combinado", "proposta", "pedido", "feito" ou "agradeceu";
     - date: AAAA-MM-DD, calculada a partir do dia em que a mensagem foi enviada ("amanhã", "sexta", "dia 9" é o próximo dia 9);
     - until: o último dia, em AAAA-MM-DD, quando falaram um intervalo ("entre 26 e 28"); senão null;
     - message_id: a mensagem nova que decidiu, pediu ou contou; quote: trecho LITERAL curto copiado dessa mensagem;

@@ -175,12 +175,15 @@ module RottaHub
 
     # 18/12 (Nayane): the contract names every piece of furniture the team takes
     # apart or puts together, never only "montagem/desmontagem".
-    ASSEMBLY_PENDING = /a definir|ainda n[ãa]o or[çc]ad|pendente|a confirmar/i
+    ASSEMBLY_PENDING = /a definir|ainda n(?:ã|a)o or(?:ç|c)ad|pendente|a confirmar/i
+    # "NÃO", "NÃO (por conta do cliente)" and "Pendente" are not furniture.
+    NO_ASSEMBLY = /\A(?:n(?:ã|a)o\b|nenhum|pendente\b)/i
 
     def services_check(move)
       list = []
       { 'disassembly_items' => 'Desmontar na origem', 'assembly_items' => 'Montar no destino' }.each do |field, label|
-        move[field].to_s.split(/\n|;\s*/).map { |line| line.sub(/\A[•\-*\s]+/, '').sub(/\A(?:✅\s*)?sim\s*(?:→|->|:|-)\s*/i, '').strip }.reject(&:blank?).each do |line|
+        move[field].to_s.split(/\n|;\s*/).map { |line| line.sub(/\A[•\-*\s]+/, '').sub(/\A(?:✅\s*)?sim\s*(?:→|->|:|-)\s*/i, '').strip }
+                   .reject { |line| line.blank? || line.match?(NO_ASSEMBLY) }.each do |line|
           list << "#{label}: #{line}"
         end
       end
@@ -188,9 +191,8 @@ module RottaHub
       destination = move['helpers_destination'].to_i
       list << "Ajudantes: #{origin} na origem, #{destination} no destino" if origin.positive? || destination.positive?
       furniture = list.reject { |line| line.start_with?('Ajudantes') }
-      declined = furniture.any? && furniture.all? { |line| line.match?(/n[ãa]o precisa\z/i) }
 
-      if furniture.empty? || declined
+      if furniture.empty?
         return { key: 'services', status: 'missing', value: nil, note: 'services_missing', list: list } if quoted_assembly?
         return { key: 'services', status: 'ok', value: list.first, note: list.empty? ? 'services_none' : 'services_listed', list: list.presence }.compact
       end
