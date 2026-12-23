@@ -18,6 +18,33 @@ RSpec.describe Conversation do
     it { is_expected.to belong_to(:assignee).optional }
     it { is_expected.to belong_to(:team).optional }
     it { is_expected.to belong_to(:campaign).optional }
+    it { is_expected.to have_many(:deleted_message_contents).dependent(:delete_all) }
+    it { is_expected.to have_many(:copilot_threads).dependent(:destroy) }
+    it { is_expected.to have_many(:private_copilot_threads).class_name('CopilotThread').dependent(:destroy) }
+  end
+
+  describe 'deleting a contact with rows that point at the conversation' do
+    let(:conversation) { create(:conversation) }
+    let(:account) { conversation.account }
+    let(:user) { create(:user, account: account) }
+
+    it 'removes the conversation with the contact' do
+      account.copilot_threads.create!(title: 'Antiga', user: user, conversation_id: conversation.id)
+      account.copilot_threads.create!(title: 'Privada', user: user, private_conversation_id: conversation.id)
+
+      conversation.contact.destroy!
+
+      expect(described_class.exists?(conversation.id)).to be(false)
+      expect(CopilotThread.where(account_id: account.id)).to be_empty
+    end
+
+    it 'keeps the contact when a conversation cannot be deleted' do
+      contact = conversation.contact
+      allow_any_instance_of(described_class).to receive(:destroy).and_return(false) # rubocop:disable RSpec/AnyInstance
+
+      expect { contact.destroy! }.to raise_error(ActiveRecord::ActiveRecordError)
+      expect(Contact.exists?(contact.id)).to be(true)
+    end
   end
 
   describe 'concerns' do

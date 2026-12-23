@@ -56,7 +56,9 @@ class Contact < ApplicationRecord
             format: { with: /\A\+[1-9]\d{1,14}\z/, message: I18n.t('errors.contacts.phone_number.invalid') }
 
   belongs_to :account
-  has_many :conversations, dependent: :destroy_async
+  # In the same transaction as the contact: if one conversation cannot be
+  # deleted, the contact stays too, instead of leaving it without an owner.
+  has_many :conversations, dependent: :destroy
   has_many :contact_inboxes, dependent: :destroy_async
   has_many :csat_survey_responses, dependent: :destroy_async
   has_many :inboxes, through: :contact_inboxes

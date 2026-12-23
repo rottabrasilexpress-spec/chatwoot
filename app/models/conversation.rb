@@ -158,6 +158,14 @@ class Conversation < ApplicationRecord
   has_many :reporting_events, dependent: :destroy_async
   has_many :automation_rule_pending_executions, dependent: :delete_all
 
+  # These tables point at the conversation without a cascade: a leftover row
+  # makes the database refuse the deletion, and a conversation left without its
+  # contact breaks the whole list.
+  has_many :deleted_message_contents, dependent: :delete_all
+  has_many :copilot_threads, dependent: :destroy
+  has_many :private_copilot_threads, class_name: 'CopilotThread', foreign_key: :private_conversation_id,
+                                     inverse_of: :private_conversation, dependent: :destroy
+
   before_save :ensure_snooze_until_reset
   before_save :normalize_rotta_archived_labels, prepend: true
   before_save :track_rotta_archived_at
