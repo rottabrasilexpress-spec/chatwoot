@@ -108,6 +108,8 @@ export default {
       jumpedAt: 0,
       // Where the code last put the panel. Still there means nobody scrolled.
       placedAt: null,
+      // The person clicked something in the messages of this conversation.
+      touched: false,
       stopWatchingSize: null,
     };
   },
@@ -304,6 +306,7 @@ export default {
       this.hasNewMessages = false;
       this.newMessagesCount = 0;
       this.hasUserScrolled = false;
+      this.touched = false;
       this.resetReplyEditorHeight();
       this.$nextTick(() => {
         this.scrollToLatestOnOpen();
@@ -403,6 +406,7 @@ export default {
         if (messageElement) {
           this.isProgrammaticScroll = true;
           this.jumpedAt = Date.now();
+          this.touched = true;
           messageElement.scrollIntoView({ behavior: 'smooth' });
           this.fetchPreviousMessages();
         } else {
@@ -414,17 +418,25 @@ export default {
       this.conversationPanel = this.$el.querySelector('.conversation-panel');
       this.setScrollParams();
       this.conversationPanel.addEventListener('scroll', this.handleScroll);
+      this.conversationPanel.addEventListener('pointerdown', this.markTouched);
       this.$nextTick(() => this.scrollToLatestOnOpen());
       this.isLoadingPrevious = false;
     },
     removeScrollListener() {
       this.conversationPanel?.removeEventListener('scroll', this.handleScroll);
+      this.conversationPanel?.removeEventListener(
+        'pointerdown',
+        this.markTouched
+      );
       if (this.scrollFrameId !== null) {
         (window.cancelAnimationFrame || window.clearTimeout)(
           this.scrollFrameId
         );
         this.scrollFrameId = null;
       }
+    },
+    markTouched() {
+      this.touched = true;
     },
     isNearBottom(threshold = 96) {
       return isMessagePanelNearBottom(this.conversationPanel, threshold);
@@ -473,13 +485,14 @@ export default {
       if (this.$route?.query?.messageId) return;
       this.scrollToLatest();
     },
-    // Who is at the end stays at the end. Who scrolled up is left alone, and a
-    // text longer than the screen is not skipped.
+    // Who is at the end stays at the end. Who scrolled up is left alone, and so
+    // is who opened a text longer than the screen, to read it from the start.
     keepLatestInView() {
       if (this.hasUserScrolled || this.isLoadingPrevious) return;
       if (Date.now() - this.jumpedAt < JUMP_MS) return;
       if (this.isNearBottom(1)) return;
-      if (!this.isNearBottom(this.conversationPanel.clientHeight)) return;
+      const { clientHeight } = this.conversationPanel;
+      if (this.touched && !this.isNearBottom(clientHeight)) return;
       this.scrollToLatestOnOpen();
     },
     scrollToBottom() {

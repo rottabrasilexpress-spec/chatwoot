@@ -13,6 +13,20 @@ describe('MessagesView', () => {
     expect(dispatch).not.toHaveBeenCalled();
   });
 
+  it('does not pull back who was taken to a message', () => {
+    const target = { scrollIntoView: vi.fn() };
+    vi.spyOn(document, 'getElementById').mockReturnValue(target);
+    const context = {
+      touched: false,
+      $nextTick: callback => callback(),
+      fetchPreviousMessages: vi.fn(),
+    };
+    MessagesView.methods.onScrollToMessage.call(context, { messageId: 7 });
+    expect(target.scrollIntoView).toHaveBeenCalledOnce();
+    expect(context.touched).toBe(true);
+    vi.restoreAllMocks();
+  });
+
   it('starts at the latest message when opening a conversation', () => {
     const panel = { addEventListener: vi.fn() };
     const context = {
@@ -94,8 +108,12 @@ describe('MessagesView', () => {
       );
     });
 
-    it('does not skip a text longer than the screen', () => {
-      expect(keep({ grew: 900 })).toBe(600);
+    it('does not skip a text the person opened, longer than the screen', () => {
+      expect(keep({ grew: 900, touched: true })).toBe(600);
+    });
+
+    it('follows any growth while nobody touched the messages', () => {
+      expect(keep({ grew: 900, touched: false })).toBe(1900);
     });
   });
 
