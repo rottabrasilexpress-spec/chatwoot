@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
 }
 
 .dark .rmt-doc {
-  color: #eab998;
+  color: var(--rotta-accent-ink, #eab998);
 }
 
 .dark .rmt-from,

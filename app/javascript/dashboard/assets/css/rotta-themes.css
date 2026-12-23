@@ -100,6 +100,9 @@
   --rotta-accent-bottom: #9a4821;
   --rotta-accent-ink: #99461f;
   --rotta-ink: #1e1b16;
+  --rotta-ink-rgb: 30 27 22;
+  --rotta-paper: #f6f0e7;
+  --rotta-card: #fffdf7;
   --rotta-ink-2: #5e574d;
   --rotta-ink-3: #736b5d;
   --rotta-glass: rgba(252, 249, 243, 0.88);
@@ -204,6 +207,9 @@
   --rotta-accent-bottom: #a34f25;
   --rotta-accent-ink: #e88d64;
   --rotta-ink: #efe8e1;
+  --rotta-ink-rgb: 239 232 225;
+  --rotta-paper: #241e18;
+  --rotta-card: #2d2822;
   --rotta-ink-2: #bdb3a8;
   --rotta-ink-3: #82786f;
   --rotta-glass: rgba(38, 33, 27, 0.88);
@@ -318,6 +324,9 @@
   --rotta-accent-bottom: #215e4b;
   --rotta-accent-ink: #1f5d49;
   --rotta-ink: #1a1d18;
+  --rotta-ink-rgb: 26 29 24;
+  --rotta-paper: #f1f5ec;
+  --rotta-card: #fffef9;
   --rotta-ink-2: #555b50;
   --rotta-ink-3: #6a7164;
   --rotta-glass: rgba(250, 252, 247, 0.88);
@@ -422,6 +431,9 @@
   --rotta-accent-bottom: #31755c;
   --rotta-accent-ink: #70b398;
   --rotta-ink: #e4ece6;
+  --rotta-ink-rgb: 228 236 230;
+  --rotta-paper: #1b241e;
+  --rotta-card: #252e28;
   --rotta-ink-2: #a8b6ad;
   --rotta-ink-3: #727e76;
   --rotta-glass: rgba(30, 39, 33, 0.88);
@@ -536,6 +548,9 @@
   --rotta-accent-bottom: #225078;
   --rotta-accent-ink: #214f77;
   --rotta-ink: #191c1f;
+  --rotta-ink-rgb: 25 28 31;
+  --rotta-paper: #ecf1f6;
+  --rotta-card: #ffffff;
   --rotta-ink-2: #535960;
   --rotta-ink-3: #656d75;
   --rotta-glass: rgba(247, 250, 252, 0.88);
@@ -640,6 +655,9 @@
   --rotta-accent-bottom: #32699a;
   --rotta-accent-ink: #6fa7dc;
   --rotta-ink: #e4eaf2;
+  --rotta-ink-rgb: 228 234 242;
+  --rotta-paper: #1b232d;
+  --rotta-card: #242c37;
   --rotta-ink-2: #a7b0bb;
   --rotta-ink-3: #737b85;
   --rotta-glass: rgba(29, 37, 47, 0.88);
@@ -754,6 +772,9 @@
   --rotta-accent-bottom: #a14f28;
   --rotta-accent-ink: #9d4a24;
   --rotta-ink: #1d1c18;
+  --rotta-ink-rgb: 29 28 24;
+  --rotta-paper: #f4f2ec;
+  --rotta-card: #fbf8f1;
   --rotta-ink-2: #5b5852;
   --rotta-ink-3: #726e66;
   --rotta-glass: rgba(253, 251, 247, 0.88);
@@ -858,6 +879,9 @@
   --rotta-accent-bottom: #a34f25;
   --rotta-accent-ink: #e88d64;
   --rotta-ink: #e4eaf2;
+  --rotta-ink-rgb: 228 234 242;
+  --rotta-paper: #1e242c;
+  --rotta-card: #272d36;
   --rotta-ink-2: #a7b0bb;
   --rotta-ink-3: #767e88;
   --rotta-glass: rgba(32, 38, 46, 0.88);
@@ -980,6 +1004,9 @@
   --rotta-accent-bottom: #7e3d43;
   --rotta-accent-ink: #7c3c42;
   --rotta-ink: #1f1b18;
+  --rotta-ink-rgb: 31 27 24;
+  --rotta-paper: #f7f0eb;
+  --rotta-card: #fffcfa;
   --rotta-ink-2: #605651;
   --rotta-ink-3: #786c65;
   --rotta-glass: rgba(253, 249, 247, 0.88);
@@ -1084,6 +1111,9 @@
   --rotta-accent-bottom: #994d53;
   --rotta-accent-ink: #dd8a8f;
   --rotta-ink: #f1e7e4;
+  --rotta-ink-rgb: 241 231 228;
+  --rotta-paper: #281e1b;
+  --rotta-card: #312624;
   --rotta-ink-2: #beaea9;
   --rotta-ink-3: #847773;
   --rotta-glass: rgba(41, 31, 29, 0.88);

@@ -2300,11 +2300,11 @@ const noteGroups = computed(() => {
 
 :global(.dark .rp-tile--freight .rp-tile__label),
 :global(.dark .rotta-contact-profile .rp-tile--freight input.rp-tile__money) {
-  color: #f0a882;
+  color: var(--rotta-accent-ink, #f0a882);
 }
 
 :global(.dark .rp-tile--freight .rp-tile__foot) {
-  color: #d4a088;
+  color: var(--rotta-accent-ink, #d4a088);
 }
 
 :global(.dark .rp-asm__list li.is-pending) {

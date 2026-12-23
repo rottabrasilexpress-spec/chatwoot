@@ -1289,12 +1289,14 @@ export default {
     },
     setReplyMode(mode = REPLY_EDITOR_MODES.REPLY) {
       // Clear attachments when switching between private note and reply modes
-      // This is to prevent from breaking the upload rules
-      if (this.attachedFiles.length > 0) this.attachedFiles = [];
+      // This is to prevent from breaking the upload rules. A click on the tab
+      // already open is not a switch: it keeps the files and the recording.
+      const isSwitching = mode !== this.replyType;
+      if (isSwitching && this.attachedFiles.length > 0) this.attachedFiles = [];
 
       this.$store.dispatch('draftMessages/setReplyEditorMode', { mode });
       if (this.canSendPublicReply) this.replyType = mode;
-      if (this.isRecordingAudio) {
+      if (isSwitching && this.isRecordingAudio) {
         this.toggleAudioRecorder();
       }
     },

@@ -152,6 +152,21 @@ describe('ReplyBox', () => {
     expect(topPanel(wrapper).conversationAiActive).toBe(false);
   });
 
+  it('keeps the attached files when the open tab is clicked again', async () => {
+    const { wrapper } = await mountWith({});
+    const panel = wrapper.findComponent({ name: 'ReplyTopPanel' });
+    const file = { resource: { filename: 'contrato.pdf' } };
+    wrapper.vm.attachedFiles = [file];
+
+    panel.vm.$emit('setReplyMode', REPLY_EDITOR_MODES.REPLY);
+    await nextTick();
+    expect(wrapper.vm.attachedFiles).toHaveLength(1);
+
+    panel.vm.$emit('setReplyMode', REPLY_EDITOR_MODES.NOTE);
+    await nextTick();
+    expect(wrapper.vm.attachedFiles).toHaveLength(0);
+  });
+
   describe('Instagram incident restriction', () => {
     it('opens in note mode and restores only the private-note draft', async () => {
       const { wrapper, store } = mountWith({

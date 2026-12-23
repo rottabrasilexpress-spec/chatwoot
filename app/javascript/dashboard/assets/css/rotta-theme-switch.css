@@ -27,7 +27,7 @@
 
 /* The navy mark disappears on a dark menu: flip its lightness and keep the
    orange of the road. */
-.dark .rotta-mark {
+.dark img[src*='rottabrasil-mark'] {
   filter: invert(1) hue-rotate(180deg) brightness(1.15);
 }
 

@@ -1,15 +1,15 @@
 /* Financeiro: the inventory's warm paper and matte inks. Green is money in,
    amber is something for a person to check, terracotta is the action. */
 .rotta-fin {
-  --f-paper: #f6f1e9;
-  --f-card: #fffdf9;
-  --f-field: rgb(60 45 30 / 0.055);
-  --f-line: rgb(60 45 30 / 0.11);
-  --f-ink: #1f1b16;
-  --f-ink-2: #5f574d;
-  --f-ink-3: #7d7366;
-  --f-accent: #994f2b;
-  --f-accent-soft: rgb(176 98 58 / 0.12);
+  --f-paper: var(--rotta-paper, #f6f1e9);
+  --f-card: var(--rotta-card, #fffdf9);
+  --f-field: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.055);
+  --f-line: rgb(var(--rotta-ink-rgb, 60 45 30) / 0.11);
+  --f-ink: var(--rotta-ink, #1f1b16);
+  --f-ink-2: var(--rotta-ink-2, #5f574d);
+  --f-ink-3: var(--rotta-ink-3, #7d7366);
+  --f-accent: var(--rotta-accent-ink, #994f2b);
+  --f-accent-soft: rgb(var(--rotta-accent-rgb, 176 98 58) / 0.12);
   --f-sage: #2f7a5c;
   --f-sage-fill: linear-gradient(180deg, #4aa67c, #35865f);
   --f-sage-soft: rgb(53 134 95 / 0.15);
@@ -25,15 +25,15 @@
 }
 
 .dark .rotta-fin {
-  --f-paper: #24211d;
-  --f-card: #2e2a25;
-  --f-field: rgb(255 245 230 / 0.075);
-  --f-line: rgb(255 245 230 / 0.12);
-  --f-ink: #f0ebe3;
-  --f-ink-2: #c0b8ab;
-  --f-ink-3: #9e9587;
-  --f-accent: #eeb698;
-  --f-accent-soft: rgb(230 160 120 / 0.16);
+  --f-paper: var(--rotta-paper, #24211d);
+  --f-card: var(--rotta-card, #2e2a25);
+  --f-field: rgb(var(--rotta-ink-rgb, 255 245 230) / 0.075);
+  --f-line: rgb(var(--rotta-ink-rgb, 255 245 230) / 0.12);
+  --f-ink: var(--rotta-ink, #f0ebe3);
+  --f-ink-2: var(--rotta-ink-2, #c0b8ab);
+  --f-ink-3: var(--rotta-ink-3, #9e9587);
+  --f-accent: var(--rotta-accent-ink, #eeb698);
+  --f-accent-soft: rgb(var(--rotta-accent-rgb, 230 160 120) / 0.16);
   --f-sage: #86cfab;
   --f-sage-soft: rgb(110 200 155 / 0.18);
   --f-amber: #ebbd6e;
@@ -73,7 +73,11 @@
 
 .rotta-fin .fin-btn.is-main {
   color: #fff;
-  background: linear-gradient(180deg, #ba6b42, #a45730);
+  background: linear-gradient(
+    180deg,
+    var(--rotta-accent-top, #ba6b42),
+    var(--rotta-accent-bottom, #a45730)
+  );
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.22),
     0 1px 2px rgb(110 55 25 / 0.3);

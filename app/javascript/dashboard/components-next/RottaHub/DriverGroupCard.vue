@@ -1356,7 +1356,7 @@ onBeforeUnmount(() => {
 
 :global(.dark .rotta-group .rg-link),
 :global(.dark .rotta-group .rg-btn.is-ai) {
-  color: #eab998;
+  color: var(--rotta-accent-ink, #eab998);
 }
 
 :global(.dark .rotta-group .rg-status.is-warn) {

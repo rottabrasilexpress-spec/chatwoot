@@ -283,7 +283,7 @@ const selectedModel = computed({
               />
             </div>
           </div>
-          <div class="flex items-center gap-1 min-w-0 mx-2">
+          <div class="rotta-card-name-row flex items-center gap-1 min-w-0 mx-2">
             <h4
               class="conversation--user my-0 flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5 pt-0.5 text-sm text-n-slate-12"
               :class="hasUnread ? 'font-semibold' : 'font-medium'"
@@ -495,6 +495,22 @@ const selectedModel = computed({
   align-items: flex-start;
   min-width: 0;
   gap: 0.5rem;
+}
+
+/* On a narrow list (phone, tablet) the trail, the payment and the robot take the
+   whole line and left no room for the name: they go to the line below it. */
+.rotta-card-heading-main {
+  container: rotta-card-name / inline-size;
+}
+
+@container rotta-card-name (max-width: 16rem) {
+  .rotta-card-name-row:has(> :nth-child(3)) {
+    flex-wrap: wrap;
+  }
+
+  .rotta-card-name-row:has(> :nth-child(3)) > h4 {
+    flex: 1 0 100%;
+  }
 }
 
 .rotta-card-meta {

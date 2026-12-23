@@ -104,7 +104,7 @@ watch(
     data-testid="rotta-theme-trigger"
     @click="toggle"
   >
-    <span class="i-ph-palette size-4 flex-shrink-0" aria-hidden="true" />
+    <span class="i-lucide-palette size-4 flex-shrink-0" aria-hidden="true" />
     <template v-if="!isCollapsed">
       <span class="flex-1 min-w-0 truncate text-start">
         {{ t('ROTTA_THEME.LABEL') }}
@@ -246,6 +246,13 @@ $ease: cubic-bezier(0.23, 1, 0.32, 1);
   }
 }
 
+/* Room for the finger, like the rows of Settings on iPhone. */
+@media (max-width: 767px), (pointer: coarse) {
+  .rotta-theme-trigger:not(.is-collapsed) {
+    height: 44px;
+  }
+}
+
 @media (hover: hover) {
   .rotta-theme-trigger:hover {
     color: rgb(var(--slate-12));
@@ -332,7 +339,7 @@ $ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .rotta-theme-panel__done {
-  min-height: 2.75rem;
+  min-height: 44px;
   margin-block: -0.625rem;
   padding: 0 0.5rem;
   color: rgb(var(--blue-11));
@@ -384,7 +391,7 @@ $ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 .is-sheet .rotta-theme-schemes label {
-  min-height: 2.5rem;
+  min-height: 40px;
   font-size: 0.875rem;
 }
 

@@ -18,7 +18,6 @@ const hasCustomConfiguredLogo = computed(
   <img
     v-else
     v-bind="attrs"
-    class="rotta-mark"
     :src="ROTTA_MARK_URL"
     alt=""
     aria-hidden="true"
