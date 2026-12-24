@@ -39,7 +39,7 @@ class Rotta::Calendar::FreightDates
   end
 
   def self.pickup_for(contact, freight)
-    return if contact.nil? || freight.nil?
+    return if contact.nil? || freight.to_h['id'].blank?
 
     contact.conversations.includes(:rotta_pickup, :contact).order(last_activity_at: :desc).limit(CONVERSATIONS)
            .filter_map { |conversation| conversation.rotta_pickup || RottaPickup.from_name(conversation) }

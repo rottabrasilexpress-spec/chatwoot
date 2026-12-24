@@ -19,6 +19,8 @@ module RottaHub
     ORDINAL = { 'sinal' => '1º Sinal', 'coleta' => '2º Na Coleta', 'entrega' => '3º Na Entrega' }.freeze
     RECEIPT_OF = { 'sinal' => 'do sinal', 'coleta' => 'da parcela da coleta', 'entrega' => 'da parcela final da entrega' }.freeze
     MAX_LENGTH = 520
+    # A delivery already made, announced as still to come.
+    TO_COME = /entrega[^.!?]{0,60}\b(?:marcad|previst|agendad|programad|sera\b|vai (?:ser|chegar|acontecer)|amanha)|\bpara (?:segui|realiza|faze|libera|da(?:r|rmos)\b|a entrega\b)[^.!?]{0,30}entrega|\Apara a entrega\b/
 
     PROMPT = <<~PROMPT.freeze
       Você escreve pela equipe da Rotta Brasil Express, empresa de mudanças, uma mensagem de WhatsApp sobre pagamento.
@@ -29,8 +31,9 @@ module RottaHub
       Regras:
       - Não escreva valores, percentuais, chave Pix, CNPJ, links nem dados bancários.
       - Só use datas e cidades que estão nos FATOS. Não prometa horário, prazo, desconto nem nada que não esteja lá.
-      - Se o fim da conversa mostra que a coleta ou a entrega já aconteceu ("carregado", "descarregado", "entregue"), fale dela
-        como feita e não escreva a data: nunca trate como futuro o que já foi feito.
+      - "coleta_ja_feita" ou "entrega_ja_feita" nos FATOS, ou o fim da conversa dizendo "carregado", "descarregado" ou "entregue":
+        já aconteceu. Fale dela como feita, sem data: nunca diga que está marcada nem que depende do pagamento. Com a entrega já
+        feita, peça só o pagamento final.
       - Não diga que o pagamento caiu, a não ser que o tipo seja "recibo". Não repita o que o cliente já respondeu.
       - A mensagem já começa com "Olá, (nome)!": não cumprimente nem comece pelo nome. No "recibo", a frase que confirma o
         pagamento já vem antes: não repita que recebeu, só agradeça e diga o próximo passo que ainda vai acontecer.
@@ -144,9 +147,12 @@ module RottaHub
       return { 'sinal' => 'Passando para lembrar do sinal, que confirma o agendamento da sua mudança.', 'coleta' => 'Passando para lembrar da parcela da coleta.',
                'entrega' => 'Passando para lembrar da última parcela, a da entrega.' }[item['key']] if kind == 'lembrete'
 
+      return 'A coleta já foi feita e falta o pagamento da segunda parcela. Pode fazer, por favor?' if item['key'] == 'coleta' && done['pickup']
+      return 'Sua mudança já foi entregue e falta só a última parcela. Pode fazer o pagamento, por favor?' if item['key'] == 'entrega' && done['delivery']
+
       { 'sinal' => 'Para confirmarmos o agendamento da sua mudança, falta só o pagamento do sinal.',
         'coleta' => 'Para seguirmos com a coleta da sua mudança, por favor, realize o pagamento da segunda parcela.',
-        'entrega' => 'Falta só a última parcela da sua mudança, a da entrega. Pode fazer o pagamento, por favor?' }[item['key']]
+        'entrega' => 'Para seguirmos com a entrega da sua mudança, por favor, realize o pagamento da última parcela.' }[item['key']]
     end
 
     # nil when the AI is down or wrote something it should not.
@@ -181,15 +187,31 @@ module RottaHub
       text = text.sub(/\A\p{Ll}/) { |letter| letter.upcase }
       return if text.length < 15 || text.length > MAX_LENGTH
       return if text.match?(%r{R\$|\d+\s*%|https?://|www\.|cnpj|65[.\s]?645}i) || text.gsub(%r{\d{1,2}/\d{1,2}/\d{4}}, '').match?(/\d{4,}/) || unknown_date?(text)
+      return if done['delivery'] && PaymentRules.fold(text).match?(TO_COME)
       return if kind != 'recibo' && PaymentRules.fold(text).match?(/pagamento (?:foi |ja )?(?:confirmado|recebido|caiu)|recebemos (?:o |seu )/)
 
       text
     end
 
     def unknown_date?(text)
-      known = @summary['stages'].flat_map { |stage| [stage['due_date'], stage.dig('promise', 'when')] } + @payments.days.values
+      known = @summary['stages'].flat_map { |stage| [stage['due_date'], stage.dig('promise', 'when')] } + dates_ahead.values
       known = known.compact.map { |date| date.to_s[/(\d{4})-(\d{2})-(\d{2})/] && "#{Regexp.last_match(3)}/#{Regexp.last_match(2)}" }
       text.scan(%r{\b(\d{1,2})/(\d{1,2})\b}).any? { |day, month| known.exclude?("#{day.rjust(2, '0')}/#{month.rjust(2, '0')}") }
+    end
+
+    # What the calendar knows was already done. Without it, the conversation says.
+    def done
+      @done ||= begin
+        pickup = Rotta::Calendar::FreightDates.pickup_for(@contact, freight)
+        pickup ? Rotta::Calendar::Outcome.of(pickup, freight).to_h.compact : {}
+      end
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] payment text done contact=#{@contact.id} #{e.class}")
+      @done = {}
+    end
+
+    def dates_ahead
+      @payments.days.except(*{ 'pickup' => 'collection_date', 'delivery' => 'delivery_date' }.slice(*done.keys).values)
     end
 
     def freight
@@ -199,7 +221,8 @@ module RottaHub
     def facts(item)
       move = @contact.custom_attributes.to_h['rotta_move_profile'].to_h
       { cliente: first_name, hoje: Time.current.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y'),
-        coleta_em: br_date(@payments.days['collection_date']), entrega_em: br_date(@payments.days['delivery_date']),
+        coleta_em: br_date(dates_ahead['collection_date']), entrega_em: br_date(dates_ahead['delivery_date']),
+        coleta_ja_feita: done['pickup'] && 'sim', entrega_ja_feita: done['delivery'] && 'sim',
         origem: move['origin'].presence, destino: move['destination'].presence, parcelas_pagas: @summary['stages'].select { |stage| stage['paid'] }.pluck('key'),
         ja_pagou_uma_parte: item && !item['paid'] && item['received'].positive? ? true : nil, promessa_do_cliente: item && item['promise']&.slice('text', 'when') }.compact
     end

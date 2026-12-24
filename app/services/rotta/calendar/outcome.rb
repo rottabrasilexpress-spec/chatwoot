@@ -10,6 +10,14 @@ class Rotta::Calendar::Outcome
   # may still be on the road.
   ROAD_DAYS = 15
 
+  # Of the move a freight is about.
+  def self.of(pickup, freight)
+    labels = pickup.conversation.label_list
+    delivery_on, = Rotta::Calendar::FreightDates.delivery(pickup, freight)
+    new(pickup: pickup, delivery_on: delivery_on, plan: RottaMovePlan.find(pickup.conversation),
+        finished: labels.include?(RottaPickup::FINISHED_LABEL) && labels.exclude?(RottaPickup::CLOSED_LABEL))
+  end
+
   def initialize(pickup:, delivery_on:, plan: nil, finished: false)
     @pickup = pickup
     @delivery_on = delivery_on
