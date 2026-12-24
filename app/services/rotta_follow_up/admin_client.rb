@@ -13,7 +13,13 @@ module RottaFollowUp
       end
     end
 
-    def self.request(payload, url: ADMIN_URL)
+    # Callers pass bare keys (request(action: 'list')): a keyword argument here
+    # would turn every one of them into an ArgumentError.
+    def self.request(payload)
+      post(ADMIN_URL, payload)
+    end
+
+    def self.post(url, payload)
       response = HTTParty.post(
         url,
         headers: headers,

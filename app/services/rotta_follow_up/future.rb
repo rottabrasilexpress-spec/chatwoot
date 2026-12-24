@@ -100,7 +100,7 @@ class RottaFollowUp::Future
   private
 
   def remote(action, payload)
-    response = RottaFollowUp::AdminClient.request(payload.merge(action: action, by: @user&.name.to_s), url: ENDPOINT)
+    response = RottaFollowUp::AdminClient.post(ENDPOINT, payload.merge(action: action, by: @user&.name.to_s))
     body = response.body.is_a?(Hash) ? response.body : {}
     raise Refused, body['error'] if response.status == 422 && body['error'].present?
     raise RottaFollowUp::AdminClient::RequestError, 'A fila da Mudança futura não respondeu. Tente de novo.' unless response.status.between?(200, 299)
