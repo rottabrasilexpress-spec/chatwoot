@@ -195,15 +195,15 @@ onMounted(() => {
         <HubTrailPanel :contact="contact" :conversation-id="conversationId" />
       </div>
       <div class="rotta-contact-panel__details">
+        <FutureMoveCard
+          :conversation-id="conversationId"
+          :labels="currentChat.labels || []"
+        />
         <RottaContactProfile
           :contact="contact"
           :conversation-id="conversationId"
         />
         <RottaFollowUpProfile :conversation-id="conversationId" />
-        <FutureMoveCard
-          :conversation-id="conversationId"
-          :labels="currentChat.labels || []"
-        />
         <div class="px-2 pb-8 list-group">
           <Draggable
             :list="conversationSidebarItems"

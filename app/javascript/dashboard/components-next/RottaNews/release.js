@@ -489,7 +489,7 @@ const FUTURE_GUIDE = [
     icon: 'i-lucide-calendar-clock',
     demo: { scene: 'future', focus: '.fmc__when' },
     title: 'Etiqueta nova: Mudança futura',
-    body: 'É para quem só vai mudar daqui a alguns meses. O perfil mostra a data, quanto falta e quem disse. Esse cliente não é mais arquivado antes da hora.',
+    body: 'É para quem só vai mudar daqui a alguns meses. O alto do perfil mostra a data, quanto falta e quem disse. Esse cliente não é mais arquivado antes da hora.',
     after:
       'Quem pede para deixar para mais pra frente entra sozinho nessa etiqueta.',
   },

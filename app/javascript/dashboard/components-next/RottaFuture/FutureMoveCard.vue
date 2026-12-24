@@ -147,7 +147,7 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  margin: 0.75rem 1rem 0;
+  margin: 0 1rem 1rem;
   padding: 0.75rem;
   @apply bg-n-solid-2 border border-n-weak;
   border-radius: 0.875rem;
