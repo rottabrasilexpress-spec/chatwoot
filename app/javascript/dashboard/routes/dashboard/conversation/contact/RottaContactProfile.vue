@@ -10,6 +10,7 @@ import GalleryView from 'dashboard/components/widgets/conversation/components/Ga
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
+import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 import MessageApi from 'dashboard/api/inbox/message';
 import {
@@ -130,6 +131,13 @@ const formatDate = value => {
 
 const markDirty = () => {
   isDirty.value = true;
+};
+
+// From the timeline of quotes: only fills the field, saving is the next click.
+const useQuoteAmount = amount => {
+  form.budget_value = amount;
+  markDirty();
+  useAlert('Valor no perfil. Clique em “Salvar perfil” para valer.');
 };
 
 const changeHelpers = (field, delta) => {
@@ -648,6 +656,14 @@ const noteGroups = computed(() => {
           </template>
         </div>
       </div>
+
+      <!-- Todos os orçamentos enviados e o que mudou de um para o outro -->
+      <QuoteTimeline
+        :contact-id="contact?.id"
+        :conversation-id="conversationId"
+        :amount="form.budget_value"
+        @use="useQuoteAmount"
+      />
 
       <!-- Financeiro: só depois do contrato assinado; abre a janela completa -->
       <PaymentCard

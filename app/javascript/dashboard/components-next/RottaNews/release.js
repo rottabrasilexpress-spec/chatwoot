@@ -432,6 +432,57 @@ const CORNER_GUIDE = [
   },
 ];
 
+// The card with every quote of the client, in the move profile.
+const QUOTES_GUIDE = [
+  {
+    icon: 'i-lucide-history',
+    demo: { scene: 'quotes', focus: '.qt__row.is-latest .qt__prices' },
+    title: 'Todos os orçamentos do cliente juntos',
+    body: 'Abra o perfil da mudança. Logo abaixo do valor está o cartão Orçamentos enviados, com o último em cima.',
+    list: [
+      ['i-lucide-wallet', 'O valor com tudo e o valor só do transporte'],
+      ['i-lucide-calendar-days', 'O dia em que cada um foi enviado'],
+    ],
+  },
+  {
+    icon: 'i-lucide-list-checks',
+    demo: { scene: 'quotes', focus: '.qt__changes' },
+    title: 'O que mudou de um para o outro',
+    body: 'Veja o que entrou, o que saiu e se o valor subiu ou baixou. Não precisa mais procurar na conversa.',
+    after: 'Clique em “itens” para ver a lista inteira daquele orçamento.',
+  },
+  {
+    icon: 'i-lucide-mouse-pointer-click',
+    demo: { scene: 'quotes', focus: '.qt__use' },
+    title: 'O cliente fechou por outro valor?',
+    body: 'Clique em Usar este valor. Ele vai para o campo Valor do perfil. Se já tiver um valor lá, o chat pergunta antes de trocar.',
+    after:
+      'Só vale depois de clicar em Salvar perfil. O cliente não recebe nada.',
+  },
+  {
+    icon: 'i-lucide-message-circle',
+    demo: { scene: 'quotes', focus: '.qt__link' },
+    title: 'Ver na conversa',
+    body: 'Este botão leva direto à mensagem em que o orçamento foi enviado. Bom para ler o que o cliente respondeu.',
+  },
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Também melhoramos',
+    list: [
+      [
+        'i-lucide-truck',
+        'Motorista trocado: no hub, o motorista antigo podia voltar para o frete. Isso não acontece mais',
+      ],
+      [
+        'i-lucide-messages-square',
+        'Pedido de desconto e orçamento refeito: a mensagem ao cliente explica o motivo de um jeito mais natural',
+      ],
+    ],
+    after:
+      'Se o hub está aberto há dias no seu computador, atualize a página dele uma vez.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -440,6 +491,7 @@ const RELEASE_STEPS = {
   '2026-12-24-voz-da-isabela': AFTER_QUOTE,
   '2026-12-24b-alerta': BETTER_ALERT,
   '2026-12-24e-avisos': CORNER_GUIDE,
+  '2026-12-24f-orcamentos': QUOTES_GUIDE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -131,6 +131,11 @@ class RottaHubAPI extends ApiClient {
     return axios.get(`${this.url}/contacts/${contactId}/quote_cubage`);
   }
 
+  // Every quote sent to the contact ({ quotes, pending }), newest first.
+  quoteHistory(contactId) {
+    return axios.get(`${this.url}/contacts/${contactId}/quote_history`);
+  }
+
   // Situacao do RNTRC na lista aberta da ANTT (found / not_found / error).
   anttStatus(rntrc) {
     return axios.get(`${this.url}/antt_status`, { params: { rntrc } });

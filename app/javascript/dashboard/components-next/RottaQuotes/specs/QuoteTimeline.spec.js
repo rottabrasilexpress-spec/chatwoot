@@ -1,0 +1,115 @@
+import { flushPromises, mount } from '@vue/test-utils';
+import { emitter } from 'shared/helpers/mitt';
+import RottaHubAPI from 'dashboard/api/rottaHub';
+import QuoteTimeline from '../QuoteTimeline.vue';
+
+const push = vi.fn();
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
+vi.mock('dashboard/composables/store', () => ({
+  useStore: () => ({ getters: { getCurrentAccountId: 1 } }),
+}));
+vi.mock('dashboard/api/rottaHub', () => ({
+  default: { quoteHistory: vi.fn() },
+}));
+
+const quote = (code, value, extra = {}) => ({
+  code,
+  at: '2026-12-10T15:00:00Z',
+  value,
+  transport_only: value,
+  items: [{ name: 'Sofá', quantity: 1 }],
+  message_id: 77,
+  conversation_id: 5,
+  ...extra,
+});
+const quotes = [
+  quote('C', 5600, { kind: 'material', previous_code: 'B' }),
+  quote('B', 5000, { kind: 'material', previous_code: 'A' }),
+  quote('A', 4000),
+];
+const open = async (props = {}, data = { quotes, pending: null }) => {
+  RottaHubAPI.quoteHistory.mockResolvedValue({ data });
+  const showConversation = vi.fn();
+  const wrapper = mount(QuoteTimeline, {
+    props: { contactId: 1, conversationId: 5, ...props },
+    global: { provide: { rottaShowConversation: showConversation } },
+  });
+  await flushPromises();
+  return { wrapper, showConversation };
+};
+const button = (wrapper, text) =>
+  wrapper.findAll('button').find(item => item.text().startsWith(text));
+
+describe('QuoteTimeline', () => {
+  beforeEach(() => push.mockReset());
+
+  it('stays out of the way of a client without quotes', async () => {
+    const { wrapper } = await open({}, { quotes: [], pending: null });
+    expect(wrapper.find('section').exists()).toBe(false);
+  });
+
+  it('shows the last two and the others on a click', async () => {
+    const { wrapper } = await open();
+    expect(wrapper.findAll('li.qt__row')).toHaveLength(2);
+    await button(wrapper, 'Ver o orçamento anterior').trigger('click');
+    expect(wrapper.findAll('li.qt__row')).toHaveLength(3);
+  });
+
+  it('fills an empty field at once', async () => {
+    const { wrapper } = await open();
+    await button(wrapper, 'Usar').trigger('click');
+    expect(wrapper.emitted('use')).toEqual([['R$ 5.600,00']]);
+  });
+
+  it('asks before replacing the amount of the profile', async () => {
+    const { wrapper } = await open({ amount: 'R$ 7.700,00' });
+    expect(wrapper.text()).toContain('valor que não saiu da');
+    await button(wrapper, 'Usar').trigger('click');
+    expect(wrapper.emitted('use')).toBeUndefined();
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain(
+      'Trocar R$ 7.700,00 por'
+    );
+    await button(wrapper, 'Cancelar').trigger('click');
+    expect(wrapper.emitted('use')).toBeUndefined();
+    await button(wrapper, 'Usar').trigger('click');
+    await button(wrapper, 'Trocar').trigger('click');
+    expect(wrapper.emitted('use')).toEqual([['R$ 5.600,00']]);
+  });
+
+  it('marks the amount the profile already has', async () => {
+    const { wrapper } = await open({ amount: 'R$ 5.600,00' });
+    expect(wrapper.find('.qt__current').text()).toBe('No perfil');
+  });
+
+  it('goes to the message and gets the window out of the way', async () => {
+    const seen = vi.fn();
+    emitter.on('SCROLL_TO_MESSAGE', seen);
+    document.body.innerHTML = '<div id="message77"></div>';
+    const { wrapper, showConversation } = await open();
+    await button(wrapper, 'Ver na conversa').trigger('click');
+    await flushPromises();
+    expect(showConversation).toHaveBeenCalled();
+    expect(seen).toHaveBeenCalledWith({ messageId: 77 });
+    emitter.off('SCROLL_TO_MESSAGE', seen);
+  });
+
+  it('opens the other conversation on the message', async () => {
+    const { wrapper } = await open({ conversationId: 9 });
+    await button(wrapper, 'Ver na conversa').trigger('click');
+    await flushPromises();
+    expect(push).toHaveBeenCalledWith({
+      path: '/app/accounts/1/conversations/5',
+      query: { messageId: 77 },
+    });
+  });
+
+  it('says it is waiting for approval without any amount', async () => {
+    const { wrapper } = await open(
+      {},
+      { quotes: [], pending: { at: '2026-12-24T12:00:00Z', kind: 'discount' } }
+    );
+    expect(wrapper.text()).toContain('Pedido de desconto esperando aprovação');
+    expect(wrapper.text()).not.toContain('R$');
+  });
+});

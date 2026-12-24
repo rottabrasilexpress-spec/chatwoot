@@ -4,6 +4,7 @@ import {
   nextTick,
   onBeforeUnmount,
   onMounted,
+  provide,
   ref,
   watch,
 } from 'vue';
@@ -312,6 +313,13 @@ const closeContactPanel = () => {
     });
   }
 };
+
+// Something in the profile points at a message: the window goes to its pill
+// (or the narrow side panel closes), so the conversation can be read.
+provide('rottaShowConversation', () => {
+  if (contactMode.value === 'window') minimizeWindow();
+  else closeContactPanel();
+});
 </script>
 
 <template>

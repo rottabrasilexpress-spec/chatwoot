@@ -13,13 +13,24 @@ const dispatch = vi.fn();
 vi.mock('dashboard/composables/store', async () => {
   const { ref } = await import('vue');
   return {
-    useStore: () => ({ dispatch }),
+    useStore: () => ({
+      dispatch,
+      getters: { getConversationById: () => null, getCurrentAccountId: 1 },
+    }),
     useMapGetter: () => ref([]),
   };
 });
 
 vi.mock('dashboard/api/rottaHub', () => ({
-  default: { quoteCubage: vi.fn() },
+  default: {
+    quoteCubage: vi.fn(),
+    quoteHistory: vi.fn().mockResolvedValue({ data: { quotes: [] } }),
+  },
+}));
+
+vi.mock('vue-router', async importOriginal => ({
+  ...(await importOriginal()),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock(

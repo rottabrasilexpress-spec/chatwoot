@@ -1,13 +1,21 @@
 <script setup>
-import { computed, nextTick, onMounted, ref, watch } from 'vue';
+import {
+  computed,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  watch,
+} from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import FinishNotice from '../RottaCalendar/FinishNotice.vue';
 import SignatureNotice from '../RottaCalendar/SignatureNotice.vue';
+import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import '../RottaCalendar/calendar.css';
 import '../RottaCalendar/notices.css';
 
-// The real notice, with an invented client, inside the step that explains it:
+// The real notice (or card), with an invented client, inside the step that explains it:
 // the thing to look at is lit and the rest is dimmed. Nothing here can be
 // clicked, so nobody sends anything while learning.
 const props = defineProps({
@@ -68,6 +76,40 @@ const progress = computed(() =>
   props.scene === 'sent' ? { [signKey(waiting)]: { step: 'done' } } : {}
 );
 
+const items = [
+  { quantity: 1, name: 'Geladeira' },
+  { quantity: 1, name: 'Sofá' },
+  { quantity: 12, name: 'Caixas' },
+];
+const quotes = [
+  {
+    code: 'B',
+    at: iso(-1),
+    value: 5980,
+    transport_only: 5380,
+    cubage: 19.8,
+    items,
+    services: [],
+    kind: 'material',
+    previous_code: 'A',
+    changes: ['➕ Incluiu: Máquina de lavar', '🔄 Caixas: 10 → 12'],
+    message_id: 2,
+    conversation_id: 1,
+  },
+  {
+    code: 'A',
+    at: iso(-5),
+    value: 5600,
+    transport_only: 5000,
+    cubage: 18.6,
+    items: items.slice(0, 2),
+    services: [],
+    changes: [],
+    message_id: 1,
+    conversation_id: 1,
+  },
+];
+
 const stage = ref(null);
 const light = ref(null);
 const aim = async () => {
@@ -83,13 +125,23 @@ const aim = async () => {
   const top = inner.top - outer.top + box.scrollTop;
   box.scrollTop = Math.max(0, top - (box.clientHeight - inner.height) / 2);
   light.value = {
+    // The hand must not cover the words of a small button.
+    small: inner.width < 180,
     top: `${top - 4}px`,
     left: `${inner.left - outer.left - 4}px`,
     width: `${inner.width + 8}px`,
     height: `${inner.height + 8}px`,
   };
 };
-onMounted(aim);
+// The letters may arrive after the card and move everything.
+const watcher = new ResizeObserver(aim);
+onMounted(() => {
+  aim();
+  if (stage.value.firstElementChild)
+    watcher.observe(stage.value.firstElementChild);
+  document.fonts?.ready.then(() => stage.value && aim());
+});
+onBeforeUnmount(() => watcher.disconnect());
 watch(() => [props.scene, props.focus], aim);
 </script>
 
@@ -108,6 +160,11 @@ watch(() => [props.scene, props.focus], aim);
       :today="today"
       open
     />
+    <QuoteTimeline
+      v-else-if="scene === 'quotes'"
+      :sample="quotes"
+      amount="R$ 5.980,00"
+    />
     <SignatureNotice
       v-else
       :key="scene"
@@ -118,7 +175,17 @@ watch(() => [props.scene, props.focus], aim);
       :today="today"
       open
     />
-    <span v-if="light" class="news-demo__light" :style="light">
+    <span
+      v-if="light"
+      class="news-demo__light"
+      :class="{ 'is-small': light.small }"
+      :style="{
+        top: light.top,
+        left: light.left,
+        width: light.width,
+        height: light.height,
+      }"
+    >
       <span><Icon icon="i-lucide-mouse-pointer-click" /></span>
     </span>
   </div>
@@ -167,6 +234,10 @@ watch(() => [props.scene, props.focus], aim);
   border-radius: 999px;
   box-shadow: 0 4px 12px rgb(0 0 0 / 0.3);
   animation: news-press 1100ms ease-in-out infinite alternate;
+}
+
+.news-demo__light.is-small > span {
+  right: -1.75rem;
 }
 
 @keyframes news-press {

@@ -13,8 +13,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # body under rotta_hub (logs are filtered in filter_parameter_logging.rb).
   wrap_parameters false
 
-  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
-  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
+  before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :quote_history, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
+  before_action :set_contact, only: [:quote_cubage, :quote_history, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   # Never 502, 503 or 504 with a message: the Easypanel proxy swaps the body for
@@ -401,6 +401,15 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   def quote_cubage
     data = RottaHub::QuoteCubage.new(@contact).call
     return render(json: { error: 'Cubagem indisponível agora.' }, status: :failed_dependency) if data.nil?
+
+    response.headers['Cache-Control'] = 'private, no-store'
+    render json: data
+  end
+
+  # Every quote sent to the contact, for the timeline of the move profile.
+  def quote_history
+    data = RottaHub::QuoteHistory.new(@contact).call
+    return render(json: { error: 'Orçamentos indisponíveis agora.' }, status: :failed_dependency) if data.nil?
 
     response.headers['Cache-Control'] = 'private, no-store'
     render json: data
