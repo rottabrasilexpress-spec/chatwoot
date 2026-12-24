@@ -10,10 +10,10 @@ import {
 const customer = extra => ({
   role: 'customer',
   status: 'waiting',
-  phone: '14991671551',
+  phone: '14900000001',
   ...extra,
 });
-const PHONE = '+5514991671551';
+const PHONE = '+5514900000001';
 const sent = extra => ({
   state: 'sent',
   deadline_at: '2026-12-25T10:00:00-03:00',
