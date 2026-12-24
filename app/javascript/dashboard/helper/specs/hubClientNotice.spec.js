@@ -57,7 +57,7 @@ describe('noticeStatus', () => {
 
 describe('clientFirstName', () => {
   it('reads names the way the chat stores them', () => {
-    expect(clientFirstName('LUIZA GAVIOLI 23/12/2026')).toBe('Luiza');
+    expect(clientFirstName('MARIA EXEMPLO 23/12/2026')).toBe('Maria');
     expect(clientFirstName('érica souza')).toBe('Érica');
     expect(clientFirstName("D'Ávila")).toBe("D'Ávila");
   });
@@ -117,7 +117,7 @@ describe('signingReminder', () => {
 
   const write = (docKey, extra, delivered) =>
     signingReminder(docKey, {
-      name: 'LUIZA GAVIOLI',
+      name: 'MARIA EXEMPLO',
       doc: sent(extra),
       delivered,
     });
@@ -133,7 +133,7 @@ describe('signingReminder', () => {
 
   it('knows a move that is already over', () => {
     const text = write('inventory', {}, true);
-    expect(text).toContain('Oi, Luiza! Tudo bem?');
+    expect(text).toContain('Oi, Maria! Tudo bem?');
     expect(text).toContain('Sua mudança já foi entregue');
     expect(text).not.toContain('motorista');
     expect(write('inventory', {})).toContain('dados do motorista');

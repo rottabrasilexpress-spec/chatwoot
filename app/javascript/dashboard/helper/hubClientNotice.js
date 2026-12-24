@@ -23,7 +23,7 @@ export const noticeStatus = (docKey, doc, contactPhone) => {
   return hubWrongNumber(doc, contactPhone) ? 'wrong' : 'send';
 };
 
-// "LUIZA GAVIOLI 23/12/2026" -> "Luiza". Nothing when it is not a name.
+// "MARIA EXEMPLO 23/12/2026" -> "Maria". Nothing when it is not a name.
 export const clientFirstName = name => {
   const word =
     String(name || '')

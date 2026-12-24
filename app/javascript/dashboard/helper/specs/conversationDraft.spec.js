@@ -29,17 +29,17 @@ const setup = ({ open = null, draft = '' } = {}) => {
     },
   };
 };
-const target = { conversationId: 8048, text: 'Oi, Luiza!' };
+const target = { conversationId: 101, text: 'Oi, Maria!' };
 
 describe('draftInConversation', () => {
   it('leaves the text as a draft and opens the conversation', async () => {
     const { tools, dispatch, push } = setup({ open: 12 });
     expect(await draftInConversation(tools, target)).toBe(true);
     expect(dispatch).toHaveBeenCalledWith('draftMessages/set', {
-      key: 'draft-8048-REPLY',
-      message: 'Oi, Luiza!',
+      key: 'draft-101-REPLY',
+      message: 'Oi, Maria!',
     });
-    expect(push.mock.calls[0][0]).toContain('accounts/1/conversations/8048');
+    expect(push.mock.calls[0][0]).toContain('accounts/1/conversations/101');
   });
 
   it('never writes over a message somebody has begun', async () => {
@@ -50,12 +50,12 @@ describe('draftInConversation', () => {
   });
 
   it('uses the field on screen when the conversation is open', async () => {
-    const { tools, push } = setup({ open: 8048 });
+    const { tools, push } = setup({ open: 101 });
     const insert = vi.fn(({ onInserted }) => onInserted());
     emitter.on(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, insert);
     expect(await draftInConversation(tools, target)).toBe(true);
     emitter.off(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, insert);
-    expect(insert.mock.calls[0][0].text).toBe('Oi, Luiza!');
+    expect(insert.mock.calls[0][0].text).toBe('Oi, Maria!');
     expect(push).not.toHaveBeenCalled();
   });
 });

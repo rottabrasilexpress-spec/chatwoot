@@ -7,7 +7,7 @@ const finish = extra => ({
   delivered: true,
   delivery_on: '2026-12-23',
   paid: true,
-  total: 2588,
+  total: 3000,
   remaining: 0,
   parcels: 3,
   paid_parcels: 3,
@@ -57,7 +57,7 @@ describe('finishChecks', () => {
       quote: 'Descarregado',
       detail: 'A IA leu o que a equipe escreveu',
     });
-    expect(check(row, 'payment').detail).toBe('R$ 2.588,00 em 3 parcelas');
+    expect(check(row, 'payment').detail).toBe('R$ 3.000,00 em 3 parcelas');
     expect(finishChecks(row, TODAY, NOW).map(({ tone }) => tone)).toEqual([
       'ok',
       'ok',
