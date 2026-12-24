@@ -48,6 +48,19 @@ describe('rottaQuoteHistory', () => {
     );
   });
 
+  it('says when the quote was pasted by hand, without comparing it', () => {
+    const [pasted, first] = quoteTimeline([
+      quote('msg-9', 5000, { kind: 'pasted', transport_only: 4700 }),
+      quote('A', 5600),
+    ]);
+    expect(pasted.title).toBe('Enviado à mão');
+    expect(pasted.pasted).toBe(true);
+    expect(pasted.outcome).toBeNull();
+    expect(pasted.prices.map(price => price.value)).toEqual([5000, 4700]);
+    expect(first.title).toBe('Primeiro orçamento');
+    expect(profileAmount('R$ 4.700,00', [pasted, first]).known).toBe(true);
+  });
+
   it('only calls it a change of place when the place changed', () => {
     expect(parseChange('📍 Destino: Natal, RN → Natal (RN)')).toBeNull();
     expect(

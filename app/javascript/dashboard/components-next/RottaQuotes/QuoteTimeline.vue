@@ -160,8 +160,8 @@ const goToMessage = async entry => {
     >
       <span class="i-lucide-info size-3.5" aria-hidden="true" />
       <span>
-        No perfil está {{ formatBRL(inProfile.value) }}, valor que não saiu da
-        calculadora.
+        No perfil está {{ formatBRL(inProfile.value) }}, valor que não está em
+        nenhum orçamento enviado.
       </span>
     </p>
 
@@ -281,6 +281,10 @@ const goToMessage = async entry => {
                 .filter(Boolean)
                 .join(' · ')
             }}
+          </p>
+
+          <p v-if="entry.pasted" class="qt__quiet">
+            Colado na conversa, sem passar pela calculadora.
           </p>
 
           <ul v-if="entry.lines.length" class="qt__changes">

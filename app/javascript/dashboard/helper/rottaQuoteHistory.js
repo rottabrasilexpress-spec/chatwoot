@@ -186,6 +186,7 @@ const outcomeOf = (now, before) => {
 };
 
 const titleOf = (quote, isFirst) => {
+  if (quote.kind === 'pasted') return 'Enviado à mão';
   if (quote.kind === 'discount') return 'Pedido de desconto';
   if (quote.previous_code) return 'Recálculo';
   return isFirst ? 'Primeiro orçamento' : 'Novo orçamento';
@@ -207,6 +208,7 @@ export const quoteTimeline = history => {
     return {
       code: quote.code,
       at: quote.at,
+      pasted: quote.kind === 'pasted',
       title: titleOf(quote, index === quotes.length - 1),
       asked:
         quote.kind === 'discount' && parseBRL(quote.asked)

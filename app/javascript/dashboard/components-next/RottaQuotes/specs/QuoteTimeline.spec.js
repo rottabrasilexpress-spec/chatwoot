@@ -64,7 +64,7 @@ describe('QuoteTimeline', () => {
 
   it('asks before replacing the amount of the profile', async () => {
     const { wrapper } = await open({ amount: 'R$ 7.700,00' });
-    expect(wrapper.text()).toContain('valor que não saiu da');
+    expect(wrapper.text()).toContain('valor que não está em');
     await button(wrapper, 'Usar').trigger('click');
     expect(wrapper.emitted('use')).toBeUndefined();
     expect(wrapper.find('[role="alertdialog"]').text()).toContain(

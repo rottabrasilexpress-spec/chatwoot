@@ -12,6 +12,11 @@ module RottaHub
     # An older request was answered in another way: it is not waiting any more.
     PENDING_FOR = 7.days
     AMOUNT = /R\$\s*(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{2}))?/
+    # The quote somebody pasted in the conversation without the calculator. It
+    # always follows the same model: one or two "Valor:" and the list of items.
+    TITLE = 'ORÇAMENTO FINAL - ROTTA BRASIL EXPRESS'.freeze
+    PRICE_LINE = /Valor:\*?\s*✅?\s*\*?\s*#{AMOUNT.source}/
+    ITEM_LINE = /^\s*•\s*\[(\d{1,4})\]\s*(\S.*?)\s*$/
 
     def initialize(contact)
       @contact = contact
@@ -54,15 +59,42 @@ module RottaHub
           'at' => time_of(row).iso8601, 'message_id' => message&.first, 'conversation_id' => message&.last
         )
       end
-      { 'quotes' => quotes, 'pending' => pending(rows, sent) }
+      quotes = with_pasted(quotes)
+      { 'quotes' => quotes, 'pending' => pending(rows, quotes) }
+    end
+
+    # Together in order, the newest first. The same amount sent again right after
+    # is the same quote, not a new one.
+    def with_pasted(quotes)
+      ordered = (quotes + pasted(quotes.pluck('message_id'))).sort_by { |quote| Time.zone.parse(quote['at']) }
+      kept = ordered.each_with_object([]) do |quote, list|
+        again = quote['kind'] == 'pasted' && list.any? && cents(list.last['value']) == cents(quote['value'])
+        list << quote unless again
+      end
+      kept.reverse
+    end
+
+    def pasted(known)
+      numbers = @contact.conversations.pluck(:id, :display_id).to_h
+      messages = Message.where(account_id: @contact.account_id, conversation_id: numbers.keys, message_type: :outgoing, private: false)
+                        .where.not(status: :failed).where('content LIKE ?', "%#{TITLE}%")
+                        .order(created_at: :desc).limit(30).pluck(:id, :conversation_id, :created_at, :content)
+      messages.reject { |(id, *)| known.include?(id) }.filter_map do |(id, conversation_id, sent_at, text)|
+        prices = text.scan(PRICE_LINE).map { |whole, decimals| amount(whole, decimals) / 100.0 }
+        next if prices.empty?
+
+        { 'code' => "msg-#{id}", 'kind' => 'pasted', 'at' => sent_at.iso8601, 'value' => prices.first, 'transport_only' => prices.last,
+          'items' => text.scan(ITEM_LINE).map { |quantity, name| { 'name' => name, 'quantity' => quantity.to_i } },
+          'message_id' => id, 'conversation_id' => numbers[conversation_id] }
+      end
     end
 
     # A change waiting for the approval of the calculator. Its amount is not
     # decided yet, so it is never sent to the screen.
-    def pending(rows, sent)
+    def pending(rows, quotes)
       waiting = rows.find { |row| row['status'] != 'sent' && time_of(row) }
       return if waiting.nil? || time_of(waiting) < PENDING_FOR.ago
-      return if sent.any? && time_of(sent.first) >= time_of(waiting)
+      return if quotes.any? && Time.zone.parse(quotes.first['at']) >= time_of(waiting)
 
       { 'at' => time_of(waiting).iso8601, 'kind' => waiting['kind'] }
     end
@@ -95,7 +127,11 @@ module RottaHub
     end
 
     def amounts(text)
-      text.to_s.scan(AMOUNT).map { |whole, decimals| (whole.delete('.').to_i * 100) + decimals.to_i }
+      text.to_s.scan(AMOUNT).map { |whole, decimals| amount(whole, decimals) }
+    end
+
+    def amount(whole, decimals)
+      (whole.delete('.').to_i * 100) + decimals.to_i
     end
 
     def cents(value)
