@@ -258,11 +258,46 @@ const DUE_DATES = [
   },
 ];
 
+const AFTER_QUOTE = [
+  {
+    icon: 'i-lucide-message-circle',
+    title: 'Mensagem nova depois do orçamento',
+    body: 'Uns 10 segundos depois de cada orçamento novo, o cliente recebe mais uma mensagem. Ela chama para escolher a opção, combinar o dia e fazer o contrato.',
+    list: [
+      ['i-lucide-check', 'Sai sozinha. Você não precisa escrever nada'],
+      [
+        'i-lucide-calendar-check',
+        'Ela não garante a data: a reserva só vale com o contrato feito',
+      ],
+      [
+        'i-lucide-equal',
+        'Orçamento refeito e pedido de desconto continuam como antes',
+      ],
+    ],
+    after:
+      'Quando o cliente responde, a Isabela continua a conversa. Se a IA estiver desligada para ele, quem responde é você.',
+  },
+  {
+    icon: 'i-lucide-messages-square',
+    title: 'Isabela com menos frase pronta',
+    body: 'As respostas dela e os follow-ups (as mensagens para quem parou de responder) agora partem do que cada cliente contou.',
+    list: [
+      [
+        'i-lucide-map-pin',
+        'O follow-up lembra de algo da conversa, como a cidade ou um móvel',
+      ],
+      ['i-lucide-shield-check', 'Ele não promete desconto nem prazo'],
+    ],
+    after: 'Viu uma frase estranha? Conte em Relatar problema, no fim do menu.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
   '2026-12-24-relatos': REPORTS_TOUR,
   '2026-12-24-vencimento': DUE_DATES,
+  '2026-12-24-voz-da-isabela': AFTER_QUOTE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
