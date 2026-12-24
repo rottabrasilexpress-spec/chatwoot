@@ -14,6 +14,20 @@ const oneLine = text =>
     .trim();
 const two = number => String(number).padStart(2, '0');
 
+// Some quotes went out with "CLIENTE: Não informado", and a name saved in
+// WhatsApp can be only a dot or an emoji. None of it can go on a sheet.
+const NO_NAME =
+  /^(n[ãa]o informad[oa]|pendente|a confirmar|sem nome|cliente)$/i;
+export const realName = name => {
+  const clean = oneLine(
+    String(name || '').replace(
+      /\p{Extended_Pictographic}|\u200d|\ufe0f|[*_]/gu,
+      ''
+    )
+  );
+  return /\p{L}{2}/u.test(clean) && !NO_NAME.test(clean) ? clean : '';
+};
+
 // The calculator's service lines also carry notes for the team ("a tabela não
 // cobra", "CONFERIR MONTAGEM"): only what is recognised here reaches a client.
 const COUNTS = [
@@ -133,10 +147,10 @@ export const quotePdfOf = (code, history, profile = {}, now = new Date()) => {
 
   const received = quote.text ? parseQuoteText(quote.text) : null;
   let data = received && matches(received, quote) ? received : null;
+  let first = received;
   if (!data) {
     // The first quote of the chain tells how the client and the kind of
     // service were written.
-    let first = received;
     for (
       let older = byCode.get(quote.previous_code), steps = 0;
       !first && older && steps < 30;
@@ -145,7 +159,7 @@ export const quotePdfOf = (code, history, profile = {}, now = new Date()) => {
       first = older.text ? parseQuoteText(older.text) : null;
     data = parseQuoteText(
       sheetOf(quote, {
-        client: first?.client || profile.client,
+        client: realName(first?.client) || realName(profile.client),
         origin: profile.origin,
         destination: profile.destination,
         modality: first?.modality,
@@ -153,6 +167,10 @@ export const quotePdfOf = (code, history, profile = {}, now = new Date()) => {
     );
     if (!matches(data, quote)) return null;
   }
+  data = {
+    ...data,
+    client: realName(data.client) || realName(profile.client),
+  };
   const at = new Date(quote.at);
   return {
     data,

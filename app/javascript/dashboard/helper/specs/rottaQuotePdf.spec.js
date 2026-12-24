@@ -1,4 +1,9 @@
-import { clientServices, quotePdfName, quotePdfOf } from '../rottaQuotePdf';
+import {
+  clientServices,
+  quotePdfName,
+  quotePdfOf,
+  realName,
+} from '../rottaQuotePdf';
 
 const WHOLE = `*ORÇAMENTO FINAL - ROTTA BRASIL EXPRESS*
 👤 *CLIENTE:* Marina Teste
@@ -66,6 +71,28 @@ const now = new Date('2026-12-24T15:00:00Z');
 const values = sheet => sheet.data.options.map(option => option.value);
 
 describe('rottaQuotePdf', () => {
+  it('never prints "Não informado" as the name of the client', () => {
+    const nameless = {
+      ...first,
+      text: WHOLE.replace('Marina Teste', 'Não informado'),
+    };
+    ['A', 'B'].forEach(code => {
+      const sheet = quotePdfOf(code, [recalculated, nameless], profile, now);
+      expect(sheet.data.client).toBe('Marina');
+      expect(sheet.missing).toEqual([]);
+      const unknown = quotePdfOf(
+        code,
+        [recalculated, nameless],
+        { ...profile, client: '.' },
+        now
+      );
+      expect(unknown.data.client).toBe('');
+      expect(unknown.missing).toContain('client');
+    });
+    expect(realName('Zoë Müller 🌸')).toBe('Zoë Müller');
+    expect(realName('5511999990000')).toBe('');
+  });
+
   it('reads a whole quote from what the client received', () => {
     const sheet = quotePdfOf('A', history, profile, now);
     expect(sheet.data.client).toBe('Marina Teste');

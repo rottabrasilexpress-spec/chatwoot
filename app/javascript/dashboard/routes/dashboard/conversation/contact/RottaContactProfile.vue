@@ -683,7 +683,7 @@ const noteGroups = computed(() => {
         :amount="form.budget_value"
         :contract="signedTotal"
         :closed="isClosed"
-        :client="contact?.name || ''"
+        :client="contactName()"
         :origin="form.origin"
         :destination="form.destination"
         @use="useQuoteAmount"
