@@ -73,7 +73,8 @@ const make = async () => {
     file.value = new File(
       [made.blob],
       quotePdfName(made.fileName, props.sheet.at),
-      { type: 'application/pdf' }
+      // The moment it was sent tells this quote from another of the same day.
+      { type: 'application/pdf', lastModified: props.sheet.at.getTime() }
     );
     url.value = URL.createObjectURL(file.value);
     state.value = 'ready';

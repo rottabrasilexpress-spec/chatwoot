@@ -612,6 +612,23 @@ const ATTENTION_AND_PDF = [
   },
 ];
 
+const SAME_DAY_PDF = [
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Dois consertos rápidos',
+    list: [
+      [
+        'i-lucide-file-text',
+        'Dois orçamentos enviados no mesmo dia: agora os dois PDFs entram no campo de mensagem, cada um com o seu valor',
+      ],
+      [
+        'i-lucide-refresh-cw',
+        'Se você atualizar a página bem na hora de uma atualização do chat, ela espera o sistema voltar em vez de pedir para entrar de novo',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -624,6 +641,7 @@ const RELEASE_STEPS = {
   '2026-12-24g-mudanca-futura': FUTURE_GUIDE,
   '2026-12-24h-novidades': CONTRACT_AND_PDF,
   '2026-12-24i-atencao': ATTENTION_AND_PDF,
+  '2026-12-24j-ajustes': SAME_DAY_PDF,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

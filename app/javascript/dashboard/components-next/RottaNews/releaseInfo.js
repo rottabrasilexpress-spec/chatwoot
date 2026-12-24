@@ -77,6 +77,12 @@ export const RELEASE_INFO = {
     title: 'Caio Atenção e PDF mais certos',
     text: 'A etiqueta fica quando o cliente pede uma pessoa ou reclama.',
   },
+  '2026-12-24j-ajustes': {
+    kind: 'fix',
+    icon: 'i-lucide-refresh-cw',
+    title: 'PDF do mesmo dia e atualização da página',
+    text: 'Cada PDF entra com o seu valor, e a página espera o chat voltar.',
+  },
 };
 
 const DAY = 86400000;

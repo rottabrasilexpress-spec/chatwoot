@@ -1324,7 +1324,9 @@ export default {
         const kept = resource?.file || resource || {};
         return (
           (kept.name || kept.filename) === file.name &&
-          (kept.size || kept.byte_size) === file.size
+          (kept.size || kept.byte_size) === file.size &&
+          // Two quotes of the same day can have the same name and size.
+          (kept.lastModified ?? file.lastModified) === file.lastModified
         );
       });
       request.state = repeated ? 'repeated' : 'attached';

@@ -100,8 +100,13 @@ export const getters = {
 };
 
 // actions
+// While the server restarts, this check can fail for some seconds. Only a 401
+// says the person is not logged in: any other error is tried again, or they
+// would be sent to the login page for nothing.
+const RETRY_AFTER = [1000, 2000, 4000, 8000, 15000];
+
 export const actions = {
-  async validityCheck(context) {
+  async validityCheck(context, attempt = 0) {
     try {
       const response = await authAPI.validityCheck();
       const currentUser = response.data.payload.data;
@@ -110,7 +115,13 @@ export const actions = {
     } catch (error) {
       if (error?.response?.status === 401) {
         clearCookiesOnLogout();
+        return;
       }
+      if (attempt >= RETRY_AFTER.length) return;
+      await new Promise(resolve => {
+        setTimeout(resolve, RETRY_AFTER[attempt]);
+      });
+      await actions.validityCheck(context, attempt + 1);
     }
   },
   async setUser({ commit, dispatch }) {
