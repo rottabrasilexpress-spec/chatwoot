@@ -33,6 +33,8 @@ import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
 import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
+import { reportWindow } from 'dashboard/helper/rottaReport';
+import { startErrorTrail } from 'dashboard/helper/errorTrail';
 import { hasNews } from './components-next/RottaNews/newsConfig';
 
 export default {
@@ -60,6 +62,9 @@ export default {
     HubDocWindow: defineAsyncComponent(
       () => import('./components-next/RottaHub/HubDocWindow.vue')
     ),
+    ReportWindow: defineAsyncComponent(
+      () => import('./components-next/RottaReport/ReportWindow.vue')
+    ),
     PaymentWindow: defineAsyncComponent(
       () => import('./components-next/RottaPayments/PaymentWindow.vue')
     ),
@@ -74,11 +79,13 @@ export default {
     const { restoreTheme, loadSavedTheme, followOtherTabs } = useRottaTheme();
     restoreTheme();
     followOtherTabs();
+    startErrorTrail();
 
     return {
       routeMapWindow,
       hubDocWindow,
       paymentWindow,
+      reportWindow,
       router,
       store,
       currentAccountId: accountId,
@@ -213,6 +220,7 @@ export default {
     <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
     <PaymentWindow v-if="currentAccountId && paymentWindow.open" />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
+    <ReportWindow v-if="currentAccountId && reportWindow.open" />
     <RottaNewsTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaNews"
     />

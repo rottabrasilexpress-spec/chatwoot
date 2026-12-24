@@ -1,3 +1,4 @@
+import { closeReport, openReport } from 'dashboard/helper/rottaReport';
 import { visible } from './newsTargets';
 
 // The steps of each update (see newsConfig.js). `target` finds what the arrow
@@ -194,9 +195,52 @@ const FIXES_DEC_24 = [
   },
 ];
 
+const REPORTS_TOUR = [
+  {
+    before: closeReport,
+    target: onScreen('.rotta-report-trigger'),
+    title: 'Novo botão: Relatar problema',
+    body: 'Algo deu errado, travou ou você não sabe fazer? Avise por aqui, na hora. Fica sempre no fim do menu.',
+    fallback:
+      'No celular, abra o menu. O botão Relatar problema fica no fim dele.',
+  },
+  {
+    before: () => openReport('new'),
+    target: first('.rep-form__text', '.rep-form'),
+    title: 'Conte do seu jeito',
+    body: 'Escreva o quanto quiser. Ajuda muito dizer:',
+    list: [
+      ['i-lucide-mouse-pointer-click', 'onde você clicou'],
+      ['i-lucide-eye', 'o que apareceu e o que você esperava'],
+      ['i-lucide-user-round', 'o nome do cliente, se foi com um cliente'],
+    ],
+    after: 'Se você fechar a janela, o texto fica guardado.',
+  },
+  {
+    before: () => openReport('new'),
+    target: first('.rep-form__files', '.rep-form'),
+    title: 'Mande foto ou vídeo',
+    body: 'Anexe do celular ou do computador. No computador, dá para fotografar ou gravar a tela direto daqui.',
+    after: 'Gravou? Clique no aviso Gravando, no canto da tela, para parar.',
+  },
+  {
+    before: () => openReport('new'),
+    target: first('.rep-tabs button:last-child', '.rep-tabs'),
+    title: 'A resposta chega aqui',
+    body: 'Em Enviados você acompanha cada relato. Quando alguém responder, o chat avisa.',
+  },
+  {
+    before: closeReport,
+    icon: 'i-lucide-heart-handshake',
+    title: 'Pode relatar sem medo',
+    body: 'Dúvida e ideia também valem. Às vezes a resposta é uma dica, às vezes é um ajuste no chat.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
+  '2026-12-24-relatos': REPORTS_TOUR,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
@@ -204,7 +248,7 @@ const THE_END = {
   body: 'Você já conhece as novidades. A cada atualização o chat mostra o que mudou.',
 };
 // A short notice does not need a last page only to say it is over.
-const LONG = 5;
+const LONG = 7;
 
 export const stepsOf = releases => {
   const steps = releases.flatMap(id => RELEASE_STEPS[id] || []);

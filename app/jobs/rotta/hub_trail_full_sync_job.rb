@@ -4,7 +4,7 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
   queue_as :scheduled_jobs
 
   def perform
-    tidy_calendar_record
+    tidy_supabase
     return unless RottaHub::Client.configured?
 
     account = Account.find(ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i)
@@ -17,11 +17,13 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
 
   private
 
-  # Moves concluded two months ago, and conversations erased here, leave the
-  # calendar's record in Supabase.
-  def tidy_calendar_record
-    Rotta::Calendar::Sweep.call
-  rescue StandardError => e
-    Rails.logger.error("[Rotta::Calendar] record not tidied: #{e.class} #{e.message.first(160)}")
+  # Moves concluded two months ago, conversations erased here and the photos of
+  # reports solved long ago leave Supabase.
+  def tidy_supabase
+    [Rotta::Calendar::Sweep, Rotta::Reports::Sweep].each do |sweep|
+      sweep.call
+    rescue StandardError => e
+      Rails.logger.error("[#{sweep.name}] not tidied: #{e.class} #{e.message.first(160)}")
+    end
   end
 end

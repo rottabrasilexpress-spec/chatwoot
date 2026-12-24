@@ -7,7 +7,11 @@
 //   3. take out the ones everybody has already finished.
 // Who missed two updates sees both. Nothing else is downloaded once the person
 // has finished: the steps are only loaded while there is something new.
-export const RELEASES = ['2026-12-23-calendario', '2026-12-24-ajustes'];
+export const RELEASES = [
+  '2026-12-23-calendario',
+  '2026-12-24-ajustes',
+  '2026-12-24-relatos',
+];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';
 export const STEP_KEY = 'rotta_news_step';

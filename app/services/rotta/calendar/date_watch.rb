@@ -54,6 +54,8 @@ class Rotta::Calendar::DateWatch
   }.freeze
   # "Deu tudo certo, obrigada!": said after the delivery day, it is over.
   THANKS = /\b(obrigad\w+|agradec\w+|gratidao|parabens|recomend\w+|amei|adorei|excelente|maravilh\w+|otim[oa]s?|nota (?:10|dez|mil)|deu (?:tudo )?certo|tudo certo|tudo certinho)\b/
+  # "A Rotta agradece a confiança", "foi um prazer".
+  FAREWELL = /\b(confianca|preferencia|foi um prazer|conte (?:sempre )?(?:com a gente|conosco|com nos))\b/
   ARRIVED = /\b(cheg(?:ou|aram)|receb\w+|entreg\w+|descarreg\w+|deu (?:tudo )?certo|recomend\w+)\b/
   COMPLAINT = /\b(quebr\w+|falt\w+|danific\w+|risc(?:ou|ad\w+|aram)|amass\w+|estrag\w+|perd\w+|sumi\w+|reclam\w+|avari\w*|cade|ainda nao|nao cheg\w+|atras\w+|prejuizo)\b/
   NOT_YET = /\b(nao|ainda|quase|sera|vai|vao|seria|pode|podem|consegue\w*|falta\w*|quando|se)\b/
@@ -343,9 +345,11 @@ class Rotta::Calendar::DateWatch
     finished? && source[:from] == 'cliente' && event[:kind] == 'delivery' && said.match?(HAPPENED) && !said.match?(NOT_YET)
   end
 
+  # The team thanks for payments all the time: from it, only a farewell counts.
   # On the day itself "obrigada" may be for the news that the truck is coming.
   def thanked(event, source)
     said = fold(source[:text])
+    return if source[:from] == 'equipe' && !said.match?(FAREWELL)
     return if event[:kind] != 'delivery' || delivery_on.nil? || delivery_on > day_of(source) || event[:confidence] < MIN_CONFIDENCE
     return if asks?(source) || !said.match?(THANKS) || said.match?(COMPLAINT) || said.match?(MONEY)
     return if delivery_on == day_of(source) && !said.match?(ARRIVED)
