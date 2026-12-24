@@ -126,7 +126,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   def reading
     result = Rotta::MoveReadJob.result(@conversation)
     return render json: { reading: true }, status: :accepted if result && result['reading']
-    return refuse('A IA não respondeu agora. Tente de novo em instantes.', :bad_gateway) if result.nil? || result['error']
+    return refuse('A IA não respondeu agora. Tente de novo em instantes.', :failed_dependency) if result.nil? || result['error']
     return render json: result if result['dry_run']
 
     render_move(found: result['found'])
@@ -228,7 +228,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
 
   def record_unavailable(error)
     Rails.logger.warn("[Rotta::Calendar] #{error.message}")
-    refuse('O calendário não conseguiu salvar agora. Tente de novo em instantes.', :service_unavailable)
+    refuse('O calendário não conseguiu salvar agora. Tente de novo em instantes.', :failed_dependency)
   end
 
   def refuse(message, status = :unprocessable_entity)

@@ -10,13 +10,13 @@ class Api::V1::Accounts::CalculatorController < Api::V1::Accounts::BaseControlle
     render json: { error: e.message }, status: :unprocessable_entity
   rescue ::RottaCalculator::ConfigurationError => e
     Rails.logger.error("[RottaCalculator] configuration error: #{e.message}")
-    render json: { error: 'A calculadora ainda não está configurada para este ambiente.' }, status: :service_unavailable
+    render json: { error: 'A calculadora ainda não está configurada para este ambiente.' }, status: :failed_dependency
   rescue ::RottaCalculator::UpstreamError => e
     Rails.logger.error("[RottaCalculator] upstream error: #{e.message}")
-    render json: { error: 'Não foi possível consultar uma das integrações da calculadora.' }, status: :bad_gateway
+    render json: { error: 'Não foi possível consultar uma das integrações da calculadora.' }, status: :failed_dependency
   rescue StandardError => e
     Rails.logger.error("[RottaCalculator] #{e.class}: #{e.message}")
-    render json: { error: 'Não foi possível concluir o cálculo agora.' }, status: :bad_gateway
+    render json: { error: 'Não foi possível concluir o cálculo agora.' }, status: :failed_dependency
   end
 
   private

@@ -116,7 +116,7 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
   end
 
   def unavailable(error)
-    refuse(error.message, :service_unavailable)
+    refuse(error.message, :failed_dependency)
   end
 
   def refuse(message, status = :unprocessable_entity)

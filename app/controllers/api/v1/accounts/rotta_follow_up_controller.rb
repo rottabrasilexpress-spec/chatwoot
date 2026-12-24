@@ -55,10 +55,10 @@ class Api::V1::Accounts::RottaFollowUpController < Api::V1::Accounts::BaseContro
     render json: body, status: response.status
   rescue RottaFollowUp::AdminClient::Error => e
     Rails.logger.error("[RottaFollowUp] #{e.class}: #{e.message}")
-    render json: { ok: false, error: e.message }, status: :bad_gateway
+    render json: { ok: false, error: e.message }, status: :failed_dependency
   rescue StandardError => e
     Rails.logger.error("[RottaFollowUp] #{e.class}: #{e.message}")
-    render json: { ok: false, error: 'Não foi possível comunicar com o painel de follow-up.' }, status: :bad_gateway
+    render json: { ok: false, error: 'Não foi possível comunicar com o painel de follow-up.' }, status: :failed_dependency
   end
 
   private

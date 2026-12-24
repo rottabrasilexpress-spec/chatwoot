@@ -18,6 +18,6 @@ class Api::V1::Accounts::GlobalAi::ActionsController < Api::V1::Accounts::BaseCo
   rescue ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
   rescue RottaFollowUp::AdminClient::Error => e
-    render json: { error: e.message }, status: :bad_gateway
+    render json: { error: e.message }, status: :failed_dependency
   end
 end

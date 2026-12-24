@@ -91,7 +91,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     render json: { conversation_id: @conversation.display_id.to_s, state: result[:state] }
   rescue RottaAiStatus::PauseClient::Error => e
     Rails.logger.warn("[RottaAiPause] #{@conversation.display_id}: #{e.message}")
-    render json: { error: 'Não foi possível alterar a IA agora. Tente de novo.' }, status: :bad_gateway
+    render json: { error: 'Não foi possível alterar a IA agora. Tente de novo.' }, status: :failed_dependency
   end
 
   def attachments

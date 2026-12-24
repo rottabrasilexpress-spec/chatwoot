@@ -21,7 +21,7 @@ class Api::V1::Accounts::GlobalAi::MessagesController < Api::V1::Accounts::BaseC
     render json: { thread: thread_payload, response: response }, status: :created
   rescue StandardError => e
     Rails.logger.error("[GlobalAi] #{e.class}: #{e.message}")
-    render json: { error: 'Não foi possível responder agora.', detail: e.message }, status: :bad_gateway
+    render json: { error: 'Não foi possível responder agora.', detail: e.message }, status: :failed_dependency
   end
 
   private

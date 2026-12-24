@@ -14,7 +14,7 @@ class Api::V1::Accounts::GlobalAi::ThreadsController < Api::V1::Accounts::BaseCo
     render json: ask_and_persist(thread, question), status: :created
   rescue StandardError => e
     Rails.logger.error("[GlobalAi] #{e.class}: #{e.message}")
-    render json: { error: 'Não foi possível responder agora.', detail: e.message }, status: :bad_gateway
+    render json: { error: 'Não foi possível responder agora.', detail: e.message }, status: :failed_dependency
   end
 
   def show

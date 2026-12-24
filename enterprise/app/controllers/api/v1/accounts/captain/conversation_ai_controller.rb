@@ -28,14 +28,14 @@ class Api::V1::Accounts::Captain::ConversationAiController < Api::V1::Accounts::
 
     render json: result
   rescue GlobalAiAssistant::OpenRouterClient::TimeoutError
-    render json: { ok: false, error: 'A leitura da conversa demorou mais que o limite seguro.' }, status: :gateway_timeout
+    render json: { ok: false, error: 'A leitura da conversa demorou mais que o limite seguro.' }, status: :failed_dependency
   rescue ActiveRecord::RecordNotFound
     render json: { ok: false, error: 'Conversa não encontrada.' }, status: :not_found
   rescue ArgumentError => e
     render json: { ok: false, error: e.message }, status: :unprocessable_entity
   rescue StandardError => e
     Rails.logger.error("[ConversationAi::Profile] error=#{e.class}")
-    render json: { ok: false, error: 'Não foi possível preencher o perfil agora.' }, status: :bad_gateway
+    render json: { ok: false, error: 'Não foi possível preencher o perfil agora.' }, status: :failed_dependency
   end
 
   # The agent's decision about a card: approve, reject or undo.

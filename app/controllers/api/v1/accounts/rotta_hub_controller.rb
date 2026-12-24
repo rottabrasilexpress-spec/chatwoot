@@ -17,8 +17,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
+  # Never 502, 503 or 504 with a message: the Easypanel proxy swaps the body for
+  # its own "Not Found" page, and the agent never reads why. 424 goes through.
   rescue_from RottaHub::Client::Error do |error|
-    render json: { error: error.message }, status: :bad_gateway
+    render json: { error: error.message }, status: :failed_dependency
   end
 
   rescue_from RottaHub::PaymentDesk::Error do |error|
@@ -322,10 +324,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   rescue ActionController::ParameterMissing, ArgumentError => e
     render json: { error: e.message }, status: :unprocessable_entity
   rescue ::RottaCalculator::ConfigurationError
-    render json: { error: 'A rota ainda não está configurada neste ambiente.' }, status: :service_unavailable
+    render json: { error: 'A rota ainda não está configurada neste ambiente.' }, status: :failed_dependency
   rescue ::RottaCalculator::UpstreamError => e
     Rails.logger.warn("[RottaHub] route: #{e.message}")
-    render json: { error: 'Não foi possível traçar essa rota agora. Confira os endereços.' }, status: :bad_gateway
+    render json: { error: 'Não foi possível traçar essa rota agora. Confira os endereços.' }, status: :failed_dependency
   end
 
   # Smart warnings for the route (ferry, dirt road, no-parking street, truck
@@ -398,7 +400,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # Cubagem e veiculo do ultimo orcamento da calculadora (perfil da mudanca).
   def quote_cubage
     data = RottaHub::QuoteCubage.new(@contact).call
-    return render(json: { error: 'Cubagem indisponível agora.' }, status: :bad_gateway) if data.nil?
+    return render(json: { error: 'Cubagem indisponível agora.' }, status: :failed_dependency) if data.nil?
 
     response.headers['Cache-Control'] = 'private, no-store'
     render json: data
@@ -420,7 +422,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     response.headers['Cache-Control'] = 'no-store'
     render json: Rotta::OpenRouterCredits.new.call(force: ActiveModel::Type::Boolean.new.cast(params[:refresh]))
   rescue Rotta::OpenRouterCredits::Error => e
-    render json: { error: e.message }, status: :bad_gateway
+    render json: { error: e.message }, status: :failed_dependency
   end
 
   # Relatorio da limpeza diaria dos arquivados (so administradores): quem
@@ -565,7 +567,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   def ensure_configured
     return if RottaHub::Client.configured?
 
-    render json: { error: 'Integração com o hub não configurada.' }, status: :service_unavailable
+    render json: { error: 'Integração com o hub não configurada.' }, status: :failed_dependency
   end
 
   def set_contact
