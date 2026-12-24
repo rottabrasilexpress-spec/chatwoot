@@ -11,6 +11,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import FinishNotice from '../RottaCalendar/FinishNotice.vue';
 import SignatureNotice from '../RottaCalendar/SignatureNotice.vue';
 import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
+import FutureMoveCard from '../RottaFuture/FutureMoveCard.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import '../RottaCalendar/calendar.css';
 import '../RottaCalendar/notices.css';
@@ -110,6 +111,22 @@ const quotes = [
   },
 ];
 
+const inMonths = iso(110).slice(0, 7);
+const future = {
+  conversation_id: 1,
+  customer_name: 'Davi Exemplo',
+  date: `${inMonths}-01`,
+  precision: 'month',
+  said: 'só daqui uns meses, quando acabar a escola',
+  source: 'client',
+  status: 'active',
+  next_kind: 'touch',
+  next_at: new Date(
+    Date.parse(`${inMonths}-01T13:00:00Z`) - 45 * 86400000
+  ).toISOString(),
+  touch: 0,
+};
+
 const stage = ref(null);
 const light = ref(null);
 const aim = async () => {
@@ -164,6 +181,11 @@ watch(() => [props.scene, props.focus], aim);
       v-else-if="scene === 'quotes'"
       :sample="quotes"
       amount="R$ 5.980,00"
+    />
+    <FutureMoveCard
+      v-else-if="scene === 'future'"
+      :conversation-id="1"
+      :sample="future"
     />
     <SignatureNotice
       v-else

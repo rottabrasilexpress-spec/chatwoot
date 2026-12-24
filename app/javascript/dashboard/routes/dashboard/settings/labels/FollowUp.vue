@@ -43,6 +43,7 @@ import {
 } from './followUpHelpers';
 import { createFollowUpRefreshScheduler } from './followUpRefreshScheduler';
 import FollowUpPagination from './FollowUpPagination.vue';
+import FutureMoveList from 'dashboard/components-next/RottaFuture/FutureMoveList.vue';
 
 const TIMEZONE = 'America/Sao_Paulo';
 const router = useRouter();
@@ -1228,6 +1229,8 @@ onUnmounted(() => {
           </button>
         </div>
 
+        <FutureMoveList :search="searchQuery" @open="openConversation" />
+
         <section
           v-if="summaryPanel"
           id="rotta-follow-up-summary-panel"
@@ -1536,9 +1539,12 @@ onUnmounted(() => {
                 <div class="rotta-board-column__title">
                   <Icon :icon="column.icon" class="size-4" />
                   <h3>{{ column.title }}</h3>
-                  <span>{{ jobsForColumn(column.key).length
+                  <span
+                    >{{ jobsForColumn(column.key).length
                     }}<template v-if="pagination">
-                      / {{ columnCount(column) }}</template></span>
+                      / {{ columnCount(column) }}</template
+                    ></span
+                  >
                 </div>
                 <p>{{ column.description }}</p>
                 <div
@@ -1643,9 +1649,13 @@ onUnmounted(() => {
                               : countdownText(job)
                           }}
                         </small>
-                        <small v-else-if="isHistoricalJob(job)">Último disparo registrado</small>
-                        <small v-else>O acompanhamento aparecerá aqui assim que a etiqueta
-                          for confirmada</small>
+                        <small v-else-if="isHistoricalJob(job)"
+                          >Último disparo registrado</small
+                        >
+                        <small v-else
+                          >O acompanhamento aparecerá aqui assim que a etiqueta
+                          for confirmada</small
+                        >
                       </div>
                     </div>
                     <div class="rotta-board-card__schedule-meta">
@@ -1817,7 +1827,9 @@ onUnmounted(() => {
                     class="rotta-history rotta-history--board"
                   >
                     <div class="rotta-history__heading">
-                      <strong>Trilha de {{ job.customer_name || 'cliente' }}</strong>
+                      <strong
+                        >Trilha de {{ job.customer_name || 'cliente' }}</strong
+                      >
                       <span>
                         {{
                           deliveryEvidence(job)?.message_id
@@ -1940,8 +1952,10 @@ onUnmounted(() => {
                         class="rotta-schedule rotta-schedule--completed"
                       >
                         <strong>Disparo concluído</strong>
-                        <small>Etiqueta:
-                          {{ labelInfo(displayStageFor(job)).title }}</small>
+                        <small
+                          >Etiqueta:
+                          {{ labelInfo(displayStageFor(job)).title }}</small
+                        >
                       </div>
                       <div v-else class="rotta-schedule">
                         <span
@@ -2061,8 +2075,10 @@ onUnmounted(() => {
                     <td colspan="6">
                       <div class="rotta-history">
                         <div class="rotta-history__heading">
-                          <strong>Trilha de
-                            {{ job.customer_name || 'cliente' }}</strong>
+                          <strong
+                            >Trilha de
+                            {{ job.customer_name || 'cliente' }}</strong
+                          >
                           <span>
                             {{
                               deliveryEvidence(job)?.message_id
@@ -2205,8 +2221,10 @@ onUnmounted(() => {
                   class="rotta-schedule rotta-schedule--completed"
                 >
                   <strong>Disparo concluído</strong>
-                  <small>Etiqueta:
-                    {{ labelInfo(displayStageFor(job)).title }}</small>
+                  <small
+                    >Etiqueta:
+                    {{ labelInfo(displayStageFor(job)).title }}</small
+                  >
                 </span>
                 <span v-else class="rotta-schedule">
                   <span
@@ -2333,7 +2351,8 @@ onUnmounted(() => {
               será enviada imediatamente para
               <strong>{{
                 pendingDispatchJob.customer_name || 'este cliente'
-              }}</strong>.
+              }}</strong
+              >.
             </p>
             <p>
               Essa ação antecipa o horário programado e pode gerar comunicação

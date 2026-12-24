@@ -13,9 +13,9 @@ module RottaFollowUp
       end
     end
 
-    def self.request(payload)
+    def self.request(payload, url: ADMIN_URL)
       response = HTTParty.post(
-        ADMIN_URL,
+        url,
         headers: headers,
         body: payload.to_h.stringify_keys.to_json,
         timeout: 20

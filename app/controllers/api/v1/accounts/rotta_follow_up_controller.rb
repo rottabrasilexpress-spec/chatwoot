@@ -61,7 +61,33 @@ class Api::V1::Accounts::RottaFollowUpController < Api::V1::Accounts::BaseContro
     render json: { ok: false, error: 'Não foi possível comunicar com o painel de follow-up.' }, status: :failed_dependency
   end
 
+  # Queue of the clients whose move is months away (RottaFollowUp::Future).
+  def future
+    queue = RottaFollowUp::Future.new(Current.account, Current.user)
+    conversation = future_conversation if params[:conversation_id].present?
+    case params[:act].to_s
+    when 'list' then render json: { ok: true, rows: queue.list(conversation) }
+    when 'set' then render json: { ok: true, row: queue.set(future_conversation, **params.permit(:date, :precision, :said).to_h.symbolize_keys.reverse_merge(date: nil, precision: 'none')) }
+    when 'dispatch_now' then render json: { ok: true, row: queue.dispatch_now(future_conversation) }
+    when 'cancel'
+      queue.cancel(future_conversation)
+      render json: { ok: true, rows: [] }
+    else render json: { ok: false, error: 'Ação inválida.' }, status: :unprocessable_entity
+    end
+  rescue RottaFollowUp::Future::Refused => e
+    render json: { ok: false, error: e.message }, status: :unprocessable_entity
+  rescue RottaFollowUp::AdminClient::Error => e
+    Rails.logger.error("[RottaFollowUp::Future] #{e.class}: #{e.message}")
+    render json: { ok: false, error: e.message }, status: :failed_dependency
+  end
+
   private
+
+  def future_conversation
+    @future_conversation ||= Current.account.conversations.find_by!(display_id: params[:conversation_id]).tap do |conversation|
+      authorize conversation, :show?
+    end
+  end
 
   def list_snapshot_cache_key
     "rotta_follow_up:operational_snapshot:v1:#{Current.account.id}"

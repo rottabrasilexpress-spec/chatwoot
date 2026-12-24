@@ -18,6 +18,7 @@ import ContactInfo from './contact/ContactInfo.vue';
 import RottaContactProfile from './contact/RottaContactProfile.vue';
 import HubTrailPanel from 'dashboard/components-next/RottaHub/HubTrailPanel.vue';
 import RottaFollowUpProfile from './contact/RottaFollowUpProfile.vue';
+import FutureMoveCard from 'dashboard/components-next/RottaFuture/FutureMoveCard.vue';
 import RottaCaioAttentionCard from './contact/RottaCaioAttentionCard.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
@@ -199,6 +200,10 @@ onMounted(() => {
           :conversation-id="conversationId"
         />
         <RottaFollowUpProfile :conversation-id="conversationId" />
+        <FutureMoveCard
+          :conversation-id="conversationId"
+          :labels="currentChat.labels || []"
+        />
         <div class="px-2 pb-8 list-group">
           <Draggable
             :list="conversationSidebarItems"

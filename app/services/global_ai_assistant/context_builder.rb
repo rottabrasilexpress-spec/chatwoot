@@ -10,7 +10,7 @@ class GlobalAiAssistant::ContextBuilder
   FOLLOW_UP_LABEL_KEYS = %w[
     primeiro-contato segundo-contato terceiro-contato ultimo-contato
     orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
-    orcamento-5-dias orcamento-10-dias orcamento-15-dias kelvin-caio
+    orcamento-5-dias orcamento-10-dias orcamento-15-dias mudanca-futura kelvin-caio
   ].freeze
 
   def initialize(account:, question:)

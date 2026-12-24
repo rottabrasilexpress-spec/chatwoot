@@ -12,7 +12,7 @@
 # person count in every phase. The rest counts only after a quote.
 class Rotta::AutomaticLabels::CaioDecision
   BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
-                     orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo emitir-contrato].freeze
+                     orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura emitir-contrato].freeze
   QUOTE_STAGES = (BUDGET_STAGES - ['kelvin']).freeze
   CLOSED_STAGES = %w[clientes-fechados finalizados].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze

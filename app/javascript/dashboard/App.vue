@@ -33,6 +33,7 @@ import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
 import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
+import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
 import { reportWindow } from 'dashboard/helper/rottaReport';
 import { startErrorTrail } from 'dashboard/helper/errorTrail';
 import { hasNews } from './components-next/RottaNews/newsConfig';
@@ -68,6 +69,9 @@ export default {
     PaymentWindow: defineAsyncComponent(
       () => import('./components-next/RottaPayments/PaymentWindow.vue')
     ),
+    FutureMoveSheet: defineAsyncComponent(
+      () => import('./components-next/RottaFuture/FutureMoveSheet.vue')
+    ),
   },
   setup() {
     const router = useRouter();
@@ -85,6 +89,7 @@ export default {
       routeMapWindow,
       hubDocWindow,
       paymentWindow,
+      futureMoveSheet,
       reportWindow,
       router,
       store,
@@ -219,6 +224,10 @@ export default {
     <RottaMailToastHost v-if="currentAccountId" />
     <RouteMapWindow v-if="currentAccountId && routeMapWindow.open" />
     <PaymentWindow v-if="currentAccountId && paymentWindow.open" />
+    <FutureMoveSheet
+      v-if="currentAccountId && futureMoveSheet.open"
+      :key="futureMoveSheet.conversationId"
+    />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
     <RottaNewsTour

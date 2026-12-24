@@ -1,0 +1,41 @@
+/* The calendar leaf shared by the card, the list and the window. */
+.fm-leaf {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  width: 3rem;
+  overflow: hidden;
+  text-align: center;
+  background: var(--f-card);
+  border-radius: 0.7rem;
+  box-shadow:
+    0 0 0 1px var(--f-line),
+    0 1px 2px rgb(40 25 10 / 0.08);
+}
+
+.fm-leaf__top {
+  padding: 0.1rem 0;
+  color: #fff;
+  font-size: 0.625rem;
+  font-weight: 650;
+  line-height: 1.35;
+  background: var(--rotta-accent-bottom, #a45730);
+}
+
+.fm-leaf__main {
+  padding: 0.2rem 0 0.3rem;
+  color: var(--f-ink);
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.fm-leaf.is-month .fm-leaf__main {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.fm-leaf.is-empty .fm-leaf__top {
+  background: #8a7f72;
+}

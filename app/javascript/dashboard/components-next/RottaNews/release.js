@@ -483,6 +483,66 @@ const QUOTES_GUIDE = [
   },
 ];
 
+// The queue of the clients whose move is months away.
+const FUTURE_GUIDE = [
+  {
+    icon: 'i-lucide-calendar-clock',
+    demo: { scene: 'future', focus: '.fmc__when' },
+    title: 'Etiqueta nova: Mudança futura',
+    body: 'É para quem só vai mudar daqui a alguns meses. O perfil mostra a data, quanto falta e quem disse. Esse cliente não é mais arquivado antes da hora.',
+    after:
+      'Quem pede para deixar para mais pra frente entra sozinho nessa etiqueta.',
+  },
+  {
+    icon: 'i-lucide-send',
+    demo: { scene: 'future', focus: '.fmc__step' },
+    title: 'O chat chama na hora certa',
+    body: 'Você não precisa lembrar. As mensagens saem sozinhas:',
+    list: [
+      ['i-lucide-clock-3', 'Uma uns 45 dias antes da mudança'],
+      ['i-lucide-clock-3', 'Outra uns 20 dias antes, se ele não responder'],
+      [
+        'i-lucide-circle-help',
+        'Sem data nenhuma: pergunta o mês depois de 30 dias',
+      ],
+    ],
+    after:
+      'Com Caio Atenção ou Kelvin no cliente, a mensagem espera vocês terminarem.',
+  },
+  {
+    icon: 'i-lucide-mouse-pointer-click',
+    demo: { scene: 'future', focus: '.fma' },
+    title: 'Mudar, enviar ou tirar',
+    body: 'Os botões ficam no cartão do perfil. Enviar e tirar pedem um segundo clique, para ninguém fazer sem querer.',
+    list: [
+      ['i-lucide-calendar-days', 'Mudar a data: escolha o dia ou só o mês'],
+      ['i-lucide-send', 'Enviar agora: a mensagem sai em até 2 minutos'],
+      ['i-lucide-x', 'Tirar da fila: o cliente fica sem essa etiqueta'],
+    ],
+  },
+  {
+    icon: 'i-lucide-tag',
+    title: 'Colocou a etiqueta à mão?',
+    body: 'O chat pergunta na hora quando vai ser a mudança. Vale o dia certo, só o mês ou “Sem data”.',
+    after:
+      'A lista de todos que estão esperando a data fica no alto da página Follow-up.',
+  },
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Follow-up com dois consertos',
+    list: [
+      [
+        'i-lucide-calendar-x',
+        'Se a data que o cliente deu já passou, a mensagem pergunta o novo dia. E nunca diz que a mudança está marcada sem contrato',
+      ],
+      [
+        'i-lucide-bot',
+        'A Isabela agora lembra do que o follow-up perguntou. Se o cliente responder só “sim”, ela sabe do que se trata',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -492,6 +552,7 @@ const RELEASE_STEPS = {
   '2026-12-24b-alerta': BETTER_ALERT,
   '2026-12-24e-avisos': CORNER_GUIDE,
   '2026-12-24f-orcamentos': QUOTES_GUIDE,
+  '2026-12-24g-mudanca-futura': FUTURE_GUIDE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

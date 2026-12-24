@@ -27,6 +27,7 @@ const DEFAULT_LABEL_ORDER = [
   'orcamento-5-dias',
   'orcamento-10-dias',
   'orcamento-15-dias',
+  'mudanca-futura',
   'contato-instantaneo',
   'orcamento-instantaneo',
   'clientes-fechados',

@@ -21,6 +21,7 @@ export const LABEL_META = {
   'orcamento-5-dias': { title: 'Orçamento 5 dias', color: '#06b6d4' },
   'orcamento-10-dias': { title: 'Orçamento 10 dias', color: '#4f46e5' },
   'orcamento-15-dias': { title: 'Orçamento 15 dias', color: '#7c3aed' },
+  'mudanca-futura': { title: 'Mudança futura', color: '#8b5e3c' },
   'contato-instantaneo': {
     title: 'Contato instantâneo 🫶',
     color: '#e11d48',

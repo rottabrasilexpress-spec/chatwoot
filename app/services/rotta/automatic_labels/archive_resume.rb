@@ -18,7 +18,7 @@
 class Rotta::AutomaticLabels::ArchiveResume
   CONTACT_STAGES = %w[contato-instantaneo primeiro-contato segundo-contato terceiro-contato ultimo-contato].freeze
   QUOTE_STAGES = %w[orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4 orcamento-5-dias
-                    orcamento-10-dias orcamento-15-dias orcamento-instantaneo emitir-contrato].freeze
+                    orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura emitir-contrato].freeze
   # Where each trail goes back to. Trails missing here (fechado) never resume.
   STAGE_FOR_TRAIL = { 'contato' => 'primeiro-contato', 'kelvin' => 'kelvin', 'orcamento' => 'orcamento-feito' }.freeze
   MIN_CONFIDENCE = 0.6

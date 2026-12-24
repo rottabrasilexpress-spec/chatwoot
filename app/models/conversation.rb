@@ -168,6 +168,7 @@ class Conversation < ApplicationRecord
 
   before_save :ensure_snooze_until_reset
   before_save :normalize_rotta_archived_labels, prepend: true
+  before_save :settle_rotta_future_label, prepend: true
   before_save :track_rotta_archived_at
   before_save :archive_conversation_when_label_added
   before_save :restore_conversation_when_archived_label_removed
@@ -353,6 +354,15 @@ class Conversation < ApplicationRecord
       rotta_archived_label_present?([label])
     end
     self.label_list = [archived_label] if archived_label.present?
+  end
+
+  # "Mudança futura" never shares the conversation with a follow-up stage.
+  def settle_rotta_future_label
+    return unless rotta_account? && will_save_change_to_label_list?
+
+    previous, current = changes_to_save['label_list'] || changes_to_save[:label_list]
+    settled = RottaFollowUp::Future.settle(previous, current)
+    self.label_list = settled if settled.length != Array(current).length
   end
 
   def track_rotta_archived_at

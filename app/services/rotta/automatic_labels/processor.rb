@@ -1,7 +1,7 @@
 class Rotta::AutomaticLabels::Processor
   CONTACT_STAGES = %w[primeiro-contato segundo-contato terceiro-contato ultimo-contato contato-instantaneo].freeze
   BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
-                     orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo].freeze
+                     orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
   CAIO_LABEL = 'caio-atencao'.freeze
   # How long a question asked after the quote may wait before Caio is called.

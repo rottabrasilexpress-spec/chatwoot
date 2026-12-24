@@ -2,6 +2,8 @@ import { computed, ref } from 'vue';
 import { useStore, useStoreGetters } from 'dashboard/composables/store';
 import { CLOSED_PICKUP_LABEL } from 'dashboard/helper/rottaPickup';
 import { showLabelToast } from 'dashboard/helper/rottaLabelToast';
+import { FUTURE_LABEL } from 'dashboard/helper/rottaFutureMove';
+import { openFutureMove } from 'dashboard/composables/useFutureMove';
 import {
   getLabelPresentationColor,
   getLabelPresentationTitle,
@@ -187,6 +189,20 @@ export function useConversationLabels() {
           };
           addedLabels.forEach(label => toast(label, 'added'));
           removedLabels.forEach(label => toast(label, 'removed'));
+
+          // The label is worth its date: ask for it right away. Closing the
+          // window keeps the label, with the date of the last quote.
+          if (addedLabels.includes(FUTURE_LABEL)) {
+            const contact = store.getters['contacts/getContact']?.(
+              currentChat.value?.meta?.sender?.id
+            );
+            openFutureMove({
+              conversationId: id,
+              name: contact?.name || currentChat.value?.meta?.sender?.name,
+              suggestion:
+                contact?.custom_attributes?.rotta_move_profile?.move_date,
+            });
+          }
 
           return result;
         }
