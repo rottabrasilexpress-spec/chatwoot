@@ -281,6 +281,11 @@ onBeforeUnmount(() => {
   z-index: 10000;
 }
 
+/* The notices on the corner wait: they covered what the tour points at. */
+:global(body:has(> .news) .rotta-corner-notices) {
+  visibility: hidden;
+}
+
 .news__veil {
   position: absolute;
   inset: 0;
