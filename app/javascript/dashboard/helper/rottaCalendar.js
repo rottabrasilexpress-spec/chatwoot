@@ -109,8 +109,8 @@ export const KINDS = {
 const ORDER = { pickup: 0, delivery: 1 };
 
 export const pickupEnd = move => move.ends_on || move.starts_on;
-// It already happened: somebody said so, the client is in Finalizados, or the
-// parcel of that day was paid (Rotta::Calendar::Outcome).
+// It already happened: somebody said so or the client is in Finalizados. The
+// server decides both this and `over` (Rotta::Calendar::Outcome).
 export const isDone = (move, kind) => Boolean(move.done?.[kind]);
 const lastDayOf = (move, kind) =>
   kind === 'pickup' ? pickupEnd(move) : move.delivery_on;
@@ -127,20 +127,9 @@ export const isUnconfirmed = (move, kind, today) => {
 // "Já foi feita?": of the two, only the last one that is late is asked.
 export const unconfirmedKind = (move, today) =>
   ['delivery', 'pickup'].find(kind => isUnconfirmed(move, kind, today)) || '';
-// Nothing left to do in this move.
-export const isOver = move =>
-  isDone(move, 'delivery') ||
-  (move.stage === 'finished' && !move.delivery_on && isDone(move, 'pickup'));
-const DONE_BY = {
-  label: 'Cliente com a etiqueta Finalizados',
-  delivered: 'A entrega já foi feita',
-};
-export const doneReason = (move, kind) => {
-  const by = move.done_by?.[kind];
-  if (by === 'paid')
-    return `Parcela da ${kind === 'pickup' ? 'coleta' : 'entrega'} paga`;
-  return DONE_BY[by] || '';
-};
+// Nothing left to do in this move: only then it gets crossed out. Collected and
+// still on the road is another thing.
+export const isOver = move => Boolean(move.over);
 
 // What a move puts on the calendar: its pickup, one day or a window, and its
 // delivery.
@@ -163,6 +152,7 @@ export const eventsOf = move => {
     key: `${move.id}-${event.kind}`,
     id: move.id,
     done: isDone(move, event.kind),
+    over: isOver(move),
     move,
   }));
 };
@@ -334,7 +324,7 @@ export const FILTERS = {
     event.move.requests.some(({ kind }) => kind === event.kind) ||
     unconfirmedKind(event.move, today) === event.kind ||
     (event.kind === 'pickup' && missingDelivery(event.move)),
-  done: event => event.done,
+  done: event => event.over,
 };
 export const countsFor = (events, first, last, today) => {
   const inside = events.filter(
@@ -363,11 +353,16 @@ export const tripStatus = (move, today) => {
       key: 'pickup',
       text: move.ends_on ? 'Na janela de coleta' : 'Coleta hoje',
     };
-  if (!delivery) return { key: 'open', text: 'Sem data de entrega' };
+  const loaded = isDone(move, 'pickup');
+  if (!delivery)
+    return {
+      key: 'open',
+      text: loaded ? 'Coletado, sem data de entrega' : 'Sem data de entrega',
+    };
   if (today < delivery)
     return {
       key: 'road',
-      text: `Na estrada, chega ${relativeDay(delivery, today)}`,
+      text: `${loaded ? 'Coletado' : 'Na estrada'}, chega ${relativeDay(delivery, today)}`,
     };
   if (today === delivery) return { key: 'delivery', text: 'Entrega hoje' };
   return { key: 'late', text: `Entrega era ${shortDay(delivery, today)}` };
@@ -479,6 +474,18 @@ export const evidence = ({ audio, said_by: author }) => {
   const who = author === 'cliente' ? 'o cliente' : author;
   if (!audio) return `A IA leu o que ${who} escreveu`;
   return `A IA ouviu ${who === author ? `${who} dizer` : 'o cliente dizer'} num áudio`;
+};
+
+const DONE_BY = {
+  label: 'Cliente com a etiqueta Finalizados',
+  delivered: 'A entrega já foi feita',
+};
+// How the calendar knows that it happened: { text, quote }.
+export const doneReason = (move, kind) => {
+  const proof = move.proof?.[kind];
+  if (proof?.quote) return { text: evidence(proof), quote: proof.quote };
+  if (proof?.by) return { text: `Marcado por ${proof.by}` };
+  return { text: DONE_BY[move.done_by?.[kind]] || '' };
 };
 
 // One change of the history: the pickup and the delivery that moved together.

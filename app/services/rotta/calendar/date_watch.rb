@@ -11,6 +11,9 @@ class Rotta::Calendar::DateWatch
   CONTEXT = 30
   # Read again by hand: the whole period, not only the end of it.
   LONG_CONTEXT = 100
+  # The whole move, from just before its pickup.
+  WHOLE_CONTEXT = 250
+  BEFORE_PICKUP = 2.days
   CONTEXT_WINDOW = 10.days
   # First reading of a move: only what has just been said is new.
   FIRST_READING = 20.minutes
@@ -19,6 +22,7 @@ class Rotta::Calendar::DateWatch
   # Voice notes listened to in one reading, the newest first.
   AUDIOS = 8
   LONG_AUDIOS = 24
+  WHOLE_AUDIOS = 40
   # A delivery may be late without anybody changing the calendar.
   AFTER_DELIVERY = 12.days
   WITHOUT_DELIVERY = 15.days
@@ -141,11 +145,14 @@ class Rotta::Calendar::DateWatch
 
   # dry_run reads and decides without saving anything; since reads again what was
   # said from that moment on; suggest never changes a date, only proposes;
-  # patient waits for the file of a voice note that is still arriving.
-  def call(dry_run: false, since: nil, suggest: false, patient: true)
-    @since = since
+  # patient waits for the file of a voice note that is still arriving; whole
+  # reads the move from its pickup on, to find what really happened with it.
+  def call(dry_run: false, since: nil, suggest: false, patient: true, whole: false)
     @pickup = @conversation.rotta_pickup
     return { status: 'sem_data' } unless @pickup
+
+    @whole = whole
+    @since = whole ? @pickup.starts_on.in_time_zone(RottaPickup::TIME_ZONE) - BEFORE_PICKUP : since
 
     @plan = dry_run ? RottaMovePlan.find(@conversation) || RottaMovePlan.new(RottaMovePlan.blank_row(@conversation.id)) : RottaMovePlan.for(@conversation)
     load_messages
@@ -161,11 +168,12 @@ class Rotta::Calendar::DateWatch
   private
 
   def load_messages
-    since = CONTEXT_WINDOW.ago
-    rows = @conversation.messages.where(private: false, message_type: %i[incoming outgoing]).where('created_at >= ?', since)
-                        .includes(:attachments, :sender).reorder(id: :desc).limit(@since ? LONG_CONTEXT : CONTEXT).to_a
+    limit, audios = reach
+    rows = @conversation.messages.where(private: false, message_type: %i[incoming outgoing])
+                        .where('created_at >= ?', @whole ? @since : CONTEXT_WINDOW.ago)
+                        .includes(:attachments, :sender).reorder(id: :desc).limit(limit).to_a
     waiting = rows.select { |message| Rotta::Calendar::AudioText.pending?(message) }
-    Rotta::Calendar::AudioText.listen(waiting.first(@since ? LONG_AUDIOS : AUDIOS))
+    Rotta::Calendar::AudioText.listen(waiting.first(audios))
     # What was erased, or never left, was not said.
     @rows = rows.reverse.reject { |message| message.content_attributes.to_h['deleted'] || (message.outgoing? && message.failed?) }.index_by(&:id)
     last_read = @plan.scanned_id
@@ -177,6 +185,13 @@ class Rotta::Calendar::DateWatch
       { id: message.id, at: message.created_at, from: self.class.side_of(message, text), text: text.squish.first(TEXT_LIMIT), new: fresh }
     end
     @fresh = @context.select { |item| item[:new] }
+  end
+
+  # How many messages and voice notes one reading goes back.
+  def reach
+    return [WHOLE_CONTEXT, WHOLE_AUDIOS] if @whole
+
+    @since ? [LONG_CONTEXT, LONG_AUDIOS] : [CONTEXT, AUDIOS]
   end
 
   # A voice note whose file has not arrived is read on the next pass.
@@ -206,7 +221,7 @@ class Rotta::Calendar::DateWatch
   end
 
   def delivery_moment
-    return if delivery_on.nil?
+    return (finished? ? 'sem data, e o cliente já está em Finalizados' : nil) if delivery_on.nil?
     return 'é hoje' if delivery_on == RottaPickup.today
 
     delivery_on < RottaPickup.today ? 'já passou' : 'ainda vai chegar'
@@ -214,6 +229,10 @@ class Rotta::Calendar::DateWatch
 
   def collected?
     (@pickup.ends_on || @pickup.starts_on) < RottaPickup.today || @plan.done?('pickup', @pickup.starts_on)
+  end
+
+  def finished?
+    @conversation.label_list.include?(RottaPickup::FINISHED_LABEL)
   end
 
   # The contract's delivery day when the chat has none.
@@ -232,14 +251,26 @@ class Rotta::Calendar::DateWatch
         @new_pickup = item[:date] if item && kind == 'pickup' && item[:action] == 'change'
       end
     end
-    # Read again by hand: older messages only suggest.
-    decisions.each { |item| item.merge!(action: 'ask', reason: item[:done] ? 'feita' : 'conferir') if item[:action] == 'change' } if suggest
+    decisions.each { |item| item.merge!(action: 'ask', reason: item[:done] ? 'feita' : 'conferir') if item[:action] == 'change' && only_suggested?(item, suggest) }
+    decisions.reject! { |item| item[:done] && @plan.dismissed?(item[:kind], item[:message_id]) }
+    # Once delivered, nothing about the pickup is left to ask.
+    decisions.reject! { |item| item[:kind] == 'pickup' && item[:action] == 'ask' } if decisions.any? { |item| item[:kind] == 'delivery' && happened_for_sure?(item) }
     decisions
+  end
+
+  # Read again by hand, older messages only suggest. In the reading of the whole
+  # move, what the team said that happened is a fact; the plans are old news.
+  def only_suggested?(item, suggest)
+    suggest || (@whole && !item[:done])
+  end
+
+  def happened_for_sure?(item)
+    item[:done] && item[:action] != 'ask'
   end
 
   # The team said it happened: "o montador vai sexta" does not undo that.
   def final(items)
-    items.reverse.find { |item| item[:done] && item[:action] != 'ask' } || items.last
+    items.reverse.find { |item| happened_for_sure?(item) } || items.last
   end
 
   # nil when the reading is not backed by the messages; otherwise what to do:
@@ -294,16 +325,22 @@ class Rotta::Calendar::DateWatch
   end
 
   # "Entregue", "foi descarregado". The team's word goes to the calendar; the
-  # client's waits for one click, unless that is already the day there.
+  # client's waits for one click, unless that is already the day there or the
+  # team had already moved the client to "Finalizados".
   def happened(event, source)
     return if asks?(source) || !happened_on?(event, source) || !recent_past?(event)
 
     item = item_from(event, source, nil).merge(done: true)
-    sure = event[:clear] && event[:confidence] >= MIN_CONFIDENCE && stated?(event, source)
+    sure = event[:clear] && event[:confidence] >= MIN_CONFIDENCE && (stated?(event, source) || received_by_client?(event, source))
     return (item.merge(action: 'mark') if sure || (source[:from] == 'cliente' && event[:kind] == 'delivery')) if current?(event)
     return if settled_by_hand?(event, source)
 
     sure ? item.merge(action: 'change') : item.merge(action: 'ask', reason: 'feita')
+  end
+
+  def received_by_client?(event, source)
+    said = fold(event[:quote])
+    finished? && source[:from] == 'cliente' && event[:kind] == 'delivery' && said.match?(HAPPENED) && !said.match?(NOT_YET)
   end
 
   # On the day itself "obrigada" may be for the news that the truck is coming.
@@ -359,7 +396,8 @@ class Rotta::Calendar::DateWatch
   end
 
   def recent_past?(event)
-    first = event[:kind] == 'delivery' ? [@new_pickup || @pickup.starts_on, RottaPickup.today - PAST_DAYS].max : RottaPickup.today - PAST_DAYS
+    oldest = @whole ? @since.to_date : RottaPickup.today - PAST_DAYS
+    first = event[:kind] == 'delivery' ? [@new_pickup || @pickup.starts_on, oldest].max : oldest
     event[:date].between?(first, RottaPickup.today)
   end
 
@@ -450,10 +488,13 @@ class Rotta::Calendar::DateWatch
 
   def save(decisions)
     entries = change(decisions.select { |item| item[:action] == 'change' })
-    marked = decisions.select { |item| item[:done] && item[:action] != 'ask' }
-    @plan.mark_done!(marked.to_h { |item| [item[:kind], item[:date]] })
+    marked = decisions.select { |item| happened_for_sure?(item) }
+    @plan.mark_done!(marked.to_h { |item| [item[:kind], item[:date]] }, proof: marked.to_h { |item| [item[:kind], proof_from(item)] })
     remember(decisions)
     @conversation.reload.rotta_pickup&.broadcast_schedule_change if marked.any? && entries.empty?
+    # What the whole reading found about the past is in the history of the
+    # calendar: no pop-up and no new line in an old conversation.
+    entries = entries.reject { |entry| entry['done'] } if @whole
     Rotta::Calendar::DateChange.new(@conversation).announce(entries)
     { status: 'lido', changed: entries.pluck('kind'), decisions: decisions }
   end
@@ -474,17 +515,25 @@ class Rotta::Calendar::DateWatch
     @plan.change! do |plan|
       requests = plan.requests.reject { |kind, item| answered?(item) || decisions.any? { |one| one[:kind] == kind } }
       decisions.each do |item|
-        next if item[:action] != 'ask' || Array(plan.watch['dismissed']).include?("#{item[:kind]}:#{item[:message_id]}")
+        next if item[:action] != 'ask' || plan.dismissed?(item[:kind], item[:message_id])
 
         requests[item[:kind]] = request_from(item)
       end
-      { watch: plan.watch.merge('scanned_id' => [plan.scanned_id, @context.last[:id]].max, 'requests' => requests) }
+      read = { 'scanned_id' => [plan.scanned_id, @context.last[:id]].max, 'requests' => requests }
+      read['reviewed_id'] = read['scanned_id'] if @whole
+      { watch: plan.watch.merge(read) }
     end
   end
 
   # An offer of the team is over once the client has written again.
   def answered?(request)
     request['reason'] == 'proposta' && @fresh.any? { |item| item[:from] == 'cliente' && item[:id] > request['message_id'].to_i }
+  end
+
+  # How the calendar knows that it happened, to be shown beside it.
+  def proof_from(item)
+    { 'quote' => item[:quote], 'by' => item[:by], 'said_by' => item[:said_by], 'audio' => item[:audio].presence, 'message_id' => item[:message_id],
+      'at' => item[:at].iso8601 }.compact
   end
 
   def request_from(item)

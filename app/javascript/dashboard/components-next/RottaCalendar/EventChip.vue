@@ -11,8 +11,9 @@ import {
 } from 'dashboard/helper/rottaCalendar';
 
 // One pickup or delivery on the month: colour and drawing say which, the
-// photo and the name say whose. What is over is crossed out from corner to
-// corner; amber is what the team still has to do.
+// photo and the name say whose. A finished move is crossed out from corner to
+// corner, a pickup already made is hollow with a check, and amber is what the
+// team still has to do.
 const props = defineProps({
   event: { type: Object, required: true },
   today: { type: String, required: true },
@@ -27,6 +28,7 @@ const props = defineProps({
 
 const kind = computed(() => KINDS[props.event.kind]);
 const missing = computed(() => pendingCrew(props.event, props.today));
+const collected = computed(() => props.event.done && !props.event.over);
 const doubt = computed(
   () => unconfirmedKind(props.event.move, props.today) === props.event.kind
 );
@@ -38,6 +40,7 @@ const title = computed(() => {
     place.value && `em ${place.value}`,
     dateRange(first, last, props.today),
     props.event.done && kind.value.done.toLowerCase(),
+    props.event.over && 'frete concluído',
     doubt.value && 'já passou, confirme se foi feita',
     ...missing.value.map(crew => `falta contratar ${crewText(crew)}`),
   ]
@@ -56,7 +59,8 @@ const title = computed(() => {
       {
         'is-selected': selected,
         'is-paired': paired,
-        'is-done cal-x': event.done,
+        'is-over cal-x': event.over,
+        'is-collected': collected,
         'is-roomy': roomy,
         'opens-before': event.opensBefore,
         'goes-on': event.goesOn,
@@ -86,6 +90,9 @@ const title = computed(() => {
       </template>
     </span>
     <span v-else-if="doubt" class="cal-chip__crew is-doubt">?</span>
+    <span v-else-if="collected" class="cal-chip__check">
+      <Icon icon="i-lucide-check" />
+    </span>
   </button>
 </template>
 
@@ -181,17 +188,35 @@ const title = computed(() => {
   height: 0.75rem;
 }
 
-.cal-chip.is-done {
+/* Already on the truck: the colour stays, only as a contour. */
+.cal-chip.is-collected {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--k-line);
+}
+
+.cal-chip__check {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  font-size: 0.6875rem;
+  color: #fff;
+  background: var(--k-fill);
+  border-radius: 999px;
+}
+
+.cal-chip.is-over {
   color: var(--f-ink-2);
   background-color: var(--c-over);
 }
 
-.is-done .cal-chip__name {
+.is-over .cal-chip__name {
   font-weight: 550;
   text-shadow: var(--c-halo);
 }
 
-.is-done .cal-chip__photo {
+.is-over .cal-chip__photo {
   filter: grayscale(1);
   opacity: 0.75;
 }
@@ -200,13 +225,13 @@ const title = computed(() => {
   box-shadow: inset 0 0 0 1.5px var(--k);
 }
 
-.cal-chip.is-selected:not(.is-done) {
+.cal-chip.is-selected:not(.is-over) {
   color: #fff;
   background: var(--k-fill);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.22);
 }
 
-.cal-chip.is-selected.is-done {
+.cal-chip.is-selected.is-over {
   color: var(--f-ink);
   background-color: var(--c-over);
   box-shadow: inset 0 0 0 1.5px var(--f-ink-2);

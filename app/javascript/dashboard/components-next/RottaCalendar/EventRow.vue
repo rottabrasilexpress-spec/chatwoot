@@ -13,8 +13,8 @@ import {
   unconfirmedKind,
 } from 'dashboard/helper/rottaCalendar';
 
-// A pickup or a delivery in a list: who, what, where, and who to hire. What is
-// over is crossed out.
+// A pickup or a delivery in a list: who, what, where, and who to hire. A
+// finished move is crossed out.
 const props = defineProps({
   event: { type: Object, required: true },
   selected: { type: Boolean, default: false },
@@ -35,6 +35,10 @@ const crews = computed(() =>
     ? []
     : crewOf(props.event, today.value).filter(({ state }) => state !== 'past')
 );
+const reason = computed(() => {
+  const { text, quote } = doneReason(move.value, props.event.kind);
+  return quote ? `${text}: “${quote}”` : text;
+});
 const doubt = computed(
   () => unconfirmedKind(move.value, today.value) === props.event.kind
 );
@@ -46,7 +50,7 @@ const doubt = computed(
     class="cal-row"
     :class="[
       `is-${event.kind}`,
-      { 'is-selected': selected, 'is-done cal-x': event.done },
+      { 'is-selected': selected, 'is-over cal-x': event.over },
     ]"
   >
     <button
@@ -76,7 +80,7 @@ const doubt = computed(
         <span
           v-if="event.done"
           class="cal-pill is-green cal-row__done"
-          :title="doneReason(move, event.kind)"
+          :title="reason"
         >
           <Icon icon="i-lucide-check" />{{ kind.done }}
         </span>
@@ -238,21 +242,21 @@ const doubt = computed(
   }
 }
 
-.cal-row.is-done {
+.cal-row.is-over {
   background-color: var(--c-over);
 }
 
-.is-done .cal-row__photo {
+.is-over .cal-row__photo {
   filter: grayscale(1);
   opacity: 0.75;
 }
 
-.is-done .cal-row__text {
+.is-over .cal-row__text {
   text-shadow: var(--c-halo);
 }
 
-.is-done .cal-row__text b,
-.is-done .cal-row__what {
+.is-over .cal-row__text b,
+.is-over .cal-row__what {
   color: var(--f-ink-2);
 }
 

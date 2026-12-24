@@ -7,6 +7,7 @@ import {
   crewState,
   crewText,
   dateRange,
+  doneReason,
   eventsOf,
   eventsOn,
   evidence,
@@ -180,7 +181,11 @@ describe('rottaCalendar', () => {
   it('leaves what is over out of what is left to do', () => {
     const done = { pickup: true, delivery: true };
     const events = [
-      move(1, '2026-12-08', '2026-12-13', { stage: 'finished', done }),
+      move(1, '2026-12-08', '2026-12-13', {
+        stage: 'finished',
+        over: true,
+        done,
+      }),
       move(2, '2026-12-08', '2026-12-13'),
     ].flatMap(eventsOf);
     // Client 2 is only asked about the delivery: it answers for both.
@@ -235,7 +240,7 @@ describe('rottaCalendar', () => {
     const finished = { stage: 'finished' };
     expect(
       tripStatus(
-        move(1, '2026-12-10', null, { ...finished, done: { pickup: true } }),
+        move(1, '2026-12-01', null, { ...finished, over: true }),
         TODAY
       ).text
     ).toBe('Concluída');
@@ -257,18 +262,38 @@ describe('rottaCalendar', () => {
   it('shows what already happened, whatever the day says', () => {
     const done = { pickup: true, delivery: false };
     const loaded = move(1, TODAY, '2026-12-28', { done });
-    expect(tripStatus(loaded, TODAY).text).toBe('Na estrada, chega em 5 dias');
+    expect(tripStatus(loaded, TODAY).text).toBe('Coletado, chega em 5 dias');
+    expect(tripStatus({ ...loaded, delivery_on: null }, TODAY).text).toBe(
+      'Coletado, sem data de entrega'
+    );
     expect(eventsOf(loaded).map(event => event.done)).toEqual([true, false]);
-    const delivered = { pickup: true, delivery: true };
+    // Collected and on the road is not over: no X.
+    expect(eventsOf(loaded).map(event => event.over)).toEqual([false, false]);
+    const delivered = { over: true, done: { pickup: true, delivery: true } };
     expect(
-      tripStatus(move(1, '2026-12-19', TODAY, { done: delivered }), TODAY).text
+      tripStatus(move(1, '2026-12-19', TODAY, delivered), TODAY).text
     ).toBe('Entregue hoje');
     expect(
-      tripStatus(
-        move(1, '2026-12-19', '2026-12-22', { done: delivered }),
-        TODAY
-      ).text
+      tripStatus(move(1, '2026-12-19', '2026-12-22', delivered), TODAY).text
     ).toBe('Entregue ter, 22/12');
+  });
+
+  it('tells how it knows that it happened', () => {
+    const one = extra => move(1, '2026-12-19', '2026-12-22', extra);
+    const quote = 'Já foi descarregado';
+    expect(
+      doneReason(
+        one({ proof: { delivery: { quote, said_by: 'Caio', audio: true } } }),
+        'delivery'
+      )
+    ).toEqual({ text: 'A IA ouviu Caio dizer num áudio', quote });
+    expect(
+      doneReason(one({ proof: { pickup: { by: 'Kelvin' } } }), 'pickup').text
+    ).toBe('Marcado por Kelvin');
+    expect(
+      doneReason(one({ done_by: { delivery: 'label' } }), 'delivery').text
+    ).toBe('Cliente com a etiqueta Finalizados');
+    expect(doneReason(one(), 'pickup').text).toBe('');
   });
 
   it('does not ask for helpers of what is over', () => {
@@ -455,9 +480,9 @@ describe('finished moves without a delivery day', () => {
   const finished = (starts, done) =>
     move(9, starts, null, { stage: 'finished', delivery_source: null, done });
 
-  it('are over once collected and never ask for the day', () => {
+  it('never ask for the day', () => {
     const collected = finished('2026-12-20', { pickup: true });
-    expect(tripStatus(collected, TODAY).key).toBe('done');
+    expect(tripStatus({ ...collected, over: true }, TODAY).key).toBe('done');
     expect(allNeeds([collected], TODAY)).toEqual([]);
     expect(
       tripBars(finished('2026-12-20'), '2026-12-01', '2026-12-31').map(

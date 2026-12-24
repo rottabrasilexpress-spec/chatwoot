@@ -7,6 +7,8 @@ class Rotta::PaymentWatchJob < ApplicationJob
   QUIET_PERIOD = 40.seconds
   KEY_PREFIX = 'rotta:payment_watch:'.freeze
   KEY_TTL = 1.hour.to_i
+  # The AI did not answer: once more, instead of waiting for the next message.
+  AI_RETRY = 5.minutes
   # Switch of the automatic reading; "Conferir conversa" works by hand anyway.
   AUTOMATIC = true
 
@@ -36,7 +38,7 @@ class Rotta::PaymentWatchJob < ApplicationJob
   end
 
   # contact_id: a contract just signed, without a message of its own.
-  def perform(conversation_id, message_id, contact_id = nil)
+  def perform(conversation_id, message_id, contact_id = nil, retried = false)
     return unless AUTOMATIC
 
     conversation = conversation_id ? Conversation.find_by(id: conversation_id) : conversation_of(contact_id)
@@ -44,6 +46,7 @@ class Rotta::PaymentWatchJob < ApplicationJob
     return if message_id && superseded?(conversation_id, message_id)
 
     result = RottaHub::PaymentWatch.new(conversation).call
+    self.class.set(wait: AI_RETRY).perform_later(conversation_id, message_id, contact_id, true) if result['unread'] && !retried
     Rails.logger.info("[Rotta::PaymentWatch] conversation_id=#{conversation.id} status=#{result['status']} marked=#{Array(result['marked']).join(',')}")
   rescue StandardError => e
     Rails.logger.warn("[Rotta::PaymentWatch] conversation_id=#{conversation_id} error=#{e.class} #{e.message.to_s.first(120)}")

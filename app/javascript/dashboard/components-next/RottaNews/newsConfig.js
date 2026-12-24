@@ -1,11 +1,14 @@
-// "Novidades": the guided tour everybody has to finish after an update.
+// "Novidades": what everybody has to read after an update, be it something new
+// (a guided tour) or only a fix (one or two cards), in the words of who uses it.
 //
-// For each update that people will notice:
-//   1. rewrite release.js with the steps of that update (it replaces the last one);
-//   2. change RELEASE_ID here.
-// Nothing else is downloaded once the person has finished: the tour and its
-// steps are only loaded while there is something new for them.
-export const RELEASE_ID = '2026-12-23-calendario';
+// For each update:
+//   1. add its id here, always starting with the date: they are read in order;
+//   2. add its steps to release.js under the same id;
+//   3. take out the ones everybody has already finished.
+// Who missed two updates sees both. Nothing else is downloaded once the person
+// has finished: the steps are only loaded while there is something new.
+export const RELEASES = ['2026-12-23-calendario', '2026-12-24-ajustes'];
+export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';
 export const STEP_KEY = 'rotta_news_step';
 
@@ -25,12 +28,19 @@ export const remember = (key, value) => {
   }
 };
 
-export const hasNews = uiSettings => uiSettings?.[NEWS_KEY] !== RELEASE_ID;
+// The updates this person has not finished yet, the oldest first.
+export const pendingReleases = uiSettings => {
+  const seen = String(uiSettings?.[NEWS_KEY] || '');
+  return RELEASES.filter(id => id > seen);
+};
+export const hasNews = uiSettings => pendingReleases(uiSettings).length > 0;
 
-// Refreshing the page goes on from the same step.
-export const savedStep = total => {
+// Refreshing the page goes on from the same step, even when another update
+// arrived meanwhile: it comes after what the person was reading.
+export const savedStep = (first, total) => {
   const [id, step] = String(read(STEP_KEY) || '').split('|');
   const index = Number(step);
-  return id === RELEASE_ID && index > 0 && index < total ? index : 0;
+  return id === first && index > 0 && index < total ? index : 0;
 };
-export const saveStep = index => remember(STEP_KEY, `${RELEASE_ID}|${index}`);
+export const saveStep = (first, index) =>
+  remember(STEP_KEY, `${first}|${index}`);

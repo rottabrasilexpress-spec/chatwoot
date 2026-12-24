@@ -6,6 +6,8 @@ class Rotta::DateWatchJob < ApplicationJob
 
   QUIET_PERIOD = 45.seconds
   AUDIO_RETRY = 2.minutes
+  # The AI did not answer: twice more, instead of waiting for the next message.
+  AI_RETRIES = [4.minutes, 15.minutes].freeze
   KEY_PREFIX = 'rotta:date_watch:'.freeze
   KEY_TTL = 1.hour.to_i
   AUTOMATIC = true
@@ -46,7 +48,7 @@ class Rotta::DateWatchJob < ApplicationJob
     end
   end
 
-  def perform(conversation_id, message_id, retried = false)
+  def perform(conversation_id, message_id, retried = false, failures = 0)
     return unless AUTOMATIC && Redis::Alfred.get("#{KEY_PREFIX}#{conversation_id}") == message_id.to_s
 
     conversation = Conversation.find_by(id: conversation_id)
@@ -58,5 +60,7 @@ class Rotta::DateWatchJob < ApplicationJob
   rescue StandardError => e
     # The messages stay unread and go again with the next one.
     Rails.logger.warn("[Rotta::DateWatch] conversation_id=#{conversation_id} error=#{e.class} #{e.message.to_s.first(120)}")
+    wait = AI_RETRIES[failures] if e.is_a?(Rotta::Calendar::DateReader::Error)
+    self.class.set(wait: wait).perform_later(conversation_id, message_id, true, failures + 1) if wait
   end
 end

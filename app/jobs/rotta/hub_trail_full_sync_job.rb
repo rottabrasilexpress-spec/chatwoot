@@ -11,6 +11,8 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
     RottaHub::Sync.new(account).sync_all!
     # Closed clients whose delivery day is only in the contract.
     Rotta::Calendar::DeliveryFiller.new(account).call
+    # Moves whose day passed and nobody said whether it happened.
+    Rotta::Calendar::Review.call(account)
   end
 
   private

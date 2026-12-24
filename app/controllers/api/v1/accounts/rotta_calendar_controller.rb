@@ -47,13 +47,13 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     card = on_calendar? ? moves.card(@conversation) : nil
     day = card&.dig({ 'pickup' => :starts_on, 'delivery' => :delivery_on }[kind])
     return refuse('Este cliente está sem essa data no calendário.') if day.nil?
-    return take_back(kind) unless ActiveModel::Type::Boolean.new.cast(params[:done])
+    return take_back(kind) unless flag(:done)
 
     today = RottaPickup.today
     return refuse('A coleta está para depois de hoje. Mude a data dela primeiro.') if kind == 'delivery' && card[:starts_on] > today
 
     happened_today(kind) if day > today
-    RottaMovePlan.for(@conversation).mark_done!(kind => [day, today].min)
+    RottaMovePlan.for(@conversation).mark_done!({ kind => [day, today].min }, proof: { kind => { 'by' => current_user.name, 'at' => Time.current.iso8601 } })
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
   end
@@ -87,8 +87,8 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
 
     accept_request(request) if accepted?
     plan.change! do
-      dismissed = (Array(plan.watch['dismissed']) + ["#{request['kind']}:#{request['message_id']}"]).last(30)
-      { watch: plan.watch.merge('requests' => plan.requests.except(request['kind']), 'dismissed' => dismissed) }
+      { watch: plan.watch.merge('requests' => plan.requests.except(request['kind']),
+                                'dismissed' => plan.dismissed_with(request['kind'], request['message_id'])) }
     end
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
@@ -97,10 +97,11 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   # "Ler a conversa": the AI reads the last days again and, when it finds
   # another day, leaves it as a suggestion. It listens to the voice notes too,
   # which takes longer than a request may: the screen comes back for the answer.
-  # dry_run only tells what it found.
+  # dry_run only tells what it found; whole reads the move from its pickup on, to
+  # find whether it was collected and delivered (Rotta::Calendar::Review).
   def read
     days = (params[:days].presence || READ_DAYS).to_i.clamp(1, READ_DAYS)
-    Rotta::MoveReadJob.start(@conversation, days: days, dry_run: ActiveModel::Type::Boolean.new.cast(params[:dry_run]) || false)
+    Rotta::MoveReadJob.start(@conversation, days: days, dry_run: flag(:dry_run), whole: flag(:whole))
     render json: { reading: true }, status: :accepted
   end
 
@@ -150,17 +151,21 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   end
 
   def take_back(kind)
-    RottaMovePlan.for(@conversation).change! { |plan| { watch: plan.watch.merge('done' => plan.watch['done'].to_h.except(kind)) } }
+    RottaMovePlan.for(@conversation).not_done!(kind)
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
   end
 
   def hired?
-    ActiveModel::Type::Boolean.new.cast(params[:hired])
+    flag(:hired)
   end
 
   def accepted?
-    ActiveModel::Type::Boolean.new.cast(params[:accept])
+    flag(:accept)
+  end
+
+  def flag(name)
+    ActiveModel::Type::Boolean.new.cast(params[name]) || false
   end
 
   # The screen was showing these dates: somebody else's change is not undone.
@@ -181,7 +186,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
       { kind => [first, last] },
       origin: { source: 'person', by: current_user.name, quote: request['quote'], message_id: request['message_id'], done: done || nil }
     )
-    RottaMovePlan.for(@conversation).mark_done!(kind => first) if done
+    RottaMovePlan.for(@conversation).mark_done!({ kind => first }, proof: { kind => request.slice('quote', 'said_by', 'audio', 'message_id', 'at').merge('by' => current_user.name) }) if done
   end
 
   def render_move(extra = {})

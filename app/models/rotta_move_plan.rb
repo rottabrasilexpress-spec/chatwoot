@@ -4,6 +4,7 @@
 class RottaMovePlan
   PLACES = %w[origin destination].freeze
   LOG_LIMIT = 40
+  DISMISSED_LIMIT = 30
   DATE_FIELDS = { 'pickup' => [:starts_on, :ends_on], 'delivery' => [:delivery_on, nil] }.freeze
   SAVE_ATTEMPTS = 4
   Unavailable = Rotta::Calendar::Store::Error
@@ -121,11 +122,45 @@ class RottaMovePlan
     watch['requests'].to_h
   end
 
-  # The days the pickup and the delivery really happened, once somebody says so.
-  def mark_done!(days)
+  # The days the pickup and the delivery really happened, once somebody says so,
+  # and the sentence that proves it: { 'delivery' => { 'quote' =>, 'by' => } }.
+  def mark_done!(days, proof: {})
     return if days.empty?
 
-    change! { { watch: watch.merge('done' => watch['done'].to_h.merge(days.transform_values(&:iso8601))) } }
+    change! do
+      { watch: watch.merge('done' => watch['done'].to_h.merge(days.transform_values(&:iso8601)),
+                           'proof' => watch['proof'].to_h.except(*days.keys).merge(proof)) }
+    end
+  end
+
+  # A person took it back: the same sentence does not mark it again.
+  def not_done!(kind)
+    change! do
+      { watch: watch.merge('done' => watch['done'].to_h.except(kind), 'proof' => watch['proof'].to_h.except(kind),
+                           'dismissed' => dismissed_with(kind, proof(kind).to_h['message_id'])) }
+    end
+  end
+
+  # Sentences a person already answered: "delivery:123".
+  def dismissed?(kind, message_id)
+    Array(watch['dismissed']).include?("#{kind}:#{message_id}")
+  end
+
+  def dismissed_with(kind, message_id)
+    (Array(watch['dismissed']) + [message_id && "#{kind}:#{message_id}"].compact).last(DISMISSED_LIMIT)
+  end
+
+  def proof(kind)
+    watch['proof'].to_h[kind]
+  end
+
+  # The last message the reading of the whole move got to.
+  def reviewed_id
+    watch['reviewed_id'].to_i
+  end
+
+  def reviewed_on
+    watch['reviewed_on']
   end
 
   # Only while the calendar still shows that day.

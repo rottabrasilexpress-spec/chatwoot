@@ -11,15 +11,16 @@ import { useRoute, useRouter } from 'vue-router';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
+  LAST_RELEASE,
   NEWS_KEY,
-  RELEASE_ID,
+  pendingReleases,
   remember,
   savedStep,
   saveStep,
   STEP_KEY,
 } from './newsConfig';
 import { frameOf, placeCard, visible } from './newsTargets';
-import { STEPS } from './release';
+import { stepsOf } from './release';
 import '../RottaPayments/tokens.css';
 
 // The tour of an update, over any screen of the chat. It goes page by page,
@@ -39,11 +40,14 @@ const ARROWS = {
 
 const route = useRoute();
 const router = useRouter();
-const { updateUISettings } = useUISettings();
+const { uiSettings, updateUISettings } = useUISettings();
 
-const total = STEPS.length;
-const index = ref(savedStep(total));
-const step = computed(() => STEPS[index.value]);
+// Chosen once: finishing must not change what is on the screen.
+const releases = pendingReleases(uiSettings.value);
+const steps = stepsOf(releases);
+const total = steps.length;
+const index = ref(savedStep(releases[0], total));
+const step = computed(() => steps[index.value]);
 const isLast = computed(() => index.value === total - 1);
 const shown = ref(false);
 const canGo = ref(false);
@@ -132,7 +136,7 @@ const enter = async () => {
 const finish = async () => {
   shown.value = false;
   remember(STEP_KEY, null);
-  updateUISettings({ [NEWS_KEY]: RELEASE_ID });
+  updateUISettings({ [NEWS_KEY]: LAST_RELEASE });
   if (cameFrom && route.fullPath !== cameFrom) router.push(cameFrom);
 };
 const next = () => {
@@ -144,7 +148,7 @@ const back = () => {
   if (index.value) index.value -= 1;
 };
 watch(index, value => {
-  saveStep(value);
+  saveStep(releases[0], value);
   enter();
 });
 
@@ -223,7 +227,7 @@ onBeforeUnmount(() => {
       >
         <p class="news__count">
           <Icon v-if="step.icon" :icon="step.icon" />
-          Passo {{ index + 1 }} de {{ total }}
+          {{ total > 1 ? `Passo ${index + 1} de ${total}` : 'O que mudou' }}
         </p>
         <div aria-live="polite">
           <h2 id="news-title">{{ step.title }}</h2>
@@ -239,7 +243,12 @@ onBeforeUnmount(() => {
           </p>
         </div>
         <footer>
-          <progress :value="index + 1" :max="total" aria-hidden="true" />
+          <progress
+            :class="{ invisible: total === 1 }"
+            :value="index + 1"
+            :max="total"
+            aria-hidden="true"
+          />
           <button
             v-if="index"
             type="button"
@@ -257,7 +266,7 @@ onBeforeUnmount(() => {
             @click="next"
           >
             <i :key="index" :style="{ animationDuration: `${readMs}ms` }" />
-            <span>{{ isLast ? 'Concluir' : 'Próximo' }}</span>
+            <span>{{ isLast ? 'Entendi' : 'Próximo' }}</span>
           </button>
         </footer>
       </section>

@@ -4,10 +4,14 @@ require 'json'
 # It only points at messages; Rotta::Calendar::DateWatch checks and decides.
 class Rotta::Calendar::DateReader
   class Error < StandardError; end
+  # It thought until the end of its budget, or took too long, and said nothing.
+  class NoAnswer < Error; end
 
   ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
   MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
-  TIMEOUT = 45
+  TIMEOUT = 75
+  # The thinking spends from the same budget: a long conversation needs room.
+  MAX_TOKENS = 12_000
   KINDS = { 'coleta' => 'pickup', 'entrega' => 'delivery' }.freeze
   STATUSES = { 'combinado' => 'agreed', 'proposta' => 'proposed', 'pedido' => 'asked', 'feito' => 'done', 'agradeceu' => 'thanked' }.freeze
   WEEKDAYS = %w[domingo segunda terça quarta quinta sexta sábado].freeze
@@ -95,11 +99,18 @@ class Rotta::Calendar::DateReader
   end
 
   def answer(user)
+    ask(MODELS, user, 'medium')
+  rescue NoAnswer
+    # The other model, thinking less, instead of leaving the messages unread.
+    ask([MODELS.last], user, 'low')
+  end
+
+  def ask(models, user, effort)
     response = @http.post(
       ENDPOINT,
       headers: { 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{@api_key}",
                  'HTTP-Referer' => ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com'), 'X-Title' => 'Chatwoot Rotta Calendario' },
-      body: { models: MODELS, temperature: 0, max_tokens: 4000, reasoning: { effort: 'medium', exclude: true },
+      body: { models: models, temperature: 0, max_tokens: MAX_TOKENS, reasoning: { effort: effort, exclude: true },
               response_format: { type: 'json_object' },
               messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: JSON.generate(user) }] }.to_json,
       timeout: TIMEOUT
@@ -110,9 +121,9 @@ class Rotta::Calendar::DateReader
 
     JSON.parse(payload.dig('choices', 0, 'message', 'content').to_s[/\{.*\}/m].to_s)
   rescue JSON::ParserError
-    raise Error, 'Resposta sem JSON'
+    raise NoAnswer, 'Resposta sem JSON'
   rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Timeout::Error, Errno::ECONNRESET => e
-    raise Error, "Tempo limite (#{e.class})"
+    raise NoAnswer, "Tempo limite (#{e.class})"
   end
 
   def clean(event)

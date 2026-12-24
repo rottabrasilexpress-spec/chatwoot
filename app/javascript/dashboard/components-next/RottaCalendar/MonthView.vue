@@ -60,12 +60,15 @@ const dayInfo = day => {
     event =>
       FILTERS.crew(event, props.today) || FILTERS.dates(event, props.today)
   );
-  const over = all.length - list.length;
+  const over = all.filter(event => event.over).length;
+  // Already on the truck: done, but the move goes on.
+  const collected = all.length - list.length - over;
   const parts = [
     `${weekdayName(day)}, ${longDay(day, props.today)}`,
     pickups && plural(pickups, 'coleta', 'coletas'),
     deliveries && plural(deliveries, 'entrega', 'entregas'),
-    over && plural(over, 'já feita', 'já feitas'),
+    collected && plural(collected, 'já coletada', 'já coletadas'),
+    over && plural(over, 'concluída', 'concluídas'),
     waiting && 'com pendência',
     holiday && holidayText(holiday),
   ];
@@ -74,6 +77,7 @@ const dayInfo = day => {
     pickups,
     deliveries,
     over,
+    collected,
     waiting,
     holiday,
     outside: monthOf(day) !== props.month,
@@ -269,6 +273,12 @@ const onTouchEnd = event => {
               <span v-if="info.deliveries" class="is-delivery">
                 <Icon v-if="!compact" :icon="KINDS.delivery.icon" />
                 {{ info.deliveries }}
+              </span>
+              <span v-if="info.collected && compact" class="is-collected">
+                <Icon icon="i-lucide-check" />
+                <template v-if="info.collected > 1">
+                  {{ info.collected }}
+                </template>
               </span>
               <span v-if="info.over && compact" class="is-over">
                 <Icon icon="i-lucide-x" />
@@ -591,12 +601,18 @@ const onTouchEnd = event => {
   border-radius: 999px;
 }
 
+.is-compact .cal-day__counts .is-collected {
+  color: var(--c-pickup);
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--c-pickup-line);
+}
+
 .is-compact .cal-day__counts .is-over {
   color: var(--f-ink-2);
   background: var(--c-over);
 }
 
-.is-compact .is-over > :first-child {
+.is-compact :is(.is-over, .is-collected) > :first-child {
   width: 0.75rem;
   height: 0.75rem;
 }

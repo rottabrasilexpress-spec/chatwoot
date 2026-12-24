@@ -60,7 +60,7 @@ const CHIPS = [
   { key: 'delivery', name: 'Entregas a fazer', icon: KINDS.delivery.icon },
   { key: 'crew', name: 'Falta contratar', icon: 'i-lucide-user-round-plus' },
   { key: 'dates', name: 'Para conferir', icon: 'i-lucide-calendar-search' },
-  { key: 'done', name: 'Já feitas', icon: 'i-lucide-x' },
+  { key: 'done', name: 'Concluídas', icon: 'i-lucide-x' },
 ];
 
 const route = useRoute();

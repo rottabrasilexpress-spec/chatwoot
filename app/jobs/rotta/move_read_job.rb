@@ -8,11 +8,11 @@ class Rotta::MoveReadJob < ApplicationJob
   RESULT_TTL = 10.minutes.to_i
 
   # A second click follows the reading already under way.
-  def self.start(conversation, days:, dry_run: false)
+  def self.start(conversation, days:, dry_run: false, whole: false)
     return if result(conversation).to_h['reading']
 
     save(conversation.id, { reading: true }, READING_TTL)
-    perform_later(conversation.id, days, dry_run)
+    perform_later(conversation.id, days, dry_run, whole)
   end
 
   def self.result(conversation)
@@ -24,9 +24,9 @@ class Rotta::MoveReadJob < ApplicationJob
     Redis::Alfred.set("#{KEY_PREFIX}#{conversation_id}", value.to_json, ex: ttl)
   end
 
-  def perform(conversation_id, days, dry_run)
+  def perform(conversation_id, days, dry_run, whole = false)
     conversation = Conversation.find(conversation_id)
-    result = Rotta::Calendar::DateWatch.new(conversation).call(since: days.days.ago, suggest: !dry_run, dry_run: dry_run, patient: false)
+    result = Rotta::Calendar::DateWatch.new(conversation).call(since: days.days.ago, suggest: !dry_run && !whole, dry_run: dry_run, patient: false, whole: whole)
     found = result[:decisions].to_a
     conversation.rotta_pickup&.broadcast_schedule_change if found.any? && !dry_run
     self.class.save(conversation_id, dry_run ? result.merge(dry_run: true) : { found: found.size })

@@ -6,11 +6,13 @@ require 'json'
 module RottaHub
   class PaymentReader
     class Error < StandardError; end
+    # It thought until the end of its budget, or took too long, and said nothing.
+    class NoAnswer < Error; end
 
     ENDPOINT = 'https://openrouter.ai/api/v1/chat/completions'.freeze
     RECEIPT_MODELS = %w[anthropic/claude-haiku-5.5 google/gemini-3.1-flash-lite].freeze
     TALK_MODELS = %w[deepseek/deepseek-v4.1-flash-1214 google/gemini-3.1-flash-lite].freeze
-    TIMEOUT = 45
+    TIMEOUT = 75
     MAX_BYTES = 8.megabytes
     TYPES = %w[image/jpeg image/png image/webp application/pdf].freeze
     TALK_KINDS = %w[equipe_confirmou cliente_disse_que_pagou promessa nao_recebido].freeze
@@ -88,12 +90,20 @@ module RottaHub
     def talk(stages:, known:, messages:)
       user = { agora: now_text, parcelas: stages, ja_se_sabe: known,
                mensagens: messages.map { |item| { id: item[:id], quando: item[:at], quem: item[:from], texto: item[:text], nova: item[:new] } } }
-      answer = ask(TALK_MODELS, TALK_PROMPT, JSON.generate(user), max_tokens: 4000, reasoning: { effort: 'medium', exclude: true })
+      answer = ask_talk(JSON.generate(user))
       fresh = messages.select { |item| item[:new] }.index_by { |item| item[:id].to_i }
       Array(answer['events']).filter_map { |event| clean_event(event, fresh) }
     end
 
     private
+
+    # A long conversation needs room to think; when it still says nothing, the
+    # other model answers, thinking less.
+    def ask_talk(content)
+      ask(TALK_MODELS, TALK_PROMPT, content, max_tokens: 12_000, reasoning: { effort: 'medium', exclude: true })
+    rescue NoAnswer
+      ask([TALK_MODELS.last], TALK_PROMPT, content, max_tokens: 12_000, reasoning: { effort: 'low', exclude: true })
+    end
 
     def ask(models, system, content, max_tokens:, reasoning: { enabled: false }, pdf: false)
       raise Error, 'OPENROUTER_API_KEY ausente' if @api_key.blank?
@@ -116,9 +126,9 @@ module RottaHub
 
       JSON.parse(payload.dig('choices', 0, 'message', 'content').to_s[/\{.*\}/m].to_s)
     rescue JSON::ParserError
-      raise Error, 'Resposta sem JSON'
+      raise NoAnswer, 'Resposta sem JSON'
     rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, Timeout::Error, Errno::ECONNRESET => e
-      raise Error, "Tempo limite (#{e.class})"
+      raise NoAnswer, "Tempo limite (#{e.class})"
     end
 
     def now_text

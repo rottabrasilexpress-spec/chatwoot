@@ -73,7 +73,7 @@ const canMark = kind => {
 };
 const doneInfo = kind => ({
   done: isDone(props.move, kind) && KINDS[kind].done,
-  reason: doneReason(props.move, kind),
+  reason: isDone(props.move, kind) ? doneReason(props.move, kind) : {},
   // What a person or the conversation said can be taken back here.
   canUnmark: props.move.done_by?.[kind] === 'said',
   canMark: canMark(kind),
@@ -321,9 +321,10 @@ const copy = async address => {
               </span>
               <small v-else-if="stop.ago">{{ stop.ago }}</small>
             </p>
-            <p v-if="stop.done && stop.reason" class="cal-trip__reason">
-              {{ stop.reason }}
-            </p>
+            <div v-if="stop.reason.text" class="cal-trip__reason">
+              <q v-if="stop.reason.quote">{{ stop.reason.quote }}</q>
+              {{ stop.reason.text }}
+            </div>
             <p v-for="text in stop.holidays" :key="text" class="cal-trip__off">
               <Icon icon="i-lucide-party-popper" />{{ text }}
             </p>
@@ -658,6 +659,13 @@ const copy = async address => {
 .cal-trip .cal-trip__reason {
   font-size: var(--t-xs);
   color: var(--f-ink-2);
+}
+
+.cal-trip .cal-trip__reason q {
+  display: block;
+  font-size: var(--t-sm);
+  font-style: normal;
+  color: var(--f-ink);
 }
 
 .cal-trip .cal-trip__off {

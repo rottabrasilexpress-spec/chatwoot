@@ -37,7 +37,7 @@ class Rotta::Calendar::Moves
     delivery_on, delivery_source = Rotta::Calendar::FreightDates.delivery(pickup, freight)
     finished = !closed?(conversation)
     fitters = Rotta::Calendar::Fitters.new(profile, plan).to_h
-    outcome = Rotta::Calendar::Outcome.new(pickup: pickup, delivery_on: delivery_on, plan: plan, finished: finished, freight: freight).to_h
+    outcome = Rotta::Calendar::Outcome.new(pickup: pickup, delivery_on: delivery_on, plan: plan, finished: finished)
     {
       id: conversation.display_id, contact_id: contact.id, name: RottaHub::ClosedLabel.plain_name(contact), phone: contact.phone_number,
       photo: contact.avatar_url.presence, stage: finished ? 'finished' : 'closed',
@@ -46,8 +46,8 @@ class Rotta::Calendar::Moves
       origin_address: text(profile['origin_address']), destination_address: text(profile['destination_address']),
       agreed: text(profile['collection_window']), helpers: Rotta::Calendar::HelperCrew.new(profile, plan).to_h,
       fitters: fitters, services: { disassembly: fitters['origin'][:items], assembly: fitters['destination'][:items] },
-      freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: open_requests(plan, pickup),
-      done: outcome.transform_values(&:present?), done_by: outcome.compact
+      freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: outcome.over? ? [] : open_requests(plan, pickup),
+      done: outcome.to_h.transform_values(&:present?), done_by: outcome.to_h.compact, over: outcome.over?, proof: proofs(plan, outcome)
     }
   end
 
@@ -91,6 +91,11 @@ class Rotta::Calendar::Moves
     stages = Array(freight.dig('payments', 'stages'))
     { id: freight['id'], code: freight['code'], collection_date: freight['collection_date'], delivery_date: freight['delivery_date'],
       docs: freight['docs'].to_h.transform_values { |doc| doc.to_h['state'] }, paid: stages.count { |stage| stage['paid'] }, stages: stages.size }
+  end
+
+  # The sentence behind each "Coletado" and "Entregue" that somebody said.
+  def proofs(plan, outcome)
+    outcome.to_h.select { |_, by| by == 'said' }.keys.index_with { |kind| plan.proof(kind) }.compact
   end
 
   # What the client asked for or the AI was not sure about, until its day passes.

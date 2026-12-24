@@ -1,8 +1,9 @@
 import { visible } from './newsTargets';
 
-// The steps of the current update (see newsConfig.js). `target` finds what the
-// arrow points at; without it the card stays in the middle. `route` is the page
-// of the step, and `before` leaves the page ready for it.
+// The steps of each update (see newsConfig.js). `target` finds what the arrow
+// points at; without it the card stays in the middle. `route` is the page of the
+// step, and `before` leaves the page ready for it. No technical words: whoever
+// reads this only uses the chat.
 const CALENDAR = { name: 'rotta_calendar' };
 const onScreen = selector => () => visible(document.querySelector(selector));
 const first =
@@ -22,14 +23,14 @@ const openClient = () => {
   if (document.querySelector('.cal-move')) return;
   const chip = [
     '.cal-chip:has(.cal-chip__crew:not(.is-doubt))',
-    '.cal-chip:not(.is-done)',
+    '.cal-chip:not(.is-over)',
     '.cal-chip',
     '.cal-row__main',
   ].find(selector => document.querySelector(selector));
   if (chip) click(chip);
 };
 
-export const STEPS = [
+const CALENDAR_TOUR = [
   {
     icon: 'i-lucide-sparkles',
     title: 'Novidades do chat',
@@ -51,8 +52,8 @@ export const STEPS = [
   {
     route: CALENDAR,
     target: first(
-      '.cal-chip.is-done',
-      '.cal-row.is-done',
+      '.cal-chip.is-over',
+      '.cal-row.is-over',
       '.cal-filters .is-done'
     ),
     title: 'X é frete que já acabou',
@@ -63,7 +64,6 @@ export const STEPS = [
         'i-lucide-message-circle',
         'a conversa diz que foi entregue, ou o cliente agradece depois da entrega',
       ],
-      ['i-lucide-wallet', 'a parcela da entrega foi paga e o dia passou'],
       ['i-lucide-check', 'alguém clica em Já foi entregue'],
     ],
   },
@@ -148,9 +148,65 @@ export const STEPS = [
       ['i-lucide-palette', 'Cores: escolha as cores do chat, no fim do menu'],
     ],
   },
+];
+
+const FIXES_DEC_24 = [
   {
-    icon: 'i-lucide-circle-check',
-    title: 'Pronto!',
-    body: 'Você já conhece as novidades. A cada atualização aparece um passo a passo novo como este.',
+    route: CALENDAR,
+    before: toMonth,
+    target: first('.cal-chip.is-collected', '.cal-chip.is-over', '.cal-month'),
+    title: 'Calendário mais certo',
+    body: 'Alguns fretes apareciam com X e ainda estavam na estrada. Isso foi corrigido:',
+    list: [
+      [
+        'i-lucide-x',
+        'X agora é só para frete entregue. Pagamento não conta mais como prova',
+      ],
+      [
+        'i-lucide-truck',
+        'Já coletado e ainda na estrada: cartão com contorno e um sinal de certo',
+      ],
+      [
+        'i-lucide-message-circle',
+        'Clique no cliente para ver a frase da conversa que provou a coleta ou a entrega',
+      ],
+    ],
+    after:
+      'Quando ninguém disse se foi feita, o chat pergunta. É só responder.',
+  },
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Outros ajustes',
+    list: [
+      [
+        'i-lucide-wallet',
+        'Financeiro: um comprovante podia contar em duas parcelas. Agora conta uma vez só',
+      ],
+      [
+        'i-lucide-bell',
+        'Aviso do dia: não mostra mais coleta ou entrega que já foi feita',
+      ],
+      [
+        'i-lucide-map-pin',
+        'Orçamento no hub: rua com nome de estado, como Rua Pará, não muda mais o preço',
+      ],
+    ],
   },
 ];
+
+const RELEASE_STEPS = {
+  '2026-12-23-calendario': CALENDAR_TOUR,
+  '2026-12-24-ajustes': FIXES_DEC_24,
+};
+const THE_END = {
+  icon: 'i-lucide-circle-check',
+  title: 'Pronto!',
+  body: 'Você já conhece as novidades. A cada atualização o chat mostra o que mudou.',
+};
+// A short notice does not need a last page only to say it is over.
+const LONG = 5;
+
+export const stepsOf = releases => {
+  const steps = releases.flatMap(id => RELEASE_STEPS[id] || []);
+  return steps.length > LONG ? [...steps, THE_END] : steps;
+};

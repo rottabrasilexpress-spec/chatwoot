@@ -162,6 +162,7 @@ module RottaHub
     rescue PaymentReader::Error => e
       # The messages stay unread and go again with the next one.
       @scanned_id = @entry['scanned_id'].to_i
+      @unread = true
       Rails.logger.warn("[rotta_hub] payment talk conversation=#{@conversation.display_id} #{e.message.first(100)}")
     end
 
@@ -246,17 +247,47 @@ module RottaHub
       return ask_review(first_open, fact, problem, amount: reading['amount'], payee: problem == 'outro_recebedor' ? reading['payee_name'] : nil) if problem
 
       close_older(fact)
-      parts = PaymentRules.allocate(reading['amount'], @slots, method: reading['method'])
+      proof = fact.merge(source: 'comprovante', paid_on: reading['paid_on'], method: reading['method'])
+      amount = not_counted_yet(reading['amount'], proof)
+      return if amount.zero?
+
+      parts = PaymentRules.allocate(amount, @slots, method: reading['method'])
       return ask_review(first_open, fact, 'acima_do_total', amount: reading['amount']) if parts.nil?
 
       # The leftover only exists because the totals differ: nothing is spread.
       parts = parts.select { |part| part[:settled] } if @other_total && parts.any? { |part| part[:settled] }
-      parts.each do |part|
-        item = slot(part[:key])
-        item[:money] = (item[:money] + part[:amount]).round(2)
-        item[:proof] << fact.merge(source: 'comprovante', amount: part[:amount], paid_on: reading['paid_on'], method: reading['method'])
-        settle(item) if part[:settled]
+      parts.each { |part| count(part, proof) }
+    end
+
+    def count(part, proof)
+      item = slot(part[:key])
+      item[:money] = (item[:money] + part[:amount]).round(2)
+      item[:proof] << proof.merge(amount: part[:amount])
+      settle(item) if part[:settled]
+    end
+
+    # The conversation is read again from the start every time. What this same
+    # message already settled goes back to its parcel first: the money is never
+    # counted twice. Returns what is still to be counted.
+    def not_counted_yet(amount, proof)
+      left = amount
+      @slots.select { |item| item[:hub_paid] }.each do |item|
+        part = settled_before(item, proof[:id])
+        next if part.nil? || left <= 0
+
+        part = [part, left].min.round(2)
+        left = (left - part).round(2)
+        count({ key: item[:key], amount: part }, proof)
       end
+      left < amount && left <= PaymentRules.tolerance(amount) ? 0.0 : left
+    end
+
+    # How much of a paid parcel came from that message; nil when none did.
+    def settled_before(item, message_id)
+      source = @entry.dig('stages', item[:key], 'source').to_h
+      parts = source['parts'] || [source.slice('message_id', 'amount')]
+      part = parts.find { |entry| entry['message_id'].to_i == message_id }
+      part && (part['amount'] || item[:due]).to_f
     end
 
     # Paid in the hub well before this receipt arrived.
@@ -309,6 +340,15 @@ module RottaHub
       end
       return if recent
 
+      proof = fact.merge(source: 'equipe_disse')
+      if amount
+        amount = not_counted_yet(amount, proof)
+        return if amount.zero?
+      elsif @slots.any? { |item| item[:hub_paid] && settled_before(item, fact[:id]) }
+        # This is the message that marked a parcel in an earlier reading.
+        return
+      end
+
       target = slot(event['stage']) || @slots.find { |item| !item[:paid] && item[:review] } || first_open
       return if target.nil? || target[:paid]
       return confirm(target, fact, 'equipe_disse') unless amount
@@ -316,12 +356,7 @@ module RottaHub
       parts = PaymentRules.allocate(amount, @slots.reject { |item| item[:paid] })
       return ask_review(target, fact, 'acima_do_total', amount: amount) if parts.nil?
 
-      parts.each do |part|
-        item = slot(part[:key])
-        item[:money] = (item[:money] + part[:amount]).round(2)
-        item[:proof] << fact.merge(source: 'equipe_disse', amount: part[:amount])
-        settle(item) if part[:settled]
-      end
+      parts.each { |part| count(part, proof) }
     end
 
     def apply_client_word(fact)
@@ -410,8 +445,12 @@ module RottaHub
 
     def source_of(item)
       proof = item[:proof].last
-      amount = item[:proof].sum { |entry| entry[:amount].to_f }.round(2)
-      { 'kind' => proof[:source], 'message_id' => proof[:id], 'by' => AGENT, 'method' => proof[:method], 'amount' => amount.positive? ? amount : nil }.compact
+      counted = item[:proof].select { |entry| entry[:amount] }
+      amount = counted.sum { |entry| entry[:amount].to_f }.round(2)
+      # A parcel paid in two or more times remembers each part.
+      parts = counted.map { |entry| { 'message_id' => entry[:id], 'amount' => entry[:amount] } } if counted.size > 1
+      { 'kind' => proof[:source], 'message_id' => proof[:id], 'by' => AGENT, 'method' => proof[:method], 'amount' => amount.positive? ? amount : nil,
+        'parts' => parts }.compact
     end
 
     # The moment on the receipt; with only the day (or nothing), the message's.
@@ -443,7 +482,7 @@ module RottaHub
     def report(freight, dry_run:)
       {
         'status' => 'lido', 'freight_id' => freight['id'], 'dry_run' => dry_run, 'messages' => messages.size,
-        'files_read' => @new_reads.size, 'marked' => dry_run ? [] : Array(@marked),
+        'unread' => @unread, 'files_read' => @new_reads.size, 'marked' => dry_run ? [] : Array(@marked),
         'stages' => @slots.map do |item|
           { 'key' => item[:key], 'due' => item[:due], 'paid' => item[:hub_paid], 'will_mark' => item[:mark], 'money' => item[:money],
             'source' => item[:proof].any? ? source_of(item) : nil, 'review' => item[:review], 'promise' => item[:promise] }.compact
