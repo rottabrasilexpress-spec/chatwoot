@@ -7,13 +7,15 @@ class ConversationAi::ProfileContextBuilder
     elevador escada acesso distância distancia rota pagamento carga descarga
   ].freeze
 
-  def initialize(conversation:, messages: nil, character_limit: MAX_CONTEXT_CHARACTERS, focus_terms: [], recent_count: 12, include_transcripts: false)
+  def initialize(conversation:, messages: nil, character_limit: MAX_CONTEXT_CHARACTERS, focus_terms: [], recent_count: 12, # rubocop:disable Metrics/ParameterLists
+                 include_transcripts: false, pin_recent: 0)
     @conversation = conversation
     @messages = messages
     @character_limit = character_limit
     @focus_terms = focus_terms
     @recent_count = recent_count
     @include_transcripts = include_transcripts
+    @pin_recent = pin_recent
   end
 
   def call
@@ -92,6 +94,9 @@ class ConversationAi::ProfileContextBuilder
     ranked = candidates.sort_by do |message|
       [-(message[:score] + (protected_ids.include?(message[:id]) ? 2 : 0)), -message[:created_at].to_time.to_i]
     end
+    # Who needs the latest word gets it even when older messages score higher.
+    pinned = candidates.last(@pin_recent).select { |message| message[:content].length <= 700 }.reverse
+    ranked = (pinned + ranked).uniq { |message| message[:id] }
 
     selected = []
     characters = 0

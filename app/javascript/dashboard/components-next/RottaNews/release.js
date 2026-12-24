@@ -292,12 +292,38 @@ const AFTER_QUOTE = [
   },
 ];
 
+const BETTER_ALERT = [
+  {
+    icon: 'i-lucide-shield-check',
+    title: 'O alerta de contradição erra menos',
+    body: 'É o aviso que aparece quando a sua mensagem não bate com a conversa. Às vezes ele reclamava de algo que estava certo. Agora:',
+    list: [
+      [
+        'i-lucide-message-circle',
+        'Vale o valor e a data que o cliente disse por último',
+      ],
+      [
+        'i-lucide-calendar-days',
+        'Você pode perguntar se a data é flexível sem receber alerta',
+      ],
+      [
+        'i-lucide-package',
+        'Dizer que a empresa não embala está certo e passa direto',
+      ],
+      ['i-lucide-lock', 'Nota interna não conta, porque o cliente não vê'],
+    ],
+    after:
+      'A Isabela passa pela mesma conferência antes de responder. Se o alerta aparecer e você tiver razão, clique em Enviar mesmo assim.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
   '2026-12-24-relatos': REPORTS_TOUR,
   '2026-12-24-vencimento': DUE_DATES,
   '2026-12-24-voz-da-isabela': AFTER_QUOTE,
+  '2026-12-24b-alerta': BETTER_ALERT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

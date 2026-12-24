@@ -348,7 +348,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     response.headers['Cache-Control'] = 'no-store'
     revise = ActiveModel::Type::Boolean.new.cast(params[:revise])
     mode = params[:mode].to_s == 'card' ? :card : :message
-    render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s, revise: revise, mode: mode).call
+    render json: RottaHub::DivergenceCheck.new(conversation, params.require(:draft).to_s, revise: revise, mode: mode,
+                                                                                          customer_text: params[:customer_text]).call
   end
 
   # Isabela (n8n): pendencias do fechamento deste cliente (moveis sem nome,

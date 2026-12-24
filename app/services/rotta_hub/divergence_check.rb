@@ -13,6 +13,8 @@ module RottaHub
     TIMEOUT = 7
     MAX_DRAFT = 4000
     MAX_ITEMS = 3
+    MAX_CUSTOMER_TEXT = 1200
+    CUSTOMER_LINES = 8
     PROMPT = <<~PROMPT.freeze
       Você revisa uma mensagem que um atendente da Rotta Brasil Express (mudanças) está prestes a enviar
       para o cliente no WhatsApp. Compare o RASCUNHO com a CONVERSA e o PERFIL e aponte só CONFLITOS CLAROS
@@ -21,10 +23,11 @@ module RottaHub
       - endereço, cidade ou bairro diferente do último informado pelo cliente;
       - valor diferente do último orçamento enviado pela equipe ou do valor fechado;
       - serviço (ajudantes, montagem, desmontagem, embalagem) ou item que contradiz o que foi combinado;
-      - o rascunho promete algo que a equipe já disse que não faz, ou que o cliente já recusou.
+      - o rascunho promete algo que a equipe já disse que não faz, ou que o cliente já recusou;
+      - o rascunho pede de novo um dado que o cliente já informou por completo (endereço com rua e número, nome, data).
       NÃO aponte: informação nova que não contradiz nada, estilo, cordialidade, erros de digitação,
-      algo que o cliente mudou depois e o rascunho acompanha, nem suposições. Vale sempre o que foi dito por
-      último. Na dúvida, não aponte.
+      algo que o cliente mudou depois e o rascunho acompanha, nem suposições. A empresa não embala: dizer isso está certo.
+      "falas_recentes_do_cliente" vai da mais antiga para a mais nova e inclui os áudios; vale a mais nova.
       Para cada conflito, "said" deve ser uma CITAÇÃO LITERAL curta copiada de uma mensagem da conversa,
       "message_id" o id dessa mensagem, "draft" o trecho literal do rascunho, "topic" uma destas palavras:
       Data, Endereço, Valor, Serviço, Itens, Outro; e "why" uma frase curta em português explicando o conflito.
@@ -39,6 +42,8 @@ module RottaHub
       último na conversa. Mantenha todo o resto igual: tom, emojis, negrito, quebras de linha e o separador |||.
       Se não for possível saber o certo pela conversa, tire a afirmação em conflito e peça ao cliente para
       confirmar esse ponto. Nunca invente valores, datas ou endereços.
+      "falas_recentes_do_cliente" vai da mais antiga para a mais nova, e a mais nova vale. Nunca escreva que uma data
+      está confirmada, garantida ou reservada, nem que a empresa embala.
       Retorne SOMENTE JSON: {"text":"rascunho corrigido"}
     PROMPT
 
@@ -88,11 +93,13 @@ module RottaHub
       nil
     end
 
-    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty, revise: false, mode: :message)
+    def initialize(conversation, draft, api_key: ENV['OPENROUTER_API_KEY'], http: HTTParty, revise: false, mode: :message, # rubocop:disable Metrics/ParameterLists
+                   customer_text: nil)
       @conversation = conversation
       @mode = mode == :card ? :card : :message
       @revise = revise && @mode == :message
       @draft = draft.to_s.strip.first(MAX_DRAFT)
+      @customer_text = customer_text.to_s.strip.first(MAX_CUSTOMER_TEXT)
       @api_key = api_key.to_s.strip
       @http = http
     end
@@ -125,8 +132,36 @@ module RottaHub
 
     def context
       terms = I18n.transliterate(@draft.downcase).scan(/[a-z0-9]{4,}/).uniq.first(20)
-      ConversationAi::ProfileContextBuilder.new(conversation: @conversation, character_limit: 18_000, recent_count: 30,
-                                                focus_terms: terms, include_transcripts: true).call[:messages]
+      messages = ConversationAi::ProfileContextBuilder.new(conversation: @conversation, character_limit: 18_000, recent_count: 30,
+                                                           focus_terms: terms, include_transcripts: true, pin_recent: 14).call[:messages]
+      # The client never saw an internal note: it does not contradict a message.
+      @mode == :card ? messages : messages.reject { |m| m[:sender].to_s.start_with?('nota privada') }
+    end
+
+    # What the client wrote or said last, as Isabela read it: the chat has no text
+    # for most voice messages. Kept for the next answers of the same conversation.
+    def customer_lines
+      @customer_lines ||= begin
+        key = "ROTTA_TRAVA_FALAS::#{@conversation.id}"
+        saved = Array(JSON.parse(Redis::Alfred.get(key).presence || '[]'))
+        # What was read from a document (ID, address) is not kept.
+        if @customer_text.present? && @customer_text.exclude?('SUGESTAO_PARA_ISABELA') && saved.last&.last != @customer_text
+          saved = (saved + [[Time.current.to_i, @customer_text]]).last(CUSTOMER_LINES)
+          Redis::Alfred.setex(key, saved.to_json, 3.days)
+        end
+        saved
+      rescue StandardError
+        [[Time.current.to_i, @customer_text]].reject { |line| line.last.blank? }
+      end
+    end
+
+    # Everything the client said after the quoted message, voice included.
+    def customer_after(source, messages)
+      written = messages.drop_while { |m| m[:id] != source[:id] }.drop(1).select { |m| m[:sender].to_s.include?('cliente') }.pluck(:content)
+      since = Time.zone.parse(source[:created_at].to_s).to_i
+      (written + customer_lines.filter_map { |at, text| text if at > since } + [@customer_text]).compact_blank.uniq
+    rescue ArgumentError
+      (written + [@customer_text]).compact_blank
     end
 
     def profile
@@ -140,10 +175,12 @@ module RottaHub
     # A IA da Rotta revisa a propria resposta: so os trechos em conflito mudam.
     def revised_text(divergences, messages)
       user = { conflitos: divergences, perfil: profile, rascunho: @draft,
-               conversa_recente: messages.last(14).map { |m| { quem: m[:sender], texto: m[:content] } } }
+               conversa_recente: messages.last(14).map { |m| { quem: m[:sender], texto: m[:content] } },
+               falas_recentes_do_cliente: customer_lines.map(&:last) }
       content = completion([{ role: 'system', content: REVISE_PROMPT }, { role: 'user', content: JSON.generate(user) }], 2500)
       text = JSON.parse(content[/\{.*\}/m].to_s)['text'].to_s.strip
       return nil if text.empty? || text.length < @draft.length * 0.4 || text.length > @draft.length * 2 + 200
+      return nil if new_promise?(text)
 
       text
     rescue StandardError => e
@@ -175,6 +212,7 @@ module RottaHub
         conversa: messages.map { |m| { id: m[:id], quando: m[:created_at], quem: m[:sender], texto: m[:content] } },
         (@mode == :card ? :cartao : :rascunho) => @draft
       }
+      user[:falas_recentes_do_cliente] = customer_lines.map(&:last) if @mode == :message
       response = @http.post(
         ENDPOINT,
         headers: { 'Content-Type' => 'application/json', 'Authorization' => "Bearer #{@api_key}",
@@ -207,7 +245,7 @@ module RottaHub
         source = by_id[item['message_id'].to_i]
         said = item['said'].to_s.strip
         next if source.nil? || said.length < 4 || !fold(source[:content]).include?(fold(said))
-        next if false_alarm?(item['draft'], said)
+        next if false_alarm?(item['draft'], said) || (@mode == :message && settled?(item, said, source, messages))
 
         {
           'topic' => %w[Data Endereço Valor Serviço Itens Outro].include?(item['topic']) ? item['topic'] : 'Outro',
@@ -227,7 +265,9 @@ module RottaHub
     ADVICE = /\b(ideal|recomend\w*|sugest\w*|sugir\w*|dica|orienta\w*)\b/
     TAKEN_APART = /\bdesmontad[oa]s?\b/
     OUR_SERVICE = /\b(desmontamos|montamos|fazemos|inclu\w*|nossa equipe|nosso time|montador\w*|a gente (desmonta|monta|faz|leva)|pel[oa]s? (equipe|ajudantes?))\b/
-    NO_DISASSEMBLY = /\bdesmontagem (e montagem )?nao\b/
+    # The service was turned down ("sem montagem", "nao precisa de desmontagem"); about
+    # one piece ("esse armario nao precisa desmontar") the client's word still counts.
+    NO_DISASSEMBLY = /\b(des)?montagem (e montagem )?nao\b|\b(sem|nao|nada)( \w+){0,4} (des)?montagem\b|\bnada de +(des)?montar\b|\bnos que (des)?montamos\b/
     PAID = /\b(pag[oa]|recebimento|recebemos|recebid[oa])\b/
 
     def false_alarm?(draft, said)
@@ -235,8 +275,84 @@ module RottaHub
 
       text = fold(draft)
       quote = fold(said)
-      tip = text.match?(ADVICE) && text.match?(TAKEN_APART) && !text.match?(OUR_SERVICE) && quote.match?(NO_DISASSEMBLY)
-      tip || just_paid?(draft, said, text, quote)
+      # The AI quotes only a piece of the tip ("a mesa maior desmontada").
+      sentence = fold(@draft.split(/(?<=[.!?\n])\s+/).find { |part| part.include?(draft.to_s.strip) } || draft)
+      tip = sentence.match?(ADVICE) && text.match?(TAKEN_APART) && !sentence.match?(OUR_SERVICE) && quote.match?(NO_DISASSEMBLY)
+      tip || text.match?(NO_PACKING) || just_paid?(draft, said, text, quote)
+    end
+
+    # 24/12: 48 corrections of Isabela read one by one. In 13 her answer was right and
+    # the lock made it worse: an old value or date over the one the client had just
+    # given, "coleta confirmada" instead of the pickup window, "quer que a gente embale?".
+    NO_PACKING = /\bnao (embal\w*|fazemos (a )?embalagem)\b|\bembala\w*( \w+){0,5} (sua|seu) (conta|cargo|responsabilidade)\b/
+    NO_CONFLICT = /\bnao ha (nenhum |nenhuma )?(conflito|contradicao|divergencia)/
+    WINDOW = /\b(janela|flexibilidade|flexivel)\b/
+    FORM_NO = /\A((des)?montagem nao ?)+\z/
+    ASKS_SERVICE = /\b(des)?mont(agem|ar|a|am)\b/
+    INCLUDED = /\b(inclus[oa]s?|incluid[oa]s?|gratis|de graca|sem custo)\b/
+    ABOUT = { 'Valor' => /r\$|\b(valor|reais|pix|cart[aã]o|dinheiro|parcel\w*|vezes|mil|e meio)\b|\d{3,}/i,
+              'Data' => %r{\d{1,2}\s*/\s*\d{1,2}|\bdias?\s+\d{1,2}\b|\b(data|semana|m[eê]s|amanh[aã])\b}i }.freeze
+    DAY_PROMISE = /\b(coleta|data|dia)( \w+){0,6} (confirmad|garantid|reservad)\w*|\b(confirmad|garantid|reservad)\w*( \w+){0,5} (coleta|data|dia)\b/
+    PACKING_PROMISE = /\b(gente|equipe|empresa|nos) embal\w*/
+
+    def settled?(item, said, source, messages)
+      return true if fold(item['why']).match?(NO_CONFLICT)
+
+      from_client = source[:sender].to_s.include?('cliente')
+      later = customer_after(source, messages)
+      window_around?(item, said, from_client) || service_asked?(item, said, later) || newer_figures?(item, said, from_client, later)
+    end
+
+    # Asking for days around the date is how the pickup is agreed. A client who
+    # already said the day stays keeps it.
+    def window_around?(item, said, from_client)
+      text = item['draft'].to_s
+      return false unless item['topic'] == 'Data' && fold(text).match?(WINDOW) && (text.include?('?') || !from_client)
+
+      days = [text, said].map { |part| figures(part).select { |n| n.between?(1, 31) } }
+      return text.include?('?') if days.any?(&:empty?)
+
+      days.first.product(days.last).any? { |a, b| (a - b).abs <= 3 }
+    end
+
+    # "Montagem: NAO" is from the summary; the client may ask for it afterwards.
+    def service_asked?(item, said, later)
+      text = fold(item['draft'])
+      return false if !fold(said).match?(FORM_NO) || text.match?(INCLUDED)
+
+      text.match?(/\bse (voce |vc )?(quiser|precisar)\b/) ||
+        later.any? { |line| fold(line).match?(ASKS_SERVICE) && !fold(line).match?(NO_DISASSEMBLY) }
+    end
+
+    def newer_figures?(item, said, from_client, later)
+      about = ABOUT[item['topic']]
+      return false if about.nil?
+
+      # The client has just spoken about it, and Isabela answered that.
+      just_now = @revise && from_client && @customer_text.match?(about) && !fold(@customer_text).include?(fold(said))
+      fresh = figures(item['draft']) - figures(said)
+      just_now || (fresh.any? && later.any? { |line| (fresh - spoken_figures(line)).empty? })
+    end
+
+    # "R$ 6.700,00", "6700" and "6,7 mil" are the same number.
+    def figures(text)
+      text.to_s.scan(/\d[\d.]*(?:,\d+)?(?:\s*mil\b)?/i).map do |raw|
+        number = raw[/[\d.,]+/].delete_suffix('.')
+        number = number.delete('.') if number.match?(/\A\d{1,3}(\.\d{3})+(,\d+)?\z/)
+        number.tr(',', '.').to_f * (raw.match?(/mil/i) ? 1000 : 1)
+      end.uniq
+    end
+
+    # Said out loud: "8 mil e meio", "se fizer por 8,5".
+    def spoken_figures(text)
+      said = figures(text)
+      half = text.to_s.scan(/(\d+)\s*mil e mei[oa]\b/i).map { |(n)| (n.to_i * 1000.0) + 500 }
+      said + half + said.select { |n| n < 100 && n % 1 != 0 }.map { |n| (n * 1000).round.to_f }
+    end
+
+    # The correction may only take back; what Isabela did not promise, it cannot either.
+    def new_promise?(text)
+      [DAY_PROMISE, PACKING_PROMISE].any? { |promise| fold(text).match?(promise) && !fold(@draft).match?(promise) }
     end
 
     # The team marks as paid the parcel the old board showed as pending. Another
