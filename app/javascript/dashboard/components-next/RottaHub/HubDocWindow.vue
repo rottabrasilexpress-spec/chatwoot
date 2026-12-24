@@ -11,6 +11,8 @@ import { useAlert } from 'dashboard/composables';
 import { LARGE_WINDOW } from 'dashboard/composables/useFloatingWindow';
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import RottaHubAPI from 'dashboard/api/rottaHub';
+import calendarAPI from 'dashboard/api/rottaCalendar';
+import { pickupRevision } from 'dashboard/composables/useRottaPickupDialog';
 import RottaWindow from 'dashboard/components-next/RottaWindow/RottaWindow.vue';
 import ClientNoticeCard from './ClientNoticeCard.vue';
 import FreightDriverCard from './FreightDriverCard.vue';
@@ -106,6 +108,28 @@ const linkedLoading = ref(false);
 const unlinkAsk = ref(false);
 const linkedDriver = computed(() => linked.value?.driver || null);
 
+// The days the calendar shows for this freight, and what already happened.
+const calendarMove = ref(null);
+const move = computed(() =>
+  calendarMove.value?.freight?.id === freight.value.id
+    ? calendarMove.value
+    : null
+);
+const loadMove = async () => {
+  const { conversationId } = hubDocWindow;
+  if (!conversationId) return;
+  try {
+    const { data } = await calendarAPI.move(conversationId);
+    if (conversationId === hubDocWindow.conversationId)
+      calendarMove.value = data?.move || null;
+  } catch (error) {
+    // The dates of the contract are shown.
+  }
+};
+watch(pickupRevision, () => {
+  if (hubDocWindow.open) loadMove();
+});
+
 // The hub may have no phone for the driver when it was typed only at the
 // moment of sending to ClickSign: use the one that got the document.
 const driverPhone = computed(() => {
@@ -193,6 +217,8 @@ watch(
   async request => {
     linked.value = null;
     linkedLoading.value = false;
+    calendarMove.value = null;
+    loadMove();
     await loadContact();
     if (request !== hubDocWindow.request) return;
     if (fillsInChat.value) {
@@ -272,7 +298,12 @@ const goToHub = () =>
     </template>
 
     <div class="hub-win">
-      <FreightPass :contact="contact" :freight="freight" :closed="isClosed" />
+      <FreightPass
+        :contact="contact"
+        :freight="freight"
+        :closed="isClosed"
+        :move="move"
+      />
       <div
         class="hub-win__grid"
         :class="{ 'is-double': showsDriver || hasNotice }"
@@ -312,6 +343,7 @@ const goToHub = () =>
           :doc-key="docKey"
           :conversation-id="hubDocWindow.conversationId"
           :is-conversation-open="isConversationOpen"
+          :delivered="Boolean(move?.done?.delivery)"
           class="hub-win__notice"
           @insert="insertNotice"
           @open-conversation="openConversation"

@@ -1,0 +1,109 @@
+import { askedText, finishChecks, signingWhen } from '../rottaFinish';
+
+const TODAY = '2026-12-24';
+const NOW = new Date('2026-12-24T10:30:00-03:00');
+const finish = extra => ({
+  ready: true,
+  delivered: true,
+  delivery_on: '2026-12-23',
+  paid: true,
+  total: 2588,
+  remaining: 0,
+  parcels: 3,
+  paid_parcels: 3,
+  contract: 'signed',
+  inventory: 'signed',
+  other_move: false,
+  attention: false,
+  ...extra,
+});
+const check = (row, key) =>
+  finishChecks(row, TODAY, NOW).find(item => item.key === key);
+
+describe('signingWhen', () => {
+  const at = (deadline, level = 'waiting') =>
+    signingWhen({ level, deadline_at: deadline }, NOW);
+
+  it('counts the days a person has, not the clock of ClickSign', () => {
+    // 0h56 of the 25th is tonight for whoever has to sign.
+    expect(at('2026-12-25T03:56:00Z')).toEqual({
+      text: 'Vence hoje à noite',
+      tone: 'alert',
+    });
+    expect(at('2026-12-24T21:00:00Z').text).toBe('Vence hoje às 18h');
+    expect(at('2026-12-25T18:08:00Z')).toEqual({
+      text: 'Vence amanhã às 15h',
+      tone: 'soon',
+    });
+    expect(at('2026-12-28T18:08:00Z').text).toBe('Vence em 28/12');
+  });
+
+  it('says when it is too late or went to another number', () => {
+    expect(at('2026-12-18T20:34:00Z', 'expired').text).toBe('Venceu em 18/12');
+    expect(at('2026-12-24T12:00:00Z').tone).toBe('alert');
+    expect(at('2026-12-28T12:00:00Z', 'wrong').text).toBe(
+      'Foi para o número errado'
+    );
+  });
+});
+
+describe('finishChecks', () => {
+  it('shows what proves the delivery and the payment', () => {
+    const proof = { quote: 'Descarregado', said_by: 'equipe' };
+    const row = { finish: finish(), proof, signing: [] };
+    expect(check(row, 'delivery')).toMatchObject({
+      tone: 'ok',
+      text: 'Entregue ontem',
+      quote: 'Descarregado',
+      detail: 'A IA leu o que a equipe escreveu',
+    });
+    expect(check(row, 'payment').detail).toBe('R$ 2.588,00 em 3 parcelas');
+    expect(finishChecks(row, TODAY, NOW).map(({ tone }) => tone)).toEqual([
+      'ok',
+      'ok',
+      'ok',
+      'ok',
+    ]);
+  });
+
+  it('asks a person when nobody said it was delivered', () => {
+    const row = { finish: finish({ delivered: false }), signing: [] };
+    expect(check(row, 'delivery')).toMatchObject({
+      tone: 'ask',
+      text: 'A entrega era ontem',
+    });
+  });
+
+  it('says what is still missing', () => {
+    const row = {
+      finish: finish({
+        paid: false,
+        remaining: 1000,
+        paid_parcels: 2,
+        inventory: 'partial',
+        attention: true,
+      }),
+      signing: [
+        {
+          doc: 'inventory',
+          level: 'today',
+          deadline_at: '2026-12-25T03:56:00Z',
+        },
+      ],
+    };
+    expect(check(row, 'payment').text).toBe('Falta receber R$ 1.000,00');
+    expect(check(row, 'inventory')).toMatchObject({
+      tone: 'warn',
+      detail: 'Vence hoje à noite',
+    });
+    expect(check(row, 'attention').tone).toBe('warn');
+  });
+});
+
+describe('askedText', () => {
+  it('tells who already asked the client', () => {
+    const asked = { at: '2026-12-23T19:20:00Z', by: 'Caio', how: 'chat' };
+    expect(askedText(asked, TODAY)).toBe('Avisado ontem às 16:20 por Caio');
+    expect(askedText(null, TODAY)).toBe('');
+  });
+});

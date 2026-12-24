@@ -312,6 +312,12 @@ provide(CALENDAR, {
         ? `${move.name}: marcado como ${KINDS[kind].done.toLowerCase()}.`
         : 'Pronto, voltou a ficar em aberto.'
     ),
+  finish: move =>
+    run(
+      `finish-${move.id}`,
+      () => api.finish(move.id, true),
+      `${move.name} foi para Finalizados.`
+    ),
   undo: (move, ids) =>
     run(
       `undo-${move.id}`,

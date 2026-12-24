@@ -116,4 +116,54 @@ RSpec.describe 'Rotta calendar' do
     Rotta::MoveReadJob.perform_now(conversation.id, 10, false)
     expect(call(:get, "#{move_url}/read")).to include('found' => 1, 'move' => include('id' => conversation.display_id))
   end
+
+  describe 'finishing a move' do
+    let(:signers) { [{ 'role' => 'customer', 'status' => 'pending', 'phone' => '11982370000' }, { 'role' => 'driver', 'status' => 'signed' }] }
+    let(:inventory) do
+      { 'state' => 'partial', 'envelope_id' => 'e1', 'can_remind' => true, 'signers' => signers,
+        'sent_at' => 2.days.ago.iso8601, 'deadline_at' => 1.day.from_now.iso8601 }
+    end
+
+    def freight(paid:)
+      stages = %w[sinal coleta entrega].each_with_index.map { |key, index| { 'key' => key, 'amount' => 1000.0, 'paid' => index < paid } }
+      { 'id' => 'f1', 'status' => 'active', 'collection_date' => (today - 1).iso8601, 'delivery_date' => today.iso8601,
+        'docs' => { 'contract' => { 'state' => 'signed' }, 'inventory' => inventory }, 'payments' => { 'total' => 3000.0, 'stages' => stages } }
+    end
+
+    def hub!(paid:)
+      contact.reload.update!(custom_attributes: contact.custom_attributes.merge('rotta_hub' => { 'linked' => true, 'freights' => [freight(paid: paid)] }))
+    end
+
+    before do
+      create(:label, account: account, title: 'finalizados')
+      RottaPickup.save_for!(conversation, starts_on: (today - 1).iso8601, ends_on: nil, delivery_on: today.iso8601)
+    end
+
+    it 'asks only when it was delivered and paid, and changes only that label' do
+      hub!(paid: 2)
+      call(:patch, "#{move_url}/done", kind: 'delivery', done: true)
+      expect(call(:get, "#{base}/alerts")['finish']).to be_empty
+      call(:patch, "#{move_url}/finish", finished: true)
+      expect(response).to have_http_status(:conflict)
+
+      hub!(paid: 3)
+      row = call(:get, "#{base}/alerts")['finish'].sole
+      expect(row).to include('id' => conversation.display_id, 'finish' => a_hash_including('ready' => true, 'delivered' => true, 'total' => 3000.0))
+      conversation.reload.update_labels(%w[clientes-fechados caio-atencao])
+      call(:patch, "#{move_url}/finish", finished: true)
+      expect(conversation.reload.label_list).to contain_exactly('finalizados', 'caio-atencao')
+
+      call(:patch, "#{move_url}/finish", finished: false)
+      expect(conversation.reload.label_list).to contain_exactly('clientes-fechados', 'caio-atencao')
+      expect(call(:get, "#{base}/alerts")['finish']).to be_empty
+    end
+
+    it 'tells the client did not sign, and keeps quiet for who asks' do
+      hub!(paid: 1)
+      row = call(:get, "#{base}/alerts")['signatures'].sole
+      expect(row).to include('doc' => 'inventory', 'driver_signed' => true, 'freight_id' => 'f1')
+      call(:post, "#{base}/alerts/later", notices: [{ id: conversation.display_id, kind: 'inventory', level: row['level'] }])
+      expect(call(:get, "#{base}/alerts")['signatures']).to be_empty
+    end
+  end
 end

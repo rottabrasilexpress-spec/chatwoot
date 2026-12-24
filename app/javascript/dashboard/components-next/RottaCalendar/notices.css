@@ -1,0 +1,353 @@
+.cal-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cal-notices .cal-notice {
+  padding: 0.875rem;
+  background: color-mix(in srgb, var(--f-paper) 86%, transparent);
+  border-radius: 1.25rem;
+  box-shadow:
+    0 0 0 0.5px rgb(var(--c-ink-rgb) / 0.16),
+    inset 0 0.5px 0 rgb(255 255 255 / 0.45),
+    0 14px 38px rgb(40 25 15 / 0.22),
+    0 2px 6px rgb(40 25 15 / 0.1);
+  backdrop-filter: blur(28px) saturate(1.6);
+}
+
+.dark .cal-notices .cal-notice {
+  box-shadow:
+    0 0 0 0.5px rgb(255 245 230 / 0.16),
+    0 14px 38px rgb(0 0 0 / 0.5);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .cal-notices .cal-notice {
+    background: var(--f-paper);
+    backdrop-filter: none;
+  }
+}
+
+.cal-notices .cal-notice__top {
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+}
+
+.cal-notices .cal-notice__app {
+  display: grid;
+  flex-shrink: 0;
+  font-size: 0;
+}
+
+.cal-notices .cal-notice__app .rotta-cal-appicon.rotta-cal-appicon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5625rem;
+}
+
+.cal-notices .cal-notice__text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+}
+
+.cal-notices .cal-notice__text b {
+  display: block;
+  font-size: var(--t-md);
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.cal-notices .cal-notice__text p {
+  margin: 0.0625rem 0 0;
+  color: var(--f-ink-2);
+}
+
+.cal-notices .cal-notice__text p span {
+  display: block;
+  font-weight: 600;
+  color: var(--k);
+}
+
+.cal-notices .cal-notice__text small {
+  font-size: var(--t-xs);
+}
+
+.cal-notices .cal-notice__close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: -0.25rem -0.25rem 0 0;
+  font-size: 1rem;
+  color: var(--f-ink-2);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.cal-notices .cal-notice__quote {
+  display: flex;
+  gap: 0.375rem;
+  padding: 0.5rem 0.625rem;
+  margin: 0.625rem 0 0;
+  font-size: var(--t-sm);
+  line-height: 1.4;
+  color: var(--f-ink-2);
+  background: var(--f-field);
+  border-radius: 0.75rem;
+}
+
+.cal-notices .cal-notice__quote > :first-child {
+  flex-shrink: 0;
+  width: 0.9375rem;
+  height: 0.9375rem;
+  margin-top: 0.125rem;
+}
+
+.cal-notices .cal-notice__quote q {
+  color: var(--f-ink);
+}
+
+.cal-notices .cal-notice__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 0.5rem;
+  margin-top: 0.625rem;
+}
+
+.cal-notices .cal-notice__list {
+  max-height: min(24rem, 48vh);
+  padding: 0;
+  margin: 0.75rem 0 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  list-style: none;
+  background: var(--f-card);
+  border-radius: 1rem;
+  box-shadow: 0 0 0 0.5px var(--f-line);
+}
+
+.cal-notices .cal-notice__list li {
+  padding: 0.6875rem 0.75rem;
+  transition: background-color 200ms ease;
+}
+
+.cal-notices .cal-notice__list li + li {
+  border-top: 0.5px solid var(--f-line);
+}
+
+.cal-notices .cal-notice__list li.is-done {
+  background: var(--f-sage-soft);
+}
+
+.cal-notices .cal-notice__who {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  font-size: var(--t-sm);
+  line-height: 1.35;
+  color: var(--f-ink-2);
+  text-align: left;
+  background: transparent;
+  border: 0;
+}
+
+.cal-notices .cal-notice__who > span:last-child {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-notices .cal-notice__who b {
+  overflow: hidden;
+  font-size: var(--t-md);
+  font-weight: 600;
+  color: var(--f-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-notices .cal-notice__what {
+  font-weight: 600;
+  color: var(--k);
+}
+
+.cal-notices .cal-notice__photo {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.cal-notices .cal-notice__photo .cal-tile {
+  position: absolute;
+  right: -0.375rem;
+  bottom: -0.25rem;
+  width: 1.1875rem;
+  height: 1.1875rem;
+  font-size: var(--t-2xs);
+  border-radius: 0.375rem;
+  box-shadow: 0 0 0 2px var(--f-card);
+}
+
+.cal-notices .cal-notice__done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2rem;
+  margin-top: 0.625rem;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--f-sage);
+}
+
+.cal-notices .cal-notice__done span {
+  display: inline-flex;
+  gap: 0.3125rem;
+  align-items: center;
+}
+
+.cal-notices .cal-notice__foot {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.375rem -0.25rem -0.375rem;
+}
+
+.cal-notices .cal-notice__foot .fin-btn:only-child {
+  margin-left: auto;
+}
+
+.cal-notices .cal-notice-enter-active {
+  transition:
+    transform 320ms var(--f-ease, ease-out),
+    opacity 200ms ease;
+}
+
+.cal-notices .cal-notice-leave-active {
+  transition: opacity 150ms ease;
+}
+
+.cal-notices .cal-notice-enter-from {
+  opacity: 0;
+  transform: translateX(1.5rem);
+}
+
+.cal-notices .cal-notice-leave-to {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cal-notices .cal-notice__close:hover {
+    color: var(--f-ink);
+    background: var(--f-field);
+  }
+
+  .cal-notices .cal-notice__who:hover b {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+}
+
+@media (pointer: coarse) {
+  .cal-notices .cal-notice__close {
+    width: 2.5rem;
+    height: 2.5rem;
+    margin: -0.375rem -0.375rem 0 0;
+  }
+}
+
+/* The whole header opens and closes the notice. */
+.cal-notices .cal-notice__toggle {
+  align-items: center;
+  width: calc(100% + 0.75rem);
+  padding: 0.375rem;
+  margin: -0.375rem;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 0.875rem;
+}
+
+.cal-notices .cal-notice__sub {
+  display: block;
+  overflow: hidden;
+  color: var(--f-ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-notices .cal-notice__chevron {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--f-ink-2);
+}
+
+/* The app icon of each subject, matte like the ones in the sidebar. */
+.cal-notices .cal-notice__tile {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.25rem;
+  color: #fff;
+  border-radius: 0.5625rem;
+  box-shadow:
+    inset 0 0.5px 0 rgb(255 255 255 / 0.4),
+    0 1px 2px rgb(60 40 25 / 0.28);
+}
+
+.cal-notices .cal-notice__tile.is-finish {
+  background: linear-gradient(180deg, #4f9a72, #33724f);
+}
+
+.cal-notices .cal-notice__tile.is-sign {
+  background: linear-gradient(180deg, #c98a4b, #a5672c);
+}
+
+/* Piled up on a phone: the edges of the others show below the first one. */
+.cal-notices .cal-notices__more {
+  position: relative;
+  align-self: center;
+  min-height: 2rem;
+  padding: 0.25rem 0.875rem;
+  margin-top: -0.125rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--f-ink);
+  background: color-mix(in srgb, var(--f-paper) 90%, transparent);
+  border: 0;
+  border-radius: 999px;
+  box-shadow:
+    0 0 0 0.5px rgb(var(--c-ink-rgb) / 0.16),
+    0 6px 16px rgb(40 25 15 / 0.16);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cal-notices .cal-notice__toggle:hover {
+    background: var(--f-field);
+  }
+}
+
+/* On a short screen the pile scrolls, with room for its own shadow. */
+@media (max-height: 47rem) {
+  .rotta-corner-notices .cal-notices {
+    min-height: 0;
+    padding: 0.5rem;
+    margin: -0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .cal-notices .cal-notice {
+    flex-shrink: 0;
+  }
+}

@@ -9,15 +9,16 @@ class Rotta::Calendar::HelperAlerts
   ROLES = { 'helper' => :helpers, 'fitter' => :fitters }.freeze
   LIMIT = 30
 
-  def initialize(account, user)
+  def initialize(account, user, moves: Rotta::Calendar::Moves.new(account, user))
     @account = account
     @user = user
+    @moves = moves
   end
 
   # rows: what this person is asked now. waiting: how many are still open.
   def call
     today = RottaPickup.today
-    open = Rotta::Calendar::Moves.new(@account, @user).between(today, today + DAYS_AHEAD).flat_map { |move| rows_of(move, today) }
+    open = @moves.between(today, today + DAYS_AHEAD).flat_map { |move| rows_of(move, today) }
     open = open.sort_by { |row| [row[:day], row[:kind] == 'pickup' ? 0 : 1, row[:name].to_s] }
     { waiting: open.size, rows: open.reject { |row| quiet?(row) }.first(LIMIT) }
   end

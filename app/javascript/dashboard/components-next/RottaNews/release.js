@@ -317,6 +317,62 @@ const BETTER_ALERT = [
   },
 ];
 
+const FINISHING = [
+  {
+    icon: 'i-lucide-badge-check',
+    title: 'O chat avisa quando a mudança acabou',
+    body: 'A IA acompanha a conversa e os pagamentos. Quando a mudança foi entregue e está toda paga, aparece no canto a pergunta "Esta mudança já acabou?".',
+    list: [
+      [
+        'i-lucide-check',
+        'Finalizar: a etiqueta muda de Clientes fechados para Finalizados sozinha. Dá para desfazer',
+      ],
+      ['i-lucide-clock-3', 'Ainda não: o chat pergunta de novo no outro dia'],
+      [
+        'i-lucide-tag',
+        'As outras etiquetas não mudam. Caio Atenção continua até alguém tirar',
+      ],
+    ],
+    after:
+      'Confira a lista antes de clicar. Ela mostra a entrega, o pagamento, o contrato e o inventário. Você também acha isso na ficha do cliente, no Calendário.',
+  },
+  {
+    icon: 'i-lucide-signature',
+    title: 'Aviso de assinatura que falta',
+    body: 'O link da ClickSign tem prazo. Se o cliente não assinou o contrato ou o inventário, o chat avisa antes de vencer, com a mensagem pronta.',
+    list: [
+      [
+        'i-lucide-message-square-text',
+        'Pôr na conversa: a mensagem vai para o campo de texto. Leia e envie',
+      ],
+      [
+        'i-lucide-bell-ring',
+        'Lembrete da ClickSign: manda o link de novo no WhatsApp do cliente',
+      ],
+      [
+        'i-lucide-file-pen-line',
+        'Se o prazo já venceu, abra o documento e envie outra vez',
+      ],
+    ],
+    after:
+      'Quando alguém avisa o cliente, o aviso some para todos por algumas horas.',
+  },
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Dois consertos',
+    list: [
+      [
+        'i-lucide-users',
+        'O mesmo cliente podia aparecer duas vezes na lista. Agora cada cliente tem uma conversa só',
+      ],
+      [
+        'i-lucide-calendar-check',
+        'A janela do contrato e do inventário mostra a data do Calendário e diz quando a mudança já foi entregue',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -324,6 +380,7 @@ const RELEASE_STEPS = {
   '2026-12-24-vencimento': DUE_DATES,
   '2026-12-24-voz-da-isabela': AFTER_QUOTE,
   '2026-12-24b-alerta': BETTER_ALERT,
+  '2026-12-24c-finalizar': FINISHING,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

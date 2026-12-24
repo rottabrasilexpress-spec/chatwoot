@@ -107,7 +107,11 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
 
   def create
     ActiveRecord::Base.transaction do
-      @conversation = ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
+      client = @contact_inbox.contact
+      # Two requests for the same client at once: the second one waits here.
+      client.lock! if Rotta::TwinConversations.whatsapp?(@contact_inbox.inbox)
+      @conversation = Rotta::TwinConversations.current(client, @contact_inbox.inbox) ||
+                      ConversationBuilder.new(params: params, contact_inbox: @contact_inbox).perform
       Messages::MessageBuilder.new(Current.user, @conversation, params[:message]).perform if params[:message].present?
     end
   end
@@ -302,7 +306,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   def conversation
-    @conversation ||= Current.account.conversations.find_by!(display_id: params[:id])
+    @conversation ||= Rotta::TwinConversations.locate!(Current.account, params[:id])
     authorize @conversation, :show?
   end
 
@@ -320,7 +324,8 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
   end
 
   def contact_inbox
-    @contact_inbox = build_contact_inbox
+    # On WhatsApp the client keeps the conversation they already have.
+    @contact_inbox = Rotta::TwinConversations.current(@contact, @inbox)&.contact_inbox || build_contact_inbox
 
     # fallback for the old case where we do look up only using source id
     # In future we need to change this and make sure we do look up on combination of inbox_id and source_id

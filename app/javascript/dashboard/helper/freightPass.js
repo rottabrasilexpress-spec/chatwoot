@@ -38,13 +38,15 @@ const countdown = (what, days) => {
   return { text: `${what} em ${days} dias`, tone: 'later' };
 };
 
-// What comes next for this freight, by the agreed dates.
-export const freightMoment = (freight, now = new Date()) => {
+// What comes next for this freight, by the agreed dates. done: what the
+// calendar already knows that happened.
+export const freightMoment = (freight, now = new Date(), done = {}) => {
+  if (done.delivery) return { text: 'Entregue', tone: 'done' };
   if (freight?.status === 'finished')
     return { text: 'Concluído', tone: 'done' };
   const today = todayNumber(now);
   const pickup = dayNumber(freight?.collection_date);
-  if (pickup !== null && pickup >= today)
+  if (pickup !== null && pickup >= today && !done.pickup)
     return countdown('Coleta', pickup - today);
   const delivery = dayNumber(freight?.delivery_date);
   if (delivery !== null && delivery >= today)

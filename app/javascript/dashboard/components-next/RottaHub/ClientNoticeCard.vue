@@ -4,7 +4,12 @@
 import { computed, onBeforeUnmount, ref } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
-import { clientNotice, noticeStatus } from 'dashboard/helper/hubClientNotice';
+import {
+  clientNotice,
+  isReminderTime,
+  noticeStatus,
+  signingReminder,
+} from 'dashboard/helper/hubClientNotice';
 import { whatsappParts } from 'dashboard/helper/driverGroup';
 
 // The ready message telling the client that a document is waiting for their
@@ -16,15 +21,21 @@ const props = defineProps({
   docKey: { type: String, required: true },
   conversationId: { type: [Number, String], default: null },
   isConversationOpen: { type: Boolean, default: false },
+  // The calendar already has this move as delivered.
+  delivered: { type: Boolean, default: false },
 });
 const emit = defineEmits(['insert', 'openConversation']);
 
 const status = computed(() =>
   noticeStatus(props.docKey, props.doc, props.contact?.phone_number)
 );
-const text = computed(() =>
-  clientNotice(props.docKey, { name: props.contact?.name, doc: props.doc })
-);
+// After the first day the client already had the first message.
+const isReminder = computed(() => isReminderTime(props.doc));
+const text = computed(() => {
+  const { contact, doc, docKey, delivered } = props;
+  const write = isReminder.value ? signingReminder : clientNotice;
+  return write(docKey, { name: contact?.name, doc, delivered });
+});
 const parts = computed(() => whatsappParts(text.value));
 const signedText = computed(() =>
   props.doc.state === 'signed'
@@ -62,7 +73,9 @@ onBeforeUnmount(() => clearTimeout(timer));
           <span class="i-ph-whatsapp-logo-fill size-5" />
         </span>
         <div class="min-w-0">
-          <h3 id="hub-notice-title">Avisar o cliente</h3>
+          <h3 id="hub-notice-title">
+            {{ isReminder ? 'Lembrar o cliente' : 'Avisar o cliente' }}
+          </h3>
           <p>O texto já está pronto. Você confere e envia.</p>
         </div>
       </header>

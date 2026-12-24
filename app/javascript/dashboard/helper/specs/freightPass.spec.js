@@ -34,6 +34,17 @@ describe('freightPass', () => {
     expect(freightMoment(freight, at(day, 23))).toEqual({ text, tone });
   });
 
+  it('follows what the calendar already knows that happened', () => {
+    const now = at('2026-12-22');
+    expect(freightMoment(freight, now, { pickup: true }).text).toBe(
+      'Entrega em 5 dias'
+    );
+    expect(freightMoment(freight, now, { delivery: true })).toEqual({
+      text: 'Entregue',
+      tone: 'done',
+    });
+  });
+
   it('says nothing after the delivery day, and knows a finished freight', () => {
     expect(freightMoment(freight, at('2026-12-28'))).toBeNull();
     expect(freightMoment({ ...freight, status: 'finished' }).text).toBe(

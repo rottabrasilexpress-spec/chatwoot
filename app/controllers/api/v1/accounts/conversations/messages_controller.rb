@@ -168,6 +168,12 @@ class Api::V1::Accounts::Conversations::MessagesController < Api::V1::Accounts::
 
   private
 
+  # A conversation joined to another one still receives what UAZAPI sends.
+  def conversation
+    @conversation ||= Rotta::TwinConversations.locate!(Current.account, params[:conversation_id])
+    authorize @conversation, :show?
+  end
+
   def uazapi_import_source_ids
     return unless %w[incoming outgoing].include?(params[:message_type].to_s) && @conversation.inbox.api?
     return if ActiveModel::Type::Boolean.new.cast(params[:private])

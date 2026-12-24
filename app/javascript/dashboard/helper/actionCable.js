@@ -102,6 +102,9 @@ class ActionCableConnector extends BaseActionCableConnector {
   };
 
   onHubLabelsUpdated = data => {
+    // Whoever clicked already sees it on the notice itself.
+    const { id } = this.app.$store.getters.getCurrentUser || {};
+    if (data.by_user_id && data.by_user_id === id) return;
     notifyClosedLabels(data, this.app.$store.getters['labels/getLabels']);
   };
 

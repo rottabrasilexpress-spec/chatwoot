@@ -1,14 +1,23 @@
 import { computed, onMounted, onUnmounted, shallowRef, watch } from 'vue';
 import api from 'dashboard/api/rottaCalendar';
+import { hubUpdates } from 'dashboard/composables/useRottaHubUpdates';
 import { pickupRevision } from 'dashboard/composables/useRottaPickupDialog';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
 
 const REFRESH_MS = 5 * 60 * 1000;
-const EMPTY = { waiting: 0, rows: [], day: '' };
+const EMPTY = { waiting: 0, rows: [], finish: [], signatures: [], day: '' };
 
-// Helpers and fitters still to be hired for the next days. The sidebar number and the
-// pop-up read the same answer, asked once for both.
+export const crewKey = row => `${row.id}-${row.role}-${row.place}`;
+export const signKey = row => `${row.id}-${row.doc}`;
+const KEYS = { rows: crewKey, finish: row => `${row.id}`, signatures: signKey };
+
+// What the team is asked on any screen: helpers and fitters still to be hired,
+// moves ready for "Finalizados" and signatures still missing. The sidebar
+// number and the notices read the same answer, asked once for all.
 const alerts = shallowRef(EMPTY);
+// Rows just answered: they stay on screen with "Desfazer" for some seconds,
+// although the server does not send them any more.
+const held = shallowRef([]);
 const screens = new Set();
 let timer;
 let soon;
@@ -21,6 +30,7 @@ const refresh = async () => {
     const { data } = await api.alerts();
     if (asked !== account) return;
     alerts.value = {
+      ...EMPTY,
       ...data,
       rows: data.rows.map(row => ({ ...row, city: shortPlace(row.city) })),
     };
@@ -45,12 +55,48 @@ const stop = () => {
   document.removeEventListener('visibilitychange', refreshSoon);
 };
 
-const without = item => {
-  const rows = alerts.value.rows.filter(
-    row =>
-      row.id !== item.id || row.place !== item.place || row.role !== item.role
+const listed = list =>
+  computed(() => {
+    const keyOf = KEYS[list];
+    const rows = [...alerts.value[list]];
+    held.value
+      .filter(item => item.list === list)
+      .forEach(({ index, row }) => {
+        const at = rows.findIndex(other => keyOf(other) === keyOf(row));
+        if (at < 0) rows.splice(index, 0, row);
+      });
+    return rows;
+  });
+const lists = {
+  rows: listed('rows'),
+  finish: listed('finish'),
+  signatures: listed('signatures'),
+};
+const hold = (list, row) => {
+  const keyOf = KEYS[list];
+  const index = lists[list].value.findIndex(
+    other => keyOf(other) === keyOf(row)
   );
-  return { ...alerts.value, rows };
+  held.value = [...held.value, { list, row, index: Math.max(index, 0) }];
+};
+const release = (list, row) => {
+  held.value = held.value.filter(
+    item => item.list !== list || KEYS[list](item.row) !== KEYS[list](row)
+  );
+};
+// Taken back: it is a question again, in the same place.
+const restore = (list, row) => {
+  alerts.value = { ...alerts.value, [list]: lists[list].value };
+  release(list, row);
+};
+const drop = (list, row) => {
+  release(list, row);
+  alerts.value = {
+    ...alerts.value,
+    [list]: alerts.value[list].filter(
+      other => KEYS[list](other) !== KEYS[list](row)
+    ),
+  };
 };
 
 export const useRottaCalendarAlerts = accountId => {
@@ -61,11 +107,13 @@ export const useRottaCalendarAlerts = accountId => {
       if (!id || id === account) return;
       account = id;
       alerts.value = EMPTY;
+      held.value = [];
       refreshSoon();
     },
     { immediate: true }
   );
-  watch(pickupRevision, refreshSoon);
+  // A signature or a payment that lands may finish a move.
+  watch([pickupRevision, hubUpdates], refreshSoon);
   onMounted(() => {
     if (!screens.size) start();
     screens.add(screen);
@@ -77,20 +125,30 @@ export const useRottaCalendarAlerts = accountId => {
 
   return {
     waiting: computed(() => alerts.value.waiting),
-    rows: computed(() => alerts.value.rows),
+    ...lists,
     refresh,
     hire: async (row, hired = true) => {
       const { data } = await api.crew(row.id, row, hired);
+      if (hired) hold('rows', row);
+      else restore('rows', row);
       return data.move;
     },
-    forget: row => {
-      alerts.value = without(row);
+    finishMove: async (row, finished = true) => {
+      await api.finish(row.id, finished);
+      if (finished) hold('finish', row);
+      else drop('finish', row);
     },
+    forget: row => drop('rows', row),
+    forgetMove: row => drop('finish', row),
     later: async rows => {
       await api.later(rows);
-      rows.forEach(row => {
-        alerts.value = without(row);
-      });
+      rows.forEach(row => drop('rows', row));
+    },
+    // "Ainda não" and "Lembrar depois": quiet for this person for some hours.
+    quiet: async (list, row) => {
+      const kind = list === 'finish' ? 'finish' : row.doc;
+      await api.quiet([{ id: row.id, kind, level: row.level }]);
+      drop(list, row);
     },
   };
 };

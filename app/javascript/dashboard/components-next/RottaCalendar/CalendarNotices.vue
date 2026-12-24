@@ -1,14 +1,23 @@
 <script setup>
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useStore } from 'vuex';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CalendarAppIcon from 'dashboard/components-next/sidebar/CalendarAppIcon.vue';
+import FinishNotice from './FinishNotice.vue';
+import NoticeCard from './NoticeCard.vue';
+import SignatureNotice from './SignatureNotice.vue';
 import api from 'dashboard/api/rottaCalendar';
+import RottaHubAPI from 'dashboard/api/rottaHub';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useRottaToday } from 'dashboard/composables/useRottaToday';
-import { useRottaCalendarAlerts } from 'dashboard/composables/useRottaCalendarAlerts';
+import {
+  crewKey,
+  signKey,
+  useRottaCalendarAlerts,
+} from 'dashboard/composables/useRottaCalendarAlerts';
 import { calendarError } from 'dashboard/composables/useRottaCalendar';
 import {
   dateNotices,
@@ -22,24 +31,39 @@ import {
   plural,
   relativeDay,
 } from 'dashboard/helper/rottaCalendar';
+import { draftInConversation } from 'dashboard/helper/conversationDraft';
+import { openHubDoc } from 'dashboard/helper/hubDocWindow';
+import { frontendURL } from 'dashboard/helper/URLHelper';
 import '../RottaPayments/tokens.css';
 import './calendar.css';
+import './notices.css';
 
-// Two notices of the calendar, on any screen of the chat: the people that
-// still have to be hired for the next days, and a date the AI has just moved.
+// What the team is asked on any screen of the chat: the moves ready to be
+// finished, the signatures still missing and the people to hire. A date the AI
+// has just moved comes on top. One subject is open at a time.
 const DONE_MS = 7000;
 
 const route = useRoute();
 const router = useRouter();
+const store = useStore();
 const { accountId } = useAccount();
 const today = useRottaToday();
-const { rows, hire, later, forget } = useRottaCalendarAlerts(accountId);
+const {
+  rows,
+  finish,
+  signatures,
+  hire,
+  later,
+  forget,
+  finishMove,
+  forgetMove,
+  quiet,
+} = useRottaCalendarAlerts(accountId);
 
-const collapsed = ref(window.innerWidth < 640);
 const busy = reactive({});
 const done = reactive({});
 const timers = {};
-const keyOf = row => `${row.id}-${row.role}-${row.place}`;
+const keyOf = crewKey;
 const open = computed(() => rows.value.filter(row => !done[keyOf(row)]));
 const title = computed(() => {
   const clients = new Set(open.value.map(({ id }) => id)).size;
@@ -51,6 +75,40 @@ const title = computed(() => {
 const asks = computed(
   () => rows.value.length > 0 && route.name !== 'rotta_calendar'
 );
+
+// On a phone they start closed and piled up: the screen is for the chat.
+const isPhone = window.innerWidth < 640;
+const piled = ref(isPhone);
+const chosen = ref(isPhone ? 'none' : '');
+const sections = computed(() =>
+  [
+    finish.value.length && 'finish',
+    signatures.value.length && 'signatures',
+    asks.value && 'crew',
+  ].filter(Boolean)
+);
+const current = computed(() => {
+  if (chosen.value === 'none') return '';
+  return sections.value.includes(chosen.value)
+    ? chosen.value
+    : sections.value[0];
+});
+const isPiled = computed(() => piled.value && sections.value.length > 1);
+const toggle = key => {
+  if (isPiled.value) {
+    piled.value = false;
+    return;
+  }
+  chosen.value = current.value === key ? 'none' : key;
+  if (isPhone && chosen.value === 'none') piled.value = true;
+};
+// What somebody is about to click does not move because of something new.
+const inside = ref(false);
+watch(sections, (_, before) => {
+  const [first] = before || [];
+  if (inside.value && !chosen.value && first) chosen.value = first;
+});
+const shows = key => !isPiled.value || sections.value[0] === key;
 
 const run = async (key, task) => {
   if (busy[key]) return false;
@@ -81,6 +139,48 @@ const takeBack = async row => {
 };
 const notYet = list =>
   run(list.length > 1 ? 'all' : keyOf(list[0]), () => later(list));
+
+const finishRow = async row => {
+  const key = `finish-${row.id}`;
+  if (!(await run(key, () => finishMove(row)))) return;
+  done[row.id] = true;
+  timers[key] = window.setTimeout(() => {
+    delete done[row.id];
+    forgetMove(row);
+  }, DONE_MS);
+};
+const reopen = async row => {
+  const key = `finish-${row.id}`;
+  window.clearTimeout(timers[key]);
+  if (!(await run(key, () => finishMove(row, false)))) return;
+  delete done[row.id];
+  useAlert('Pronto, voltou para Clientes fechados.');
+};
+const openChat = ({ id }) =>
+  router.push(frontendURL(`accounts/${accountId.value}/conversations/${id}`));
+
+const write = async (row, text) => {
+  const key = `write-${signKey(row)}`;
+  await run(key, async () => {
+    const target = { conversationId: row.id, text };
+    if (await draftInConversation({ store, router }, target))
+      await quiet('signatures', row);
+  });
+};
+const remind = row =>
+  run(`remind-${signKey(row)}`, async () => {
+    await RottaHubAPI.remind(row.contact_id, row.envelope_id);
+    useAlert('Lembrete enviado pela ClickSign.');
+    await quiet('signatures', row);
+  });
+const openDocument = row =>
+  openHubDoc({
+    contactId: row.contact_id,
+    conversationId: row.id,
+    freightId: row.freight_id,
+    docKey: row.doc,
+    closed: true,
+  });
 
 const needText = row => {
   const text = crewText(row);
@@ -123,7 +223,10 @@ const before = change => {
   <TransitionGroup
     tag="div"
     class="rotta-fin rotta-cal cal-notices"
+    :class="{ 'is-piled': isPiled }"
     name="cal-notice"
+    @pointerenter="inside = true"
+    @pointerleave="inside = false"
   >
     <section
       v-for="notice in dateNotices"
@@ -180,374 +283,136 @@ const before = change => {
       </div>
     </section>
 
-    <section
-      v-if="asks"
+    <FinishNotice
+      v-if="finish.length && shows('finish')"
+      key="finish"
+      :rows="finish"
+      :done="done"
+      :busy="busy"
+      :today="today"
+      :open="current === 'finish'"
+      @toggle="toggle('finish')"
+      @finish="finishRow"
+      @undo="reopen"
+      @later="row => run(`finish-${row.id}`, () => quiet('finish', row))"
+      @chat="openChat"
+    />
+
+    <SignatureNotice
+      v-if="signatures.length && shows('signatures')"
+      key="signatures"
+      :rows="signatures"
+      :busy="busy"
+      :today="today"
+      :open="current === 'signatures'"
+      @toggle="toggle('signatures')"
+      @write="write"
+      @remind="remind"
+      @document="openDocument"
+      @later="
+        row => run(`later-${signKey(row)}`, () => quiet('signatures', row))
+      "
+    />
+
+    <NoticeCard
+      v-if="asks && shows('crew')"
       key="helpers"
-      class="cal-notice is-helpers"
-      aria-label="Equipe para contratar"
+      title="A equipe já foi contratada?"
+      :subtitle="title"
+      label="Equipe para contratar"
+      :open="current === 'crew'"
+      @toggle="toggle('crew')"
     >
-      <header class="cal-notice__top">
-        <span class="cal-notice__app"><CalendarAppIcon /></span>
-        <div class="cal-notice__text">
-          <b>A equipe já foi contratada?</b>
-          <p>{{ title }}</p>
-        </div>
-        <button
-          type="button"
-          class="cal-notice__close"
-          :aria-label="collapsed ? 'Abrir a lista' : 'Recolher a lista'"
-          :aria-expanded="!collapsed"
-          @click="collapsed = !collapsed"
+      <template #icon><CalendarAppIcon /></template>
+      <ul class="cal-notice__list">
+        <li
+          v-for="row in rows"
+          :key="keyOf(row)"
+          :class="[`is-${row.kind}`, { 'is-done': done[keyOf(row)] }]"
         >
-          <Icon
-            :icon="collapsed ? 'i-lucide-chevron-down' : 'i-lucide-chevron-up'"
-          />
-        </button>
-      </header>
-      <template v-if="!collapsed">
-        <ul class="cal-notice__list">
-          <li
-            v-for="row in rows"
-            :key="keyOf(row)"
-            :class="[`is-${row.kind}`, { 'is-done': done[keyOf(row)] }]"
+          <button
+            type="button"
+            class="cal-notice__who"
+            :aria-label="`Ver ${row.name} no calendário`"
+            @click="goTo(row.id)"
           >
-            <button
-              type="button"
-              class="cal-notice__who"
-              :aria-label="`Ver ${row.name} no calendário`"
-              @click="goTo(row.id)"
-            >
-              <span class="cal-notice__photo">
-                <Avatar
-                  :name="row.name"
-                  :src="row.photo || ''"
-                  :size="36"
-                  rounded-full
-                />
-                <span class="cal-tile">
-                  <Icon :icon="KINDS[row.kind].icon" />
-                </span>
+            <span class="cal-notice__photo">
+              <Avatar
+                :name="row.name"
+                :src="row.photo || ''"
+                :size="36"
+                rounded-full
+              />
+              <span class="cal-tile">
+                <Icon :icon="KINDS[row.kind].icon" />
+              </span>
+            </span>
+            <span>
+              <b>{{ row.name }}</b>
+              <span class="cal-notice__what">
+                {{ KINDS[row.kind].name }} {{ relativeDay(row.day, today) }}
               </span>
               <span>
-                <b>{{ row.name }}</b>
-                <span class="cal-notice__what">
-                  {{ KINDS[row.kind].name }} {{ relativeDay(row.day, today) }}
-                </span>
-                <span>
-                  {{ needText(row) }}
-                </span>
+                {{ needText(row) }}
               </span>
+            </span>
+          </button>
+          <div v-if="done[keyOf(row)]" class="cal-notice__done">
+            <span><Icon icon="i-lucide-circle-check" /> Contratado</span>
+            <button
+              type="button"
+              class="fin-btn is-plain"
+              :disabled="busy[keyOf(row)]"
+              @click="takeBack(row)"
+            >
+              Desfazer
             </button>
-            <div v-if="done[keyOf(row)]" class="cal-notice__done">
-              <span><Icon icon="i-lucide-circle-check" /> Contratado</span>
-              <button
-                type="button"
-                class="fin-btn is-plain"
-                :disabled="busy[keyOf(row)]"
-                @click="takeBack(row)"
-              >
-                Desfazer
-              </button>
-            </div>
-            <div v-else class="cal-notice__buttons">
-              <button
-                type="button"
-                class="fin-btn"
-                :disabled="busy[keyOf(row)]"
-                title="Pergunto de novo mais tarde"
-                @click="notYet([row])"
-              >
-                Ainda não
-              </button>
-              <button
-                type="button"
-                class="fin-btn is-good"
-                :disabled="busy[keyOf(row)]"
-                @click="confirm(row)"
-              >
-                {{ busy[keyOf(row)] ? 'Salvando…' : 'Já contratei' }}
-              </button>
-            </div>
-          </li>
-        </ul>
-        <footer class="cal-notice__foot">
-          <button
-            v-if="open.length > 1"
-            type="button"
-            class="fin-btn is-plain"
-            :disabled="busy.all"
-            @click="notYet(open)"
-          >
-            Lembrar todos depois
-          </button>
-          <button type="button" class="fin-btn is-plain" @click="goTo()">
-            Abrir o calendário
-          </button>
-        </footer>
-      </template>
-    </section>
+          </div>
+          <div v-else class="cal-notice__buttons">
+            <button
+              type="button"
+              class="fin-btn"
+              :disabled="busy[keyOf(row)]"
+              title="Pergunto de novo mais tarde"
+              @click="notYet([row])"
+            >
+              Ainda não
+            </button>
+            <button
+              type="button"
+              class="fin-btn is-good"
+              :disabled="busy[keyOf(row)]"
+              @click="confirm(row)"
+            >
+              {{ busy[keyOf(row)] ? 'Salvando…' : 'Já contratei' }}
+            </button>
+          </div>
+        </li>
+      </ul>
+      <footer class="cal-notice__foot">
+        <button
+          v-if="open.length > 1"
+          type="button"
+          class="fin-btn is-plain"
+          :disabled="busy.all"
+          @click="notYet(open)"
+        >
+          Lembrar todos depois
+        </button>
+        <button type="button" class="fin-btn is-plain" @click="goTo()">
+          Abrir o calendário
+        </button>
+      </footer>
+    </NoticeCard>
+
+    <button
+      v-if="isPiled"
+      key="pile"
+      type="button"
+      class="cal-notices__more"
+      @click="piled = false"
+    >
+      {{ `Mais ${plural(sections.length - 1, 'aviso', 'avisos')}` }}
+    </button>
   </TransitionGroup>
 </template>
-
-<style scoped>
-.cal-notices {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.cal-notice {
-  padding: 0.875rem;
-  background: color-mix(in srgb, var(--f-paper) 86%, transparent);
-  border-radius: 1.25rem;
-  box-shadow:
-    0 0 0 0.5px rgb(var(--c-ink-rgb) / 0.16),
-    inset 0 0.5px 0 rgb(255 255 255 / 0.45),
-    0 14px 38px rgb(40 25 15 / 0.22),
-    0 2px 6px rgb(40 25 15 / 0.1);
-  backdrop-filter: blur(28px) saturate(1.6);
-}
-
-.dark .cal-notice {
-  box-shadow:
-    0 0 0 0.5px rgb(255 245 230 / 0.16),
-    0 14px 38px rgb(0 0 0 / 0.5);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .cal-notice {
-    background: var(--f-paper);
-    backdrop-filter: none;
-  }
-}
-
-.cal-notice__top {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-}
-
-.cal-notice__app {
-  flex-shrink: 0;
-  font-size: 0;
-}
-
-.cal-notice__app :deep(.rotta-cal-appicon.rotta-cal-appicon) {
-  width: 2.25rem;
-  height: 2.25rem;
-  border-radius: 0.5625rem;
-}
-
-.cal-notice__text {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--t-sm);
-  line-height: 1.4;
-}
-
-.cal-notice__text b {
-  display: block;
-  font-size: var(--t-md);
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.cal-notice__text p {
-  margin: 0.0625rem 0 0;
-  color: var(--f-ink-2);
-}
-
-.cal-notice__text p span {
-  display: block;
-  font-weight: 600;
-  color: var(--k);
-}
-
-.cal-notice__text small {
-  font-size: var(--t-xs);
-}
-
-.cal-notice__close {
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  margin: -0.25rem -0.25rem 0 0;
-  font-size: 1rem;
-  color: var(--f-ink-2);
-  background: transparent;
-  border: 0;
-  border-radius: 999px;
-}
-
-.cal-notice__quote {
-  display: flex;
-  gap: 0.375rem;
-  padding: 0.5rem 0.625rem;
-  margin: 0.625rem 0 0;
-  font-size: var(--t-sm);
-  line-height: 1.4;
-  color: var(--f-ink-2);
-  background: var(--f-field);
-  border-radius: 0.75rem;
-}
-
-.cal-notice__quote > :first-child {
-  flex-shrink: 0;
-  width: 0.9375rem;
-  height: 0.9375rem;
-  margin-top: 0.125rem;
-}
-
-.cal-notice__quote q {
-  color: var(--f-ink);
-}
-
-.cal-notice__buttons {
-  display: grid;
-  grid-template-columns: 1fr 1.3fr;
-  gap: 0.5rem;
-  margin-top: 0.625rem;
-}
-
-.cal-notice__list {
-  max-height: min(24rem, 48vh);
-  padding: 0;
-  margin: 0.75rem 0 0;
-  overflow-y: auto;
-  list-style: none;
-  background: var(--f-card);
-  border-radius: 1rem;
-  box-shadow: 0 0 0 0.5px var(--f-line);
-}
-
-.cal-notice__list li {
-  padding: 0.6875rem 0.75rem;
-  transition: background-color 200ms ease;
-}
-
-.cal-notice__list li + li {
-  border-top: 0.5px solid var(--f-line);
-}
-
-.cal-notice__list li.is-done {
-  background: var(--f-sage-soft);
-}
-
-.cal-notice__who {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  width: 100%;
-  padding: 0;
-  font-size: var(--t-sm);
-  line-height: 1.35;
-  color: var(--f-ink-2);
-  text-align: left;
-  background: transparent;
-  border: 0;
-}
-
-.cal-notice__who > span:last-child {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.cal-notice__who b {
-  overflow: hidden;
-  font-size: var(--t-md);
-  font-weight: 600;
-  color: var(--f-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cal-notice__what {
-  font-weight: 600;
-  color: var(--k);
-}
-
-.cal-notice__photo {
-  position: relative;
-  flex-shrink: 0;
-}
-
-.cal-notice__photo .cal-tile {
-  position: absolute;
-  right: -0.375rem;
-  bottom: -0.25rem;
-  width: 1.1875rem;
-  height: 1.1875rem;
-  font-size: var(--t-2xs);
-  border-radius: 0.375rem;
-  box-shadow: 0 0 0 2px var(--f-card);
-}
-
-.cal-notice__done {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2rem;
-  margin-top: 0.625rem;
-  font-size: var(--t-sm);
-  font-weight: 600;
-  color: var(--f-sage);
-}
-
-.cal-notice__done span {
-  display: inline-flex;
-  gap: 0.3125rem;
-  align-items: center;
-}
-
-.cal-notice__foot {
-  display: flex;
-  justify-content: space-between;
-  margin: 0.375rem -0.25rem -0.375rem;
-}
-
-.cal-notice__foot .fin-btn:only-child {
-  margin-left: auto;
-}
-
-.cal-notice-enter-active {
-  transition:
-    transform 320ms var(--f-ease, ease-out),
-    opacity 200ms ease;
-}
-
-.cal-notice-leave-active {
-  transition: opacity 150ms ease;
-}
-
-.cal-notice-enter-from {
-  opacity: 0;
-  transform: translateX(1.5rem);
-}
-
-.cal-notice-leave-to {
-  opacity: 0;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .cal-notice__close:hover {
-    color: var(--f-ink);
-    background: var(--f-field);
-  }
-
-  .cal-notice__who:hover b {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-}
-
-@media (pointer: coarse) {
-  .cal-notice__close {
-    width: 2.5rem;
-    height: 2.5rem;
-    margin: -0.375rem -0.375rem 0 0;
-  }
-}
-</style>

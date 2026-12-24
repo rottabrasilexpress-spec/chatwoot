@@ -19,6 +19,8 @@ const REASONS = {
   draft: 'Contrato em preparo',
   sent: 'Contrato enviado',
   signed: 'Contrato assinado',
+  finished: 'Mudança concluída',
+  reopened: 'Mudança reaberta',
 };
 const SIGNS = {
   added: 'i-lucide-plus',

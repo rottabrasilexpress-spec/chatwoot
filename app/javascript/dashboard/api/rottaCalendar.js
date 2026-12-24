@@ -38,6 +38,21 @@ class RottaCalendarAPI extends ApiClient {
     });
   }
 
+  // The same for a move to finish ('finish') or a signature ('contract' or
+  // 'inventory'); the level says how soon it comes back.
+  quiet(notices) {
+    return axios.post(`${this.url}/alerts/later`, { notices });
+  }
+
+  move(id) {
+    return coalescedGet(`${this.url}/moves/${id}`);
+  }
+
+  // "Finalizar": Clientes Fechados becomes Finalizados, or the other way back.
+  finish(id, finished) {
+    return axios.patch(`${this.url}/moves/${id}/finish`, { finished });
+  }
+
   // role: 'helper' or 'fitter'.
   crew(id, { place, role }, hired) {
     return axios.patch(`${this.url}/moves/${id}/crew`, { place, role, hired });

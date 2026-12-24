@@ -5,6 +5,8 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CrewCard from './CrewCard.vue';
 import DatesEditor from './DatesEditor.vue';
+import FinishChecks from './FinishChecks.vue';
+import LabelSwap from './LabelSwap.vue';
 import RequestCard from './RequestCard.vue';
 import SureButton from '../RottaPayments/SureButton.vue';
 import { useCalendarActions } from './actions';
@@ -44,7 +46,7 @@ const props = defineProps({
 
 const router = useRouter();
 const { accountId } = useAccount();
-const { today, undo, read, mark, isBusy } = useCalendarActions();
+const { today, undo, read, mark, finish, isBusy } = useCalendarActions();
 const editing = ref(props.edit);
 // Another client, not a refresh of this one: what is being chosen stays.
 watch([() => props.move.id, () => props.edit], () => {
@@ -111,6 +113,14 @@ const stops = computed(() => {
     },
   ];
 });
+
+// Delivered (or late) and still in Clientes Fechados: what is missing for
+// Finalizados, and the button once nothing holds it back.
+const finishRow = computed(() => {
+  const { finish: state, proof, signing } = props.move;
+  return state ? { finish: state, proof: proof?.delivery, signing } : null;
+});
+const finishing = computed(() => isBusy(`finish-${props.move.id}`));
 
 // The contract keeps its own dates: say it when they are not these ones, until
 // each one has happened.
@@ -299,6 +309,28 @@ const copy = async address => {
       </div>
     </section>
 
+    <section
+      v-if="finishRow && !doubt"
+      class="fin-card cal-close"
+      aria-label="Para finalizar"
+    >
+      <h3 class="cal-title">
+        {{ move.finish.ready ? 'Pronta para finalizar' : 'Para finalizar' }}
+      </h3>
+      <FinishChecks :row="finishRow" :today="today" />
+      <template v-if="move.finish.ready">
+        <LabelSwap />
+        <SureButton
+          label="Finalizar mudança"
+          sure="Confirmar: já acabou"
+          icon="i-lucide-badge-check"
+          :disabled="finishing"
+          class="cal-close__button"
+          @confirm="finish(move)"
+        />
+      </template>
+    </section>
+
     <CrewCard v-if="!over" :move="move" />
 
     <DatesEditor
@@ -467,6 +499,21 @@ const copy = async address => {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.cal-close {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cal-close .cal-close__button {
+  min-height: 2.375rem;
+}
+
+.cal-close .cal-close__button.is-plain {
+  color: #fff;
+  background: linear-gradient(180deg, #38865f, #28704e);
 }
 
 .cal-move__head {

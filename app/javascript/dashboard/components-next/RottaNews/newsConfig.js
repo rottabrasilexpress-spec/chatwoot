@@ -14,6 +14,7 @@ export const RELEASES = [
   '2026-12-24-vencimento',
   '2026-12-24-voz-da-isabela',
   '2026-12-24b-alerta',
+  '2026-12-24c-finalizar',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

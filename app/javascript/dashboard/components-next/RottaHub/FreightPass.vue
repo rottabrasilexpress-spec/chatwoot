@@ -28,7 +28,20 @@ const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   freight: { type: Object, required: true },
   closed: { type: Boolean, default: false },
+  // The move in the calendar, when it is this freight: people agree on other
+  // days by message, and the contract stays as it was signed.
+  move: { type: Object, default: null },
 });
+const dates = computed(() =>
+  props.move
+    ? {
+        ...props.freight,
+        collection_date: props.move.starts_on,
+        delivery_date: props.move.delivery_on || props.freight.delivery_date,
+      }
+    : props.freight
+);
+const done = computed(() => props.move?.done || {});
 
 const attributes = computed(() => props.contact?.custom_attributes || {});
 const profile = computed(() => attributes.value.rotta_move_profile || {});
@@ -47,27 +60,29 @@ const place = value => shortPlace(value || '').trim();
 const stops = computed(() => [
   {
     key: 'from',
-    label: 'Coleta',
+    label: done.value.pickup ? 'Coletado' : 'Coleta',
     place: place(profile.value.origin),
-    day: longDay(props.freight.collection_date),
+    day: longDay(dates.value.collection_date),
   },
   {
     key: 'to',
-    label: 'Entrega',
+    label: done.value.delivery ? 'Entregue' : 'Entrega',
     place: place(profile.value.destination),
-    day: longDay(props.freight.delivery_date),
+    day: longDay(dates.value.delivery_date),
   },
 ]);
 const span = computed(() => {
   const days = daysBetween(
-    props.freight.collection_date,
-    props.freight.delivery_date
+    dates.value.collection_date,
+    dates.value.delivery_date
   );
   if (days === null || days < 0) return '';
   if (days === 0) return 'mesmo dia';
   return days === 1 ? '1 dia' : `${days} dias`;
 });
-const moment = computed(() => freightMoment(props.freight));
+const moment = computed(() =>
+  freightMoment(dates.value, new Date(), done.value)
+);
 
 const facts = computed(() => {
   const total = props.freight.payments?.total;

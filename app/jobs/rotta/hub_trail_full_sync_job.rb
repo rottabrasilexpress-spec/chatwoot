@@ -4,10 +4,11 @@ class Rotta::HubTrailFullSyncJob < ApplicationJob
   queue_as :scheduled_jobs
 
   def perform
+    account = Account.find(ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i)
+    Rotta::TwinConversations.join_recent(account)
     tidy_supabase
     return unless RottaHub::Client.configured?
 
-    account = Account.find(ENV.fetch('ROTTABRASIL_CHATWOOT_ACCOUNT_ID', '1').to_i)
     RottaHub::Sync.new(account).sync_all!
     # Closed clients whose delivery day is only in the contract.
     Rotta::Calendar::DeliveryFiller.new(account).call

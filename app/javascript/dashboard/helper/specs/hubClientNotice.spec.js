@@ -1,7 +1,9 @@
 import {
   clientFirstName,
   clientNotice,
+  isReminderTime,
   noticeStatus,
+  signingReminder,
 } from '../hubClientNotice';
 
 const customer = extra => ({
@@ -103,5 +105,53 @@ describe('clientNotice', () => {
         /att\W*\s*rotta/i
       )
     );
+  });
+});
+
+describe('signingReminder', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-24T10:30:00-03:00'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const write = (docKey, extra, delivered) =>
+    signingReminder(docKey, {
+      name: 'LUIZA GAVIOLI',
+      doc: sent(extra),
+      delivered,
+    });
+
+  it('hurries only when the link is about to end', () => {
+    const tonight = { deadline_at: '2026-12-25T03:56:00Z' };
+    expect(write('contract', tonight)).toContain('só até *hoje à noite*');
+    const tomorrow = { deadline_at: '2026-12-25T18:00:00Z' };
+    expect(write('contract', tomorrow)).toContain('só até *amanhã às 15h*');
+    const later = { deadline_at: '2026-12-28T18:00:00Z' };
+    expect(write('contract', later)).toContain('O link vale até *28/12*.');
+  });
+
+  it('knows a move that is already over', () => {
+    const text = write('inventory', {}, true);
+    expect(text).toContain('Oi, Luiza! Tudo bem?');
+    expect(text).toContain('Sua mudança já foi entregue');
+    expect(text).not.toContain('motorista');
+    expect(write('inventory', {})).toContain('dados do motorista');
+  });
+
+  it('never carries the words that switch the AI', () => {
+    ['contract', 'inventory'].forEach(key =>
+      expect(write(key, {}).toLowerCase()).not.toMatch(/att[,.]?\s*rotta/)
+    );
+    expect(write('service_order', {})).toBe('');
+  });
+
+  it('is for who already got the first message', () => {
+    const now = Date.now();
+    expect(isReminderTime({ sent_at: '2026-12-24T12:00:00Z' }, now)).toBe(
+      false
+    );
+    expect(isReminderTime({ sent_at: '2026-12-22T12:00:00Z' }, now)).toBe(true);
+    expect(isReminderTime({}, now)).toBe(false);
   });
 });

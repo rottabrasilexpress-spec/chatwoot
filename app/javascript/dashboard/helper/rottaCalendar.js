@@ -471,9 +471,10 @@ export const searchMoves = (moves, query, today) => {
 // Where the AI got a day from, for people to judge it at a glance.
 export const evidence = ({ audio, said_by: author }) => {
   if (!author) return audio ? 'A IA ouviu num áudio' : 'A IA leu na conversa';
-  const who = author === 'cliente' ? 'o cliente' : author;
-  if (!audio) return `A IA leu o que ${who} escreveu`;
-  return `A IA ouviu ${who === author ? `${who} dizer` : 'o cliente dizer'} num áudio`;
+  const who = { cliente: 'o cliente', equipe: 'a equipe' }[author] || author;
+  return audio
+    ? `A IA ouviu ${who} dizer num áudio`
+    : `A IA leu o que ${who} escreveu`;
 };
 
 const DONE_BY = {

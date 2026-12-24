@@ -35,9 +35,47 @@ export const clientFirstName = name => {
     .replace(/(^|['’-])\p{L}/gu, letter => letter.toLocaleUpperCase('pt-BR'));
 };
 
-const greeting = name => {
+const greeting = (name, hello = 'Olá') => {
   const first = clientFirstName(name);
-  return first ? `Olá, ${first}! Tudo bem?` : 'Olá! Tudo bem?';
+  return first ? `${hello}, ${first}! Tudo bem?` : `${hello}! Tudo bem?`;
+};
+
+// The last day the link still works, in Brasília. ClickSign counts hours: a
+// link that ends at 0h56 of the 25th is over for whoever leaves it to the 25th.
+const SMALL_HOURS = 5;
+const brasilia = moment => {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(moment);
+  const get = type => parts.find(part => part.type === type).value;
+  return {
+    day: `${get('year')}-${get('month')}-${get('day')}`,
+    hour: Number(get('hour')),
+  };
+};
+export const signingDeadline = (doc, now = new Date()) => {
+  const end = new Date(doc?.deadline_at || '');
+  if (Number.isNaN(end.getTime())) return null;
+  const { hour } = brasilia(end);
+  const night = hour < SMALL_HOURS;
+  const { day } = night
+    ? brasilia(new Date(end.getTime() - SMALL_HOURS * 3600000))
+    : { day: brasilia(end).day };
+  const days = Math.round(
+    (Date.parse(day) - Date.parse(brasilia(now).day)) / 86400000
+  );
+  return {
+    day,
+    days,
+    over: end <= now,
+    // "hoje à noite", "amanhã às 15h", "até 26/12 às 15h"
+    when: night ? 'à noite' : `às ${hour}h`,
+  };
 };
 
 const whereItArrives = customer =>
@@ -54,8 +92,8 @@ const howToSign = check =>
   ].join('\n');
 
 const deadline = doc => {
-  const day = hubDayLabel(doc.deadline_at);
-  return day ? `O link vale até *${day}*.` : '';
+  const limit = signingDeadline(doc);
+  return limit ? `O link vale até *${hubDayLabel(limit.day)}*.` : '';
 };
 
 const closing =
@@ -100,3 +138,46 @@ export const clientNotice = (docKey, { name, doc }) =>
         .filter(Boolean)
         .join('\n\n')
     : '';
+
+// The second message, for who got the document and has not signed it yet. It
+// follows the moment: how long the link still lasts and whether the move is over.
+const DOC_WORDS = {
+  contract: 'contrato da sua mudança',
+  inventory: 'inventário da sua mudança',
+};
+const WHY = {
+  contract: 'É ele que confirma a sua mudança com a gente.',
+  inventory:
+    'Nele estão os dados do motorista, a placa do veículo e a lista dos seus itens.',
+};
+const urgency = doc => {
+  const limit = signingDeadline(doc);
+  if (!limit || limit.over) return '';
+  if (limit.days <= 0)
+    return `⏰ O link vale só até *hoje ${limit.when}*. Consegue assinar agora?`;
+  if (limit.days === 1)
+    return `⏰ O link vale só até *amanhã ${limit.when}*. Consegue assinar hoje?`;
+  return `O link vale até *${hubDayLabel(limit.day)}*.`;
+};
+
+export const signingReminder = (docKey, { name, doc, delivered = false }) => {
+  if (!DOC_WORDS[docKey]) return '';
+  const what = `*${DOC_WORDS[docKey]}*`;
+  const opening = delivered
+    ? `Sua mudança já foi entregue e, para fechar a documentação, falta só a sua assinatura no ${what}.`
+    : `Vi aqui que o ${what} ainda está esperando a sua assinatura. ${WHY[docKey]}`;
+  return [
+    greeting(name, 'Oi'),
+    opening,
+    urgency(doc || {}),
+    '✍️ É rapidinho: procure a conversa da *ClickSign* aqui no seu WhatsApp, toque no link, confira os dados e toque em *Assinar*.',
+    'Não achou a mensagem? Me fala que eu peço para enviar de novo.',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+};
+
+// The first message goes out with the document; after a day it is a reminder.
+const FRESH_MS = 20 * 3600000;
+export const isReminderTime = (doc, now = Date.now()) =>
+  now - Date.parse(doc?.sent_at || '') > FRESH_MS;

@@ -6,7 +6,8 @@ import { showLabelSwap } from 'dashboard/helper/rottaLabelToast';
 
 /**
  * Shows the labels a contract changed (RottaHub::ClosedLabel): the answer of
- * "Fazer contrato" or the rotta_hub.labels_updated event.
+ * "Fazer contrato" or the rotta_hub.labels_updated event. Also the ones of a
+ * move somebody finished (Rotta::Calendar::Finish).
  * @param {Object} change - { contact_name, reason, added, removed, kept }
  * @param {Array} catalog - labels of the account, for their colours
  */

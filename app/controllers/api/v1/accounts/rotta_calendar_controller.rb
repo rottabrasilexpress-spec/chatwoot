@@ -3,12 +3,13 @@
 class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseController
   MAX_DAYS = 400
   READ_DAYS = 10
+  MAX_NOTICES = 40
   NAMES_OF_KIND = %w[pickup delivery].freeze
   DATE_FIELDS = [:starts_on, :ends_on, :delivery_on].freeze
 
   rescue_from RottaMovePlan::Unavailable, with: :record_unavailable
 
-  before_action :set_conversation, only: [:crew, :done, :dates, :undo, :answer, :read, :reading]
+  before_action :set_conversation, only: [:show, :crew, :done, :finish, :dates, :undo, :answer, :read, :reading]
 
   def index
     today = RottaPickup.today
@@ -17,12 +18,21 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     render json: { day: today, from: first, to: last, moves: moves.between(first, last) }
   end
 
+  # One move: the windows of the documents show the days the calendar knows.
+  def show
+    render_move
+  end
+
+  # Everything the team is asked on any screen: who is still to be hired, the
+  # moves that can go to "Finalizados" and the signatures still missing.
   def alerts
-    render json: helper_alerts.call.merge(day: RottaPickup.today)
+    render json: helper_alerts.call.merge(day: RottaPickup.today, finish: finishing.rows, signatures: signatures.rows)
   end
 
   def later
-    helper_alerts.later!(Array(params.permit(items: [:id, :place, :role, :days])[:items]))
+    input = params.permit(items: [:id, :place, :role, :days], notices: [:id, :kind, :level])
+    helper_alerts.later!(Array(input[:items]))
+    Array(input[:notices]).first(MAX_NOTICES).each { |notice| quiet(notice[:kind].to_s, notice[:id].to_i, notice[:level].to_s) }
     head :no_content
   end
 
@@ -56,6 +66,14 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     RottaMovePlan.for(@conversation).mark_done!({ kind => [day, today].min }, proof: { kind => { 'by' => current_user.name, 'at' => Time.current.iso8601 } })
     @conversation.rotta_pickup&.broadcast_schedule_change
     render_move
+  end
+
+  # "Finalizar": Clientes Fechados becomes Finalizados. finished: false takes it back.
+  def finish
+    flag(:finished) ? finishing.finish!(@conversation) : finishing.reopen!(@conversation)
+    render_move
+  rescue Rotta::Calendar::Finish::NotReady
+    refuse('Algo mudou nesta mudança. Confira a entrega, os pagamentos e a etiqueta antes de tentar de novo.', :conflict)
   end
 
   def dates
@@ -126,7 +144,21 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   end
 
   def helper_alerts
-    Rotta::Calendar::HelperAlerts.new(Current.account, current_user)
+    Rotta::Calendar::HelperAlerts.new(Current.account, current_user, moves: moves)
+  end
+
+  def finishing
+    @finishing ||= Rotta::Calendar::Finish.new(Current.account, current_user, moves: moves)
+  end
+
+  def signatures
+    Rotta::Calendar::Signatures.new(Current.account, current_user, moves: moves)
+  end
+
+  def quiet(kind, id, level)
+    time = Rotta::Calendar::Finish::NOT_YET if kind == 'finish'
+    time ||= Rotta::Calendar::Signatures.pause_for(level) if Rotta::Calendar::Signatures::DOCS.include?(kind)
+    Rotta::Calendar::Snooze.new(Current.account, current_user).set(kind, id, time) if time
   end
 
   def on_calendar?

@@ -19,12 +19,16 @@ class Rotta::Calendar::Moves
   # Moves with a pickup or a delivery between the two days; the closed ones that
   # still lack the delivery day always come, so they can be completed.
   def between(first, last)
-    found = conversations(first - QUIET)
-    plans = RottaMovePlan.load(found)
-    found.filter_map { |conversation| card(conversation, plans[conversation.id]) }.select do |move|
+    cards(first).select do |move|
       pending = move[:stage] == 'closed' && move[:delivery_on].nil?
       pending || overlaps?(move, first, last)
     end
+  end
+
+  # Every move the notices look at: all the closed clients, and the concluded
+  # ones somebody still writes to. Read once for all the notices.
+  def recent
+    cards(RottaPickup.today)
   end
 
   def card(conversation, plan = RottaMovePlan.find(conversation))
@@ -38,6 +42,8 @@ class Rotta::Calendar::Moves
     finished = !closed?(conversation)
     fitters = Rotta::Calendar::Fitters.new(profile, plan).to_h
     outcome = Rotta::Calendar::Outcome.new(pickup: pickup, delivery_on: delivery_on, plan: plan, finished: finished)
+    signing = Rotta::Calendar::Signatures.of(contact, freight, finished: finished)
+    finish = finished ? nil : Rotta::Calendar::Finish.of(conversation, freight: freight, delivery_on: delivery_on, delivered: outcome.to_h['delivery'].present?)
     {
       id: conversation.display_id, contact_id: contact.id, name: RottaHub::ClosedLabel.plain_name(contact), phone: contact.phone_number,
       photo: contact.avatar_url.presence, stage: finished ? 'finished' : 'closed',
@@ -47,11 +53,21 @@ class Rotta::Calendar::Moves
       agreed: text(profile['collection_window']), helpers: Rotta::Calendar::HelperCrew.new(profile, plan).to_h,
       fitters: fitters, services: { disassembly: fitters['origin'][:items], assembly: fitters['destination'][:items] },
       freight: freight && papers(freight), log: plan ? plan.date_log.last(LOG_SHOWN).reverse : [], requests: outcome.over? ? [] : open_requests(plan, pickup),
-      done: outcome.to_h.transform_values(&:present?), done_by: outcome.to_h.compact, over: outcome.over?, proof: proofs(plan, outcome)
+      done: outcome.to_h.transform_values(&:present?), done_by: outcome.to_h.compact, over: outcome.over?, proof: proofs(plan, outcome),
+      signing: signing, finish: finish
     }
   end
 
   private
+
+  def cards(first)
+    @cards ||= {}
+    @cards[first] ||= begin
+      found = conversations(first - QUIET)
+      plans = RottaMovePlan.load(found)
+      found.filter_map { |conversation| card(conversation, plans[conversation.id]) }
+    end
+  end
 
   def conversations(active_since)
     scope = @account.conversations.tagged_with(LABELS, any: true)
