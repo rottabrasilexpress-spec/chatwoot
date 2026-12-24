@@ -103,7 +103,7 @@ COPY app/models/conversation.rb /app/app/models/conversation.rb
 COPY app/presenters /app/app/presenters
 COPY app/models/conversation_following.rb /app/app/models/conversation_following.rb
 COPY app/controllers/api/v1/accounts/conversation_followings_controller.rb /app/app/controllers/api/v1/accounts/conversation_followings_controller.rb
-COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb /app/app/controllers/api/v1/accounts/
+COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb app/controllers/api/v1/accounts/rotta_news_controller.rb /app/app/controllers/api/v1/accounts/
 COPY app/controllers/api/v1/accounts/bulk_actions_controller.rb /app/app/controllers/api/v1/accounts/bulk_actions_controller.rb
 COPY app/views/api/v1/accounts/conversations/labels/create.json.jbuilder /app/app/views/api/v1/accounts/conversations/labels/create.json.jbuilder
 COPY app/models/contact.rb /app/app/models/contact.rb

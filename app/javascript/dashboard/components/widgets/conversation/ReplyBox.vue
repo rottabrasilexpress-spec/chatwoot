@@ -667,6 +667,7 @@ export default {
       this.onNewConversationModalActive
     );
     emitter.on(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, this.addIntoEditor);
+    emitter.on(BUS_EVENTS.ATTACH_TO_REPLY, this.attachToReply);
     emitter.on(
       BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT,
       this.insertConversationAiBriefDraft
@@ -678,6 +679,7 @@ export default {
     document.removeEventListener('keydown', this.handleKeyEvents);
     emitter.off(BUS_EVENTS.TOGGLE_REPLY_TO_MESSAGE, this.onReplyToMessage);
     emitter.off(BUS_EVENTS.INSERT_INTO_NORMAL_EDITOR, this.addIntoEditor);
+    emitter.off(BUS_EVENTS.ATTACH_TO_REPLY, this.attachToReply);
     emitter.off(
       BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT,
       this.insertConversationAiBriefDraft
@@ -1306,6 +1308,29 @@ export default {
     addIntoEditor(content) {
       this.updateEditorSelectionWith = content;
       this.onFocus();
+    },
+    // A file made here (the PDF of a quote) waits in the field like one the
+    // agent picked: sending is still their click. request.state tells who
+    // asked what happened.
+    attachToReply(request) {
+      const { conversationId, file } = request;
+      if (Number(this.currentChat.id) !== Number(conversationId)) return;
+      if (this.isPrivate) this.setReplyMode(REPLY_EDITOR_MODES.REPLY);
+      if (this.isPrivate || this.isEditorDisabled || !this.showFileUpload) {
+        request.state = 'closed';
+        return;
+      }
+      const repeated = this.attachedFiles.some(({ resource }) => {
+        const kept = resource?.file || resource || {};
+        return (
+          (kept.name || kept.filename) === file.name &&
+          (kept.size || kept.byte_size) === file.size
+        );
+      });
+      request.state = repeated ? 'repeated' : 'attached';
+      if (repeated) return;
+      const { name, type, size } = file;
+      this.onFileUpload({ name, type, size, file });
     },
     insertConversationAiBriefDraft({ conversationId, text, onInserted }) {
       if (Number(this.currentChat.id) !== Number(conversationId)) return;

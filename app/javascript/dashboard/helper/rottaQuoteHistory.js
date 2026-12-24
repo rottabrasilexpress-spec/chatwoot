@@ -245,6 +245,47 @@ export const profileAmount = (typed, timeline) => {
   return { value, known };
 };
 
+// The parcels of a contract are rounded one by one: some cents may be missing.
+const nearAmount = (left, right) =>
+  Boolean(left) && Boolean(right) && Math.abs(cents(left) - cents(right)) <= 5;
+
+const CHOSEN = {
+  contract: 'Valor contratado',
+  closed: 'Valor fechado com o cliente',
+  profile: 'Valor em uso no perfil',
+};
+
+// The amount that counts for this client, wherever its quote is in the
+// timeline: the signed contract, else what the team left in the profile.
+export const chosenAmount = (timeline, { typed, contract, closed } = {}) => {
+  const inProfile = parseBRL(typed);
+  const value = contract || inProfile;
+  if (!value) return null;
+  const isIt = price => nearAmount(price.value, value);
+  const entry = timeline.find(({ prices }) => prices.some(isIt));
+  const price = entry?.prices.find(isIt);
+  const alone = entry?.prices.length > 1 && price === entry.prices[1];
+  let kind = 'profile';
+  if (contract) kind = 'contract';
+  else if (closed) kind = 'closed';
+  return {
+    kind,
+    title: CHOSEN[kind],
+    badge: { contract: 'Contratado', closed: 'Fechado', profile: 'No perfil' }[
+      kind
+    ],
+    value,
+    code: entry?.code || null,
+    price: price?.value || null,
+    detail: alone
+      ? 'Só o transporte, sem os serviços'
+      : price?.label && 'Com os serviços',
+    from: entry ? { title: entry.title, at: entry.at } : null,
+    // The profile still shows another amount than the one that was signed.
+    outdated: contract && !nearAmount(inProfile, contract) ? inProfile : null,
+  };
+};
+
 export const quoteDay = at => {
   const date = new Date(at || '');
   if (Number.isNaN(date.getTime())) return '';

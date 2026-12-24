@@ -10,7 +10,7 @@ module GlobalAiAssistant
       KEEP_LAST = 60
       LONG_MESSAGE = 6_000
       QUOTE_SEPARATOR = /\n-{3,}\s*\n+\s*\*\*Reply:\*\*\s*\n?/
-      PLACEHOLDER = /\A\[\s*(?:audio|image|video|document|file)\s*\]\z/i
+      PLACEHOLDER = /\A(?:\[\s*(?:audio|image|video|document|file|sticker)(?:message)?\s*\]|📁\s*[a-z]+message)\z/i
       FINAL_QUOTE = /\borcamento\s+(?:final|atualizado)\b|\bproposta\s+(?:comercial|final)\b/
       PREQUOTE = /\bpre[-\s]*orcamento\b/
       PROFILE_LABELS = {

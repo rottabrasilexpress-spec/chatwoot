@@ -35,6 +35,7 @@ import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
 import { reportWindow } from 'dashboard/helper/rottaReport';
+import { endReplay, newsWindow } from 'dashboard/helper/rottaNews';
 import { startErrorTrail } from 'dashboard/helper/errorTrail';
 import { hasNews } from './components-next/RottaNews/newsConfig';
 
@@ -56,6 +57,9 @@ export default {
     RottaMailToastHost,
     RottaNewsTour: defineAsyncComponent(
       () => import('./components-next/RottaNews/RottaNewsTour.vue')
+    ),
+    NewsWindow: defineAsyncComponent(
+      () => import('./components-next/RottaNews/NewsWindow.vue')
     ),
     RouteMapWindow: defineAsyncComponent(
       () => import('./components-next/RottaMap/RouteMapWindow.vue')
@@ -91,6 +95,8 @@ export default {
       paymentWindow,
       futureMoveSheet,
       reportWindow,
+      newsWindow,
+      endReplay,
       router,
       store,
       currentAccountId: accountId,
@@ -114,7 +120,8 @@ export default {
     }),
     // Once the person is known: before that the settings are empty.
     showRottaNews() {
-      return Boolean(this.currentUser?.id) && hasNews(this.uiSettings);
+      if (!this.currentUser?.id) return false;
+      return Boolean(this.newsWindow.replay) || hasNews(this.uiSettings);
     },
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
@@ -230,8 +237,12 @@ export default {
     />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
+    <NewsWindow v-if="currentAccountId && newsWindow.open" />
     <RottaNewsTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaNews"
+      :key="newsWindow.replay || 'pending'"
+      :replay="newsWindow.replay || ''"
+      @done="newsWindow.replay && endReplay()"
     />
   </div>
   <LoadingState v-else />

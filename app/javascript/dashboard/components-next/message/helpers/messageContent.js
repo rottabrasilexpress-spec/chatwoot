@@ -1,13 +1,35 @@
 import { inlineFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
 
 const REACTION_LABEL_PATTERN = /\s*\[\s*(?:reação|reaction)\s*\]\s*$/iu;
-const MEDIA_PLACEHOLDER_PATTERN =
-  /^\[\s*(?:audio|image|video|document|file)\s*\]$/i;
+
+// What Uazapi writes in place of a text when the message is only media:
+// "[audio]", "[AudioMessage]" and, when it answers another message,
+// "📁 audiomessage". A real caption never has this shape.
+const MEDIA_NAMES = [
+  [/^(?:audio|áudio|ptt|voice)$/i, '🎤 Áudio'],
+  [/^(?:image|imagem|foto)$/i, '📷 Foto'],
+  [/^(?:video|vídeo|ptv|gif)$/i, '🎬 Vídeo'],
+  [/^sticker$/i, '🏷️ Figurinha'],
+  [/^(?:document|documentwithcaption|documento)$/i, '📄 Documento'],
+  [/^(?:live)?location$/i, '📍 Localização'],
+  [/^contacts?(?:array)?$/i, '👤 Contato'],
+  [/^(?:file|arquivo|media|mídia)$/i, '📎 Arquivo'],
+];
+const MEDIA_TOKEN = /^(?:\[\s*([\p{L}]+?)\s*\]|📁\s*([\p{L}]+?message))$/iu;
+
+export const mediaPlaceholder = content => {
+  const [, bracketed, foldered] =
+    String(content ?? '')
+      .trim()
+      .match(MEDIA_TOKEN) || [];
+  const name = (bracketed || foldered || '').replace(/message$/i, '');
+  return MEDIA_NAMES.find(([pattern]) => pattern.test(name))?.[1] || '';
+};
 
 /**
  * Removes provider presentation tokens while preserving real captions.
- * Uazapi can persist a reaction as "🥰 [reação]" and media captions as
- * "[image]"/"[audio]" alongside a real attachment.
+ * Uazapi can persist a reaction as "🥰 [reação]" and media without a caption
+ * as a token (see MEDIA_NAMES) alongside a real attachment.
  */
 // Uazapi às vezes cita uma mídia colando o JSON bruto dela ({"URL":"https://
 // mmg.whatsapp.net/…","mimetype":"image/jpeg",…}). Trocamos a linha pelo
@@ -60,12 +82,10 @@ export const getMessageDisplayContent = (content, attachments = []) => {
   );
   const hasAttachment = Array.isArray(attachments) && attachments.length > 0;
 
-  if (
-    hasAttachment &&
-    MEDIA_PLACEHOLDER_PATTERN.test(withoutReactionLabel.trim())
-  ) {
-    return '';
-  }
+  // The player, the photo or the file already says what it is. Without one
+  // (still arriving, or a location) its name is shown, never the raw token.
+  const media = mediaPlaceholder(withoutReactionLabel);
+  if (media) return hasAttachment ? '' : media;
 
   return withoutReactionLabel.trimEnd();
 };

@@ -178,9 +178,11 @@ watch(() => [props.scene, props.focus], aim);
       open
     />
     <QuoteTimeline
-      v-else-if="scene === 'quotes'"
+      v-else-if="scene === 'quotes' || scene === 'contract'"
+      :key="scene"
       :sample="quotes"
-      amount="R$ 5.980,00"
+      :amount="scene === 'contract' ? 'R$ 5.000,00' : 'R$ 5.980,00'"
+      :contract="scene === 'contract' ? 5000 : null"
     />
     <FutureMoveCard
       v-else-if="scene === 'future'"

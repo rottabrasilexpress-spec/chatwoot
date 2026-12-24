@@ -436,7 +436,7 @@ const CORNER_GUIDE = [
 const QUOTES_GUIDE = [
   {
     icon: 'i-lucide-history',
-    demo: { scene: 'quotes', focus: '.qt__row.is-latest .qt__prices' },
+    demo: { scene: 'quotes', focus: '.qt__row .qt__prices' },
     title: 'Todos os orçamentos do cliente juntos',
     body: 'Abra o perfil da mudança. Logo abaixo do valor está o cartão Orçamentos enviados, com o último em cima.',
     list: [
@@ -543,6 +543,58 @@ const FUTURE_GUIDE = [
   },
 ];
 
+const CONTRACT_AND_PDF = [
+  {
+    icon: 'i-lucide-file-check-2',
+    demo: { scene: 'contract', focus: '.qt__chosen' },
+    title: 'O valor contratado em destaque',
+    body: 'No cartão Orçamentos enviados, o valor que vale para o cliente fica grande, em verde, no alto. Tanto faz se é do primeiro orçamento ou do último.',
+    list: [
+      ['i-lucide-file-check-2', 'Contrato assinado: vale o valor do contrato'],
+      [
+        'i-lucide-circle-check',
+        'Ainda sem contrato: vale o valor que está no perfil',
+      ],
+    ],
+    after:
+      'Ao lado do valor está escrito se é com os serviços ou só o transporte.',
+  },
+  {
+    icon: 'i-lucide-file-text',
+    demo: { scene: 'contract', focus: '.is-pdf' },
+    title: 'PDF de cada orçamento',
+    body: 'O cliente pediu o orçamento em PDF? Clique em PDF naquele orçamento. O arquivo sai com o valor e a lista dele, e não de outro.',
+    list: [
+      ['i-lucide-arrow-down-to-line', 'Baixar: guarda no seu aparelho'],
+      [
+        'i-lucide-paperclip',
+        'Pôr na conversa: deixa o arquivo no campo de mensagem',
+      ],
+    ],
+    after: 'Nada sai sozinho. Você confere e clica em enviar.',
+  },
+  {
+    target: onScreen('.rotta-news-trigger'),
+    title: 'Novidades fica aqui',
+    body: 'Tudo o que mudou no chat, separado por dia. Abra quando quiser lembrar como algo funciona e veja de novo na tela.',
+    fallback: 'No celular, abra o menu. Novidades fica no fim dele.',
+  },
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Dois consertos',
+    list: [
+      [
+        'i-lucide-mic',
+        'Áudio, foto, vídeo e PDF não aparecem mais com um nome estranho em cima, como “audiomessage”',
+      ],
+      [
+        'i-lucide-tag',
+        'Caio Atenção: quando o cliente manda documento, a etiqueta fica até alguém ver. Antes ela podia sair junto com a resposta do desconto',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -553,6 +605,7 @@ const RELEASE_STEPS = {
   '2026-12-24e-avisos': CORNER_GUIDE,
   '2026-12-24f-orcamentos': QUOTES_GUIDE,
   '2026-12-24g-mudanca-futura': FUTURE_GUIDE,
+  '2026-12-24h-novidades': CONTRACT_AND_PDF,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -3,7 +3,7 @@
 class Rotta::Calendar::AudioText
   KEY = 'rotta_transcript'.freeze
   # Before its file arrives, a voice note is only this text.
-  PLACEHOLDER = /\A\s*\[(?:audio|áudio|ptt|voice)(?:message)?\]\s*\z/i
+  PLACEHOLDER = /\A\s*(?:\[(?:audio|áudio|ptt|voice)(?:message)?\]|📁\s*audiomessage)\s*\z/i
   # Voice notes transcribed at the same time.
   TOGETHER = 4
 

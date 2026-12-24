@@ -1,5 +1,6 @@
 import {
   changeLines,
+  chosenAmount,
   parseBRL,
   parseChange,
   profileAmount,
@@ -15,6 +16,57 @@ const quote = (code, value, extra = {}) => ({
   cubage: 10.4,
   items: [{ name: 'Sofá', quantity: 1 }],
   ...extra,
+});
+
+describe('chosenAmount', () => {
+  const timeline = quoteTimeline([
+    quote('B', 9900, { previous_code: 'A', at: '2026-12-20T15:00:00Z' }),
+    quote('A', 9230.88, { transport_only: 8630.88 }),
+  ]);
+
+  it('is the contract, even without services and in an old quote', () => {
+    expect(
+      chosenAmount(timeline, { typed: 'R$ 8.630,88', contract: 8630.88 })
+    ).toMatchObject({
+      kind: 'contract',
+      title: 'Valor contratado',
+      value: 8630.88,
+      code: 'A',
+      price: 8630.88,
+      detail: 'Só o transporte, sem os serviços',
+      outdated: null,
+    });
+  });
+
+  it('forgives the cents of the parcels', () => {
+    expect(chosenAmount(timeline, { contract: 8630.86 }).code).toBe('A');
+  });
+
+  it('warns when the profile shows another amount than the contract', () => {
+    expect(
+      chosenAmount(timeline, { typed: 'R$ 9.900,00', contract: 8630.88 })
+    ).toMatchObject({ value: 8630.88, code: 'A', outdated: 9900 });
+  });
+
+  it('is the amount of the profile while nothing is signed', () => {
+    expect(chosenAmount(timeline, { typed: '9.230,88' })).toMatchObject({
+      kind: 'profile',
+      detail: 'Com os serviços',
+      code: 'A',
+    });
+    expect(
+      chosenAmount(timeline, { typed: '9.900', closed: true })
+    ).toMatchObject({ kind: 'closed', code: 'B' });
+  });
+
+  it('is kept when it was agreed outside the quotes', () => {
+    expect(chosenAmount(timeline, { typed: '8.000' })).toMatchObject({
+      value: 8000,
+      code: null,
+      from: null,
+    });
+    expect(chosenAmount(timeline, { typed: '' })).toBeNull();
+  });
 });
 
 describe('rottaQuoteHistory', () => {

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useMessageFormatter } from 'shared/composables/useMessageFormatter';
 import { useExpandableContent } from 'shared/composables/useExpandableContent';
+import { mediaPlaceholder } from 'dashboard/components-next/message/helpers/messageContent';
 
 const props = defineProps({
   author: {
@@ -38,7 +39,7 @@ const messageContent = computed(() => {
   // We perform search on either content, email subject, or transcribed text
   // (voice-note attachments)
   if (props.message.content) {
-    return props.message.content;
+    return mediaPlaceholder(props.message.content) || props.message.content;
   }
 
   const { email = {} } = props.message.contentAttributes || {};

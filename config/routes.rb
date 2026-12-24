@@ -71,6 +71,7 @@ Rails.application.routes.draw do
           post 'rotta_calendar/moves/:id/request', to: 'rotta_calendar#answer'
           post 'rotta_calendar/moves/:id/read', to: 'rotta_calendar#read'
           get 'rotta_calendar/moves/:id/read', to: 'rotta_calendar#reading'
+          get 'rotta_news/readers', to: 'rotta_news#readers'
           get 'rotta_reports', to: 'rotta_reports#index'
           post 'rotta_reports', to: 'rotta_reports#create'
           get 'rotta_reports/unseen', to: 'rotta_reports#unseen'

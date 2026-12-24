@@ -65,7 +65,7 @@ class Rotta::Calendar::DateWatch
   # quote of a voice note or photo is its raw data.
   REPLY = /\A(?<quote>.*?)\n-{3,}\s*\*\*Reply:\*\*\s*(?<answer>.+)\z/m
   RAW_MEDIA = /\{.*"(?:URL|directPath|mediaKey)".*/m
-  PLACEHOLDER = /\A\[(?:audio|voice|image|document|file|video|sticker|ptt)[^\]]*\]\z/i
+  PLACEHOLDER = /\A(?:\[(?:audio|voice|image|document|file|video|sticker|ptt)[^\]]*\]|📁\s*[a-z]+message)\z/i
 
   class << self
     def follows?(conversation)

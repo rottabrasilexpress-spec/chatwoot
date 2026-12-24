@@ -9,8 +9,10 @@ import {
 } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
+  isDeveloper,
   LAST_RELEASE,
   NEWS_KEY,
   pendingReleases,
@@ -25,7 +27,10 @@ import { stepsOf } from './release';
 import '../RottaPayments/tokens.css';
 
 // The tour of an update, over any screen of the chat. It goes page by page,
-// points at each thing and only leaves after the last step.
+// points at each thing and only leaves after the last step. Shown again from
+// "Novidades" (`replay`), it can be closed at any time.
+const props = defineProps({ replay: { type: String, default: '' } });
+const emit = defineEmits(['done']);
 const START_MS = 1200;
 const FIND_MS = 200;
 // Then the step goes on without pointing at anything.
@@ -42,12 +47,18 @@ const ARROWS = {
 const route = useRoute();
 const router = useRouter();
 const { uiSettings, updateUISettings } = useUISettings();
+const currentUser = useMapGetter('getCurrentUser');
+const canLeave = computed(
+  () => Boolean(props.replay) || isDeveloper(currentUser.value)
+);
 
 // Chosen once: finishing must not change what is on the screen.
-const releases = pendingReleases(uiSettings.value);
+const releases = props.replay
+  ? [props.replay]
+  : pendingReleases(uiSettings.value);
 const steps = stepsOf(releases);
 const total = steps.length;
-const index = ref(savedStep(releases[0], total));
+const index = ref(props.replay ? 0 : savedStep(releases[0], total));
 const step = computed(() => steps[index.value]);
 const isLast = computed(() => index.value === total - 1);
 const shown = ref(false);
@@ -114,9 +125,12 @@ const enter = async () => {
   started = performance.now();
   const { value: current } = step;
   clearTimeout(readTimer);
-  readTimer = setTimeout(() => {
-    canGo.value = true;
-  }, readMs.value);
+  readTimer = setTimeout(
+    () => {
+      canGo.value = true;
+    },
+    canLeave.value ? 0 : readMs.value
+  );
   if (current.route && route.name !== current.route.name) {
     cameFrom = cameFrom || route.fullPath;
     await router.push({
@@ -136,9 +150,12 @@ const enter = async () => {
 };
 const finish = async () => {
   shown.value = false;
-  remember(STEP_KEY, null);
-  updateUISettings({ [NEWS_KEY]: LAST_RELEASE });
+  if (!props.replay) {
+    remember(STEP_KEY, null);
+    updateUISettings({ [NEWS_KEY]: LAST_RELEASE });
+  }
   if (cameFrom && route.fullPath !== cameFrom) router.push(cameFrom);
+  emit('done');
 };
 const next = () => {
   if (!canGo.value) return;
@@ -149,7 +166,7 @@ const back = () => {
   if (index.value) index.value -= 1;
 };
 watch(index, value => {
-  saveStep(releases[0], value);
+  if (!props.replay) saveStep(releases[0], value);
   enter();
 });
 
@@ -168,8 +185,10 @@ const onKey = event => {
     // The focused button answers by itself.
     if (card.value.contains(document.activeElement)) return;
     event.preventDefault();
-  } else if (event.key === 'Escape') event.preventDefault();
-  else return;
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    if (canLeave.value) finish();
+  } else return;
   event.stopPropagation();
 };
 
@@ -229,6 +248,14 @@ onBeforeUnmount(() => {
         <p class="news__count">
           <Icon v-if="step.icon" :icon="step.icon" />
           {{ total > 1 ? `Passo ${index + 1} de ${total}` : 'O que mudou' }}
+          <button
+            v-if="canLeave && !isLast"
+            type="button"
+            class="news__leave"
+            @click="finish"
+          >
+            {{ replay ? 'Fechar' : 'Marcar como já vi' }}
+          </button>
         </p>
         <div aria-live="polite">
           <h2 id="news-title">{{ step.title }}</h2>
@@ -380,9 +407,31 @@ onBeforeUnmount(() => {
   color: var(--f-accent);
 }
 
-.news__count > :first-child {
+.news__count > :first-child:not(button) {
   width: 1rem;
   height: 1rem;
+}
+
+.news__leave {
+  min-height: 1.75rem;
+  margin: -0.375rem -0.375rem -0.375rem auto;
+  padding: 0 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--f-ink-2);
+  background: var(--f-field);
+  border: 0;
+  border-radius: 999px;
+}
+
+.news__leave:hover {
+  color: var(--f-ink);
+}
+
+@media (pointer: coarse) {
+  .news__leave {
+    min-height: 2.5rem;
+  }
 }
 
 .news__card h2 {

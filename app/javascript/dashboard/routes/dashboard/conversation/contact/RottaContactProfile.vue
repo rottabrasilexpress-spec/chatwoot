@@ -24,6 +24,10 @@ import {
 } from 'dashboard/composables/useProfileDrafts';
 import { splitPickupName } from 'dashboard/helper/rottaPickup';
 import {
+  currentPaymentFreight,
+  paymentView,
+} from 'dashboard/helper/rottaPayments';
+import {
   assemblyPieces,
   assemblyVerdict,
   photoRequestText,
@@ -57,6 +61,21 @@ const paymentSchedule = computed(
     store.getters.getConversationById?.(props.conversationId)?.rotta_pickup ||
     null
 );
+const isClosed = computed(() =>
+  (
+    store.getters.getConversationById?.(props.conversationId)?.labels || []
+  ).some(label => ['clientes-fechados', 'finalizados'].includes(label))
+);
+// What the client signed. An old move already paid says nothing about the
+// quotes of a new one.
+const signedTotal = computed(() => {
+  const view = paymentView(
+    props.contact,
+    currentPaymentFreight(props.contact?.custom_attributes?.rotta_hub?.freights)
+  );
+  if (!view || (!view.next && !isClosed.value)) return null;
+  return view.stages.reduce((sum, stage) => sum + stage.amount, 0) || null;
+});
 const isSaving = ref(false);
 const isFillingWithAi = ref(false);
 const isDirty = ref(false);
@@ -662,6 +681,11 @@ const noteGroups = computed(() => {
         :contact-id="contact?.id"
         :conversation-id="conversationId"
         :amount="form.budget_value"
+        :contract="signedTotal"
+        :closed="isClosed"
+        :client="contact?.name || ''"
+        :origin="form.origin"
+        :destination="form.destination"
         @use="useQuoteAmount"
       />
 

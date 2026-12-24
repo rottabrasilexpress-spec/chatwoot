@@ -3,12 +3,14 @@ import {
   NEWS_KEY,
   RELEASES,
   hasNews,
+  isDeveloper,
   pendingReleases,
   savedStep,
   saveStep,
 } from './newsConfig';
 import { frameOf, placeCard } from './newsTargets';
 import { stepsOf } from './release';
+import { dayName, KINDS, RELEASE_INFO } from './releaseInfo';
 
 const view = { width: 1440, height: 900 };
 const card = { width: 380, height: 240 };
@@ -81,5 +83,30 @@ describe('RottaNews', () => {
       expect(Boolean(body || list?.length)).toBe(true);
       expect(Boolean(target || icon)).toBe(true);
     });
+  });
+});
+
+describe('Novidades', () => {
+  it('has a line and steps for every update', () => {
+    RELEASES.forEach(id => {
+      const info = RELEASE_INFO[id];
+      expect(Object.keys(KINDS)).toContain(info?.kind);
+      expect(info.title.length).toBeLessThan(45);
+      expect(info.text).toMatch(/\.$/);
+      expect(stepsOf([id]).length).toBeGreaterThan(0);
+    });
+  });
+
+  it('names the days the way people say them', () => {
+    const now = new Date('2026-12-25T01:30:00Z');
+    expect(dayName('2026-12-24h-novidades', now)).toBe('Hoje, 24 de dezembro');
+    expect(dayName('2026-12-23-calendario', now)).toBe('Ontem, 23 de dezembro');
+    expect(dayName('2026-12-20-x', now)).toBe('20 de dezembro');
+  });
+
+  it('lets only the developer say it was already seen', () => {
+    expect(isDeveloper({ id: 1 })).toBe(true);
+    expect(isDeveloper({ id: 2 })).toBe(false);
+    expect(isDeveloper(undefined)).toBe(false);
   });
 });

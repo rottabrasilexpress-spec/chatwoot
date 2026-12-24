@@ -11,6 +11,7 @@ import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { parseAPIErrorResponse } from 'dashboard/store/utils/api';
 import { inlineFinanceSignature } from 'dashboard/helper/rottaFinanceSignature';
+import { getMessageDisplayContent } from '../helpers/messageContent';
 
 import MessageFormatter from 'shared/helpers/MessageFormatter.js';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -179,7 +180,11 @@ const metaSpace = computed(() => {
 const replyToPreview = computed(() => {
   if (!inReplyTo.value) return '';
 
-  const { content, attachments } = inReplyTo.value;
+  const { attachments } = inReplyTo.value;
+  const content = getMessageDisplayContent(
+    inReplyTo.value.content || '',
+    attachments
+  );
 
   if (content)
     return new MessageFormatter(inlineFinanceSignature(content))

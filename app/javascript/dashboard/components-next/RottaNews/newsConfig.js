@@ -4,9 +4,10 @@
 // For each update:
 //   1. add its id here, always starting with the date: they are read in order;
 //   2. add its steps to release.js under the same id;
-//   3. take out the ones everybody has already finished.
-// Who missed two updates sees both. Nothing else is downloaded once the person
-// has finished: the steps are only loaded while there is something new.
+//   3. add its line to releaseInfo.js, for the list of "Novidades".
+// They stay here after everybody has finished: "Novidades", at the end of the
+// menu, keeps them all. Who missed two updates sees both. The steps are only
+// loaded while there is something new or when the person opens the list.
 export const RELEASES = [
   '2026-12-23-calendario',
   '2026-12-24-ajustes',
@@ -17,10 +18,16 @@ export const RELEASES = [
   '2026-12-24e-avisos',
   '2026-12-24f-orcamentos',
   '2026-12-24g-mudanca-futura',
+  '2026-12-24h-novidades',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';
 export const STEP_KEY = 'rotta_news_step';
+
+// Kelvin builds the chat with us and already knows what changed: only he can
+// say "já vi". Everybody else goes through every step once.
+const DEVELOPER_ID = 1;
+export const isDeveloper = user => user?.id === DEVELOPER_ID;
 
 const read = key => {
   try {

@@ -17,6 +17,9 @@ module RottaHub
     TITLE = 'ORÇAMENTO FINAL - ROTTA BRASIL EXPRESS'.freeze
     PRICE_LINE = /Valor:\*?\s*✅?\s*\*?\s*#{AMOUNT.source}/
     ITEM_LINE = /^\s*•\s*\[(\d{1,4})\]\s*(\S.*?)\s*$/
+    # A message with the route and the list is the whole quote: the PDF of that
+    # quote is made from it, word for word what the client received.
+    WHOLE = /ORIGEM.*INVENT[ÁA]RIO/m
 
     def initialize(contact)
       @contact = contact
@@ -56,7 +59,7 @@ module RottaHub
         next unless row['has_text'] || message
 
         row.except('status', 'has_text', 'updated_at').merge(
-          'at' => time_of(row).iso8601, 'message_id' => message&.first, 'conversation_id' => message&.last
+          'at' => time_of(row).iso8601, 'message_id' => message&.first, 'conversation_id' => message&.second, 'text' => message&.third
         )
       end
       quotes = with_pasted(quotes)
@@ -86,7 +89,7 @@ module RottaHub
 
         { 'code' => "msg-#{id}", 'kind' => 'pasted', 'at' => sent_at.iso8601, 'value' => prices.first, 'transport_only' => prices.last,
           'items' => text.scan(ITEM_LINE).map { |quantity, name| { 'name' => name, 'quantity' => quantity.to_i } },
-          'message_id' => id, 'conversation_id' => numbers[conversation_id] }
+          'message_id' => id, 'conversation_id' => numbers[conversation_id], 'text' => whole(content) }
       end
     end
 
@@ -106,7 +109,7 @@ module RottaHub
       nil
     end
 
-    # { code => [message id, conversation number] }
+    # { code => [message id, conversation number, text] }
     def messages_of(sent)
       return {} if sent.empty?
 
@@ -117,7 +120,7 @@ module RottaHub
         near = candidates.select { |(_, _, sent_at, _)| sent_at.between?(at - BEFORE, at + AFTER) }
         message = near.select { |(_, _, _, text)| amounts(text).include?(cents(row['value'])) }
                       .min_by { |(_, _, sent_at, _)| (sent_at - at).abs }
-        found[row['code']] = [message[0], numbers[message[1]]] if message
+        found[row['code']] = [message[0], numbers[message[1]], whole(message[3])] if message
       end
     end
 
@@ -129,6 +132,10 @@ module RottaHub
 
     def amounts(text)
       plain(text).scan(AMOUNT).map { |whole, decimals| amount(whole, decimals) }
+    end
+
+    def whole(content)
+      content if content.to_s.match?(WHOLE)
     end
 
     # "R$ 5.151,17" often comes with a space that does not break the line, and

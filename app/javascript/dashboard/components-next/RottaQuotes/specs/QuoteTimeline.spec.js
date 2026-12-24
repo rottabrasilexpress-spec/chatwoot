@@ -9,6 +9,15 @@ vi.mock('dashboard/composables', () => ({ useAlert: vi.fn() }));
 vi.mock('dashboard/composables/store', () => ({
   useStore: () => ({ getters: { getCurrentAccountId: 1 } }),
 }));
+vi.mock('../QuotePdfWindow.vue', () => ({
+  __esModule: true,
+  default: {
+    name: 'QuotePdfWindow',
+    props: ['sheet', 'title'],
+    emits: ['attach', 'close'],
+    template: '<div />',
+  },
+}));
 vi.mock('dashboard/api/rottaHub', () => ({
   default: { quoteHistory: vi.fn() },
 }));
@@ -64,7 +73,9 @@ describe('QuoteTimeline', () => {
 
   it('asks before replacing the amount of the profile', async () => {
     const { wrapper } = await open({ amount: 'R$ 7.700,00' });
-    expect(wrapper.text()).toContain('valor que não está em');
+    expect(wrapper.find('.qt__chosen').text()).toContain(
+      'não está em nenhum orçamento'
+    );
     await button(wrapper, 'Usar').trigger('click');
     expect(wrapper.emitted('use')).toBeUndefined();
     expect(wrapper.find('[role="alertdialog"]').text()).toContain(
@@ -80,6 +91,65 @@ describe('QuoteTimeline', () => {
   it('marks the amount the profile already has', async () => {
     const { wrapper } = await open({ amount: 'R$ 5.600,00' });
     expect(wrapper.find('.qt__current').text()).toBe('No perfil');
+  });
+
+  it('puts the contracted amount first, large and never hidden', async () => {
+    const { wrapper } = await open(
+      { amount: 'R$ 3.400,00', contract: 3400 },
+      {
+        quotes: [
+          ...quotes.slice(0, 2),
+          quote('A', 4000, { transport_only: 3400 }),
+        ],
+        pending: null,
+      }
+    );
+    expect(wrapper.find('.qt__chosen-title').text()).toBe('Valor contratado');
+    expect(wrapper.find('.qt__chosen-money').text()).toBe('R$ 3.400,00');
+    expect(wrapper.find('.qt__chosen').text()).toContain('sem os serviços');
+    const rows = wrapper.findAll('li.qt__row');
+    expect(rows).toHaveLength(3);
+    expect(rows[2].classes()).toContain('is-chosen');
+    expect(rows[2].find('.qt__money').text()).toBe('R$ 3.400,00');
+    expect(wrapper.findAll('.qt__price.is-main')).toHaveLength(0);
+    expect(wrapper.findAll('.qt__current')).toHaveLength(1);
+    expect(wrapper.find('.qt__current').text()).toBe('Contratado');
+  });
+
+  it('remembers the contract before the profile is changed', async () => {
+    const { wrapper } = await open({ amount: 'R$ 5.000,00', contract: 5000 });
+    await button(wrapper, 'Usar').trigger('click');
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain(
+      'O contrato assinado é de R$ 5.000,00'
+    );
+  });
+
+  it('puts the PDF in the field of the open conversation', async () => {
+    const { wrapper, showConversation } = await open({
+      client: 'Marina Teste',
+      origin: 'Santos - SP',
+      destination: 'Vitória - ES',
+    });
+    await button(wrapper, 'PDF').trigger('click');
+    await flushPromises();
+    await vi.dynamicImportSettled();
+    const sheet = wrapper.findComponent({ name: 'QuotePdfWindow' });
+    expect(sheet.props('sheet').data.options[0].value).toBe(5600);
+
+    const asked = [];
+    const field = request => {
+      asked.push([request.conversationId, request.file]);
+      request.state = 'attached';
+    };
+    emitter.on('attachToReply', field);
+    sheet.vm.$emit('attach', 'arquivo');
+    await flushPromises();
+    emitter.off('attachToReply', field);
+    expect(asked).toEqual([[5, 'arquivo']]);
+    expect(showConversation).toHaveBeenCalled();
+    expect(wrapper.findComponent({ name: 'QuotePdfWindow' }).exists()).toBe(
+      false
+    );
   });
 
   it('goes to the message and gets the window out of the way', async () => {

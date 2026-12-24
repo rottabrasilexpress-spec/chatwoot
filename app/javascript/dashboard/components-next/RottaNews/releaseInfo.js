@@ -1,0 +1,93 @@
+// How each update appears in "Novidades": one line each, in the words of who
+// uses the chat. The steps come from release.js, under the same id.
+export const KINDS = {
+  new: { name: 'Novo', plural: 'Novos', icon: 'i-lucide-sparkles' },
+  better: {
+    name: 'Melhorou',
+    plural: 'Melhorias',
+    icon: 'i-lucide-trending-up',
+  },
+  fix: { name: 'Conserto', plural: 'Consertos', icon: 'i-lucide-wrench' },
+};
+
+export const RELEASE_INFO = {
+  '2026-12-23-calendario': {
+    kind: 'new',
+    icon: 'i-lucide-calendar-days',
+    title: 'Calendário de coletas e entregas',
+    text: 'Todas as viagens por mês, com os feriados e a equipe que falta contratar.',
+  },
+  '2026-12-24-ajustes': {
+    kind: 'fix',
+    icon: 'i-lucide-calendar-check',
+    title: 'Calendário e Financeiro mais certos',
+    text: 'O X aparece só em frete entregue, e o comprovante conta uma vez só.',
+  },
+  '2026-12-24-relatos': {
+    kind: 'new',
+    icon: 'i-lucide-bug',
+    title: 'Relatar problema',
+    text: 'Avise com foto ou vídeo e acompanhe a resposta no mesmo lugar.',
+  },
+  '2026-12-24-vencimento': {
+    kind: 'better',
+    icon: 'i-lucide-wallet',
+    title: 'Financeiro com a data certa',
+    text: 'O vencimento das parcelas acompanha a data do Calendário.',
+  },
+  '2026-12-24-voz-da-isabela': {
+    kind: 'better',
+    icon: 'i-lucide-messages-square',
+    title: 'Isabela com menos frase pronta',
+    text: 'Uma mensagem nova depois do orçamento e respostas mais naturais.',
+  },
+  '2026-12-24b-alerta': {
+    kind: 'better',
+    icon: 'i-lucide-shield-check',
+    title: 'O alerta de contradição erra menos',
+    text: 'Vale o que o cliente disse por último, e nota interna não conta.',
+  },
+  '2026-12-24e-avisos': {
+    kind: 'new',
+    icon: 'i-lucide-signature',
+    title: 'Finalizar a mudança e cobrar assinatura',
+    text: 'Dois avisos no canto da tela, cada um resolvido com um clique.',
+  },
+  '2026-12-24f-orcamentos': {
+    kind: 'new',
+    icon: 'i-lucide-history',
+    title: 'Todos os orçamentos no perfil',
+    text: 'O que foi enviado, quando, e o que mudou de um para o outro.',
+  },
+  '2026-12-24g-mudanca-futura': {
+    kind: 'new',
+    icon: 'i-lucide-calendar-clock',
+    title: 'Mudança futura',
+    text: 'Quem só vai mudar daqui a meses é chamado na hora certa.',
+  },
+  '2026-12-24h-novidades': {
+    kind: 'new',
+    icon: 'i-lucide-gift',
+    title: 'Valor contratado, PDF e Novidades',
+    text: 'O valor que vale em destaque e o PDF de cada orçamento.',
+  },
+};
+
+const DAY = 86400000;
+const TIME_ZONE = 'America/Sao_Paulo';
+export const dayOf = id => id.slice(0, 10);
+const todayIs = now =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE }).format(now);
+export const daysAgo = (id, now = new Date()) =>
+  Math.round((Date.parse(todayIs(now)) - Date.parse(dayOf(id))) / DAY);
+
+// "Hoje, 24 de dezembro", "Ontem, 23 de dezembro", "20 de dezembro".
+export const dayName = (id, now = new Date()) => {
+  const day = new Intl.DateTimeFormat('pt-BR', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+  }).format(new Date(`${dayOf(id)}T12:00:00Z`));
+  const near = ['Hoje', 'Ontem'][daysAgo(id, now)];
+  return near ? `${near}, ${day}` : day;
+};

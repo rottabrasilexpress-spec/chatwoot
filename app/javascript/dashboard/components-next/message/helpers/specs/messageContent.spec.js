@@ -16,6 +16,39 @@ describe('messageContent', () => {
     );
   });
 
+  it('never shows the provider name of a media next to it', () => {
+    [
+      '📁 audiomessage',
+      '[AudioMessage]',
+      '📁 videomessage',
+      '[VideoMessage]',
+      '[ImageMessage]',
+      '📁 stickermessage',
+      '📁 documentmessage',
+      '[DocumentMessage]',
+      '[arquivo]',
+    ].forEach(token =>
+      expect(getMessageDisplayContent(token, [{ fileType: 'file' }])).toBe('')
+    );
+  });
+
+  it('names the media in plain words while its file is missing', () => {
+    expect(getMessageDisplayContent('📁 audiomessage')).toBe('🎤 Áudio');
+    expect(getMessageDisplayContent('[VideoMessage]')).toBe('🎬 Vídeo');
+    expect(getMessageDisplayContent('[LocationMessage]')).toBe(
+      '📍 Localização'
+    );
+    expect(getMessageDisplayContent('[LiveLocationMessage]')).toBe(
+      '📍 Localização'
+    );
+  });
+
+  it('leaves what a person wrote alone', () => {
+    ['📁 contrato assinado', '[urgente]', 'audiomessage', '📁'].forEach(text =>
+      expect(getMessageDisplayContent(text, [{ fileType: 'file' }])).toBe(text)
+    );
+  });
+
   it('preserves a caption that contains a media token', () => {
     expect(
       getMessageDisplayContent('[image] veja a foto', [{ file_type: 'image' }])

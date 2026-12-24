@@ -4,6 +4,11 @@ class Rotta::AutomaticLabels::Processor
                      orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
   CAIO_LABEL = 'caio-atencao'.freeze
+  # Reasons a new value answers. The calculator takes Caio Atenção off when it
+  # sends a discount or adjustment card, unless the reason is another one (a
+  # document, a complaint...): "Preparar saída da Caio Atenção" in n8n.
+  PRICE_REASONS = %w[negociacao duvida_comercial interesse revisao_orcamento quer_fechar quer_fechar_com_empecilho
+                     aceite sem_resposta retorno_arquivado audio ia].freeze
   # How long a question asked after the quote may wait before Caio is called.
   UNANSWERED_MINUTES = 30
   # The assistant may answer an audio in several messages: wait for all of them.
@@ -238,7 +243,7 @@ class Rotta::AutomaticLabels::Processor
 
   def apply_caio_attention
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_attention")
-    return record('caio_attention', 'no_op', nil, 'reason' => 'already_applied') if caio_label_present?
+    return note_document if caio_label_present?
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).call
     if outcome.apply?
@@ -247,6 +252,28 @@ class Rotta::AutomaticLabels::Processor
       record('caio_attention', 'skipped', nil, outcome.log_metadata)
       schedule_unanswered_check if outcome.wait_for_reply
     end
+  end
+
+  # The client was here because of the price and now sent a document: the
+  # document becomes the reason, or the discount card would take the label off
+  # with nobody having seen it.
+  def note_document
+    current = (@conversation.additional_attributes || {})['rotta_caio_attention'].to_h['category']
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).document_outcome if current.blank? || PRICE_REASONS.include?(current)
+    return record('caio_attention', 'no_op', nil, 'reason' => 'already_applied') unless outcome&.apply?
+
+    noted = @conversation.with_lock do
+      @conversation.reload
+      next false unless caio_label_present?
+
+      attributes = (@conversation.additional_attributes || {}).deep_dup
+      attributes['rotta_caio_attention'] = outcome.to_attributes(@message)
+      @conversation.update!(additional_attributes: attributes)
+      record('caio_attention', 'no_op', nil, outcome.log_metadata.merge('reason' => 'documento_anotado'))
+      true
+    end
+    # The label left in the meantime: the document calls Caio again.
+    apply_caio_outcome(outcome, 'caio_attention') unless noted
   end
 
   # Adds Caio Atenção and keeps why on the conversation, for the side panel.

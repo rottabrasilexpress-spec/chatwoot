@@ -34,7 +34,7 @@ class Rotta::AutomaticLabels::CaioDecision
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
   # decision waits for that answer instead of paying for a second transcription.
-  AUDIO_PLACEHOLDER = /\A\s*\[(?:audio|áudio)(?:message)?\]\s*\z/i
+  AUDIO_PLACEHOLDER = /\A\s*(?:\[(?:audio|áudio)(?:message)?\]|📁\s*audiomessage)\s*\z/i
   AUDIO_PENDING = 'audio_aguardando_resposta_da_ia'.freeze
   REVISION = 'reajuste_com_a_ia'.freeze
   # A pre-quote and a recalculation belong to Kelvin (the assistant and the
@@ -130,6 +130,15 @@ class Rotta::AutomaticLabels::CaioDecision
     Outcome.new(apply: true, category: 'sem_resposta', reason: Rules::CATEGORIES['sem_resposta'],
                 detail: "Sem resposta há #{minutes} minutos", source: 'tempo', confidence: 1.0,
                 phase: phase, excerpt: excerpt)
+  end
+
+  # A document that arrives while the conversation is already in Caio Atenção:
+  # nothing to apply, but the reason has to say there is a document waiting.
+  def document_outcome
+    return unless client_message? && (attachments_of('file') + attachments_of('image')).any?
+
+    @analysis = Rules.analyze(text)
+    attachment_outcome(detect_phase)
   end
 
   # Judges a voice note by how the assistant answered it.
