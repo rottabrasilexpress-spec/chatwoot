@@ -243,7 +243,7 @@ class Rotta::AutomaticLabels::Processor
 
   def apply_caio_attention
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_attention")
-    return note_document if caio_label_present?
+    return note_waiting if caio_label_present?
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).call
     if outcome.apply?
@@ -254,12 +254,12 @@ class Rotta::AutomaticLabels::Processor
     end
   end
 
-  # The client was here because of the price and now sent a document: the
-  # document becomes the reason, or the discount card would take the label off
-  # with nobody having seen it.
-  def note_document
+  # The client was here because of the price and now sent a document, asked for
+  # a person or complained: that becomes the reason, or the discount card would
+  # take the label off with nobody having seen it.
+  def note_waiting
     current = (@conversation.additional_attributes || {})['rotta_caio_attention'].to_h['category']
-    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).document_outcome if current.blank? || PRICE_REASONS.include?(current)
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).waiting_outcome if current.blank? || PRICE_REASONS.include?(current)
     return record('caio_attention', 'no_op', nil, 'reason' => 'already_applied') unless outcome&.apply?
 
     noted = @conversation.with_lock do
@@ -269,10 +269,10 @@ class Rotta::AutomaticLabels::Processor
       attributes = (@conversation.additional_attributes || {}).deep_dup
       attributes['rotta_caio_attention'] = outcome.to_attributes(@message)
       @conversation.update!(additional_attributes: attributes)
-      record('caio_attention', 'no_op', nil, outcome.log_metadata.merge('reason' => 'documento_anotado'))
+      record('caio_attention', 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_anotado'))
       true
     end
-    # The label left in the meantime: the document calls Caio again.
+    # The label left in the meantime: this calls Caio again.
     apply_caio_outcome(outcome, 'caio_attention') unless noted
   end
 

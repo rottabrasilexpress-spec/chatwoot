@@ -595,6 +595,23 @@ const CONTRACT_AND_PDF = [
   },
 ];
 
+const ATTENTION_AND_PDF = [
+  {
+    icon: 'i-lucide-wrench',
+    title: 'Mais dois ajustes',
+    list: [
+      [
+        'i-lucide-tag',
+        'Caio Atenção também fica quando o cliente pede para falar com uma pessoa ou faz uma reclamação, mesmo depois da resposta do desconto',
+      ],
+      [
+        'i-lucide-file-text',
+        'O PDF do orçamento que o cliente contratou não mostra mais o aviso de vencido',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -606,6 +623,7 @@ const RELEASE_STEPS = {
   '2026-12-24f-orcamentos': QUOTES_GUIDE,
   '2026-12-24g-mudanca-futura': FUTURE_GUIDE,
   '2026-12-24h-novidades': CONTRACT_AND_PDF,
+  '2026-12-24i-atencao': ATTENTION_AND_PDF,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

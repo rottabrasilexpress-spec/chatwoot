@@ -152,6 +152,27 @@ describe('QuoteTimeline', () => {
     );
   });
 
+  it('never calls the contracted quote expired', async () => {
+    const { wrapper } = await open({
+      contract: 4000,
+      client: 'Marina Teste',
+      origin: 'Santos/SP',
+      destination: 'Vitória/ES',
+    });
+    const expiredOf = async amount => {
+      const row = wrapper
+        .findAll('li.qt__row')
+        .find(item => item.text().includes(amount));
+      await button(row, 'PDF').trigger('click');
+      await vi.dynamicImportSettled();
+      await flushPromises();
+      return wrapper.findComponent({ name: 'QuotePdfWindow' }).props('sheet')
+        .expiredAt;
+    };
+    expect(await expiredOf('4.000,00')).toBeNull();
+    expect(await expiredOf('5.600,00')).toBeInstanceOf(Date);
+  });
+
   it('goes to the message and gets the window out of the way', async () => {
     const seen = vi.fn();
     emitter.on('SCROLL_TO_MESSAGE', seen);

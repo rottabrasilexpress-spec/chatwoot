@@ -31,6 +31,7 @@ class Rotta::AutomaticLabels::CaioDecision
   CLOSED_EXIT = /\b(?:desist\w*|devolv\w*|devoluc\w*|estorn\w*|reembols\w*|ressarc\w*|(?:sinal|dinheiro|valor)\ de\ volta|
                     nao\ (?:vou|vamos|iremos|vai|quero|queremos)\ mais\ (?:me\ |nos\ )?(?:mudar|viajar|fazer|levar|ir))\b/x
   CLOSED_EXIT_MIN_CONFIDENCE = 0.6
+  SERIOUS_COMPLAINT = /\b(?:reclama\w*|descaso|pessim[oa]|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui)\b/x
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
   # decision waits for that answer instead of paying for a second transcription.
@@ -132,13 +133,27 @@ class Rotta::AutomaticLabels::CaioDecision
                 phase: phase, excerpt: excerpt)
   end
 
-  # A document that arrives while the conversation is already in Caio Atenção:
-  # nothing to apply, but the reason has to say there is a document waiting.
-  def document_outcome
-    return unless client_message? && (attachments_of('file') + attachments_of('image')).any?
+  # What arrives while the conversation is already in Caio Atenção because of
+  # the price, and the answer about the price does not settle: a document, a
+  # request for a person, a serious complaint, a closed client giving up or
+  # moving the date. "Alguma novidade?" is the client waiting for that very
+  # answer, so it changes nothing.
+  def waiting_outcome
+    return unless client_message?
 
     @analysis = Rules.analyze(text)
-    attachment_outcome(detect_phase)
+    return if @analysis.auto_reply
+
+    phase = detect_phase
+    media = (attachments_of('file') + attachments_of('image')).any?
+    document = attachment_outcome(phase) if media
+    return document if document&.apply?
+
+    closed = closed_waiting_outcome(phase) if phase == 'closed'
+    return closed if closed&.apply?
+    return applied('reclamacao', phase) if @analysis.text.length <= LONG_TEXT && @analysis.text.match?(SERIOUS_COMPLAINT)
+
+    applied('pediu_atendente', phase) if asks_for_person?
   end
 
   # Judges a voice note by how the assistant answered it.
@@ -238,6 +253,20 @@ class Rotta::AutomaticLabels::CaioDecision
     return ask_llm(phase, hint: nil) if @analysis.hint && @llm
 
     skip('sem_sinal_de_fechamento', phase, wait: waits_for_reply?(phase))
+  end
+
+  def closed_waiting_outcome(phase)
+    return applied('reclamacao', phase, detail: 'Cliente fechado falou em cancelar') if @analysis.text.match?(CANCEL)
+    return applied('remarcacao', phase) if @analysis.text.match?(Rules::RESCHEDULE)
+
+    closed_exit_outcome(phase) if closed_exit_signal?
+  end
+
+  # "É urgente" asks for speed, and "aguardo o contato do setor" is a wait:
+  # neither asks to talk to somebody else.
+  def asks_for_person?
+    asked = @analysis.text.gsub(/\b(?:com )?(?:urgente|urgencia)\b/, ' ')
+    asked.match?(Rules::HUMAN) && !asked.match?(/\b(?:aguard|esper)\w*/)
   end
 
   def closed_exit_signal?

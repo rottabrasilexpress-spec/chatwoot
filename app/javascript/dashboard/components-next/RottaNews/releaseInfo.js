@@ -71,6 +71,12 @@ export const RELEASE_INFO = {
     title: 'Valor contratado, PDF e Novidades',
     text: 'O valor que vale em destaque e o PDF de cada orçamento.',
   },
+  '2026-12-24i-atencao': {
+    kind: 'fix',
+    icon: 'i-lucide-tag',
+    title: 'Caio Atenção e PDF mais certos',
+    text: 'A etiqueta fica quando o cliente pede uma pessoa ou reclama.',
+  },
 };
 
 const DAY = 86400000;

@@ -154,7 +154,15 @@ const openPdf = entry => {
     origin: props.origin,
     destination: props.destination,
   });
-  if (sheet) pdf.value = { sheet, title: entry.title };
+  // The client already accepted this one: its price does not expire.
+  const accepted =
+    ['contract', 'closed'].includes(chosen.value?.kind) &&
+    chosen.value.code === entry.code;
+  if (sheet)
+    pdf.value = {
+      sheet: accepted ? { ...sheet, expiredAt: null } : sheet,
+      title: entry.title,
+    };
   else
     useAlert(
       'Não consegui montar o PDF com o valor deste orçamento. Use a página PDF do menu.'
