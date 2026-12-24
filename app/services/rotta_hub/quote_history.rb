@@ -79,7 +79,8 @@ module RottaHub
       messages = Message.where(account_id: @contact.account_id, conversation_id: numbers.keys, message_type: :outgoing, private: false)
                         .where.not(status: :failed).where('content LIKE ?', "%#{TITLE}%")
                         .order(created_at: :desc).limit(30).pluck(:id, :conversation_id, :created_at, :content)
-      messages.reject { |(id, *)| known.include?(id) }.filter_map do |(id, conversation_id, sent_at, text)|
+      messages.reject { |(id, *)| known.include?(id) }.filter_map do |(id, conversation_id, sent_at, content)|
+        text = plain(content)
         prices = text.scan(PRICE_LINE).map { |whole, decimals| amount(whole, decimals) / 100.0 }
         next if prices.empty?
 
@@ -127,7 +128,13 @@ module RottaHub
     end
 
     def amounts(text)
-      text.to_s.scan(AMOUNT).map { |whole, decimals| amount(whole, decimals) }
+      plain(text).scan(AMOUNT).map { |whole, decimals| amount(whole, decimals) }
+    end
+
+    # "R$ 5.151,17" often comes with a space that does not break the line, and
+    # \s does not match it.
+    def plain(text)
+      text.to_s.tr("\u00A0\u202F", ' ')
     end
 
     def amount(whole, decimals)
