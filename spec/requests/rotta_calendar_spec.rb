@@ -158,6 +158,14 @@ RSpec.describe 'Rotta calendar' do
       expect(call(:get, "#{base}/alerts")['finish']).to be_empty
     end
 
+    it 'does not go after the signature of a finished client' do
+      hub!(paid: 3)
+      call(:patch, "#{move_url}/done", kind: 'delivery', done: true)
+      expect(call(:get, "#{base}/alerts")['signatures'].size).to eq(1)
+      call(:patch, "#{move_url}/finish", finished: true)
+      expect(call(:get, "#{base}/alerts")['signatures']).to be_empty
+    end
+
     it 'tells the client did not sign, and keeps quiet for who asks' do
       hub!(paid: 1)
       row = call(:get, "#{base}/alerts")['signatures'].sole

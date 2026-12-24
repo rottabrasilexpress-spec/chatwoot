@@ -69,7 +69,7 @@ const documentCheck = ({ finish, signing }, key, now) => {
       key,
       tone: 'warn',
       text: `${name} sem a assinatura do cliente`,
-      detail: signingWhen(open, now).text,
+      detail: `${signingWhen(open, now).text}. Depois de finalizar, o chat não pede mais.`,
     };
   const sent = finish[key] && !['missing', 'archived'].includes(finish[key]);
   return {

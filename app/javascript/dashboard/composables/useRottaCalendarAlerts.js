@@ -99,6 +99,14 @@ const drop = (list, row) => {
   };
 };
 
+// A finished client is not asked to sign any more: the row leaves at once.
+const dropSignatures = id => {
+  alerts.value = {
+    ...alerts.value,
+    signatures: alerts.value.signatures.filter(row => row.id !== id),
+  };
+};
+
 export const useRottaCalendarAlerts = accountId => {
   const screen = Symbol('calendar-alerts');
   watch(
@@ -135,8 +143,13 @@ export const useRottaCalendarAlerts = accountId => {
     },
     finishMove: async (row, finished = true) => {
       await api.finish(row.id, finished);
-      if (finished) hold('finish', row);
-      else drop('finish', row);
+      if (finished) {
+        hold('finish', row);
+        dropSignatures(row.id);
+      } else {
+        drop('finish', row);
+        refreshSoon();
+      }
     },
     forget: row => drop('rows', row),
     forgetMove: row => drop('finish', row),

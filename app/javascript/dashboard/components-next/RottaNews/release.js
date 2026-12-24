@@ -373,6 +373,16 @@ const FINISHING = [
   },
 ];
 
+const FINISHED_REST = [
+  {
+    icon: 'i-lucide-signature',
+    title: 'Cliente finalizado sai do aviso de assinatura',
+    body: 'O aviso "Falta o cliente assinar" agora mostra só quem está em Clientes fechados. Quando a mudança vai para Finalizados, o chat não pede mais a assinatura.',
+    after:
+      'Se ainda precisar da assinatura do cliente, peça antes de clicar em Finalizar.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -381,6 +391,7 @@ const RELEASE_STEPS = {
   '2026-12-24-voz-da-isabela': AFTER_QUOTE,
   '2026-12-24b-alerta': BETTER_ALERT,
   '2026-12-24c-finalizar': FINISHING,
+  '2026-12-24d-finalizados': FINISHED_REST,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

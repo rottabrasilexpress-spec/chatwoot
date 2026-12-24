@@ -17,7 +17,10 @@ class Rotta::Calendar::Signatures
 
   # Of the freight a move is about: one line for each document the client has
   # not signed. level: 'fresh' is not asked yet; 'expired' has to be sent again.
+  # A finished move is over for the client: nobody goes after a signature then.
   def self.of(contact, freight, finished: false, now: Time.current)
+    return [] if finished
+
     DOCS.filter_map do |key|
       doc = freight.to_h.dig('docs', key).to_h
       client = Array(doc['signers']).find { |signer| signer['role'] == 'customer' }
@@ -25,7 +28,7 @@ class Rotta::Calendar::Signatures
 
       deadline = time(doc['deadline_at'])
       level = level_of(doc, client, deadline, contact, now)
-      next if level.nil? || (level == 'expired' && (finished || deadline.nil? || deadline < now - EXPIRED_DAYS.days))
+      next if level.nil? || (level == 'expired' && (deadline.nil? || deadline < now - EXPIRED_DAYS.days))
 
       { doc: key, level: level, state: doc['state'], envelope_id: doc['envelope_id'], sent_at: doc['sent_at'], deadline_at: doc['deadline_at'],
         last_on: deadline && last_day(deadline), days: deadline && (last_day(deadline) - day(now)).to_i, driver_signed: driver_signed?(doc), can_remind: doc['can_remind'] == true }.compact

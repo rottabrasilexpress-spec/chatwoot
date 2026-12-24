@@ -94,7 +94,7 @@ describe('finishChecks', () => {
     expect(check(row, 'payment').text).toBe('Falta receber R$ 1.000,00');
     expect(check(row, 'inventory')).toMatchObject({
       tone: 'warn',
-      detail: 'Vence hoje à noite',
+      detail: 'Vence hoje à noite. Depois de finalizar, o chat não pede mais.',
     });
     expect(check(row, 'attention').tone).toBe('warn');
   });
