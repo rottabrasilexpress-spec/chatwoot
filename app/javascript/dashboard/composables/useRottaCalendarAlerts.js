@@ -151,6 +151,9 @@ export const useRottaCalendarAlerts = accountId => {
         refreshSoon();
       }
     },
+    // What was just sent stays on screen for a moment, saying so.
+    keepSignature: row => hold('signatures', row),
+    forgetSignature: row => drop('signatures', row),
     forget: row => drop('rows', row),
     forgetMove: row => drop('finish', row),
     later: async rows => {

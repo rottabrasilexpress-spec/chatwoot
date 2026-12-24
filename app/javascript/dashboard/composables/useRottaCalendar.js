@@ -8,6 +8,8 @@ const REFRESH_MS = 5 * 60 * 1000;
 export const calendarError = error =>
   error?.response?.data?.error ||
   error?.response?.data?.message ||
+  // What a job answered: already in the team's words.
+  (error?.isJob && error.message) ||
   'Não deu para salvar agora. Confira a internet e tente de novo.';
 
 // The moves on the calendar screen. Loads the period on screen with some room

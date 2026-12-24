@@ -19,6 +19,7 @@ import {
   saveStep,
   STEP_KEY,
 } from './newsConfig';
+import NewsDemo from './NewsDemo.vue';
 import { frameOf, placeCard, visible } from './newsTargets';
 import { stepsOf } from './release';
 import '../RottaPayments/tokens.css';
@@ -232,6 +233,7 @@ onBeforeUnmount(() => {
         <div aria-live="polite">
           <h2 id="news-title">{{ step.title }}</h2>
           <p v-if="step.body">{{ step.body }}</p>
+          <NewsDemo v-if="step.demo" v-bind="step.demo" />
           <ul v-if="step.list">
             <li v-for="[icon, text] in step.list" :key="text">
               <span><Icon :icon="icon" /></span>{{ text }}

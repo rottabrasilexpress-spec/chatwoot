@@ -8,10 +8,12 @@ import CalendarAppIcon from 'dashboard/components-next/sidebar/CalendarAppIcon.v
 import FinishNotice from './FinishNotice.vue';
 import NoticeCard from './NoticeCard.vue';
 import SignatureNotice from './SignatureNotice.vue';
+import MessageAPI from 'dashboard/api/inbox/message';
 import api from 'dashboard/api/rottaCalendar';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
 import { useRottaToday } from 'dashboard/composables/useRottaToday';
 import {
   crewKey,
@@ -33,6 +35,7 @@ import {
 } from 'dashboard/helper/rottaCalendar';
 import { draftInConversation } from 'dashboard/helper/conversationDraft';
 import { openHubDoc } from 'dashboard/helper/hubDocWindow';
+import { signingPause, signingText } from 'dashboard/helper/rottaFinish';
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import '../RottaPayments/tokens.css';
 import './calendar.css';
@@ -42,6 +45,10 @@ import './notices.css';
 // finished, the signatures still missing and the people to hire. A date the AI
 // has just moved comes on top. One subject is open at a time.
 const DONE_MS = 7000;
+// Long enough to read what was sent and open the conversation.
+const SENT_MS = 15000;
+// The message written by hand goes out some seconds after it is in the field.
+const WRITTEN_MS = 60000;
 
 const route = useRoute();
 const router = useRouter();
@@ -58,6 +65,9 @@ const {
   finishMove,
   forgetMove,
   quiet,
+  refresh,
+  keepSignature,
+  forgetSignature,
 } = useRottaCalendarAlerts(accountId);
 
 const busy = reactive({});
@@ -163,15 +173,79 @@ const write = async (row, text) => {
   const key = `write-${signKey(row)}`;
   await run(key, async () => {
     const target = { conversationId: row.id, text };
-    if (await draftInConversation({ store, router }, target))
-      await quiet('signatures', row);
+    if (!(await draftInConversation({ store, router }, target))) return;
+    // Out of the way of the message field. The notice only goes away when the
+    // message is really sent.
+    chosen.value = 'none';
+    window.setTimeout(refresh, WRITTEN_MS);
   });
 };
-const remind = row =>
-  run(`remind-${signKey(row)}`, async () => {
+
+// One click: the ClickSign link and the message on WhatsApp, together. With
+// the link out and the message not, only the message is tried again.
+const progress = reactive({});
+const checks = reactive({});
+const checkResend = async row => {
+  const key = signKey(row);
+  if (key in checks) return;
+  checks[key] = null;
+  try {
+    const { data } = await RottaHubAPI.checkResend(
+      row.contact_id,
+      row.envelope_id
+    );
+    checks[key] = data;
+  } catch (error) {
+    checks[key] = { error: calendarError(error) };
+  }
+};
+const sendLink = async row => {
+  if (row.level !== 'expired') {
     await RottaHubAPI.remind(row.contact_id, row.envelope_id);
-    useAlert('Lembrete enviado pela ClickSign.');
+    return null;
+  }
+  return runPaymentJob(() =>
+    RottaHubAPI.resendDocument(row.contact_id, row.envelope_id)
+  );
+};
+const charge = async row => {
+  const key = signKey(row);
+  const before = progress[key];
+  if (before && before.step !== 'half') return;
+  let sent = before?.sent || null;
+  if (!before) {
+    progress[key] = { step: 'link' };
+    try {
+      sent = await sendLink(row);
+    } catch (error) {
+      delete progress[key];
+      useAlert(calendarError(error));
+      return;
+    }
+    keepSignature(row);
+  }
+  progress[key] = { step: 'message', sent };
+  try {
+    await MessageAPI.create({
+      conversationId: row.id,
+      message: signingText(row, { withLink: true, sent }),
+      private: false,
+    });
+  } catch (error) {
+    progress[key] = { step: 'half', sent };
+    return;
+  }
+  progress[key] = { step: 'done', sent };
+  timers[key] = window.setTimeout(() => {
+    forgetSignature(row);
+    delete progress[key];
+    delete checks[key];
+  }, SENT_MS);
+};
+const signLater = row =>
+  run(`later-${signKey(row)}`, async () => {
     await quiet('signatures', row);
+    useAlert(`Combinado. Este aviso volta ${signingPause(row.level)}.`);
   });
 const openDocument = row =>
   openHubDoc({
@@ -303,15 +377,17 @@ const before = change => {
       key="signatures"
       :rows="signatures"
       :busy="busy"
+      :progress="progress"
+      :checks="checks"
       :today="today"
       :open="current === 'signatures'"
       @toggle="toggle('signatures')"
+      @charge="charge"
+      @check="checkResend"
       @write="write"
-      @remind="remind"
       @document="openDocument"
-      @later="
-        row => run(`later-${signKey(row)}`, () => quiet('signatures', row))
-      "
+      @chat="openChat"
+      @later="signLater"
     />
 
     <NoticeCard

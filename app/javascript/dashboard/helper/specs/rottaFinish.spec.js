@@ -1,4 +1,10 @@
-import { askedText, finishChecks, signingWhen } from '../rottaFinish';
+import {
+  askedText,
+  finishChecks,
+  signingPause,
+  signingText,
+  signingWhen,
+} from '../rottaFinish';
 
 const TODAY = '2026-12-24';
 const NOW = new Date('2026-12-24T10:30:00-03:00');
@@ -97,6 +103,37 @@ describe('finishChecks', () => {
       detail: 'Vence hoje à noite. Depois de finalizar, o chat não pede mais.',
     });
     expect(check(row, 'attention').tone).toBe('warn');
+  });
+});
+
+describe('signingText', () => {
+  const row = extra => ({
+    name: 'MARIA EXEMPLO',
+    doc: 'inventory',
+    level: 'waiting',
+    over: false,
+    deadline_at: '2026-12-18T20:34:00Z',
+    ...extra,
+  });
+
+  it('writes about the new link when the document goes out again', () => {
+    const sent = { deadline_at: '2027-01-27T20:34:00Z' };
+    const text = signingText(row({ level: 'expired' }), {
+      withLink: true,
+      sent,
+    });
+    expect(text).toContain('venceu em *18/12*');
+    expect(text).toContain('O link vale até *27/01*.');
+    // Without the new link, it only says that one is coming.
+    expect(signingText(row({ level: 'expired' }))).toContain(
+      'Vou pedir um link novo'
+    );
+  });
+
+  it('says when the notice comes back', () => {
+    expect(signingPause('today')).toBe('em 4 horas');
+    expect(signingPause('waiting')).toBe('amanhã');
+    expect(signingPause('expired')).toBe('em 3 dias');
   });
 });
 

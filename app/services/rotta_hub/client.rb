@@ -45,6 +45,11 @@ module RottaHub
       post('/api/integrations/chatwoot/cancel', envelope_id: envelope_id, agent: agent)
     end
 
+    # An expired document again, with a new link. check: only tells whether it may.
+    def resend_document(envelope_id:, contact_phone:, agent:, check: false)
+      post('/api/integrations/chatwoot/resend', envelope_id: envelope_id, contact_phone: contact_phone, agent: agent, check: check)
+    end
+
     # [pdf_bytes, file_name] of a trail document ("original" or "signed").
     def download(envelope_id:, kind:)
       raise Error, 'Integração com o hub não configurada.' unless self.class.configured?

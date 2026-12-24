@@ -317,45 +317,104 @@ const BETTER_ALERT = [
   },
 ];
 
-const FINISHING = [
+// The two notices on the corner, one button at a time. `demo` draws the real
+// notice with an invented client inside the card (NewsDemo.vue).
+const CORNER_GUIDE = [
   {
-    icon: 'i-lucide-badge-check',
-    title: 'O chat avisa quando a mudança acabou',
-    body: 'A IA acompanha a conversa e os pagamentos. Quando a mudança foi entregue e está toda paga, aparece no canto a pergunta "Esta mudança já acabou?".',
+    icon: 'i-lucide-bell',
+    title: 'Dois avisos no canto da tela',
+    body: 'O chat acompanha as conversas, os pagamentos e as assinaturas. Quando algo depende de você, aparece um aviso no canto. Veja como usar cada um.',
     list: [
       [
-        'i-lucide-check',
-        'Finalizar: a etiqueta muda de Clientes fechados para Finalizados sozinha. Dá para desfazer',
+        'i-lucide-badge-check',
+        'Verde: a mudança acabou e já pode ir para Finalizados',
       ],
-      ['i-lucide-clock-3', 'Ainda não: o chat pergunta de novo no outro dia'],
       [
-        'i-lucide-tag',
-        'As outras etiquetas não mudam. Caio Atenção continua até alguém tirar',
+        'i-lucide-signature',
+        'Laranja: falta o cliente assinar o contrato ou o inventário',
       ],
     ],
+  },
+  {
+    icon: 'i-lucide-badge-check',
+    demo: { scene: 'finish', focus: '.cal-checks' },
+    title: 'A mudança já acabou?',
+    body: 'Este aviso aparece quando a mudança foi entregue e está toda paga. A lista mostra o que o chat encontrou. Confira antes de clicar.',
+  },
+  {
+    icon: 'i-lucide-badge-check',
+    demo: { scene: 'finish', focus: '.fin-btn.is-good' },
+    title: 'Finalizar troca a etiqueta',
+    body: 'O cliente sai de Clientes fechados e vai para Finalizados. As outras etiquetas não mudam.',
+    list: [
+      ['i-lucide-undo-2', 'Clicou errado? Use Desfazer, que aparece na hora'],
+      ['i-lucide-clock-3', 'Ainda não: o chat pergunta de novo amanhã'],
+    ],
     after:
-      'Confira a lista antes de clicar. Ela mostra a entrega, o pagamento, o contrato e o inventário. Você também acha isso na ficha do cliente, no Calendário.',
+      'Cliente finalizado não aparece mais no aviso de assinatura. Se ainda precisar dela, peça antes.',
   },
   {
     icon: 'i-lucide-signature',
-    title: 'Aviso de assinatura que falta',
-    body: 'O link da ClickSign tem prazo. Se o cliente não assinou o contrato ou o inventário, o chat avisa antes de vencer, com a mensagem pronta.',
+    demo: { scene: 'sign', focus: '.cal-notice__who' },
+    title: 'Quem falta assinar',
+    body: 'Aqui aparecem o cliente, o documento e até quando o link funciona. Vermelho quer dizer que vence hoje ou que já venceu.',
+    after: 'Clique no nome para abrir ou fechar as opções.',
+  },
+  {
+    icon: 'i-lucide-bell-ring',
+    demo: { scene: 'sign', focus: '[data-act="charge"]' },
+    title: 'Enviar lembrete agora',
+    body: 'Um clique e já vai. O chat não pergunta de novo. Saem duas coisas juntas:',
+    list: [
+      ['i-lucide-link', 'O link da ClickSign, para quem ainda não assinou'],
+      [
+        'i-lucide-message-circle',
+        'A mensagem que está na tela, no WhatsApp do cliente',
+      ],
+    ],
+    after: 'Leia a mensagem antes de clicar. Ela muda conforme a situação.',
+  },
+  {
+    icon: 'i-lucide-message-square-text',
+    demo: { scene: 'sign', focus: '[data-act="write"]' },
+    title: 'Cobrar por texto',
+    body: 'Use quando quiser escrever do seu jeito. A conversa abre com a mensagem pronta no campo de texto, e você muda o que quiser.',
+    after: 'Aqui nada sai sozinho. O cliente só recebe quando você enviar.',
+  },
+  {
+    icon: 'i-lucide-alarm-clock',
+    demo: { scene: 'sign', focus: '[data-act="later"]' },
+    title: 'Lembrar mais tarde',
+    body: 'Não é hora de cobrar? O aviso some só para você e volta sozinho. O botão já diz quando:',
+    list: [
+      ['i-lucide-clock-3', 'Vence hoje ou amanhã: volta em 4 horas'],
+      ['i-lucide-calendar-days', 'Ainda tem prazo: volta amanhã'],
+      ['i-lucide-calendar-x', 'Já venceu: volta em 3 dias'],
+    ],
+  },
+  {
+    icon: 'i-lucide-send',
+    demo: { scene: 'expired', focus: '[data-act="charge"]' },
+    title: 'O prazo venceu? Reenvie',
+    body: 'Link vencido não abre mais. Este botão manda o mesmo documento com link e prazo novos, e a mensagem explica isso ao cliente.',
     list: [
       [
-        'i-lucide-message-square-text',
-        'Pôr na conversa: a mensagem vai para o campo de texto. Leia e envie',
-      ],
-      [
-        'i-lucide-bell-ring',
-        'Lembrete da ClickSign: manda o link de novo no WhatsApp do cliente',
+        'i-lucide-truck',
+        'No inventário, o motorista também recebe e assina de novo',
       ],
       [
         'i-lucide-file-pen-line',
-        'Se o prazo já venceu, abra o documento e envie outra vez',
+        'Mudou data, item ou endereço? Não reenvie. Clique em Abrir o inventário e refaça',
       ],
     ],
+  },
+  {
+    icon: 'i-lucide-circle-check',
+    demo: { scene: 'sent', focus: '.cal-sign__sent' },
+    title: 'Como saber que foi',
+    body: 'Os dois vistos verdes confirmam o link e a mensagem. Quando o cliente assinar, o aviso some para toda a equipe.',
     after:
-      'Quando alguém avisa o cliente, o aviso some para todos por algumas horas.',
+      'Se a mensagem não sair, aparece o botão Enviar a mensagem. O link não vai de novo.',
   },
   {
     icon: 'i-lucide-wrench',
@@ -373,16 +432,6 @@ const FINISHING = [
   },
 ];
 
-const FINISHED_REST = [
-  {
-    icon: 'i-lucide-signature',
-    title: 'Cliente finalizado sai do aviso de assinatura',
-    body: 'O aviso "Falta o cliente assinar" agora mostra só quem está em Clientes fechados. Quando a mudança vai para Finalizados, o chat não pede mais a assinatura.',
-    after:
-      'Se ainda precisar da assinatura do cliente, peça antes de clicar em Finalizar.',
-  },
-];
-
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -390,8 +439,7 @@ const RELEASE_STEPS = {
   '2026-12-24-vencimento': DUE_DATES,
   '2026-12-24-voz-da-isabela': AFTER_QUOTE,
   '2026-12-24b-alerta': BETTER_ALERT,
-  '2026-12-24c-finalizar': FINISHING,
-  '2026-12-24d-finalizados': FINISHED_REST,
+  '2026-12-24e-avisos': CORNER_GUIDE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

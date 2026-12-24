@@ -14,7 +14,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
-  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
+  before_action :set_contact, only: [:quote_cubage, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   rescue_from RottaHub::Client::Error do |error|
@@ -37,7 +37,16 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
       return render json: { error: 'Este documento não está aguardando assinatura.' }, status: :unprocessable_entity
     end
 
-    RottaHub::Client.new.remind(envelope_id: envelope_id, agent: Current.user.name)
+    # Two people on the same notice: the client gets one message, not two.
+    key = "#{reminder_key(envelope_id)}:sending"
+    return render json: { error: 'Alguém da equipe acabou de enviar este lembrete.' }, status: :conflict unless Redis::Alfred.set(key, 1, nx: true, ex: 2.minutes.to_i)
+
+    begin
+      RottaHub::Client.new.remind(envelope_id: envelope_id, agent: Current.user.name)
+    rescue RottaHub::Client::Error
+      Redis::Alfred.delete(key)
+      raise
+    end
     sent = { at: Time.current.iso8601, agent: Current.user.name }
     Redis::Alfred.set(reminder_key(envelope_id), sent.to_json, ex: 60.days.to_i)
     render json: { ok: true, reminder: sent }
@@ -51,6 +60,15 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
     value = Redis::Alfred.get(reminder_key(envelope_id))
     render json: { reminder: value && JSON.parse(value) }
+  end
+
+  # "Reenviar": check tells who receives it (or why it cannot go) and sends
+  # nothing; the real one takes some seconds and answers through payment_job.
+  def resend_document
+    resend = RottaHub::DocumentResend.new(Current.account, @contact, params.require(:envelope_id).to_s, agent: Current.user.name)
+    return render json: resend.check if ActiveModel::Type::Boolean.new.cast(params[:check])
+
+    start_payment_job('A ClickSign não respondeu agora. Espere um minuto e confira antes de tentar de novo.') { resend.call }
   end
 
   # Cancels a document still waiting for signatures (the same check as the

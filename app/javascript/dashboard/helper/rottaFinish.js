@@ -1,5 +1,9 @@
 import { evidence, plural, relativeDay } from './rottaCalendar';
-import { signingDeadline } from './hubClientNotice';
+import {
+  signingDeadline,
+  signingReminder,
+  signingStage,
+} from './hubClientNotice';
 import { hubDayLabel } from './rottaHubTrail';
 import { formatBRL } from './rottaPayments';
 
@@ -20,6 +24,30 @@ export const signingWhen = (item, now = new Date()) => {
   if (limit.days === 1)
     return { text: `Vence amanhã ${limit.when}`, tone: 'soon' };
   return { text: `Vence em ${hubDayLabel(limit.day)}`, tone: 'quiet' };
+};
+
+// What the client is going to read. withLink: ClickSign sends the link together.
+// sent: the document that has just gone out in the place of the expired one.
+export const signingText = (row, { withLink = false, sent = null } = {}) => {
+  const base = { name: row.name, delivered: row.over, linkSent: withLink };
+  if (withLink && row.level === 'expired')
+    return signingReminder(row.doc, {
+      ...base,
+      doc: sent,
+      before: row,
+      stage: 'resent',
+    });
+  return signingReminder(row.doc, {
+    ...base,
+    doc: row,
+    stage: signingStage(row),
+  });
+};
+
+// "Lembrar mais tarde" says when: the same times as Signatures.pause_for.
+export const signingPause = level => {
+  if (['today', 'tomorrow'].includes(level)) return 'em 4 horas';
+  return level === 'expired' ? 'em 3 dias' : 'amanhã';
 };
 
 const deliveryCheck = ({ finish, proof }, today) => {

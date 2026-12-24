@@ -22,7 +22,8 @@ export const runPaymentJob = async (start, isActive = () => true) => {
     // eslint-disable-next-line no-await-in-loop
     const { data: job } = await RottaHubAPI.paymentJob(data.job_id);
     if (job.status === 'done') return job.result;
-    if (job.status === 'failed') throw new Error(job.error);
+    if (job.status === 'failed')
+      throw Object.assign(new Error(job.error), { isJob: true });
   }
   if (!isActive()) return null;
   throw new Error('Demorou mais que o esperado. Tente de novo.');

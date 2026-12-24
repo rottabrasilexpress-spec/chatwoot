@@ -17,6 +17,23 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // "Reenviar" of an expired document. checkResend only tells who receives it;
+  // resendDocument starts a job whose result comes from paymentJob(jobId).
+  checkResend(contactId, envelopeId) {
+    return axios.post(`${this.url}/resend_document`, {
+      contact_id: contactId,
+      envelope_id: envelopeId,
+      check: true,
+    });
+  }
+
+  resendDocument(contactId, envelopeId) {
+    return axios.post(`${this.url}/resend_document`, {
+      contact_id: contactId,
+      envelope_id: envelopeId,
+    });
+  }
+
   // What is left on OpenRouter; refresh reads it again now.
   aiCredits(refresh = false) {
     return axios.get(`${this.url}/ai_credits`, {

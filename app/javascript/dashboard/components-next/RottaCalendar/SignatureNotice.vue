@@ -1,27 +1,41 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import SureButton from '../RottaPayments/SureButton.vue';
 import NoticeCard from './NoticeCard.vue';
+import SignatureAction from './SignatureAction.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import { whatsappParts } from 'dashboard/helper/driverGroup';
-import { signingReminder } from 'dashboard/helper/hubClientNotice';
+import { clientFirstName } from 'dashboard/helper/hubClientNotice';
 import {
   SIGNED_DOCS,
   askedText,
+  signingPause,
+  signingText,
   signingWhen,
 } from 'dashboard/helper/rottaFinish';
 
-// The client has not signed yet and the link has a deadline: who it is, how
-// long is left and the message ready to go to the conversation.
+// The client has not signed yet: who it is, how long is left, the message as
+// the client will read it and what can be done, each thing with its own words.
 const props = defineProps({
   rows: { type: Array, required: true },
   busy: { type: Object, required: true },
+  // What is going out for each row: { step: link | message | done | half, sent }
+  progress: { type: Object, default: () => ({}) },
+  // Of each expired document: { people, deadline_at } or { error }.
+  checks: { type: Object, default: () => ({}) },
   today: { type: String, required: true },
   open: { type: Boolean, default: false },
 });
-const emit = defineEmits(['toggle', 'write', 'remind', 'document', 'later']);
+const emit = defineEmits([
+  'toggle',
+  'charge',
+  'check',
+  'write',
+  'document',
+  'chat',
+  'later',
+]);
 
 const chosen = ref('');
 const active = computed(() => {
@@ -31,35 +45,71 @@ const active = computed(() => {
 });
 // The whole message only when asked: the list keeps short.
 const whole = ref('');
-const pick = row => {
-  const key = signKey(row);
+// The client that opens goes to the top of the list, with every button in sight.
+const list = ref(null);
+const pick = async (key, event) => {
+  const line = event.currentTarget.parentElement;
   chosen.value = active.value === key ? 'none' : key;
+  await nextTick();
+  if (active.value !== key || !list.value) return;
+  const top = line.offsetTop;
+  list.value.scrollTo({ top, behavior: 'smooth' });
 };
 
-const items = computed(() =>
-  props.rows.map(row => ({
+const describe = row => {
+  const key = signKey(row);
+  const check = props.checks[key];
+  const what = row.doc === 'contract' ? 'o contrato' : 'o inventário';
+  const expired = row.level === 'expired';
+  // To another number, or when the hub says it cannot go: it is done by hand.
+  const byHand = row.level === 'wrong' || Boolean(expired && check?.error);
+  return {
     row,
-    key: signKey(row),
+    key,
+    what,
+    expired,
+    byHand,
+    check,
     name: SIGNED_DOCS[row.doc],
+    who: clientFirstName(row.name) || 'o cliente',
     when: signingWhen(row),
-    // To another number or past the deadline, the document goes out again.
-    redo: ['wrong', 'expired'].includes(row.level),
     asked: askedText(row.asked, props.today),
-  }))
+    going: props.progress[key],
+    canCharge: !byHand && (expired || row.can_remind),
+  };
+};
+const items = computed(() => props.rows.map(describe));
+const current = computed(() =>
+  items.value.find(({ key }) => key === active.value)
 );
-const textOf = row =>
-  signingReminder(row.doc, { name: row.name, doc: row, delivered: row.over });
+watch(
+  () => props.open && current.value?.expired && active.value,
+  key => key && emit('check', current.value.row),
+  { immediate: true }
+);
+
 const subtitle = computed(() =>
   props.rows.length === 1
     ? `${SIGNED_DOCS[props.rows[0].doc]} de ${props.rows[0].name}`
     : `${props.rows.length} documentos esperando`
 );
-const why = row => {
+const textOf = ({ row, canCharge, check }) =>
+  signingText(row, { withLink: canCharge, sent: check });
+const why = ({ row, check, what }) => {
   if (row.level === 'wrong')
-    return 'O convite foi para um número que não é o desta conversa. Cancele e envie de novo.';
+    return `O link foi para um número que não é o desta conversa. Abra ${what}, cancele e envie para o número certo.`;
+  if (row.level !== 'expired') return '';
+  if (check?.error) return check.error;
   return row.driver_signed
-    ? 'Só o motorista assinou a tempo. Para valer, o documento precisa ser enviado de novo.'
-    : 'O prazo acabou sem a assinatura. O documento precisa ser enviado de novo.';
+    ? 'O prazo acabou e só o motorista assinou. No reenvio, os dois recebem o link novo e assinam de novo.'
+    : 'O prazo acabou sem a assinatura. Vai o mesmo documento, com link e prazo novos.';
+};
+const chargeLabel = ({ expired, going, check }) => {
+  if (going?.step === 'link')
+    return expired ? 'Reenviando o documento…' : 'Enviando o lembrete…';
+  if (going?.step === 'message') return 'Enviando a mensagem…';
+  if (!expired) return 'Enviar lembrete agora';
+  return check ? 'Reenviar o documento' : 'Conferindo o documento…';
 };
 </script>
 
@@ -78,105 +128,181 @@ const why = row => {
       </span>
     </template>
 
-    <ul class="cal-notice__list cal-sign">
-      <li v-for="{ row, key, name, when, redo, asked } in items" :key="key">
+    <ul ref="list" class="cal-notice__list cal-sign">
+      <li
+        v-for="item in items"
+        :key="item.key"
+        :class="{ 'is-done': item.going?.step === 'done' }"
+      >
         <button
           type="button"
           class="cal-notice__who"
-          :aria-expanded="active === key"
-          @click="pick(row)"
+          :aria-expanded="active === item.key"
+          @click="pick(item.key, $event)"
         >
           <Avatar
-            :name="row.name"
-            :src="row.photo || ''"
+            :name="item.row.name"
+            :src="item.row.photo || ''"
             :size="36"
             rounded-full
           />
-          <span>
-            <b>{{ row.name }}</b>
-            <span class="cal-sign__when" :class="`is-${when.tone}`">
-              {{ name }}. {{ when.text }}
+          <span class="cal-sign__who">
+            <b>{{ item.row.name }}</b>
+            <span class="cal-sign__when" :class="`is-${item.when.tone}`">
+              {{ item.name }}. {{ item.when.text }}
             </span>
-            <small v-if="asked">{{ asked }}</small>
-            <small v-else-if="row.driver_signed && !redo">
+            <small v-if="item.asked">{{ item.asked }}</small>
+            <small
+              v-else-if="
+                item.row.driver_signed && !item.expired && !item.byHand
+              "
+            >
               O motorista já assinou
             </small>
           </span>
+          <span v-if="active !== item.key" class="cal-sign__open">
+            {{
+              item.expired ? 'Reenviar' : item.byHand ? 'Corrigir' : 'Cobrar'
+            }}
+          </span>
+          <Icon v-else icon="i-lucide-chevron-up" class="cal-sign__fold" />
         </button>
 
-        <div v-if="active === key" class="cal-sign__more">
-          <template v-if="redo">
-            <p class="cal-sign__why">{{ why(row) }}</p>
+        <div
+          v-if="active === item.key"
+          class="cal-sign__more"
+          aria-live="polite"
+        >
+          <template v-if="item.going?.step === 'done'">
+            <ul class="cal-sign__sent">
+              <li>
+                <Icon icon="i-lucide-circle-check" />
+                {{
+                  item.expired
+                    ? 'Documento reenviado pela ClickSign'
+                    : 'Lembrete enviado pela ClickSign'
+                }}
+              </li>
+              <li>
+                <Icon icon="i-lucide-circle-check" />
+                Mensagem enviada no WhatsApp
+              </li>
+            </ul>
             <button
               type="button"
-              class="fin-btn is-main"
-              @click="emit('document', row)"
+              class="fin-btn cal-sign__chat"
+              @click="emit('chat', item.row)"
             >
-              <Icon icon="i-lucide-file-pen-line" />
-              Abrir {{ row.doc === 'contract' ? 'o contrato' : 'o inventário' }}
+              Ver a conversa
             </button>
           </template>
-          <template v-else>
-            <button
-              type="button"
-              class="cal-sign__wall"
-              :class="{ 'is-whole': whole === key }"
-              :aria-expanded="whole === key"
-              :aria-label="
-                whole === key ? 'Recolher a mensagem' : 'Ver a mensagem inteira'
-              "
-              @click="whole = whole === key ? '' : key"
-            >
-              <span class="cal-sign__bubble">
-                <template
-                  v-for="(part, index) in whatsappParts(textOf(row))"
-                  :key="index"
-                >
-                  <strong v-if="part.bold">{{ part.text }}</strong>
-                  <template v-else>{{ part.text }}</template>
-                </template>
-              </span>
-              <span v-if="whole !== key" class="cal-sign__all">
-                Ver a mensagem inteira
-              </span>
-            </button>
-            <button
-              type="button"
-              class="fin-btn is-good"
-              :disabled="busy[`write-${key}`]"
-              @click="emit('write', row, textOf(row))"
-            >
-              <Icon icon="i-lucide-message-square-text" />
-              Pôr na conversa
-            </button>
-          </template>
-          <div class="cal-sign__others">
-            <SureButton
-              v-if="!redo && row.can_remind"
-              label="Lembrete da ClickSign"
-              sure="Enviar o lembrete?"
-              :disabled="busy[`remind-${key}`]"
-              title="A ClickSign manda o link de novo no WhatsApp do cliente"
-              @confirm="emit('remind', row)"
+
+          <template v-else-if="item.going?.step === 'half'">
+            <p class="cal-sign__why">
+              O link da ClickSign foi enviado, mas a mensagem no WhatsApp não
+              saiu.
+            </p>
+            <SignatureAction
+              icon="i-lucide-message-circle"
+              label="Enviar a mensagem"
+              hint="Só a mensagem. O link não vai de novo"
+              main
+              data-act="charge"
+              @click="emit('charge', item.row)"
             />
+          </template>
+
+          <template v-else>
+            <p v-if="why(item)" class="cal-sign__why">{{ why(item) }}</p>
+            <div class="cal-sign__message">
+              <p>
+                {{
+                  item.canCharge
+                    ? `${item.who} vai receber no WhatsApp:`
+                    : 'Mensagem pronta para o cliente:'
+                }}
+              </p>
+              <button
+                type="button"
+                class="cal-sign__wall"
+                :class="{ 'is-whole': whole === item.key }"
+                :aria-expanded="whole === item.key"
+                :aria-label="
+                  whole === item.key
+                    ? 'Recolher a mensagem'
+                    : 'Ver a mensagem inteira'
+                "
+                @click="whole = whole === item.key ? '' : item.key"
+              >
+                <span class="cal-sign__bubble">
+                  <template
+                    v-for="(part, index) in whatsappParts(textOf(item))"
+                    :key="index"
+                  >
+                    <strong v-if="part.bold">{{ part.text }}</strong>
+                    <template v-else>{{ part.text }}</template>
+                  </template>
+                </span>
+                <span v-if="whole !== item.key" class="cal-sign__all">
+                  Ver a mensagem inteira
+                </span>
+              </button>
+            </div>
+
+            <div class="cal-sign__acts">
+              <SignatureAction
+                v-if="item.canCharge"
+                :icon="item.expired ? 'i-lucide-send' : 'i-lucide-bell-ring'"
+                :label="chargeLabel(item)"
+                hint="Manda o link e esta mensagem"
+                main
+                data-act="charge"
+                :loading="Boolean(item.going)"
+                :disabled="Boolean(item.going) || (item.expired && !item.check)"
+                @click="emit('charge', item.row)"
+              />
+              <SignatureAction
+                v-if="item.byHand"
+                icon="i-lucide-file-pen-line"
+                :label="`Abrir ${item.what}`"
+                hint="Confira os dados e envie de novo por lá"
+                main
+                data-act="document"
+                @click="emit('document', item.row)"
+              />
+              <SignatureAction
+                icon="i-lucide-message-square-text"
+                :label="
+                  item.expired || item.byHand
+                    ? 'Avisar por texto'
+                    : 'Cobrar por texto'
+                "
+                hint="Abre a conversa com o texto"
+                :main="!item.canCharge && !item.byHand"
+                data-act="write"
+                :disabled="Boolean(item.going || busy[`write-${item.key}`])"
+                @click="emit('write', item.row, signingText(item.row))"
+              />
+              <SignatureAction
+                icon="i-lucide-alarm-clock"
+                :label="`Lembrar ${signingPause(item.row.level)}`"
+                hint="O aviso some agora e volta sozinho"
+                data-act="later"
+                :disabled="Boolean(item.going || busy[`later-${item.key}`])"
+                @click="emit('later', item.row)"
+              />
+            </div>
             <button
-              v-if="!redo"
+              v-if="!item.byHand"
               type="button"
-              class="fin-btn is-plain"
-              @click="emit('document', row)"
+              class="fin-btn is-plain cal-sign__doc"
+              data-act="document"
+              @click="emit('document', item.row)"
             >
-              Documento
+              <Icon icon="i-lucide-file-text" />
+              Abrir {{ item.what }}
             </button>
-            <button
-              type="button"
-              class="fin-btn is-plain"
-              :disabled="busy[`later-${key}`]"
-              title="Aviso de novo mais tarde"
-              @click="emit('later', row)"
-            >
-              Depois
-            </button>
-          </div>
+          </template>
         </div>
       </li>
     </ul>
@@ -184,12 +310,38 @@ const why = row => {
 </template>
 
 <style scoped>
-.cal-sign {
-  max-height: min(31rem, 62vh);
+.cal-notices .cal-notice__list.cal-sign {
+  position: relative;
+  max-height: min(34rem, 62vh);
 }
 
 .cal-sign small {
   font-size: var(--t-xs);
+}
+
+.cal-notices .cal-notice__who > .cal-sign__who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Closed, each client says what a click opens. */
+.cal-notices .cal-notice__who > .cal-sign__open {
+  flex-shrink: 0;
+  padding: 0.3125rem 0.75rem;
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--f-accent);
+  background: var(--f-accent-soft);
+  border-radius: 999px;
+}
+
+.cal-sign__fold {
+  flex-shrink: 0;
+  width: 1rem;
+  height: 1rem;
+  color: var(--f-ink-2);
 }
 
 .cal-sign__when {
@@ -207,15 +359,22 @@ const why = row => {
 .cal-sign__more {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  margin-top: 0.625rem;
+  gap: 0.625rem;
+  margin-top: 0.75rem;
 }
 
-.cal-sign__why {
+.cal-sign__why,
+.cal-sign__message > p {
   margin: 0;
   font-size: var(--t-sm);
   line-height: 1.4;
   color: var(--f-ink-2);
+}
+
+.cal-sign__message > p {
+  margin-bottom: 0.3125rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
 }
 
 /* The message as the client will read it, on the chat's own wallpaper. */
@@ -223,7 +382,7 @@ const why = row => {
   position: relative;
   display: block;
   width: 100%;
-  max-height: 9rem;
+  max-height: 8.75rem;
   padding: 0.5rem;
   overflow: hidden;
   text-align: left;
@@ -239,7 +398,7 @@ const why = row => {
 .cal-sign__all {
   position: absolute;
   inset: auto 0 0;
-  padding: 2.25rem 0 0.5rem;
+  padding: 1.75rem 0 0.375rem;
   font-size: var(--t-xs);
   font-weight: 600;
   color: var(--f-ink);
@@ -285,10 +444,36 @@ const why = row => {
   font-weight: 650;
 }
 
-.cal-sign__others {
+.cal-sign__acts {
+  display: grid;
+  gap: 0.4375rem;
+}
+
+.cal-sign__doc {
+  align-self: center;
+  margin: -0.125rem 0 -0.25rem;
+}
+
+.cal-sign__sent {
+  display: grid;
+  gap: 0.375rem;
+  padding: 0;
+  margin: 0;
+  font-size: var(--t-sm);
+  font-weight: 600;
+  color: var(--f-sage);
+  list-style: none;
+}
+
+.cal-notices .cal-notice__list .cal-sign__sent li {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  margin: -0.125rem -0.375rem -0.25rem;
+  gap: 0.4375rem;
+  align-items: center;
+  padding: 0;
+  border: 0;
+}
+
+.cal-sign__chat {
+  align-self: flex-start;
 }
 </style>

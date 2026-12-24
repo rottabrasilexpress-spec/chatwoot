@@ -139,8 +139,12 @@ export const clientNotice = (docKey, { name, doc }) =>
         .join('\n\n')
     : '';
 
-// The second message, for who got the document and has not signed it yet. It
-// follows the moment: how long the link still lasts and whether the move is over.
+// The second message, for who got the document and has not signed it yet. Each
+// moment has its own words:
+//   waiting   first reminder          again    somebody already reminded
+//   tomorrow  last full day           today    the link ends today
+//   expired   the link is over        resent   a new link has just gone out
+//   wrong     the link went to another number
 const DOC_WORDS = {
   contract: 'contrato da sua mudança',
   inventory: 'inventário da sua mudança',
@@ -150,28 +154,95 @@ const WHY = {
   inventory:
     'Nele estão os dados do motorista, a placa do veículo e a lista dos seus itens.',
 };
-const urgency = doc => {
-  const limit = signingDeadline(doc);
-  if (!limit || limit.over) return '';
-  if (limit.days <= 0)
-    return `⏰ O link vale só até *hoje ${limit.when}*. Consegue assinar agora?`;
-  if (limit.days === 1)
-    return `⏰ O link vale só até *amanhã ${limit.when}*. Consegue assinar hoje?`;
-  return `O link vale até *${hubDayLabel(limit.day)}*.`;
+export const signingStage = ({ level, asked } = {}) => {
+  if (['expired', 'wrong', 'today', 'tomorrow'].includes(level)) return level;
+  return asked ? 'again' : 'waiting';
 };
+const stageOf = (stage, limit) => {
+  if (!limit || !['waiting', 'again'].includes(stage)) return stage;
+  if (limit.over) return 'expired';
+  if (limit.days <= 0) return 'today';
+  return limit.days === 1 ? 'tomorrow' : stage;
+};
+const until = limit =>
+  limit ? `O link vale até *${hubDayLabel(limit.day)}*.` : '';
+const ended = limit => (limit ? ` em *${hubDayLabel(limit.day)}*` : '');
 
-export const signingReminder = (docKey, { name, doc, delivered = false }) => {
+const MOMENTS = {
+  waiting: ({ what, why, delivered, limit }) => [
+    delivered
+      ? `Sua mudança já foi entregue e, para fechar a documentação, falta só a sua assinatura no ${what}.`
+      : `Vi aqui que o ${what} ainda está esperando a sua assinatura. ${why}`,
+    until(limit),
+  ],
+  again: ({ what, delivered, limit }) => [
+    `Passando de novo por causa do ${what}, que ainda está sem a sua assinatura.${delivered ? ' É só isso que falta para fechar a documentação.' : ''}`,
+    'Ficou alguma dúvida ou tem algum dado para corrigir? Me fala por aqui que eu vejo com você antes de assinar.',
+    until(limit),
+  ],
+  tomorrow: ({ what, delivered, limit }) => [
+    `${delivered ? 'Sua mudança já foi entregue e falta só' : 'Falta só'} a sua assinatura no ${what}.`,
+    `⏰ O link vale só até *amanhã ${limit.when}*. Consegue assinar hoje?`,
+  ],
+  today: ({ what, delivered, limit }) => [
+    `${delivered ? 'Sua mudança já foi entregue e falta só' : 'Falta só'} a sua assinatura no ${what}.`,
+    `⏰ O link vale só até *hoje ${limit.when}*. Consegue assinar agora?`,
+  ],
+  expired: ({ what, limit }) => [
+    `O link para assinar o ${what} venceu${ended(limit)}, antes da sua assinatura.`,
+    'Vou pedir um link novo e ele chega aqui no seu WhatsApp, em uma conversa da *ClickSign*. Quando chegar, é só abrir e assinar.',
+    'Se algum dado do documento mudou, me fala antes, por favor.',
+  ],
+  resent: ({ what, limit, ended: before }) => [
+    `O link para assinar o ${what} venceu${ended(before)}, antes da sua assinatura, então acabei de enviar um novo.`,
+    until(limit),
+  ],
+  wrong: ({ what }) => [
+    `Vou enviar de novo o ${what}, agora para este WhatsApp. O link chega em uma conversa da *ClickSign*, separada desta.`,
+    'Se chegou algum link em outro número, pode desconsiderar.',
+  ],
+};
+const FIND_LINK = [
+  '✍️ É rapidinho: procure a conversa da *ClickSign* aqui no seu WhatsApp, toque no link, confira os dados e toque em *Assinar*.',
+  'Não achou a mensagem? Me fala que eu peço para enviar de novo.',
+];
+const NEW_LINK = [
+  '✍️ Ele chega em uma conversa da *ClickSign*, separada desta. É só tocar no link, conferir os dados e tocar em *Assinar*.',
+  'Qualquer dúvida, me chama aqui.',
+];
+const LINK_ARRIVED = [
+  '✍️ A *ClickSign* acabou de mandar o link aqui no seu WhatsApp, em uma conversa separada desta. É só tocar no link, conferir os dados e tocar em *Assinar*.',
+  'Qualquer dúvida, me chama aqui.',
+];
+
+// linkSent: the ClickSign message goes out together with this one.
+// before: the document that expired, when `doc` is already the new one.
+export const signingReminder = (
+  docKey,
+  {
+    name,
+    doc,
+    before = null,
+    delivered = false,
+    stage = 'waiting',
+    linkSent = false,
+  }
+) => {
   if (!DOC_WORDS[docKey]) return '';
-  const what = `*${DOC_WORDS[docKey]}*`;
-  const opening = delivered
-    ? `Sua mudança já foi entregue e, para fechar a documentação, falta só a sua assinatura no ${what}.`
-    : `Vi aqui que o ${what} ainda está esperando a sua assinatura. ${WHY[docKey]}`;
+  const limit = signingDeadline(doc);
+  const moment = stageOf(stage, limit);
+  const arrived = moment === 'resent' ? NEW_LINK : LINK_ARRIVED;
+  const how = linkSent ? arrived : FIND_LINK;
   return [
     greeting(name, 'Oi'),
-    opening,
-    urgency(doc || {}),
-    '✍️ É rapidinho: procure a conversa da *ClickSign* aqui no seu WhatsApp, toque no link, confira os dados e toque em *Assinar*.',
-    'Não achou a mensagem? Me fala que eu peço para enviar de novo.',
+    ...MOMENTS[moment]({
+      what: `*${DOC_WORDS[docKey]}*`,
+      why: WHY[docKey],
+      delivered,
+      limit,
+      ended: signingDeadline(before),
+    }),
+    ...(['expired', 'wrong'].includes(moment) ? [] : how),
   ]
     .filter(Boolean)
     .join('\n\n');

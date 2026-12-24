@@ -4,6 +4,7 @@ import {
   isReminderTime,
   noticeStatus,
   signingReminder,
+  signingStage,
 } from '../hubClientNotice';
 
 const customer = extra => ({
@@ -136,7 +137,8 @@ describe('signingReminder', () => {
     expect(text).toContain('Oi, Maria! Tudo bem?');
     expect(text).toContain('Sua mudança já foi entregue');
     expect(text).not.toContain('motorista');
-    expect(write('inventory', {})).toContain('dados do motorista');
+    const later = { deadline_at: '2026-12-28T18:00:00Z' };
+    expect(write('inventory', later)).toContain('dados do motorista');
   });
 
   it('never carries the words that switch the AI', () => {
@@ -144,6 +146,56 @@ describe('signingReminder', () => {
       expect(write(key, {}).toLowerCase()).not.toMatch(/att[,.]?\s*rotta/)
     );
     expect(write('service_order', {})).toBe('');
+  });
+
+  const at = (stage, extra = {}) =>
+    signingReminder('inventory', {
+      name: 'MARIA EXEMPLO',
+      doc: sent({ deadline_at: '2026-12-28T18:00:00Z' }),
+      stage,
+      ...extra,
+    });
+
+  it('has its own words for each moment', () => {
+    const expired = sent({ deadline_at: '2026-12-18T18:00:00Z' });
+    const texts = {
+      waiting: at('waiting'),
+      again: at('again'),
+      expired: at('expired', { doc: expired }),
+      resent: at('resent', { before: expired, linkSent: true }),
+      wrong: at('wrong'),
+    };
+    expect(new Set(Object.values(texts)).size).toBe(5);
+    expect(texts.again).toContain('Passando de novo');
+    expect(texts.expired).toContain('venceu em *18/12*');
+    expect(texts.expired).toContain('Vou pedir um link novo');
+    expect(texts.resent).toContain('venceu em *18/12*');
+    expect(texts.resent).toContain('acabei de enviar um novo');
+    expect(texts.resent).toContain('O link vale até *28/12*.');
+    expect(texts.wrong).toContain('pode desconsiderar');
+    Object.values(texts).forEach(text => {
+      expect(text).toContain('Oi, Maria! Tudo bem?');
+      expect(text).not.toMatch(/undefined|null|\n{3}|—|–/);
+      // The server knows somebody asked by these words.
+      expect(text).toMatch(/assinar|assinatura|clicksign/i);
+    });
+  });
+
+  it('tells where the link is, whether it has just gone out or not', () => {
+    expect(at('waiting')).toContain('procure a conversa da *ClickSign*');
+    const together = at('waiting', { linkSent: true });
+    expect(together).toContain('acabou de mandar o link');
+    expect(together).not.toContain('procure a conversa');
+  });
+
+  it('follows the deadline even when somebody already asked', () => {
+    const tonight = sent({ deadline_at: '2026-12-25T03:56:00Z' });
+    expect(at('again', { doc: tonight })).toContain('*hoje à noite*');
+    expect(signingStage({ level: 'waiting', asked: { at: 'x' } })).toBe(
+      'again'
+    );
+    expect(signingStage({ level: 'waiting' })).toBe('waiting');
+    expect(signingStage({ level: 'expired', asked: null })).toBe('expired');
   });
 
   it('is for who already got the first message', () => {

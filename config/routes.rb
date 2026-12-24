@@ -80,6 +80,7 @@ Rails.application.routes.draw do
           post 'rotta_hub/contacts/:contact_id/refresh', to: 'rotta_hub#refresh'
           post 'rotta_hub/remind', to: 'rotta_hub#remind'
           get 'rotta_hub/reminder', to: 'rotta_hub#reminder'
+          post 'rotta_hub/resend_document', to: 'rotta_hub#resend_document'
           post 'rotta_hub/cancel_document', to: 'rotta_hub#cancel_document'
           post 'rotta_hub/download_document', to: 'rotta_hub#download_document'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
