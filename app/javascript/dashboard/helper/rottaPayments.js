@@ -83,11 +83,53 @@ export const hasPayments = freight =>
   list(freight?.payments?.stages).length > 0 &&
   freight?.docs?.contract?.state === 'signed';
 
-// The deposit is due when the contract is signed; the others on their day.
-const dueDay = (freight, stage) =>
-  stage.key === 'sinal'
-    ? dayOf(freight?.docs?.contract?.done_at) || dayOf(stage.due_date)
-    : dayOf(stage.due_date);
+// The pickup and the delivery day of this freight as the calendar shows them,
+// or the contract's when the chat's dates are about another move. People agree
+// on another day by message and the contract stays as it was signed. Mirrors
+// Rotta::Calendar::FreightDates in the backend.
+const MAX_DAYS_APART = 12;
+export const calendarDays = (freight, schedule, freights = []) => {
+  const signed = {
+    coleta: dayOf(freight?.collection_date),
+    entrega: dayOf(freight?.delivery_date),
+  };
+  const start = dayOf(schedule?.starts_on);
+  if (!start || !signed.coleta) return signed;
+  const end = dayOf(schedule.ends_on) || start;
+  const daysApart = item => {
+    const day = dayOf(item?.collection_date);
+    if (!day) return Infinity;
+    if (day >= start && day <= end) return 0;
+    return Math.min(
+      Math.abs(daysBetween(start, day)),
+      Math.abs(daysBetween(end, day))
+    );
+  };
+  const apart = daysApart(freight);
+  const isOther = list(freights).some(
+    item => item.id !== freight.id && daysApart(item) < apart
+  );
+  if (apart > MAX_DAYS_APART || isOther) return signed;
+  return {
+    coleta: apart === 0 ? signed.coleta : start,
+    entrega:
+      dayOf(schedule.delivery_on) ||
+      (signed.entrega >= start ? signed.entrega : ''),
+  };
+};
+
+// The deposit is due when the contract is signed; the others on the day of the
+// calendar. Another day chosen in the hub stays.
+const CONTRACT_DAY = { coleta: 'collection_date', entrega: 'delivery_date' };
+const dueDay = (freight, stage, days) => {
+  const due = dayOf(stage.due_date);
+  if (stage.key === 'sinal') {
+    return dayOf(freight?.docs?.contract?.done_at) || due;
+  }
+  const isContractDay =
+    due && due === dayOf(freight?.[CONTRACT_DAY[stage.key]]);
+  return isContractDay ? days[stage.key] : due;
+};
 
 // "The totals differ" goes away as soon as the hub has the charged total.
 const isSolved = (review, total) =>
@@ -105,8 +147,18 @@ const stageStatus = (stage, now) => {
   return stage.received > 0 ? 'partial' : 'waiting';
 };
 
-export const paymentView = (contact, freight, now = new Date()) => {
+export const paymentView = (
+  contact,
+  freight,
+  now = new Date(),
+  schedule = null
+) => {
   if (!hasPayments(freight)) return null;
+  const days = calendarDays(
+    freight,
+    schedule,
+    contact?.custom_attributes?.rotta_hub?.freights
+  );
   const entry = paymentsEntry(contact, freight.id);
   const hubTotal = freight.payments.stages.reduce(
     (sum, stage) =>
@@ -134,7 +186,7 @@ export const paymentView = (contact, freight, now = new Date()) => {
       remaining: Math.max(cents(due - received), 0),
       paid,
       paidAt: paid ? saved.paid_at || stage.paid_at || '' : '',
-      dueDay: dueDay(freight, stage),
+      dueDay: dueDay(freight, stage, days),
       adjust: saved.adjust || null,
       review:
         paid || isSolved(saved.review, hubTotal) ? null : saved.review || null,
@@ -150,6 +202,7 @@ export const paymentView = (contact, freight, now = new Date()) => {
   const next = stages.find(stage => !stage.paid) || null;
   return {
     freight,
+    days,
     stages,
     total,
     received,
@@ -315,7 +368,7 @@ export const groupOverview = (items, now = new Date()) => {
     const freight = currentPaymentFreight(
       item.contact?.custom_attributes?.rotta_hub?.freights
     );
-    const view = paymentView(item.contact, freight, now);
+    const view = paymentView(item.contact, freight, now, item.pickup);
     return { ...item, view, group: groupOf(view) };
   });
   const byDue = (left, right) =>

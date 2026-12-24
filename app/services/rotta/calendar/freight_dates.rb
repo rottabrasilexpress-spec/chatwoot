@@ -3,6 +3,7 @@
 # has none.
 class Rotta::Calendar::FreightDates
   MAX_DISTANCE = 12
+  CONVERSATIONS = 10
   # A contract that never went through is not the one being carried out.
   DEAD_CONTRACTS = %w[canceled expired refused failed].freeze
 
@@ -23,6 +24,26 @@ class Rotta::Calendar::FreightDates
 
     day = freight && RottaPickup.parse_date(freight['delivery_date'])
     day && day >= pickup.starts_on ? [day, 'contract'] : [nil, nil]
+  end
+
+  # Both days the calendar shows for this freight, or the contract's when no move
+  # of the chat is about it. The payments follow them: people agree on another
+  # day by message and the contract stays as it was signed.
+  def self.shown(contact, freight, pickup = pickup_for(contact, freight))
+    contract = { 'collection_date' => freight.to_h['collection_date'], 'delivery_date' => freight.to_h['delivery_date'] }
+    return contract if pickup.nil?
+
+    signed = RottaPickup.parse_date(contract['collection_date'])
+    collection = signed&.between?(pickup.starts_on, pickup.ends_on || pickup.starts_on) ? signed : pickup.starts_on
+    { 'collection_date' => collection.iso8601, 'delivery_date' => delivery(pickup, freight).first&.iso8601 }
+  end
+
+  def self.pickup_for(contact, freight)
+    return if contact.nil? || freight.nil?
+
+    contact.conversations.includes(:rotta_pickup, :contact).order(last_activity_at: :desc).limit(CONVERSATIONS)
+           .filter_map { |conversation| conversation.rotta_pickup || RottaPickup.from_name(conversation) }
+           .find { |pickup| find(contact, pickup)&.dig('id') == freight['id'] }
   end
 
   def self.dead?(freight)

@@ -318,6 +318,7 @@ const copyConversationId = async () => {
       :compact="compactHubTrail"
       :show-register="closedPickup"
       :closed="closedPickup"
+      :schedule="currentChat?.rotta_pickup"
       sync
       class="w-full xl:w-auto"
     />

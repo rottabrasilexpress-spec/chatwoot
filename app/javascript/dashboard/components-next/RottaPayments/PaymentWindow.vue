@@ -67,7 +67,6 @@ const freight = computed(
     freights.value.find(item => item.id === paymentWindow.freightId) ||
     currentPaymentFreight(freights.value)
 );
-const view = computed(() => paymentView(contact.value, freight.value));
 const target = computed(() => ({
   contactId: paymentWindow.contactId,
   freightId: freight.value?.id || null,
@@ -94,6 +93,18 @@ const loadContact = async () => {
 watch(() => paymentWindow.contactId, loadContact, { immediate: true });
 
 const { busy, finance, financeError, load, save } = usePaymentActions(target);
+// The conversation on screen has the newest dates; opened from somewhere else,
+// they come with the payments.
+const schedule = computed(
+  () =>
+    store.getters.getConversationById?.(paymentWindow.conversationId)
+      ?.rotta_pickup ||
+    finance.value?.pickup ||
+    null
+);
+const view = computed(() =>
+  paymentView(contact.value, freight.value, new Date(), schedule.value)
+);
 watch(() => `${target.value.contactId}|${target.value.freightId}`, load, {
   immediate: true,
 });
@@ -299,8 +310,8 @@ const freightLabel = item =>
                 <div class="min-w-0">
                   <h3>{{ contact.name }}</h3>
                   <p>
-                    Coleta {{ shortDay(view.freight.collection_date) || '—' }},
-                    entrega {{ shortDay(view.freight.delivery_date) || '—' }}
+                    Coleta {{ shortDay(view.days.coleta) || '—' }}, entrega
+                    {{ shortDay(view.days.entrega) || '—' }}
                   </p>
                 </div>
               </div>

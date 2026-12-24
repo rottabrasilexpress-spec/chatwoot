@@ -12,6 +12,7 @@ module RottaHub
     READ_LIMIT = 30
     SAID_LIMIT = 30
     MAX_FREIGHTS = 4
+    DAY_FIELDS = { 'coleta' => 'collection_date', 'entrega' => 'delivery_date' }.freeze
 
     attr_reader :contact, :freight_id
 
@@ -51,6 +52,11 @@ module RottaHub
 
     def entry
       self.class.value_for(@contact)&.dig('freights', @freight_id).to_h
+    end
+
+    # The pickup and the delivery day, as the calendar shows them.
+    def days
+      @days ||= Rotta::Calendar::FreightDates.shown(@contact, freight)
     end
 
     # The parcels as the chat shows them, with adjustments and partial amounts.
@@ -111,10 +117,17 @@ module RottaHub
       {
         'key' => stage['key'], 'name' => NAMES[stage['key']], 'percent' => stage['percent'], 'amount' => stage['amount'].to_f,
         'due' => due, 'received' => received, 'remaining' => [due - received, 0].max.round(2), 'paid' => paid,
-        'paid_at' => paid ? saved['paid_at'] || stage['paid_at'] : nil, 'due_date' => stage['due_date'],
+        'paid_at' => paid ? saved['paid_at'] || stage['paid_at'] : nil, 'due_date' => due_date(stage),
         'adjust' => saved['adjust'], 'review' => paid ? nil : saved['review'], 'source' => paid ? saved['source'] : nil,
         'promise' => paid ? nil : saved['promise']
       }.compact
+    end
+
+    # Due on the day of the calendar. Another day chosen in the hub stays.
+    def due_date(stage)
+      field = DAY_FIELDS[stage['key']]
+      due = stage['due_date'].to_s.first(10)
+      field && due.present? && due == freight[field].to_s.first(10) ? days[field] : stage['due_date']
     end
 
     def trim(item)

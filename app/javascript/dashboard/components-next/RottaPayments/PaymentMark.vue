@@ -6,13 +6,17 @@ import { paymentMark, paymentView } from 'dashboard/helper/rottaPayments';
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   freight: { type: Object, default: null },
+  // The conversation's pickup and delivery, which the calendar shows.
+  schedule: { type: Object, default: null },
   size: { type: String, default: 'md' },
   interactive: { type: Boolean, default: false },
 });
 const emit = defineEmits(['open']);
 
 const mark = computed(() =>
-  paymentMark(paymentView(props.contact, props.freight))
+  paymentMark(
+    paymentView(props.contact, props.freight, new Date(), props.schedule)
+  )
 );
 const ICONS = {
   paid: 'i-lucide-check',

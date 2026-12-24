@@ -101,7 +101,8 @@ module GlobalAiAssistant
 
       def freight_lines(item)
         docs = DOC_NAMES.filter_map { |key, name| doc_line(name, item.dig('docs', key).to_h) }
-        summary = RottaHub::Payments.new(contact, item['id']).summary
+        payments = RottaHub::Payments.new(contact, item['id'])
+        summary = payments.summary
         parcels = summary['stages'].map do |stage|
           state = if stage['paid']
                     "pago#{day(stage['paid_at'], ' em ')}"
@@ -110,7 +111,7 @@ module GlobalAiAssistant
                   end
           "#{stage['name']}: #{Wording.brl(stage['due'])} (#{state})"
         end
-        ["Frete #{item['code']} (#{item['status']}), coleta#{day(item['collection_date'], ' ')}, entrega#{day(item['delivery_date'], ' ')}", *docs,
+        ["Frete #{item['code']} (#{item['status']}), coleta#{day(payments.days['collection_date'], ' ')}, entrega#{day(payments.days['delivery_date'], ' ')}", *docs,
          ("Total #{Wording.brl(summary['total'])}, recebido #{Wording.brl(summary['received'])}, falta #{Wording.brl(summary['remaining'])}" if parcels.any?),
          *parcels].compact
       end

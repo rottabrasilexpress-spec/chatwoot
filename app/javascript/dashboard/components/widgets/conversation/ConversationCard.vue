@@ -297,7 +297,11 @@ const selectedModel = computed({
                 inline
               />
             </h4>
-            <HubTrailDots :contact="currentContact" :closed="closedPickup" />
+            <HubTrailDots
+              :contact="currentContact"
+              :closed="closedPickup"
+              :schedule="chat.rotta_pickup"
+            />
             <ConversationAiStatus :conversation-id="chat.id" density="card" />
           </div>
         </div>

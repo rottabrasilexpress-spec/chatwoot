@@ -11,6 +11,7 @@ export const RELEASES = [
   '2026-12-23-calendario',
   '2026-12-24-ajustes',
   '2026-12-24-relatos',
+  '2026-12-24-vencimento',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

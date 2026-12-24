@@ -237,10 +237,32 @@ const REPORTS_TOUR = [
   },
 ];
 
+const DUE_DATES = [
+  {
+    icon: 'i-lucide-wallet',
+    title: 'Financeiro com a data certa',
+    body: 'Quando a coleta ou a entrega muda de dia, o Financeiro agora acompanha:',
+    list: [
+      [
+        'i-lucide-calendar-check',
+        'O vencimento das parcelas segue a data do Calendário, e não mais a do contrato',
+      ],
+      ['i-lucide-message-circle', 'A mensagem de cobrança usa essa mesma data'],
+      [
+        'i-lucide-truck',
+        'Se a mudança já foi entregue, a cobrança não fala da entrega como se ainda fosse acontecer',
+      ],
+    ],
+    after:
+      'Se o chat avisar que uma data não bate, corrija o texto antes de enviar.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
   '2026-12-24-relatos': REPORTS_TOUR,
+  '2026-12-24-vencimento': DUE_DATES,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

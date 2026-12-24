@@ -17,12 +17,15 @@ import {
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   conversationId: { type: [Number, String], default: null },
+  schedule: { type: Object, default: null },
 });
 
 const freight = computed(() =>
   currentPaymentFreight(props.contact?.custom_attributes?.rotta_hub?.freights)
 );
-const view = computed(() => paymentView(props.contact, freight.value));
+const view = computed(() =>
+  paymentView(props.contact, freight.value, new Date(), props.schedule)
+);
 
 const status = computed(() => {
   const { next, review } = view.value;

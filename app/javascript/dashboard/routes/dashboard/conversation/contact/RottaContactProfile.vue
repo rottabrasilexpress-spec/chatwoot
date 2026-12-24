@@ -51,6 +51,11 @@ const mapDestination = computed(() =>
 );
 
 const store = useStore();
+const paymentSchedule = computed(
+  () =>
+    store.getters.getConversationById?.(props.conversationId)?.rotta_pickup ||
+    null
+);
 const isSaving = ref(false);
 const isFillingWithAi = ref(false);
 const isDirty = ref(false);
@@ -645,7 +650,11 @@ const noteGroups = computed(() => {
       </div>
 
       <!-- Financeiro: só depois do contrato assinado; abre a janela completa -->
-      <PaymentCard :contact="contact" :conversation-id="conversationId" />
+      <PaymentCard
+        :contact="contact"
+        :conversation-id="conversationId"
+        :schedule="paymentSchedule"
+      />
 
       <!-- Rota: cidade, endereço completo e mapa na mesma linha -->
       <section class="rp-card" aria-labelledby="rp-route-title">

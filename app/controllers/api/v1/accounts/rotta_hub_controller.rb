@@ -182,10 +182,12 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   def payments_overview
     scope = Current.account.conversations.tagged_with(RottaPickup::CLOSED_LABEL)
     scope = Conversations::PermissionFilterService.new(scope, Current.user, Current.account).perform
-    rows = scope.includes(contact: { avatar_attachment: :blob }).order(last_activity_at: :desc).limit(300).to_a.uniq(&:contact_id).map do |conversation|
+    rows = scope.includes(:rotta_pickup, contact: { avatar_attachment: :blob }).order(last_activity_at: :desc).limit(300).to_a.uniq(&:contact_id).map do |conversation|
       contact = conversation.contact
-      { conversation_id: conversation.display_id, contact: contact.push_event_data.slice(:id, :name, :thumbnail)
-                                                              .merge(custom_attributes: contact.custom_attributes.to_h.slice(RottaHub::TrailStore::KEY, RottaHub::Payments::KEY)) }
+      pickup = conversation.rotta_pickup || RottaPickup.from_name(conversation)
+      { conversation_id: conversation.display_id, pickup: pickup&.conversation_dates,
+        contact: contact.push_event_data.slice(:id, :name, :thumbnail)
+                        .merge(custom_attributes: contact.custom_attributes.to_h.slice(RottaHub::TrailStore::KEY, RottaHub::Payments::KEY)) }
     end
     render json: { items: rows }
   end

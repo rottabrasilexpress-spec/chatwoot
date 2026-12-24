@@ -19,7 +19,8 @@ module RottaHub
       data = @client.payments(@payments.freight_id)
       { 'freight_id' => @payments.freight_id, 'summary' => @payments.summary, 'costs' => Array(data['costs']),
         'costs_total' => data['costs_total'].to_f, 'costs_paid' => data['costs_paid'].to_f,
-        'log' => Array(@payments.entry['log']).reverse, 'ambiguous' => Payments.ambiguous?(@contact) }
+        'log' => Array(@payments.entry['log']).reverse, 'ambiguous' => Payments.ambiguous?(@contact),
+        'pickup' => Rotta::Calendar::FreightDates.pickup_for(@contact, @payments.freight)&.conversation_dates }
     end
 
     def run(params)

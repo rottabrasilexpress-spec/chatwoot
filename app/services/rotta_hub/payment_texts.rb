@@ -29,6 +29,8 @@ module RottaHub
       Regras:
       - Não escreva valores, percentuais, chave Pix, CNPJ, links nem dados bancários.
       - Só use datas e cidades que estão nos FATOS. Não prometa horário, prazo, desconto nem nada que não esteja lá.
+      - Se o fim da conversa mostra que a coleta ou a entrega já aconteceu ("carregado", "descarregado", "entregue"), fale dela
+        como feita e não escreva a data: nunca trate como futuro o que já foi feito.
       - Não diga que o pagamento caiu, a não ser que o tipo seja "recibo". Não repita o que o cliente já respondeu.
       - A mensagem já começa com "Olá, (nome)!": não cumprimente nem comece pelo nome. No "recibo", a frase que confirma o
         pagamento já vem antes: não repita que recebeu, só agradeça e diga o próximo passo que ainda vai acontecer.
@@ -144,7 +146,7 @@ module RottaHub
 
       { 'sinal' => 'Para confirmarmos o agendamento da sua mudança, falta só o pagamento do sinal.',
         'coleta' => 'Para seguirmos com a coleta da sua mudança, por favor, realize o pagamento da segunda parcela.',
-        'entrega' => 'Para seguirmos com a entrega da sua mudança, por favor, realize o pagamento da última parcela.' }[item['key']]
+        'entrega' => 'Falta só a última parcela da sua mudança, a da entrega. Pode fazer o pagamento, por favor?' }[item['key']]
     end
 
     # nil when the AI is down or wrote something it should not.
@@ -185,7 +187,7 @@ module RottaHub
     end
 
     def unknown_date?(text)
-      known = @summary['stages'].flat_map { |stage| [stage['due_date'], stage.dig('promise', 'when')] } + [freight['collection_date'], freight['delivery_date']]
+      known = @summary['stages'].flat_map { |stage| [stage['due_date'], stage.dig('promise', 'when')] } + @payments.days.values
       known = known.compact.map { |date| date.to_s[/(\d{4})-(\d{2})-(\d{2})/] && "#{Regexp.last_match(3)}/#{Regexp.last_match(2)}" }
       text.scan(%r{\b(\d{1,2})/(\d{1,2})\b}).any? { |day, month| known.exclude?("#{day.rjust(2, '0')}/#{month.rjust(2, '0')}") }
     end
@@ -197,7 +199,7 @@ module RottaHub
     def facts(item)
       move = @contact.custom_attributes.to_h['rotta_move_profile'].to_h
       { cliente: first_name, hoje: Time.current.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y'),
-        coleta_em: br_date(freight['collection_date']), entrega_em: br_date(freight['delivery_date']),
+        coleta_em: br_date(@payments.days['collection_date']), entrega_em: br_date(@payments.days['delivery_date']),
         origem: move['origin'].presence, destino: move['destination'].presence, parcelas_pagas: @summary['stages'].select { |stage| stage['paid'] }.pluck('key'),
         ja_pagou_uma_parte: item && !item['paid'] && item['received'].positive? ? true : nil, promessa_do_cliente: item && item['promise']&.slice('text', 'when') }.compact
     end

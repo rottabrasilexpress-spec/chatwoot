@@ -15,6 +15,7 @@ const props = defineProps({
   showRegister: { type: Boolean, default: false },
   closed: { type: Boolean, default: false },
   sync: { type: Boolean, default: false },
+  schedule: { type: Object, default: null },
 });
 
 // Horizontal trail for the conversation header and the move cards. Each stop
@@ -66,6 +67,7 @@ const openFinance = () =>
       v-if="closed && conversationId"
       :contact="contact"
       :freight="freight"
+      :schedule="schedule"
       interactive
       @open="openFinance"
     />

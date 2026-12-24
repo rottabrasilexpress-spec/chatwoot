@@ -1,4 +1,5 @@
 import {
+  calendarDays,
   currentPaymentFreight,
   dueText,
   groupOverview,
@@ -147,6 +148,77 @@ describe('rottaPayments', () => {
     expect(
       logText({ kind: 'ajuste', stage: 'entrega', amount: -910, reason: 'x' })
     ).toBe('Parcela da entrega: desconto de R$ 910,00 (x)');
+  });
+
+  describe('with the dates of the calendar', () => {
+    const signed = (collection, delivery, extra = {}) =>
+      freight(['sinal', 'coleta'], {
+        collection_date: collection,
+        delivery_date: delivery,
+        ...extra,
+      });
+
+    it('charges on the day agreed in the chat, not on the contract one', () => {
+      const move = signed('2026-12-22', '2026-12-28');
+      const schedule = { starts_on: '2026-12-22', delivery_on: '2026-12-23' };
+      const view = paymentView({}, move, now, schedule);
+      expect(view.days).toEqual({
+        coleta: '2026-12-22',
+        entrega: '2026-12-23',
+      });
+      expect(dueText(view.next, now)).toBe('Vence amanhã');
+      expect(paymentView({}, move, now).next.dueDay).toBe('2026-12-28');
+      const [group] = groupOverview(
+        [
+          {
+            contact: {
+              custom_attributes: { rotta_hub: { freights: [move] } },
+            },
+            pickup: schedule,
+          },
+        ],
+        new Date('2026-12-24T10:00:00-03:00')
+      );
+      expect(group.key).toBe('late');
+    });
+
+    it('keeps the contract while the chat has no delivery day', () => {
+      const days = calendarDays(signed('2026-12-22', '2026-12-28'), {
+        starts_on: '2026-12-21',
+        delivery_on: null,
+      });
+      expect(days).toEqual({ coleta: '2026-12-21', entrega: '2026-12-28' });
+    });
+
+    it('keeps another due day chosen in the hub', () => {
+      const move = signed('2026-12-22', '2026-12-30');
+      const view = paymentView({}, move, now, {
+        starts_on: '2026-12-22',
+        delivery_on: '2026-12-26',
+      });
+      expect(view.next.dueDay).toBe('2026-12-28');
+    });
+
+    it('ignores the dates of another move', () => {
+      const move = signed('2026-12-22', '2026-12-28');
+      const far = { starts_on: '2027-02-10', delivery_on: '2027-02-15' };
+      expect(calendarDays(move, far).entrega).toBe('2026-12-28');
+      const closer = { id: 'f2', collection_date: '2026-12-26' };
+      const near = { starts_on: '2026-12-26', delivery_on: '2026-12-29' };
+      expect(calendarDays(move, near, [move, closer]).entrega).toBe(
+        '2026-12-28'
+      );
+    });
+
+    it('accepts the contract day inside a collection window', () => {
+      expect(
+        calendarDays(signed('2026-12-23', '2026-12-28'), {
+          starts_on: '2026-12-22',
+          ends_on: '2026-12-24',
+          delivery_on: '2026-12-27',
+        })
+      ).toEqual({ coleta: '2026-12-23', entrega: '2026-12-27' });
+    });
   });
 
   it('groups the closed clients by what they need', () => {

@@ -8,6 +8,7 @@ import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   closed: { type: Boolean, default: false },
+  schedule: { type: Object, default: null },
 });
 
 const { trail, freight } = useRottaHubTrail(() => props.contact);
@@ -23,6 +24,7 @@ const { trail, freight } = useRottaHubTrail(() => props.contact);
       v-if="closed"
       :contact="contact"
       :freight="freight"
+      :schedule="schedule"
       size="xs"
     />
   </span>
