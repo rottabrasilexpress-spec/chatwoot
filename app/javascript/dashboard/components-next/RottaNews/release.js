@@ -721,7 +721,7 @@ const ARCHIVED_CLIENTS = [
       ],
       [
         'i-lucide-moon',
-        '“Obrigado” ou “já fechei com outra”: fica em Arquivados, sem resposta',
+        '“Obrigado”, figurinha, “já fechei com outra” ou “me tira da lista”: fica em Arquivados, sem resposta',
       ],
     ],
   },

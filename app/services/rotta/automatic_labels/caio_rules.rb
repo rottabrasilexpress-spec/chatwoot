@@ -275,15 +275,18 @@ class Rotta::AutomaticLabels::CaioRules
                        pode\ mandar|manda|top|show|otimo|a\ primeira|a\ segunda|a\ terceira|opcao\ \d|op\ \d|\d)[\s,.!]*)+\z/x
   HINT = /\b(?:fech\w*|contrat\w*|reserv\w*|agend\w*|pagamento|pagar|pix|document\w*|desconto|car[oa]|cancel\w*|assin\w*|sinal|caio)\b/
   QUOTED_MARKER = /\[\s*mensagem\s+n[aã]o\s+encontrada[^\]]*\]/i
+  # "✏️ [Mensagem editada]" at the end of what he wrote, and a sticker alone.
+  STICKER = /\A\s*\[\s*sticker\s*\]\s*\z/i
+  WHATSAPP_MARK = /\[\s*(?:mensagem\s+editada|sticker)\s*\]/i
 
   def self.analyze(content)
     new(content).analyze
   end
 
   # Strips what the client did not write: quoted replies ("> ...") and the
-  # marker of a reply to a message that was not found.
+  # marks WhatsApp adds by itself.
   def self.clean(content)
-    content.to_s.lines.reject { |line| line.lstrip.start_with?('>') }.join("\n").gsub(QUOTED_MARKER, ' ').strip
+    content.to_s.lines.reject { |line| line.lstrip.start_with?('>') }.join("\n").gsub(QUOTED_MARKER, ' ').gsub(WHATSAPP_MARK, ' ').strip
   end
 
   # A complaint only because of a damage word.

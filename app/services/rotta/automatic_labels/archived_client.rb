@@ -109,7 +109,7 @@ module Rotta::AutomaticLabels::ArchivedClient
   def stop_long_archive_talk
     return false unless @conversation.rotta_archived? && long_archive_talk?
 
-    result = Rotta::AutomaticLabels::ArchiveResume.new(@message, llm: false, spoken: '').call
+    result = archive_trail
     return false if result.nil? || result.stage.nil?
 
     result.reason = 'conversa_longa_no_arquivado'
@@ -213,11 +213,22 @@ module Rotta::AutomaticLabels::ArchivedClient
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_unanswered")
     return record('archive_unanswered', 'skipped', nil, 'reason' => 'answered') if company_messages_after.exists?
 
-    result = Rotta::AutomaticLabels::ArchiveResume.new(@message, llm: false, spoken: '').call
+    result = archive_trail
     return if result.nil? || result.stage.nil?
+    # A thanks, or somebody asking not to be contacted: his trail would charge him.
+    return record('archive_unanswered', 'skipped', nil, 'reason' => 'sem_pedido') if result.action == :quiet && !voice_note?
 
     result.reason = 'sem_resposta_no_arquivado'
     leave_archive(result, 'archive_unanswered')
+  end
+
+  # Where he goes back to, by the rules alone. A voice note is not heard again.
+  def archive_trail
+    Rotta::AutomaticLabels::ArchiveResume.new(@message, llm: false, spoken: (voice_note? ? '' : nil)).call
+  end
+
+  def voice_note?
+    Rotta::AutomaticLabels::RejectionArchive.audio?(@message)
   end
 
   def answered_in_archive?

@@ -65,6 +65,20 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
     expect(judge(incoming('Não preciso mais, obrigado'))).to have_attributes(action: :quiet)
   end
 
+  it 'does not take what WhatsApp writes by itself for the client' do
+    expect(classifier).not_to receive(:archived_decision)
+
+    ['[sticker]', '📌 Mensagem fixada', 'Obrigada ✏️ [Mensagem editada]'].each do |content|
+      expect(judge(incoming(content))).to have_attributes(action: :quiet)
+    end
+  end
+
+  it 'leaves alone who asks not to be contacted, even without the AI' do
+    allow(classifier).to receive(:archived_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'timeout')
+
+    expect(judge(incoming('Tirem meu número da lista'))).to have_attributes(action: :quiet)
+  end
+
   it 'asks the AI about a "sim" that answers our question' do
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, content_type: :text,
                      status: :delivered, created_at: 1.hour.ago, content: 'Ainda precisa da mudança?')

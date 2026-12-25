@@ -166,7 +166,9 @@ class Rotta::AutomaticLabels::RejectionRules
     \bnao\ (?:me\ )?(?:mande|mandem|envie|enviem|chame|chamem)\ mais\b|
     \bnao\ quero\ (?:mais\ )?(?:receber|mensage\w*)\b|
     \b(?:pode\ )?encerrar\ (?:os\ )?(?:lembretes|mensagens)\b|
-    \bremov\w*\ (?:da\ lista|meu\ (?:numero|contato))\b
+    \bremov\w*\ (?:da\ lista|meu\ (?:numero|contato))\b|
+    \b(?:tire|tirem|tira|retirem?|excluam?|apaguem?)\ (?:o\ )?meu\ (?:numero|contato|telefone)\b|
+    \bme\ (?:tire|tirem|tira|retirem?|removam?)\ d(?:a|essa)\ lista\b
   /x
 
   # "Bom dia! Tudo bem? Não vamos mais precisar": a greeting, not a question.

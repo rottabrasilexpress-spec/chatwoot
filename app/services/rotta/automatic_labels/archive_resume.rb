@@ -92,8 +92,7 @@ class Rotta::AutomaticLabels::ArchiveResume
 
     @analysis = Rules.analyze(text)
     return result(:quiet, 'resposta_automatica') if @analysis.auto_reply
-    # "Mensagem deletada", a call or a shared contact: nothing to answer.
-    return result(:quiet, 'sem_texto_do_cliente') if attachment_types.empty? && @analysis.text.match?(Decision::NOT_WRITTEN)
+    return result(:quiet, 'sem_texto_do_cliente') if nothing_said?
 
     after_quote || back_to_the_quote || quiet_by_rule || ask
   end
@@ -116,6 +115,13 @@ class Rotta::AutomaticLabels::ArchiveResume
   end
 
   private
+
+  # "Mensagem deletada", a pinned message, a call, a shared contact, a sticker.
+  def nothing_said?
+    return true if @message.content.to_s.match?(Rules::STICKER)
+
+    attachment_types.empty? && @analysis.text.match?(Decision::NOT_WRITTEN)
+  end
 
   def quote_trail?
     @trail == 'orcamento'
@@ -188,7 +194,8 @@ class Rotta::AutomaticLabels::ArchiveResume
   # Without the AI the label stays: the assistant answers and, if nobody does,
   # the client goes back to his trail (Processor#check_unanswered).
   def by_rules(detail = nil)
-    quiet = @analysis.idle? && !@analysis.text.match?(GREETING)
+    quiet = @analysis.text.match?(Rotta::AutomaticLabels::RejectionRules::STOP) ||
+            (@analysis.idle? && !@analysis.text.match?(GREETING))
     result(quiet ? :quiet : :reply, quiet ? 'sem_retomada' : 'regra_responder', detail: detail)
   end
 

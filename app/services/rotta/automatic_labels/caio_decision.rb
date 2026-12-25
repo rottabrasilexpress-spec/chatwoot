@@ -49,7 +49,7 @@ class Rotta::AutomaticLabels::CaioDecision
   # caixa", "a entrega agora é em outro apartamento". One went three days
   # without an answer. When nobody replies, the AI reads what they wrote.
   CLOSED_STATEMENT_WORDS = 3
-  NOT_WRITTEN = /\bmensagem\ deletada\b|\bwhatsapp\ call\b|\bphone(?:\ \([^)]*\))?:/x
+  NOT_WRITTEN = /\bmensagem\ (?:deletada|fixada|desafixada)\b|\bwhatsapp\ call\b|\bphone(?:\ \([^)]*\))?:/x
   SERIOUS_COMPLAINT = /\b(?:reclama\w*|descaso|pessim[oa]|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui)\b/x
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
