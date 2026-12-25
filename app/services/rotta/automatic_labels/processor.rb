@@ -9,6 +9,10 @@ class Rotta::AutomaticLabels::Processor
   # document, a complaint...): "Preparar saída da Caio Atenção" in n8n.
   PRICE_REASONS = %w[negociacao duvida_comercial interesse revisao_orcamento quer_fechar quer_fechar_com_empecilho
                      aceite sem_resposta retorno_arquivado audio ia].freeze
+  # Reasons a worse one replaces: a client here because of a document who now
+  # cancels, moves the date, complains or asks for a person.
+  MILD_REASONS = %w[documento comprovante pagamento contrato].freeze
+  WORSE_REASONS = %w[reclamacao remarcacao pediu_atendente].freeze
   # How long a question asked after the quote may wait before Caio is called.
   UNANSWERED_MINUTES = 30
   # The assistant may answer an audio in several messages: wait for all of them.
@@ -259,7 +263,9 @@ class Rotta::AutomaticLabels::Processor
   # take the label off with nobody having seen it.
   def note_waiting
     current = (@conversation.additional_attributes || {})['rotta_caio_attention'].to_h['category']
-    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).waiting_outcome if current.blank? || PRICE_REASONS.include?(current)
+    replaceable = current.blank? || (PRICE_REASONS + MILD_REASONS).include?(current)
+    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).waiting_outcome if replaceable
+    outcome = nil if MILD_REASONS.include?(current) && WORSE_REASONS.exclude?(outcome&.category)
     return record('caio_attention', 'no_op', nil, 'reason' => 'already_applied') unless outcome&.apply?
 
     noted = @conversation.with_lock do

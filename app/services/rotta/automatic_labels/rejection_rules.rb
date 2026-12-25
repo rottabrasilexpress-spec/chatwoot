@@ -62,6 +62,7 @@ class Rotta::AutomaticLabels::RejectionRules
     \b(?:ja|ate)\ (?:me\ |nos\ )?mud(?:ei|amos)\b|\bmudamos\ ontem\b|
     \bja\ (?:resolvi|resolvemos|consegui|conseguimos)\ (?:a\ questao|o\ problema|o\ transporte|a\ mudanca|o\ frete)\b|
     \boutra\ (?:empresa|transportadora|pessoa)\ (?:vai|ira)\ (?:levar|fazer)\b|
+    \b(?:esposo|esposa|marido|mulher|mae|pai|filh[oa]|irmao?|familia)\ (?:ja\ )?(?:(?:fechou|contratou)\b|ja\ resolveu\b#{SETTLED})|
     \b(?:vou|vamos|iremos|irei)\ (?:fechar|seguir|ficar)\ com\ #{OTHERS}
   /x
 
@@ -105,6 +106,7 @@ class Rotta::AutomaticLabels::RejectionRules
     \bdeixa\ (?:pra|para)\ la\b|\bdeixa\ quieto\b|
     \b(?:vou|vamos)\ (?:procurar|buscar)\ outra\ (?:empresa|transportadora)\b|
     \bmelhor\ nao\b|
+    \bnao\ (?:vou|vamos)\ (?:mais\ )?fazer\b[\s,.!]*(?:\z|obrigad|agora\b|por\ enquanto)|
     \A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi+|ola)[\s,.!]*)?(?:infelizmente\ )?nao\ deu\ (?:certo|negocio)[\s,.!]*(?:obrigad\w*[\s,.!]*)?\z|
     \bnao\ quero\ (?:mais\ )?(?:saber|fazer\ (?:a\ )?cotacao)\b
   /x
@@ -185,6 +187,10 @@ class Rotta::AutomaticLabels::RejectionRules
   CLOSED_WITH_US = /\b(?:fech\w*|contrat\w*|seguir|seguimos|ficar|ficamos)\ (?:tudo\ )?com\ (?:voces|vcs|vc|voce|a\ rotta|rotta|o\ senhor|a\ senhora)\b/
   NEGATION_NEAR = /\bnao\b[^.!,;]{0,25}\z/
 
+  # Who already hired somebody says goodbye with "futuramente chamo vocês" or
+  # "quem sabe na próxima": that is courtesy, not a move put off.
+  HIRED = /(?<!nao\ )(?<!se\ )\b(?:fechei|fechamos|contratei|contratamos)\ (?:a\ mudanca\ |o\ frete\ |o\ transporte\ )?com\ #{OTHERS}/x
+
   Result = Struct.new(:kind, :pattern, :text, keyword_init: true) do
     def candidate?
       kind.present?
@@ -236,9 +242,11 @@ class Rotta::AutomaticLabels::RejectionRules
     return 'pergunta' if @raw.gsub(GREETING_QUESTION, ' ').include?('?')
     return 'automatica' if @text.match?(Rotta::AutomaticLabels::CaioRules::AUTO_REPLY)
     # "Por esse valor não conseguimos" reads as a denial ("não conseguimos").
-    return 'negacao' if @text.match?(DENIAL) && !@text.match?(PRICE_REFUSAL)
+    hired = @text.match?(HIRED)
+    denial = (hired ? @text.gsub(/\bquem sabe\b/, ' ') : @text).match?(DENIAL)
+    return 'negacao' if denial && !@text.match?(PRICE_REFUSAL)
     return 'condicao' if @text.match?(CONDITION)
-    return 'adiamento' if @text.match?(DEFERRAL)
+    return 'adiamento' if @text.match?(DEFERRAL) && !hired
     return 'fechou_com_a_empresa' if closed_with_us?
 
     nil

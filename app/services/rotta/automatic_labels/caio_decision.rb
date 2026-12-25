@@ -31,6 +31,20 @@ class Rotta::AutomaticLabels::CaioDecision
   CLOSED_EXIT = /\b(?:desist\w*|devolv\w*|devoluc\w*|estorn\w*|reembols\w*|ressarc\w*|(?:sinal|dinheiro|valor)\ de\ volta|
                     nao\ (?:vou|vamos|iremos|vai|quero|queremos)\ mais\ (?:me\ |nos\ )?(?:mudar|viajar|fazer|levar|ir))\b/x
   CLOSED_EXIT_MIN_CONFIDENCE = 0.6
+  # A closed client changes the day, the address or the list without saying
+  # "remarcar": "dá pra ser dia 10 em vez do dia 5?", "só recebo a chave dia 15".
+  CLOSED_NEW_DAY = /
+    \b(?:adiar|adiamos|adiei|antecipar|adiantar)\b|\b(?:outr[ao]|nov[ao])\ (?:data|dia)\b|
+    \b(?:em\ vez|ao\ inves|no\ lugar)\ d[eo]\ dia\b|\b(?:mudar|trocar|passar|alterar)\ (?:\w+\ ){0,3}(?:pra|para|pro|do|o)\ (?:o\ )?dia\b|
+    \b(?:pode|poderia|consegue|conseguem|da\ pra|da\ para|tem\ como|teria\ como)\ (?:ser|vir|coletar|buscar|fazer)\ (?:\w+\ ){0,3}dia\ \d|
+    \bso\ (?:\w+\ ){0,4}(?:dia\ \d|depois\ do\ dia|a\ partir\ do?\ dia)|\btem\ que\ ser\ (?:\w+\ ){0,2}(?:dia|antes|depois)\b|
+    \bnao\ (?:vai\ dar|da|consigo|vou\ conseguir|vou\ estar)\ (?:\w+\ ){0,4}(?:dia\ \d|nesse\ dia|nessa\ data)
+  /x
+  CLOSED_NEW_TERMS = /
+    \bmud(?:ou|ei|amos|ar|aram)\ (?:\w+\ ){0,2}endereco\b|\b(?:outro|novo)\ endereco\b|
+    \b(?:colocar|levar|incluir|acrescentar|adicionar|mandar)\ (?:tambem\ )?mais\ (?:um|uma|uns|umas|dois|duas|\d+|alguns|algumas|coisas?|itens)\b|
+    \b(?:incluir|acrescentar|adicionar|tirar|retirar|remover)\ (?:\w+\ ){0,2}(?:item|itens|movel|moveis|ajudantes?|montagem|desmontagem|caixas?|moto)\b
+  /x
   SERIOUS_COMPLAINT = /\b(?:reclama\w*|descaso|pessim[oa]|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui)\b/x
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
@@ -189,7 +203,7 @@ class Rotta::AutomaticLabels::CaioDecision
     phase = detect_phase
     return skip('nao_esta_fechado', phase) unless phase == 'closed'
     return applied('remarcacao', phase, detail: 'Pelo áudio') if @analysis.text.match?(Rules::RESCHEDULE)
-    return skip('audio_sem_desistencia', phase) unless @analysis.text.match?(CANCEL) || closed_exit_signal?
+    return skip('audio_sem_desistencia', phase) unless @analysis.text.match?(CANCEL) || closed_exit_signal? || closed_change
 
     closed_exit_outcome(phase)
   end
@@ -217,6 +231,7 @@ class Rotta::AutomaticLabels::CaioDecision
     if phase == 'closed' && @analysis.text.match?(CANCEL)
       return applied('reclamacao', phase, detail: 'Cliente fechado falou em cancelar')
     end
+    return closed_exit_outcome(phase) if contract_stage? && @analysis.decline
     return applied('remarcacao', phase) if phase == 'closed' && @analysis.text.match?(Rules::RESCHEDULE)
 
     strong = @analysis.categories(Rules::ANY).first
@@ -230,7 +245,7 @@ class Rotta::AutomaticLabels::CaioDecision
     attachment = attachment_outcome(phase)
     return attachment if attachment
 
-    if phase == 'closed' && closed_exit_signal?
+    if (phase == 'closed' || contract_stage?) && (closed_exit_signal? || closed_change)
       leaving = closed_exit_outcome(phase)
       return leaving if leaving.apply? || @analysis.decline
     end
@@ -259,7 +274,7 @@ class Rotta::AutomaticLabels::CaioDecision
     return applied('reclamacao', phase, detail: 'Cliente fechado falou em cancelar') if @analysis.text.match?(CANCEL)
     return applied('remarcacao', phase) if @analysis.text.match?(Rules::RESCHEDULE)
 
-    closed_exit_outcome(phase) if closed_exit_signal?
+    closed_exit_outcome(phase) if closed_exit_signal? || closed_change
   end
 
   # "É urgente" asks for speed, and "aguardo o contato do setor" is a wait:
@@ -270,24 +285,38 @@ class Rotta::AutomaticLabels::CaioDecision
   end
 
   def closed_exit_signal?
-    @analysis.decline || @analysis.text.match?(CLOSED_EXIT)
+    @analysis.refusal_words || @analysis.text.match?(CLOSED_EXIT)
+  end
+
+  # What a closed client wants to change, as the reason shown to Caio.
+  def closed_change
+    return 'remarcacao' if @analysis.text.match?(CLOSED_NEW_DAY)
+
+    'contrato' if @analysis.text.match?(CLOSED_NEW_TERMS)
+  end
+
+  # The contract is being made: who gives up here is as urgent as a closed client.
+  def contract_stage?
+    canonical_labels.include?('emitir-contrato')
   end
 
   # The words alone also show up in "já consegui o montador" or "devolver as
   # chaves": the AI reads the context. When it cannot answer, Caio is called,
   # because a cancellation nobody saw costs more than one extra alert.
   def closed_exit_outcome(phase)
-    return applied('reclamacao', phase, detail: 'Cliente fechado pode estar desistindo') unless @llm
+    category = closed_exit_signal? ? 'reclamacao' : closed_change || 'reclamacao'
+    doubt = category == 'reclamacao' ? 'pode estar desistindo' : 'pode querer mudar o combinado'
+    return applied(category, phase, detail: "Cliente fechado #{doubt}") unless @llm
 
     decision = @classifier.closed_exit_decision(llm_context(phase, nil))
     if decision.alert? && decision.confidence >= CLOSED_EXIT_MIN_CONFIDENCE
-      return applied('reclamacao', phase, source: 'ia', confidence: decision.confidence,
-                                          detail: "Cliente fechado: #{decision.reason}".first(240))
+      return applied(category, phase, source: 'ia', confidence: decision.confidence,
+                                      detail: "Cliente fechado: #{decision.reason}".first(240))
     end
 
     skip('fechado_sem_desistencia', phase, detail: decision.reason, confidence: decision.confidence)
   rescue Classifier::Error => e
-    applied('reclamacao', phase, detail: "Cliente fechado pode estar desistindo (IA indisponível: #{e.message})".first(240))
+    applied(category, phase, detail: "Cliente fechado #{doubt} (IA indisponível: #{e.message})".first(240))
   end
 
   def post_quote_check(phase)
@@ -317,11 +346,14 @@ class Rotta::AutomaticLabels::CaioDecision
 
   # A question or a chase that, left unanswered for a while, needs Caio:
   # any question after the quote; before it, a chase ("e o valor?") or a
-  # price question once the pre-quote summary went out.
+  # price question once the pre-quote summary went out. People answer a closed
+  # client by hand, with the assistant off: "que dia chega a mudança?" went
+  # days without an answer.
   def waits_for_reply?(phase)
     return false if @analysis.decline
     return true if @analysis.chase
     return @analysis.question if phase == 'post_quote'
+    return @analysis.text.include?('?') && !@analysis.greeting if phase == 'closed'
 
     phase == 'pre_quote' && @analysis.question && @analysis.text.match?(Rules::QUOTE_TOPIC) && pre_quote_sent?
   end
@@ -373,7 +405,11 @@ class Rotta::AutomaticLabels::CaioDecision
 
     hint = @analysis.categories(Rules::ANY, Rules::POST).first
     decision = @classifier.call(llm_context('archived', hint))
-    if decision.needs_human? && decision.confidence >= LLM_MIN_CONFIDENCE
+    # The prompt answers "no" to a change in the quote because the assistant
+    # does it, but the assistant is off in the archive: it is a return too. And
+    # a doubtful "yes" is still a yes: here a wrong alert costs less than a
+    # client nobody sees.
+    if decision.needs_human? || decision.category == 'revisao_orcamento'
       @archived_ai_source = 'ia'
       return
     end

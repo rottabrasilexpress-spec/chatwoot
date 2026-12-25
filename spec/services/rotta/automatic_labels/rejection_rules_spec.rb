@@ -88,6 +88,17 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
     expect(described_class.final_offer?("ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")).to be(false)
   end
 
+  it 'reads a polite goodbye of who already hired somebody' do
+    {
+      'Já fechei com outra transportadora, mas futuramente chamo vocês' => 'fechou_com_outra',
+      'Já fechei com outra empresa, quem sabe na próxima' => 'fechou_com_outra',
+      'Minha mãe já fechou com o serviço. Muito obrigada' => 'fechou_com_outra',
+      'Agradeço, no momento não vou fazer' => 'sem_interesse'
+    }.each { |text, expected| expect(kind(text)).to eq(expected), text }
+    ['Meu esposo já fechou com vocês', 'Ainda não fechei com outra, quem sabe', 'Não vou fazer a desmontagem',
+     'Minha mãe resolveu ir dia 10'].each { |text| expect(kind(text)).to be_nil, text }
+  end
+
   it 'says why a message was kept' do
     expect(described_class.call('Ainda não fechei com ninguém').pattern).to eq('negacao')
     expect(described_class.call('Já fechei?').pattern).to eq('pergunta')

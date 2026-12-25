@@ -629,6 +629,45 @@ const SAME_DAY_PDF = [
   },
 ];
 
+const FEWER_MISSES = [
+  {
+    icon: 'i-lucide-bell-ring',
+    title: 'Cliente fechado não fica sem resposta',
+    body: 'A etiqueta Caio Atenção agora entra sozinha nestes casos:',
+    list: [
+      [
+        'i-lucide-clock',
+        'Ele fez uma pergunta e ninguém respondeu em 30 minutos',
+      ],
+      [
+        'i-lucide-calendar-days',
+        'Ele pediu outro dia, mesmo sem escrever “remarcar”',
+      ],
+      [
+        'i-lucide-map-pin',
+        'Ele mudou o endereço ou quer levar mais alguma coisa',
+      ],
+    ],
+  },
+  {
+    icon: 'i-lucide-message-circle-question',
+    title: 'O chat entende melhor o que o cliente quis dizer',
+    list: [
+      [
+        'i-lucide-check',
+        '“Não vou precisar de ajudante, quero fechar”: agora conta como quem quer fechar',
+      ],
+      [
+        'i-lucide-archive-restore',
+        'Quem estava em Arquivados e pede para mudar a data ou o orçamento volta para o atendimento',
+      ],
+      [
+        'i-lucide-archive',
+        '“Já fechei com outra, futuramente chamo vocês” vai para Arquivados',
+      ],
+    ],
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -642,6 +681,7 @@ const RELEASE_STEPS = {
   '2026-12-24h-novidades': CONTRACT_AND_PDF,
   '2026-12-24i-atencao': ATTENTION_AND_PDF,
   '2026-12-24j-ajustes': SAME_DAY_PDF,
+  '2026-12-25a-avisos': FEWER_MISSES,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

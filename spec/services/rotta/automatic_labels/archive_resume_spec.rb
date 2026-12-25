@@ -34,6 +34,14 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
     expect(result).to have_attributes(stage: 'primeiro-contato', trail: 'contato', source: 'ia')
   end
 
+  it 'gives a client who already got the quote and wants another day back to the assistant' do
+    conversation.update!(additional_attributes: conversation.additional_attributes.to_h
+                                                            .merge('rotta_archived_previous_labels' => ['orcamento-feito']))
+
+    expect(judge(incoming('Consigo mudar a data da mudança?'))).to have_attributes(resume: true, stage: 'orcamento-feito')
+    expect(judge(incoming('Quero fechar, mas preciso mudar a data'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+  end
+
   it 'keeps the archive when the AI is not sure enough' do
     allow(classifier).to receive(:resume_decision)
       .and_return(decision_class.new(resume: true, confidence: 0.4, reason: 'talvez'))

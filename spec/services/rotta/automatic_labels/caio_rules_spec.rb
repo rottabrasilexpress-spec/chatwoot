@@ -141,4 +141,35 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     end
     expect(analysis('Estou aguardando resposta desde cedo').categories(described_class::ANY)).to eq(['reclamacao'])
   end
+
+  it 'keeps the request of a client who refuses only a part' do
+    {
+      'Não vou precisar de ajudante, quero fechar' => 'quer_fechar',
+      'Cancela a montagem e pode fechar' => 'quer_fechar',
+      'Já está fechado, pode mandar o contrato' => 'contrato'
+    }.each do |text, category|
+      expect(analysis(text)).not_to be_idle, text
+      expect(categories(text)).to include(category), text
+    end
+  end
+
+  it 'does not take a condition, a payment or a closing with us for a refusal' do
+    ['Se não baixar eu não vou fechar', 'Se não conseguir por 3 mil vou fechar com outra',
+     'Já consegui o dinheiro do sinal, quero pagar', 'Já achei meu CPF, segue abaixo',
+     'Meu esposo já fechou com vocês'].each do |text|
+      expect(analysis(text)).not_to be_idle, text
+    end
+    ['Não vou precisar de montagem', 'Já consegui as caixas', 'Não vai dar pra fechar mesmo'].each do |text|
+      expect(analysis(text)).to be_idle, text
+    end
+  end
+
+  it 'tells a client from an auto reply' do
+    ['No momento estou sem dinheiro, consegue fazer por 2 mil?', 'Qual o horário de atendimento de vocês?',
+     'Tem cupom de desconto?'].each { |text| expect(analysis(text).auto_reply).to be(false), text }
+    ['No momento não posso falar', 'Nosso horário de atendimento é das 8h às 18h. Em que podemos ajudar?',
+     'No momento não posso atender. Deixe sua mensagem', 'Mensagem automática'].each do |text|
+      expect(analysis(text).auto_reply).to be(true), text
+    end
+  end
 end

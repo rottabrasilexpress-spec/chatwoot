@@ -91,16 +91,20 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   CLOSED_EXIT_PROMPT = <<~PROMPT.freeze
     Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
     Este cliente JÁ FECHOU a mudança (contrato feito ou em andamento) ou já fez a mudança. As regras acharam na
-    última mensagem dele uma palavra de desistência, recusa ou devolução. Decida se alguém da equipe precisa ver
-    essa mensagem agora. Um cancelamento que passa despercebido faz a empresa mandar um caminhão à toa.
+    última mensagem dele uma palavra de desistência, recusa, devolução ou mudança do que foi combinado. Decida se
+    alguém da equipe precisa ver essa mensagem agora. Um cancelamento ou outro dia que passa despercebido faz a
+    empresa mandar um caminhão à toa.
 
     Marque alert=true quando o cliente:
     - desiste da mudança, diz que não vai mais fazer, que não precisa mais ou que fechou com outra empresa;
     - pede de volta o sinal ou outro valor pago, ou cobra ressarcimento, reembolso ou indenização da empresa;
     - desiste de levar um item, troca um item ou tira um serviço (ajudante, montagem) do que foi contratado, porque
       a lista do contrato e do inventário muda;
-    - diz que está insatisfeito com o serviço e não quer continuar.
+    - diz que está insatisfeito com o serviço e não quer continuar;
+    - pede ou avisa outro dia de coleta ou de entrega, ou diz que não consegue no dia combinado;
+    - avisa outro endereço, ou quer levar mais um item ou incluir um serviço que não estava combinado.
     Marque alert=false quando a palavra fala de outro assunto:
+    - só confirma, repete ou pergunta o dia, o endereço ou a lista que já estavam combinados;
     - resolveu algo por conta própria sem mudar a mudança contratada ("já consegui o montador", "já arrumei as caixas");
     - devolução que não envolve a empresa (entregar as chaves do imóvel, devolver um produto de loja);
     - pergunta ou lembrança sobre o que contratou ("fechei com seguro ou sem?");

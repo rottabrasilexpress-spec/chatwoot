@@ -85,8 +85,11 @@ class Rotta::AutomaticLabels::ArchiveResume
     return result(false, 'resposta_automatica') if analysis.auto_reply
     return result(false, 'documento') if attachment_types.include?('file')
 
-    caio = analysis.categories(*caio_reaches).first
+    # Before the contract, another day is a change to the quote.
+    asked = analysis.categories(*caio_reaches)
+    caio = (asked - ['remarcacao']).first
     return result(false, 'pedido_para_o_caio', detail: Rules::CATEGORIES[caio]) if caio
+    return result(true, Decision::REVISION, detail: Rules::CATEGORIES['remarcacao']) if asked.any?
     # A new or adjusted quote: the assistant collects the changes and quotes again.
     return result(true, Decision::REVISION, detail: Rules::CATEGORIES['revisao_orcamento']) if analysis.revision?
     return quote_outcome(analysis) if quote_trail?

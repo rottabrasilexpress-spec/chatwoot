@@ -64,6 +64,30 @@ RSpec.describe Rotta::AutomaticLabels::CaioDecision do
     end
   end
 
+  it 'calls Caio when the client changes the day, the address or the list' do
+    allow(classifier).to receive(:closed_exit_decision).and_return(answer(true, 0.95))
+
+    ['Vou precisar adiar', 'Dá pra ser dia 10 em vez do dia 5?', 'Só recebo a chave dia 15, tem que ser depois'].each do |text|
+      expect(outcome(text)).to have_attributes(apply: true, category: 'remarcacao'), text
+    end
+    ['Mudou meu endereço de entrega', 'Posso colocar mais uma geladeira?'].each do |text|
+      expect(outcome(text)).to have_attributes(apply: true, category: 'contrato'), text
+    end
+  end
+
+  it 'waits for the answer to a question and calls Caio when nobody gives it' do
+    allow(classifier).to receive(:call).and_return(classifier_class::Decision.new(needs_human: false, confidence: 0.9, reason: 'x', category: 'ia'))
+
+    expect(outcome('Que horas o caminhão chega amanhã?')).to have_attributes(apply: false, wait_for_reply: true)
+    expect(outcome('Combinado, obrigada')).to have_attributes(apply: false, wait_for_reply: false)
+  end
+
+  it 'treats who gives up while the contract is being made as a closed client' do
+    allow(classifier).to receive(:closed_exit_decision).and_return(answer(true, 0.95))
+
+    expect(outcome('Desisti da mudança', labels: ['emitir-contrato'])).to have_attributes(apply: true, category: 'reclamacao')
+  end
+
   it 'does not spend the AI on a plain thanks nor change the rule before the client closes' do
     expect(classifier).not_to receive(:closed_exit_decision)
 

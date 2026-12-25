@@ -21,6 +21,7 @@ export const RELEASES = [
   '2026-12-24h-novidades',
   '2026-12-24i-atencao',
   '2026-12-24j-ajustes',
+  '2026-12-25a-avisos',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

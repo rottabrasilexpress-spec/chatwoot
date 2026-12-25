@@ -83,6 +83,12 @@ export const RELEASE_INFO = {
     title: 'PDF do mesmo dia e atualização da página',
     text: 'Cada PDF entra com o seu valor, e a página espera o chat voltar.',
   },
+  '2026-12-25a-avisos': {
+    kind: 'fix',
+    icon: 'i-lucide-bell-ring',
+    title: 'Menos cliente sem resposta',
+    text: 'Cliente fechado que pergunta, muda a data ou o endereço avisa o Caio.',
+  },
 };
 
 const DAY = 86400000;

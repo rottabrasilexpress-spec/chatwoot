@@ -37,7 +37,9 @@ class Rotta::AutomaticLabels::CaioRules
   CHECK = 'check'.freeze
   ASSISTANT = 'assistant'.freeze
 
-  Analysis = Struct.new(:text, :signals, :ack, :greeting, :decline, :deferral, :auto_reply, :question,
+  # decline: the client refuses the move. refusal_words: the words of a
+  # refusal are there, maybe about something else (see #goes_on?).
+  Analysis = Struct.new(:text, :signals, :ack, :greeting, :decline, :refusal_words, :deferral, :auto_reply, :question,
                         :acceptance, :hint, :chase, keyword_init: true) do
     def categories(*reaches)
       signals.select { |_, reach| reaches.empty? || reaches.include?(reach) }.map(&:first).uniq
@@ -249,17 +251,22 @@ class Rotta::AutomaticLabels::CaioRules
     \b(?:assim\ que|quando)\ (?:eu\ |a\ gente\ )?(?:resolver|souber|definir|decidir)\b|\bainda\ (?:estou|to|tou|estamos)\s+(?:vendo|pesquisando|cotando|decidindo|organizando)
   /x
   AUTO_REPLY = /
-    \b(?:mensagem\ automatica|resposta\ automatica|atendimento\ automatico|no\ momento\ (?:nao\ )?(?:estou|estamos|posso|podemos)|
-       fora\ do\ (?:nosso\ )?horario|estou\ ausente|estamos\ ausentes|horario\ de\ atendimento|
+    \b(?:mensagem\ automatica|resposta\ automatica|atendimento\ automatico|estou\ ausente|estamos\ ausentes|
        em\ breve\ (?:retornaremos|responderemos|retornarei|responderei)|agradecemos\ (?:o\ )?(?:seu\ )?contato|
        obrigad[oa]\ por\ (?:entrar\ em\ contato|sua\ mensagem|aguardar))\b|
     \[\s*reacao\s*\]|\[ordermessage\]|
     # A reaction arrives as "**Reply:** ❤️ Reagiu a uma mensagem", even one the
     # company sent from Chatwoot: it never says anything.
     \breagiu\ a\ uma\ mensagem\b|
-    \b(?:seu\ numero\ pode\ ser|realizar\ uma\ recarga|recarga|oferecemos|nossos\ pacotes|clique\ no\ link|cupom|
+    \b(?:seu\ numero\ pode\ ser|realizar\ uma\ recarga|recarga|nossos\ pacotes|clique\ no\ link|
        fazemos\ passeios|conheca\ (?:nossos|nossa|nosso))\b
   /x
+  # Auto replies write this, and so do clients: "no momento estou sem dinheiro,
+  # faz por 2 mil?", "qual o horário de atendimento de vocês?". See #auto_reply?.
+  MAYBE_AUTO_REPLY = /\b(?:no\ momento\ (?:nao\ )?(?:estou|estamos|posso|podemos)|fora\ do\ (?:nosso\ )?horario|
+                         horario\ de\ atendimento|oferecemos|cupom)\b/x
+  COMPANY_VOICE = /\b(?:noss[oa]s?\ (?:horario|atendimento|equipe|servicos?|produtos?|loja|site|canais)|digite|deixe\ (?:a\ |sua\ )?mensagem|
+                      assim\ que\ possivel|retorn(?:o|arei|aremos)|respond(?:erei|eremos)|segunda\ a\ (?:sexta|sabado))\b/x
   ACCEPTANCE = /\A(?:(?:sim|pode|pode\ sim|pode\ ser|fechado|bora|vamos|combinado|ok|okay|isso|isso\ mesmo|perfeito|claro|
                        com\ certeza|quero|quero\ sim|aceito|confirmo|confirmado|beleza|certo|pode\ seguir|pode\ fazer|
                        pode\ mandar|manda|top|show|otimo|a\ primeira|a\ segunda|a\ terceira|opcao\ \d|op\ \d|\d)[\s,.!]*)+\z/x
@@ -282,19 +289,22 @@ class Rotta::AutomaticLabels::CaioRules
   end
 
   def initialize(content)
+    @content = content
     @text = self.class.normalize(content)
   end
 
   def analyze
     t = @text
     signals = t.empty? ? [] : collect_signals(t)
-    decline = t.match?(DECLINE) || t.match?(PLAIN_DECLINE)
+    refusal_words = t.match?(DECLINE) || t.match?(PLAIN_DECLINE)
+    decline = refusal_words && !goes_on?
     # A refusal keeps only what a person should still answer: a complaint, a
     # request for a person, or a price objection Caio can still counter.
-    signals = signals.select { |category, _| %w[reclamacao pediu_atendente negociacao].include?(category) } if decline
+    signals = signals.select { |category, _| %w[reclamacao pediu_atendente negociacao].include?(category) } if refusal_words
+    signals = (signals + collect_signals(beyond_refusal)).uniq if refusal_words && !decline
 
     Analysis.new(
-      text: t, signals: signals, decline: decline, deferral: t.match?(DEFERRAL), auto_reply: t.match?(AUTO_REPLY),
+      text: t, signals: signals, decline: decline, refusal_words: refusal_words, deferral: t.match?(DEFERRAL), auto_reply: auto_reply?(signals),
       ack: ack_only?, greeting: greeting_only?, question: t.match?(QUESTION),
       acceptance: t.length <= 40 && t.match?(ACCEPTANCE), hint: t.match?(HINT),
       chase: t.length <= 120 && t.match?(CHASE)
@@ -302,6 +312,38 @@ class Rotta::AutomaticLabels::CaioRules
   end
 
   private
+
+  # "Não vou precisar de ajudante, quero fechar", "já consegui o dinheiro do
+  # sinal, quero pagar", "se não baixar eu não vou fechar": the words of a
+  # refusal, but the client refuses something else or sets a condition. Only
+  # RejectionRules tells a refusal of the move.
+  def goes_on?
+    refusal = Rotta::AutomaticLabels::RejectionRules.call(@content)
+    return false if refusal.candidate?
+    # "Meu esposo já fechou com vocês".
+    return true if refusal.pattern == 'fechou_com_a_empresa'
+    return true if @text.match?(Rotta::AutomaticLabels::RejectionRules::CONDITION) || @text.match?(DOCUMENTS)
+
+    beyond_refusal.match?(HINT) || beyond_refusal.include?('?')
+  end
+
+  # What the message says besides the refusal itself.
+  def beyond_refusal
+    @beyond_refusal ||= @text.split(/[.!;,]+|(?<=\?)|\s(?:mas|porem|entao|e|pois|porque)\s/).reject { |part| part.match?(DECLINE) }
+                             .map(&:strip).reject(&:empty?).join(', ')
+  end
+
+  # One of the words a client also writes is not enough: the message has to
+  # sound like a company, or ask and want nothing.
+  def auto_reply?(signals)
+    return true if @text.match?(AUTO_REPLY)
+
+    found = @text.scan(MAYBE_AUTO_REPLY).size
+    return false if found.zero?
+    return true if found > 1 || @text.match?(COMPANY_VOICE)
+
+    !@text.include?('?') && signals.empty? && !@text.match?(HINT)
+  end
 
   def collect_signals(text)
     signals = []
@@ -319,13 +361,13 @@ class Rotta::AutomaticLabels::CaioRules
     # "Refaz sem ajudante, pra ficar mais barato" changes the service: a
     # revision. "Refaz mais barato" only asks for a lower price: a haggle.
     haggle = text.match?(DISCOUNT) || (text.match?(NEGOTIATION) && !text.match?(SCOPE_TOPIC))
-    revision = revision_requested? && !haggle
+    revision = revision_requested?(text) && !haggle
     signals << ['negociacao', POST] if text.match?(NEGOTIATION) && !revision
     signals << ['pagamento', POST] if text.match?(PAYMENT_CHOICE)
     signals << ['revisao_orcamento', ASSISTANT] if revision
     signals << ['quer_fechar_com_empecilho', POST] if interest && obstacle && !closing
     signals << ['interesse', POST] if interest && !obstacle && !closing && !revision
-    signals << ['duvida_comercial', CHECK] if commercial_question?
+    signals << ['duvida_comercial', CHECK] if commercial_question?(text)
     signals
   end
 
@@ -343,14 +385,14 @@ class Rotta::AutomaticLabels::CaioRules
     tokens.any? && tokens.all? { |token| GREETING_TOKENS.include?(token) || ACK_TOKENS.include?(token) }
   end
 
-  def commercial_question?
-    return true if @text.match?(SHORT_COMMERCIAL)
+  def commercial_question?(text)
+    return true if text.match?(SHORT_COMMERCIAL)
 
-    @text.match?(COMMERCIAL) && @text.match?(QUESTION)
+    text.match?(COMMERCIAL) && text.match?(QUESTION)
   end
 
-  def revision_requested?
-    @text.scan(/[^.!;?\n]+\??/).any? do |part|
+  def revision_requested?(text)
+    text.scan(/[^.!;?\n]+\??/).any? do |part|
       next false if part.match?(DECLINED_REVISION)
 
       topic = part.match?(QUOTE_TOPIC)
