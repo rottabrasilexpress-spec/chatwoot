@@ -286,6 +286,23 @@ Equipe: 2 ajudantes")
           .to have_attributes(status: 'skipped', metadata: include('reason' => 'arquivado'))
       end
 
+      # Another company's robot would talk to the assistant with nobody looking.
+      it 'stops the assistant and shows the client to the team when the talk gets too long' do
+        archive_from('primeiro-contato')
+        pause = instance_double(RottaAiStatus::PauseClient, set: { state: 'blocked', applied: true })
+        allow(RottaAiStatus::PauseClient).to receive(:new).and_return(pause)
+        allow(RottaAiStatus::RemoteJid).to receive(:for).and_return('5511900000000@s.whatsapp.net')
+        create_list(:message, described_class::ARCHIVE_TALK_LIMIT, account: account, inbox: inbox, conversation: conversation,
+                                                                   message_type: :outgoing, content_type: :text, content: 'Oi! Como posso ajudar?')
+        message = incoming('Bem-vindo ao nosso atendimento')
+
+        described_class.new(message).perform
+
+        expect(conversation.reload.label_list).to contain_exactly('primeiro-contato')
+        expect(pause).to have_received(:set).with(hash_including(state: 'blocked'))
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_long_talk")).to have_attributes(status: 'applied')
+      end
+
       it 'puts a client nobody answered back in his trail' do
         archive_from('segundo-contato')
         ai_says('responder')

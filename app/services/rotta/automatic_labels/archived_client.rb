@@ -15,6 +15,11 @@ module Rotta::AutomaticLabels::ArchivedClient
   ARCHIVE_VOICE_DELAY = 20.seconds
   # The assistant may answer a photo in several messages: wait for all of them.
   ARCHIVE_REVIEW_DELAY = 45.seconds
+  # Another company's robot can talk to the assistant for hours, and nobody
+  # looks at the archive: past this many messages of hers in a day she stops,
+  # and the conversation goes back to where the team sees it.
+  ARCHIVE_TALK_LIMIT = 12
+  ARCHIVE_TALK_WINDOW = 24.hours
   # What the client wrote while archived and the assistant has to answer.
   ARCHIVE_ANSWERED_KEYS = %w[archive_resume archive_ai_on archive_reply].freeze
 
@@ -86,7 +91,7 @@ module Rotta::AutomaticLabels::ArchivedClient
   # was handled here; a client who had closed follows the normal path.
   def apply_archive_message(spoken: nil)
     return false if caio_label_present?
-    return true if archive_judged?
+    return true if archive_judged? || stop_long_archive_talk
 
     result = Rotta::AutomaticLabels::ArchiveResume.new(@message, spoken: spoken).call
     return false if result.nil? || result.action == :people
@@ -99,6 +104,38 @@ module Rotta::AutomaticLabels::ArchivedClient
     else record('archive_resume', 'skipped', nil, result.log_metadata)
     end
     true
+  end
+
+  def stop_long_archive_talk
+    return false unless @conversation.rotta_archived? && long_archive_talk?
+
+    result = Rotta::AutomaticLabels::ArchiveResume.new(@message, llm: false, spoken: '').call
+    return false if result.nil? || result.stage.nil?
+
+    result.reason = 'conversa_longa_no_arquivado'
+    leave_archive(result, 'archive_long_talk')
+    pause_assistant
+    true
+  end
+
+  # Only what the assistant sent since the client was archived: a person may
+  # talk as long as needed.
+  def long_archive_talk?
+    archived_at = @conversation.additional_attributes.to_h['rotta_archived_at'].presence
+    since = [archived_at && Time.zone.parse(archived_at.to_s), ARCHIVE_TALK_WINDOW.ago].compact.max
+    sent = @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
+                        .where('messages.created_at > ?', since).reorder(id: :desc).limit(ARCHIVE_TALK_LIMIT * 3).to_a
+    sent.count { |message| !Rotta::AutomaticLabels::RejectionArchive.human?(message) } >= ARCHIVE_TALK_LIMIT
+  end
+
+  def pause_assistant
+    remote_jid = RottaAiStatus::RemoteJid.for(@conversation)
+    return unless remote_jid&.end_with?('@s.whatsapp.net')
+
+    RottaAiStatus::PauseClient.new.set(conversation_id: @conversation.display_id, remote_jid: remote_jid, state: 'blocked',
+                                       request_id: SecureRandom.uuid)
+  rescue RottaAiStatus::PauseClient::Error => e
+    Rails.logger.warn("[Rotta::ArchivedClient] pause conversation=#{@conversation.display_id} error=#{e.message}")
   end
 
   def archive_judged?

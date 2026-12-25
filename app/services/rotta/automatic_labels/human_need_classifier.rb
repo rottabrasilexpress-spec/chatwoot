@@ -48,6 +48,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - quer seguir, fechar, agendar, reservar, pagar ou receber o contrato;
     - pergunta pelo orçamento que recebeu (se ainda vale, o valor, o que inclui, se tem vaga no dia dele), pede para
       mudar alguma coisa nele, negocia o valor ou diz quanto pode pagar;
+    - já tinha recebido o orçamento e pergunta de pagamento, parcela, seguro, prazo, caminhão ou de como funciona;
     - responde que sim a uma pergunta da empresa sobre continuar com a mudança dele.
     "responder": a mensagem merece resposta, mas ainda não mostra que ele voltou a tratar da mudança:
     - só cumprimenta ou puxa conversa ("oi", "bom dia", "tudo bem?", "desculpa a demora");

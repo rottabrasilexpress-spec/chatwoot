@@ -713,7 +713,7 @@ const ARCHIVED_CLIENTS = [
       ],
       [
         'i-lucide-clipboard-list',
-        'Pediu orçamento, mandou a lista ou a data: vai para Primeiro contato. Se já tinha recebido o valor, vai para Orçamento feito',
+        'Pediu orçamento, mandou a lista ou a data: vai para Primeiro contato. Se já tinha o valor e perguntou de seguro ou pagamento, por exemplo, vai para Orçamento feito',
       ],
       [
         'i-lucide-handshake',
@@ -728,7 +728,7 @@ const ARCHIVED_CLIENTS = [
   {
     icon: 'i-lucide-user-round',
     title: 'E se eu estiver conversando com ele?',
-    body: 'Se você escreveu para um cliente arquivado, a Isabela espera 20 minutos antes de responder por você. Se ninguém responder em 30 minutos, ele volta para a lista do atendimento.',
+    body: 'Se você escreveu para um cliente arquivado, a Isabela espera 20 minutos antes de responder por você. Se ninguém responder em 30 minutos, ou se a conversa ficar longa demais sem ele falar da mudança, ele volta para a lista do atendimento.',
   },
 ];
 
