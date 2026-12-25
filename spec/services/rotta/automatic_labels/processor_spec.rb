@@ -272,6 +272,20 @@ Equipe: 2 ajudantes")
         expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention")).to be_nil
       end
 
+      # The archive keeps only its own label: Primeiro contato would not stay.
+      it 'answers the very first message of a client who is already archived' do
+        conversation.update_labels(['arquivado'])
+        conversation.reload
+        ai_says('responder')
+        message = incoming('Boa tarde')
+
+        expect { described_class.new(message).perform }.to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
+
+        expect(conversation.reload.label_list).to contain_exactly('arquivado')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:first_contact"))
+          .to have_attributes(status: 'skipped', metadata: include('reason' => 'arquivado'))
+      end
+
       it 'puts a client nobody answered back in his trail' do
         archive_from('segundo-contato')
         ai_says('responder')

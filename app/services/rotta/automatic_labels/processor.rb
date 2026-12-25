@@ -114,6 +114,8 @@ class Rotta::AutomaticLabels::Processor
 
   def apply_first_contact
     return record('first_contact', 'skipped', nil, reason: 'not_first_inbound') if prior_incoming_exists?
+    # The archive keeps only its own label: ArchiveResume decides whether he leaves it.
+    return record('first_contact', 'skipped', nil, reason: 'arquivado') if @conversation.rotta_archived?
 
     mutate_labels('first_contact', add: 'primeiro-contato')
   end
