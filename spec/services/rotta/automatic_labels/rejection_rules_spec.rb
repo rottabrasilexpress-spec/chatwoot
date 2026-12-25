@@ -97,6 +97,22 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
      'Obrigado, estamos à disposição'].each { |text| expect(described_class.final_offer?(text)).to be(false), text }
   end
 
+  it 'does not take the "valor final" still to be calculated for an answer to the negotiation' do
+    ['Vou passar pro setor responsável calcular o valor final e te retorno assim que tiver.',
+     'Isso é só uma estimativa, o valor final depende da análise da seguradora.',
+     'O orçamento que você recebeu é o valor final. Qual valor você tinha em mente?'].each do |text|
+      expect(described_class.final_offer?(text)).to be(false), text
+    end
+    expect(described_class.final_offer?('Entendemos seu pedido, mas não podemos aplicar desconto nesse orçamento.')).to be(true)
+  end
+
+  it 'reads who decided to stay' do
+    ['Resolvemos ficar por aqui mesmo, agradeço', 'Vamos ficar na casa onde estamos, obrigada', 'Decidimos não mudar mais']
+      .each { |text| expect(kind(text)).to eq('desistiu'), text }
+    ['Vou ficar aqui em casa esperando', 'Resolvi ficar com o seguro', 'Decidimos não mudar a data', 'Já resolvemos ficar com a opção 2']
+      .each { |text| expect(kind(text)).to be_nil, text }
+  end
+
   it 'reads a polite goodbye of who already hired somebody' do
     {
       'Já fechei com outra transportadora, mas futuramente chamo vocês' => 'fechou_com_outra',

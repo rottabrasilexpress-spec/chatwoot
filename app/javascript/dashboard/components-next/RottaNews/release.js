@@ -691,7 +691,7 @@ const FEWER_MISSES = [
       ],
       [
         'i-lucide-archive',
-        '“Já fechei com outra, futuramente chamo vocês” vai para Arquivados. Quem recusa depois que mantivemos o valor também',
+        '“Já fechei com outra, futuramente chamo vocês” vai para Arquivados. Quem recusa depois que mantivemos o valor também; quem só achou caro antes da nossa resposta, não',
       ],
       [
         'i-lucide-package-x',

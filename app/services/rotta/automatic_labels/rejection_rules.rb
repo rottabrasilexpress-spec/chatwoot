@@ -86,6 +86,16 @@ class Rotta::AutomaticLabels::RejectionRules
 
   GAVE_UP = /\b(?:desisti|desistimos|desistindo|desistiu|desistencia)\b|\b(?:vou|vamos|resolvi|resolvemos)\ desistir\b/
 
+  # "Resolvemos ficar por aqui mesmo", "decidimos não mudar mais". Waiting at
+  # home ("vou ficar aqui esperando") and keeping the date are something else.
+  STAYING = /
+    \b(?:resolv(?:i|emos|eu)|decid(?:i|imos|iu)|optei|optamos|vou|vamos)\ (?:por\ )?(?:ficar|permanecer|continuar)\ (?:morando\ )?
+      (?:(?:por\ )?aqui\ mesmo|onde\ (?:estou|estamos|moro|moramos)|
+         n[ao]\ (?:mesm[ao]\ )?(?:casa|apartamento|apto|ap|imovel)\ (?:onde|em\ que|atual|mesmo))\b|
+    \b(?:resolv(?:i|emos|eu)|decid(?:i|imos|iu))\ (?:que\ )?nao\ (?:vou\ |vamos\ |iremos\ )?(?:mais\ )?(?:me\ |nos\ )?
+      (?:mudar|viajar)\b(?!\ (?:a|as|o|os|de|do|da|para|pra)\b)
+  /x
+
   # "Desisti de levar o rack", "desistimos de levar o filtro": an item.
   GAVE_UP_ITEM = /\bdesist\w*\ (?:de|do|da|dos|das)\ (?!(?:fazer|a\ mudanca|mudanca|mudar|me\ mudar|viagem|frete|orcamento|
                                                          transporte|servico|contratar|cotacao)\b|
@@ -129,11 +139,13 @@ class Rotta::AutomaticLabels::RejectionRules
   # A company message that answered the negotiation: the discount card, the
   # "best value", a value kept after a counteroffer. After it, a refusal of the
   # value has no reajuste left.
+  # "Valor final" alone is not here: 99 of 100 real messages with it were the
+  # assistant saying that the sector would calculate the "valor final".
   FINAL_OFFER = /
     \bdesconto\ aplicado\b|\bconsegui(?:mos)?\ melhorar\b|\bmelhor\ valor\ que\ (?:consegui(?:mos)?|consigo|podemos|posso)\b|\bvoce\ economiza\b|
     \bo\ maximo\ que\ (?:consegui(?:mos)?|consigo|podemos|posso)\b|\bnosso\ (?:limite|minimo|ultimo\ valor)\b|\bultimo\ valor\b|
-    \bnao\ (?:conseguimos|consigo|podemos)\ (?:baixar|reduzir|chegar|fazer\ por|dar\ (?:mais\ )?desconto)\b|
-    \bsem\ desconto\b|\bvalor\ final\b
+    \bnao\ (?:conseguimos|consigo|podemos)\ (?:baixar|reduzir|chegar|fazer\ por|(?:dar|aplicar)\ (?:mais\ )?desconto)\b|
+    \bsem\ desconto\b
   /x
 
   # The discount was refused: "valor mantido". A recalculation says it too, but
@@ -236,6 +248,7 @@ class Rotta::AutomaticLabels::RejectionRules
     return %w[fechou_com_outra closed_elsewhere] if @text.match?(CLOSED_ELSEWHERE)
     return %w[nao_precisa_mais not_needed] if @text.match?(NOT_NEEDED)
     return %w[desistiu gave_up] if @text.match?(GAVE_UP) && !@text.match?(GAVE_UP_ITEM)
+    return %w[desistiu staying] if @text.match?(STAYING)
     return %w[sem_interesse plain_refusal] if @text.match?(PLAIN_REFUSAL)
     return %w[sem_interesse refused] if @text.match?(REFUSED)
     return %w[preco price_refusal] if @text.match?(PRICE_REFUSAL)
