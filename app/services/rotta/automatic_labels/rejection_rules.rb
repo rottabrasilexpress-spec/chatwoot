@@ -130,11 +130,17 @@ class Rotta::AutomaticLabels::RejectionRules
   # "best value", a value kept after a counteroffer. After it, a refusal of the
   # value has no reajuste left.
   FINAL_OFFER = /
-    \bdesconto\ aplicado\b|\bconseguimos\ melhorar\b|\bmelhor\ valor\ que\ (?:conseguimos|podemos)\b|\bvoce\ economiza\b|
-    \bo\ maximo\ que\ (?:conseguimos|podemos)\b|\bnosso\ (?:limite|minimo|ultimo\ valor)\b|\bultimo\ valor\b|
+    \bdesconto\ aplicado\b|\bconsegui(?:mos)?\ melhorar\b|\bmelhor\ valor\ que\ (?:consegui(?:mos)?|consigo|podemos|posso)\b|\bvoce\ economiza\b|
+    \bo\ maximo\ que\ (?:consegui(?:mos)?|consigo|podemos|posso)\b|\bnosso\ (?:limite|minimo|ultimo\ valor)\b|\bultimo\ valor\b|
     \bnao\ (?:conseguimos|consigo|podemos)\ (?:baixar|reduzir|chegar|fazer\ por|dar\ (?:mais\ )?desconto)\b|
     \bsem\ desconto\b|\bvalor\ final\b
   /x
+
+  # The discount was refused: "valor mantido". A recalculation says it too, but
+  # there it only means that the new list costs the same.
+  VALUE_HELD = /\b(?:mantivemos|manteremos|mantive|mantenho)\ o\ (?:mesmo\ )?valor\b|\bvalor\ (?:foi\ )?mantido\b|
+                \bnao\ (?:deu|da)\ (?:para|pra)\ baixar\b/x
+  RECALCULATED = /\bo\ que\ mudou\b|\ba\ carga\ segue\b/
 
   # The whole message is only a "no": "Não quero", "Não vou querer, obrigada".
   PLAIN_REFUSAL = /\A(?:(?:bom\ dia|boa\ tarde|boa\ noite|oi+|ola|obrigad[oa]|obg|sim|nao)[\s,.!]*)*
@@ -202,7 +208,8 @@ class Rotta::AutomaticLabels::RejectionRules
   end
 
   def self.final_offer?(content)
-    Rotta::AutomaticLabels::CaioRules.normalize(content).match?(FINAL_OFFER)
+    text = Rotta::AutomaticLabels::CaioRules.normalize(content)
+    text.match?(FINAL_OFFER) || (text.match?(VALUE_HELD) && !text.match?(RECALCULATED))
   end
 
   def initialize(content)

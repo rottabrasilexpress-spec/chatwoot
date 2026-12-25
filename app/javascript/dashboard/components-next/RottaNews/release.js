@@ -687,7 +687,11 @@ const FEWER_MISSES = [
       ],
       [
         'i-lucide-archive',
-        '“Já fechei com outra, futuramente chamo vocês” vai para Arquivados',
+        '“Já fechei com outra, futuramente chamo vocês” vai para Arquivados. Quem recusa depois que mantivemos o valor também',
+      ],
+      [
+        'i-lucide-package-x',
+        '“A geladeira está quebrada, essa não vai” não é mais tratado como reclamação',
       ],
     ],
   },

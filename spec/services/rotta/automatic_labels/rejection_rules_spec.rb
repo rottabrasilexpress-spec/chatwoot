@@ -88,6 +88,15 @@ RSpec.describe Rotta::AutomaticLabels::RejectionRules do
     expect(described_class.final_offer?("ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")).to be(false)
   end
 
+  it 'takes a kept value for the answer to the negotiation, not for a recalculation' do
+    ['Dessa vez não deu para baixar. O diesel em alta pesa bastante.', 'Manteremos o mesmo valor',
+     "Entendi sua proposta.\n*Seu orçamento atualizado*\nValor mantido\nTransporte R$ 2.830,00",
+     'O máximo que consigo é R$ 2.900,00'].each { |text| expect(described_class.final_offer?(text)).to be(true), text }
+    ['Atualizei a lista com as mudanças e consegui manter o mesmo valor',
+     "*Seu orçamento atualizado*\nO que mudou: [02] colchão\nValor mantido, a carga segue no mesmo espaço do caminhão",
+     'Obrigado, estamos à disposição'].each { |text| expect(described_class.final_offer?(text)).to be(false), text }
+  end
+
   it 'reads a polite goodbye of who already hired somebody' do
     {
       'Já fechei com outra transportadora, mas futuramente chamo vocês' => 'fechou_com_outra',
