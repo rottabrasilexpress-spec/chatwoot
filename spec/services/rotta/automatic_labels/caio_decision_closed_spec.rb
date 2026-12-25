@@ -82,6 +82,44 @@ RSpec.describe Rotta::AutomaticLabels::CaioDecision do
     expect(outcome('Combinado, obrigada')).to have_attributes(apply: false, wait_for_reply: false)
   end
 
+  describe 'something told that is not a question' do
+    def unanswered(text, labels: ['clientes-fechados'])
+      message = create(:message, account: account, inbox: conversation.inbox, conversation: conversation,
+                                 sender: conversation.contact, message_type: :incoming, content: text)
+      described_class.new(message, classifier: classifier, labels: labels).unanswered_outcome(30)
+    end
+
+    it 'waits for the team before calling anybody' do
+      ['Está faltando uma caixa da mudança', 'A entrega agora é em outro apartamento'].each do |text|
+        expect(outcome(text)).to have_attributes(apply: false, wait_for_reply: true), text
+      end
+      ['Obrigada por tudo!', 'Pronto!!!', '🗑️ [ Mensagem deletada ]', 'WhatsApp Call'].each do |text|
+        expect(outcome(text)).to have_attributes(apply: false, wait_for_reply: false), text
+      end
+    end
+
+    it 'calls Caio when nobody answered and the AI sees a problem, a change or a request' do
+      allow(classifier).to receive(:closed_unanswered_decision).and_return(answer(true, 0.97))
+
+      expect(unanswered('Está faltando uma caixa da mudança', labels: ['finalizados']))
+        .to have_attributes(apply: true, category: 'sem_resposta', source: 'ia', detail: 'Sem resposta há 30 minutos: motivo')
+    end
+
+    it 'stays quiet when nobody has to see it, and calls Caio when the AI is down' do
+      allow(classifier).to receive(:closed_unanswered_decision).and_return(answer(false, 0.9))
+      expect(unanswered('Já separei todas as caixas aqui')).to have_attributes(apply: false, skip_reason: 'fechado_sem_necessidade')
+
+      allow(classifier).to receive(:closed_unanswered_decision).and_raise(classifier_class::Error, 'HTTP 500')
+      expect(unanswered('Já separei todas as caixas aqui')).to have_attributes(apply: true, category: 'sem_resposta')
+    end
+
+    it 'does not ask the AI about a question nobody answered' do
+      expect(classifier).not_to receive(:closed_unanswered_decision)
+
+      expect(unanswered('Que horas o caminhão chega amanhã?')).to have_attributes(apply: true, category: 'sem_resposta', source: 'tempo')
+    end
+  end
+
   it 'treats who gives up while the contract is being made as a closed client' do
     allow(classifier).to receive(:closed_exit_decision).and_return(answer(true, 0.95))
 

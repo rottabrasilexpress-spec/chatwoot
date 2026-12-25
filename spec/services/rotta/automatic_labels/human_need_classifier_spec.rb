@@ -66,6 +66,22 @@ RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
     expect(decision).to have_attributes(alert?: true, confidence: 0.95, reason: 'desistiu da mudança')
   end
 
+  it 'decides whether somebody has to see what a closed client wrote' do
+    http_client = double
+    request = nil
+    allow(http_client).to receive(:post) do |*arguments|
+      request = arguments
+      response_with('{"alert":true,"confidence":0.97,"reason":"falta uma caixa da mudança"}')
+    end
+
+    decision = described_class.new(http_client:, api_key: 'test-key')
+                              .closed_unanswered_decision(last_message: 'Está faltando uma caixa', phase: 'closed')
+
+    system_message = JSON.parse(request[1][:body])['messages'][0]['content']
+    expect(system_message).to eq(described_class::CLOSED_UNANSWERED_PROMPT)
+    expect(decision).to have_attributes(alert?: true, confidence: 0.97, reason: 'falta uma caixa da mudança')
+  end
+
   it 'decides whether an archived client goes back to the assistant' do
     http_client = double
     request = nil

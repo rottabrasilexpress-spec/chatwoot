@@ -114,6 +114,27 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     {"alert":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
 
+  CLOSED_UNANSWERED_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    Este cliente JÁ FECHOU a mudança ou já fez a mudança. Ele escreveu a última mensagem (pode ser mais de uma,
+    separadas por " / ") e NINGUÉM da empresa respondeu até agora. Decida se alguém da equipe precisa ver.
+
+    Marque alert=true quando ele:
+    - conta um problema: falta uma caixa ou um item, algo chegou quebrado, atraso, o motorista não apareceu ou não
+      atende, o caminhão não entra na rua, o prédio não libera, cobrança ou valor errado;
+    - muda o que foi combinado: dia, horário, endereço, andar, quem recebe, item a mais ou a menos, serviço;
+    - desiste, pede dinheiro de volta ou diz que outra pessoa vai levar;
+    - pede alguma coisa, cobra um retorno ou diz que está esperando a empresa fazer algo.
+    Marque alert=false quando ele:
+    - só agradece, elogia, abençoa, deseja boas festas ou se despede;
+    - só confirma ou responde o que a empresa perguntou ("já envio", "pode ser", "estou no local", "em caixas");
+    - conta algo do dia que não pede nada da empresa ("vou almoçar", "acabei de acordar", "estou na estrada");
+    - manda o documento, o dado ou o comprovante que a empresa pediu.
+    Use as mensagens recentes só como contexto. Não invente fatos. Na dúvida, marque alert=true.
+    Retorne SOMENTE JSON válido:
+    {"alert":true,"confidence":0.0,"reason":"o que o cliente disse, curto, em português, até 120 caracteres"}
+  PROMPT
+
   REJECTION_PROMPT = <<~PROMPT.freeze
     Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
     Decida se a ÚLTIMA mensagem do cliente é uma RECUSA DEFINITIVA: o cliente deixa claro que não vai fechar
@@ -234,15 +255,12 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   # conversation with a farewell (see RejectionArchive).
   # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
   def closed_exit_decision(context)
-    messages = [
-      { role: 'system', content: CLOSED_EXIT_PROMPT },
-      { role: 'user', content: JSON.generate(sanitize_context(context)) }
-    ]
-    parse_closed_exit(request([MODEL, *FALLBACK_MODELS], messages))
-  rescue Error => e
-    raise unless e.message.include?('JSON')
+    closed_decision(CLOSED_EXIT_PROMPT, context)
+  end
 
-    parse_closed_exit(request(FALLBACK_MODELS, messages))
+  # A closed client wrote and nobody answered: does somebody have to see it?
+  def closed_unanswered_decision(context)
+    closed_decision(CLOSED_UNANSWERED_PROMPT, context)
   end
 
   def rejection_decision(context)
@@ -278,6 +296,18 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   end
 
   private
+
+  def closed_decision(prompt, context)
+    messages = [
+      { role: 'system', content: prompt },
+      { role: 'user', content: JSON.generate(sanitize_context(context)) }
+    ]
+    parse_closed_exit(request([MODEL, *FALLBACK_MODELS], messages))
+  rescue Error => e
+    raise unless e.message.include?('JSON')
+
+    parse_closed_exit(request(FALLBACK_MODELS, messages))
+  end
 
   def categories
     Rotta::AutomaticLabels::CaioRules::CATEGORIES.keys

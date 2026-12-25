@@ -45,6 +45,11 @@ class Rotta::AutomaticLabels::CaioDecision
     \b(?:colocar|levar|incluir|acrescentar|adicionar|mandar)\ (?:tambem\ )?mais\ (?:um|uma|uns|umas|dois|duas|\d+|alguns|algumas|coisas?|itens)\b|
     \b(?:incluir|acrescentar|adicionar|tirar|retirar|remover)\ (?:\w+\ ){0,2}(?:item|itens|movel|moveis|ajudantes?|montagem|desmontagem|caixas?|moto)\b
   /x
+  # A closed client also tells things no word list knows: "está faltando uma
+  # caixa", "a entrega agora é em outro apartamento". One went three days
+  # without an answer. When nobody replies, the AI reads what they wrote.
+  CLOSED_STATEMENT_WORDS = 3
+  NOT_WRITTEN = /\bmensagem\ deletada\b|\bwhatsapp\ call\b|\bphone(?:\ \([^)]*\))?:/x
   SERIOUS_COMPLAINT = /\b(?:reclama\w*|descaso|pessim[oa]|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui)\b/x
   # A voice note arrives as "[audio]", or as "[AudioMessage]" while its file is
   # still being synced. The assistant already transcribes it to answer, so the
@@ -56,6 +61,8 @@ class Rotta::AutomaticLabels::CaioDecision
   # calculator): Caio never comes in while KELVIN is on the conversation, nor
   # before the conversation reached a quote stage (see #kelvin_track?).
   KELVIN_TRACK = 'pre_orcamento_ou_recalculo_e_do_kelvin'.freeze
+  # The AI read what a closed client wrote and nobody has to see it.
+  READ_WITHOUT_NEED = 'fechado_sem_necessidade'.freeze
   AUDIO_NOTE = '[O cliente mandou um áudio. Não há transcrição: entenda o que ele disse pela resposta da assistente.]'.freeze
   AUDIO_REPLY_WINDOW = 15.minutes
   AUDIO_REPLY_MESSAGES = 5
@@ -138,13 +145,24 @@ class Rotta::AutomaticLabels::CaioDecision
 
   # The client asked or chased something and nobody answered.
   def unanswered_outcome(minutes)
-    text
     phase = detect_phase
     return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
+    return closed_statement_outcome(minutes) if closed_statement?
 
     Outcome.new(apply: true, category: 'sem_resposta', reason: Rules::CATEGORIES['sem_resposta'],
                 detail: "Sem resposta há #{minutes} minutos", source: 'tempo', confidence: 1.0,
                 phase: phase, excerpt: excerpt)
+  end
+
+  # A closed client wrote something that is not a question, a thanks or a
+  # chase: only the AI can tell whether somebody has to see it.
+  def closed_statement?
+    @analysis ||= Rules.analyze(text)
+    return false unless detect_phase == 'closed'
+    return false if @analysis.auto_reply || @analysis.idle? || @analysis.greeting || @analysis.chase
+    return false if @analysis.text.include?('?') || @analysis.text.match?(NOT_WRITTEN)
+
+    @analysis.text.scan(/[a-z]{2,}/).size >= CLOSED_STATEMENT_WORDS
   end
 
   # What arrives while the conversation is already in Caio Atenção because of
@@ -324,6 +342,30 @@ class Rotta::AutomaticLabels::CaioDecision
     applied(category, phase, detail: "Cliente fechado #{doubt} (IA indisponível: #{e.message})".first(240))
   end
 
+  # Nobody answered: a problem, a change or a request has to reach Caio, and
+  # "já envio" does not. The messages sent since this one are read together.
+  def closed_statement_outcome(minutes)
+    waited = "Cliente fechado escreveu e ninguém respondeu em #{minutes} minutos"
+    return applied('sem_resposta', 'closed', source: 'tempo', detail: waited) unless @llm
+
+    decision = @classifier.closed_unanswered_decision(llm_context('closed', nil).merge(last_message: written_since))
+    unless decision.alert? && decision.confidence >= CLOSED_EXIT_MIN_CONFIDENCE
+      return skip(READ_WITHOUT_NEED, 'closed', detail: decision.reason, confidence: decision.confidence)
+    end
+
+    applied('sem_resposta', 'closed', source: 'ia', confidence: decision.confidence,
+                                      detail: "Sem resposta há #{minutes} minutos: #{decision.reason}".first(240))
+  rescue Classifier::Error => e
+    applied('sem_resposta', 'closed', source: 'tempo', detail: "#{waited} (IA indisponível: #{e.message})".first(240))
+  end
+
+  def written_since
+    later = @conversation.messages.where(message_type: :incoming, private: false)
+                         .where('(messages.created_at, messages.id) > (?, ?)', @message.created_at, @message.id)
+                         .reorder(:created_at, :id).limit(Classifier::MAX_CONTEXT_MESSAGES)
+    [excerpt(900), *later.map { |message| describe(message) }].compact_blank.join(' / ').first(Classifier::MAX_MESSAGE_CHARS)
+  end
+
   def post_quote_check(phase)
     hint = @analysis.categories(Rules::CHECK).first
     unless @llm
@@ -353,12 +395,12 @@ class Rotta::AutomaticLabels::CaioDecision
   # any question after the quote; before it, a chase ("e o valor?") or a
   # price question once the pre-quote summary went out. People answer a closed
   # client by hand, with the assistant off: "que dia chega a mudança?" went
-  # days without an answer.
+  # days without an answer. What is not a question is read by the AI later.
   def waits_for_reply?(phase)
     return false if @analysis.decline
     return true if @analysis.chase
     return @analysis.question if phase == 'post_quote'
-    return @analysis.text.include?('?') && !@analysis.greeting if phase == 'closed'
+    return closed_statement? || (@analysis.text.include?('?') && !@analysis.greeting) if phase == 'closed'
 
     phase == 'pre_quote' && @analysis.question && @analysis.text.match?(Rules::QUOTE_TOPIC) && pre_quote_sent?
   end

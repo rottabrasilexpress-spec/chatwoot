@@ -62,7 +62,11 @@ class Rotta::AutomaticLabels::Processor
                             .where('messages.created_at > ?', @message.created_at).exists?
     return record('caio_unanswered', 'skipped', nil, 'reason' => 'answered') if answered
 
-    outcome = Rotta::AutomaticLabels::CaioDecision.new(@message, llm: false).unanswered_outcome(UNANSWERED_MINUTES)
+    decision = Rotta::AutomaticLabels::CaioDecision.new(@message)
+    # Several messages in a row are read once, with the first one.
+    return record('caio_unanswered', 'skipped', nil, 'reason' => 'lida_com_a_anterior') if decision.closed_statement? && already_read?
+
+    outcome = decision.unanswered_outcome(UNANSWERED_MINUTES)
     return record('caio_unanswered', 'skipped', nil, outcome.log_metadata) unless outcome.apply?
 
     apply_caio_outcome(outcome, 'caio_unanswered')
@@ -354,6 +358,12 @@ class Rotta::AutomaticLabels::Processor
 
   def schedule_unanswered_check
     Rotta::CaioAttentionReplyCheckJob.set(wait: UNANSWERED_MINUTES.minutes).perform_later(@message.id)
+  end
+
+  def already_read?
+    logs = @account.rotta_automatic_label_logs.where(conversation: @conversation, automation_key: 'caio_unanswered')
+    logs.where('created_at > ?', @message.created_at)
+        .any? { |log| log.metadata.to_h['reason'] == Rotta::AutomaticLabels::CaioDecision::READ_WITHOUT_NEED }
   end
 
   def caio_label_present?

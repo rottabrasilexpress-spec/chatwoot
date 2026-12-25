@@ -664,6 +664,10 @@ const FEWER_MISSES = [
         'Ele fez uma pergunta e ninguém respondeu em 30 minutos',
       ],
       [
+        'i-lucide-message-circle-warning',
+        'Ele avisou algo importante, como “faltou uma caixa”, e ninguém respondeu em 30 minutos',
+      ],
+      [
         'i-lucide-calendar-days',
         'Ele pediu outro dia, mesmo sem escrever “remarcar”',
       ],
