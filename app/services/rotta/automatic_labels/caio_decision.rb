@@ -118,13 +118,15 @@ class Rotta::AutomaticLabels::CaioDecision
   end
 
   # labels: the labels to judge by (the audit passes the labels without
-  # Caio Atenção, as if it had not been applied yet).
-  def initialize(message, llm: true, classifier: nil, labels: nil)
+  # Caio Atenção, as if it had not been applied yet, and ArchiveResume the
+  # stage an archived client was in). text: what a voice note says.
+  def initialize(message, llm: true, classifier: nil, labels: nil, text: nil)
     @message = message
     @conversation = message.conversation
     @llm = llm && Classifier.available?
     @classifier = classifier || Classifier.new
     @labels = labels
+    @text = text
   end
 
   def call

@@ -36,54 +36,36 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       listas de itens, mapas, endereços).
     Retorne SOMENTE JSON válido: {"kind":"documento|comprovante|outro","confidence":0.0,"reason":"motivo curto"}
   PROMPT
-  RESUME_PROMPT = <<~PROMPT.freeze
+  ARCHIVED_PROMPT = <<~PROMPT.freeze
     Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
-    Uma assistente de IA atende primeiro: coleta os dados da mudança (origem, destino, itens, data) e prepara o
-    orçamento. Esta conversa foi ARQUIVADA porque o cliente parou de responder ANTES de receber o orçamento com
-    valores. Agora o cliente escreveu de novo. Decida se a assistente deve retomar o atendimento deste cliente.
+    Esta conversa está ARQUIVADA: o cliente recusou, desistiu ou parou de responder, e agora escreveu de novo.
+    Uma assistente de IA responde o cliente sem tirar a conversa dos arquivados. A conversa só sai de lá quando o
+    cliente volta de verdade a tratar da mudança dele. Escolha UMA ação para a última mensagem do cliente.
 
-    Marque resume=true quando o cliente:
-    - cumprimenta ou volta a falar ("bom dia", "oi", "voltei", "desculpa a demora");
-    - quer continuar, pede, retoma ou pergunta pelo orçamento;
-    - manda dados da mudança (endereços, itens, datas, fotos, áudio, lista) ou corrige algo que já tinha mandado;
-    - faz uma pergunta sobre o serviço, prazos, como funciona ou o que falta.
-    Marque resume=false quando a mensagem:
-    - só agradece ou encerra ("obrigado", "ok", "valeu") sem pedir nada;
-    - diz que não precisa mais, desistiu, já contratou outra empresa ou pede para não receber mensagens;
-    - é resposta automática, propaganda, corrente ou claramente não é para a empresa.
-    Na dúvida entre retomar e não retomar, prefira retomar: um cliente que volta a escrever quer ser atendido.
-    Use as mensagens recentes só como contexto. Não invente fatos.
-    Retorne SOMENTE JSON válido:
-    {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
-  PROMPT
-  RESUME_QUOTE_PROMPT = <<~PROMPT.freeze
-    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
-    Uma assistente de IA atende os clientes e prepara os orçamentos. O Caio, da equipe, atende quem já tem o
-    orçamento e decidiu algo sobre ele. Esta conversa foi ARQUIVADA depois que o cliente RECEBEU o orçamento com
-    valores e parou de responder. Agora o cliente escreveu de novo. Decida se a assistente deve retomar a conversa
-    para descobrir o que ele quer, ou se o pedido já é claro e vai para o Caio.
+    "trilha": o cliente voltou a tratar da mudança dele. Só quando ele:
+    - pede, retoma ou cobra o orçamento ("quero um orçamento", "podemos retomar?", "ainda preciso da mudança");
+    - manda ou corrige dados da mudança dele (cidades, endereços, itens, lista, dia ou mês em que vai se mudar);
+    - quer seguir, fechar, agendar, reservar, pagar ou receber o contrato;
+    - pergunta pelo orçamento que recebeu (se ainda vale, o valor, o que inclui, se tem vaga no dia dele), pede para
+      mudar alguma coisa nele, negocia o valor ou diz quanto pode pagar;
+    - responde que sim a uma pergunta da empresa sobre continuar com a mudança dele.
+    "responder": a mensagem merece resposta, mas ainda não mostra que ele voltou a tratar da mudança:
+    - só cumprimenta ou puxa conversa ("oi", "bom dia", "tudo bem?", "desculpa a demora");
+    - diz que ainda não sabe, que está esperando, vendo ou se organizando, ou que ficou para depois, sem dizer quando;
+    - faz uma pergunta geral sobre a empresa, sem falar da mudança dele;
+    - desabafa, reclama ou conta alguma coisa;
+    - manda uma foto, um áudio ou um texto que não dá para entender sozinho.
+    "silencio": não precisa de resposta:
+    - só agradece, confirma, se despede, deseja boas festas ou manda emoji ou reação;
+    - recusa outra vez, já se mudou, já contratou outra empresa, não precisa mais ou pede para não receber mensagens;
+    - é resposta automática, propaganda, corrente ou mensagem enviada por engano.
 
-    Marque resume=true quando a mensagem ainda NÃO mostra uma intenção clara:
-    - só cumprimenta ou puxa conversa ("bom dia", "oi", "tudo bem?", "boa tarde, Rotta");
-    - volta a falar sem dizer o que quer ("voltei", "desculpa a demora", "ainda estão aí?", "lembra de mim?");
-    - qualquer outra interação vaga, em que ainda não dá para saber se ele quer fechar, mudar o orçamento ou
-      tirar uma dúvida;
-    - quer refazer, ajustar ou atualizar o orçamento, incluir ou tirar itens, ajudantes, montagem ou embalagem,
-      ou mudar datas ou endereços: a assistente coleta as mudanças e manda um novo pré-orçamento.
-    Marque resume=false quando a mensagem mostra uma intenção clara, que o Caio atende:
-    - quer fechar, aceitar, agendar, reservar a data, mandar documentos ou pagar;
-    - negocia o valor, pede desconto ou compara com outra empresa;
-    - faz uma pergunta concreta sobre o orçamento ou o serviço (valor, o que inclui, seguro, prazo, pagamento,
-      contrato, endereço da empresa);
-    - reclama, cobra algo ou pede para falar com uma pessoa.
-    Marque resume=false também quando a mensagem:
-    - só agradece ou confirma ("obrigado", "ok", "valeu") sem pedir nada;
-    - diz que não precisa mais, desistiu, vai pensar, já contratou outra empresa ou pede para não receber mensagens;
-    - é resposta automática, propaganda, corrente ou claramente não é para a empresa.
-    Se a intenção não está explícita na mensagem, marque resume=true. Use as mensagens recentes só como contexto:
-    uma dúvida antiga que a empresa já respondeu não é a intenção da mensagem nova. Não invente fatos.
+    Uma pergunta ou um pedido no meio do agradecimento conta mais do que o agradecimento.
+    Na dúvida entre "trilha" e "responder", escolha "responder": a assistente responde do mesmo jeito e a conversa sai dos
+    arquivados assim que o cliente mostrar o que quer. Na dúvida entre "responder" e "silencio", escolha "responder".
+    Julgue a última mensagem. As mensagens recentes servem só para entender a que ela responde. Não invente fatos.
     Retorne SOMENTE JSON válido:
-    {"resume":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
+    {"acao":"trilha|responder|silencio","confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
 
   # A client who already closed: the main prompt ignores refusals, which is right
@@ -199,11 +181,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     end
   end
 
-  ResumeDecision = Struct.new(:resume, :confidence, :reason, keyword_init: true) do
-    def resume?
-      resume == true
-    end
-  end
+  ArchivedDecision = Struct.new(:action, :confidence, :reason, keyword_init: true)
+  ARCHIVED_ACTIONS = %w[trilha responder silencio].freeze
 
   ImageVerdict = Struct.new(:kind, :confidence, :reason, keyword_init: true) do
     def document?
@@ -236,19 +215,18 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     parse_decision(request(FALLBACK_MODELS, messages))
   end
 
-  # Whether an archived client goes back to the assistant. trail: 'orcamento'
-  # when he already got the quote, otherwise the contact trail.
-  # context: { last_message:, recent_messages: [{ role:, content: }] }
-  def resume_decision(context, trail: 'contato')
+  # What to do with a client who writes while archived (see ArchiveResume).
+  # context: { last_message:, recent_messages: [{ role:, content: }], quoted:, assistant_reply: }
+  def archived_decision(context)
     messages = [
-      { role: 'system', content: trail == 'orcamento' ? RESUME_QUOTE_PROMPT : RESUME_PROMPT },
-      { role: 'user', content: JSON.generate(sanitize_context(context.merge(phase: 'archived'))) }
+      { role: 'system', content: ARCHIVED_PROMPT },
+      { role: 'user', content: JSON.generate(archived_context(context)) }
     ]
-    parse_resume(request([MODEL, *FALLBACK_MODELS], messages))
+    parse_archived(request([MODEL, *FALLBACK_MODELS], messages))
   rescue Error => e
     raise unless e.message.include?('JSON')
 
-    parse_resume(request(FALLBACK_MODELS, messages))
+    parse_archived(request(FALLBACK_MODELS, messages))
   end
 
   # Whether the client's last message is a final refusal, to archive the
@@ -437,15 +415,26 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     raise Error, "Decisão de cliente fechado inválida: #{e.message}"
   end
 
-  def parse_resume(content)
+  def archived_context(context)
+    quote = context[:quoted] ? 'já tinha recebido' : 'ainda não tinha recebido'
+    base = sanitize_context(context.except(:assistant_reply).merge(phase: 'archived'))
+    base.merge(
+      situacao: "O cliente #{quote} um orçamento com valores.",
+      resposta_da_assistente: context[:assistant_reply].to_s.first(MAX_MESSAGE_CHARS).presence
+    ).compact
+  end
+
+  def parse_archived(content)
     parsed = parse_json(content)
     confidence = Float(parsed['confidence'])
     raise Error, 'Confiança fora do intervalo permitido.' unless confidence.between?(0, 1)
 
-    ResumeDecision.new(resume: parsed['resume'] == true, confidence: confidence,
-                       reason: parsed['reason'].to_s.strip.first(240))
+    action = parsed['acao'].to_s
+    raise Error, 'Ação desconhecida para o arquivado.' unless ARCHIVED_ACTIONS.include?(action)
+
+    ArchivedDecision.new(action: action, confidence: confidence, reason: parsed['reason'].to_s.strip.first(240))
   rescue TypeError, ArgumentError => e
-    raise Error, "Decisão de retomada inválida: #{e.message}"
+    raise Error, "Decisão de arquivado inválida: #{e.message}"
   end
 
   def parse_rejection(content)

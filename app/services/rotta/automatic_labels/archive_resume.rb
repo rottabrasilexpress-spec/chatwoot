@@ -1,44 +1,50 @@
-# Decides whether a client who writes while archived goes back to the
-# assistant instead of Caio Atenção.
+# Decides what to do with a client who writes while archived. The assistant
+# answers him inside the archive, and the label only comes off when he really
+# goes back to his move:
 #
-# The trail the client was in when archived says where he goes back to:
-# - contact trail (Primeiro, Segundo, Terceiro, Último contato) or KELVIN,
-#   while the quote was still being made: back to Primeiro contato (or
-#   KELVIN). A return, a greeting, data for the quote or a question resume
-#   the assistant, which still has to collect the data and quote.
-# - quote received: back to Orçamento feito, but only when the message shows
-#   no evident intent yet ("bom dia", "oi", "tudo bem?"). The assistant
-#   answers until the client says what he wants. Closing, a negotiation, a
-#   specific question, a payment or asking for a person stay on the Caio
-#   path, and so do a voice note and a document. A new or adjusted quote
-#   goes back to the assistant, which quotes again.
-# - closed: never resumes.
-# Thanks, a refusal or an auto reply never resume.
+# - leave: he entered a trail again (asks for the quote, sends data, asks about
+#   or adjusts the quote he got). Back to Primeiro contato, or to Orçamento
+#   feito when he already had the values. KELVIN is never put here: it comes
+#   with the pre-quote, like for everybody.
+# - caio: he already had the quote, and the rules every client goes through say
+#   he needs Caio (closing, a document, a payment, a negotiation...). Before
+#   the quote Caio never comes in, like for everybody.
+# - reply: a greeting, "ainda não sei", a general question, a photo: the
+#   assistant answers and the conversation stays archived.
+# - quiet: thanks, a goodbye, another refusal or an auto reply.
+# - listen: a voice note, judged once it is transcribed.
+# - people: a client who had closed stays with the people (see CaioDecision).
 # It only reads: the processor applies the result.
 class Rotta::AutomaticLabels::ArchiveResume
   CONTACT_STAGES = %w[contato-instantaneo primeiro-contato segundo-contato terceiro-contato ultimo-contato].freeze
   QUOTE_STAGES = %w[orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4 orcamento-5-dias
                     orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura emitir-contrato].freeze
   # Where each trail goes back to. Trails missing here (fechado) never resume.
-  STAGE_FOR_TRAIL = { 'contato' => 'primeiro-contato', 'kelvin' => 'kelvin', 'orcamento' => 'orcamento-feito' }.freeze
+  STAGE_FOR_TRAIL = { 'contato' => 'primeiro-contato', 'kelvin' => 'primeiro-contato', 'orcamento' => 'orcamento-feito' }.freeze
   MIN_CONFIDENCE = 0.6
   CONTEXT_MESSAGES = 10
   LABEL_ADDED = /\b(?:added|adicionou)\s+(.+)\z/m
-  # Without the AI, only a plain greeting counts as "no evident intent".
+  # Reasons that do not call Caio yet: at most they bring the client back to
+  # his quote. The assistant goes on, and from the next message on he is a
+  # client in Orçamento feito like the others.
+  NOT_FOR_CAIO_YET = %w[interesse duvida_comercial remarcacao retorno_arquivado ia].freeze
+  # Words of someone going ahead also come in a refusal ("não cabe no meu
+  # orçamento, recebi outra proposta"): the AI reads the message before the
+  # client leaves the archive for Caio.
+  GOING_AHEAD = %w[negociacao quer_fechar quer_fechar_com_empecilho aceite pagamento contrato].freeze
+  # A greeting alone reads as a thanks for the rules ("bom dia", "boa tarde").
   GREETING = /\b(?:oi+e*|ola|opa|bom\s+dia|boa\s+(?:tarde|noite)|tudo\s+bem|td\s+bem|e\s+ai|eai)\b/
+  # What the AI answers, as an action.
+  ACTIONS = { 'trilha' => :leave, 'responder' => :reply, 'silencio' => :quiet }.freeze
 
   Decision = Rotta::AutomaticLabels::CaioDecision
   Rules = Rotta::AutomaticLabels::CaioRules
   Classifier = Rotta::AutomaticLabels::HumanNeedClassifier
 
-  Result = Struct.new(:resume, :reason, :stage, :trail, :source, :confidence, :detail, :archived, keyword_init: true) do
-    def resume?
-      resume == true
-    end
-
+  Result = Struct.new(:action, :reason, :stage, :trail, :source, :confidence, :detail, :archived, :caio, keyword_init: true) do
     def log_metadata
       {
-        'resume' => resume?,
+        'action' => action.to_s,
         'reason' => reason,
         'stage' => stage,
         'trail' => trail,
@@ -64,11 +70,13 @@ class Rotta::AutomaticLabels::ArchiveResume
     end
   end
 
-  def initialize(message, llm: true, classifier: nil)
+  # spoken: what a voice note says, once transcribed ('' when it could not be).
+  def initialize(message, llm: true, classifier: nil, spoken: nil)
     @message = message
     @conversation = message.conversation
     @llm = llm && Classifier.available?
     @classifier = classifier || Classifier.new
+    @spoken = spoken
   end
 
   # nil when the client is not archived at all.
@@ -79,25 +87,32 @@ class Rotta::AutomaticLabels::ArchiveResume
     return unless @archived
 
     @trail = detect_trail
-    return result(false, 'cliente_fechado') unless STAGE_FOR_TRAIL.key?(@trail)
+    return result(:people, 'cliente_fechado') unless STAGE_FOR_TRAIL.key?(@trail)
+    return result(:listen, 'audio') if voice_note? && @spoken.nil?
 
-    analysis = Rules.analyze(text)
-    return result(false, 'resposta_automatica') if analysis.auto_reply
-    return result(false, 'documento') if attachment_types.include?('file')
+    @analysis = Rules.analyze(text)
+    return result(:quiet, 'resposta_automatica') if @analysis.auto_reply
+    # "Mensagem deletada", a call or a shared contact: nothing to answer.
+    return result(:quiet, 'sem_texto_do_cliente') if attachment_types.empty? && @analysis.text.match?(Decision::NOT_WRITTEN)
 
-    # Before the contract, another day is a change to the quote.
-    asked = analysis.categories(*caio_reaches)
-    caio = (asked - ['remarcacao']).first
-    return result(false, 'pedido_para_o_caio', detail: Rules::CATEGORIES[caio]) if caio
-    return result(true, Decision::REVISION, detail: Rules::CATEGORIES['remarcacao']) if asked.any?
-    # A new or adjusted quote: the assistant collects the changes and quotes again.
-    return result(true, Decision::REVISION, detail: Rules::CATEGORIES['revisao_orcamento']) if analysis.revision?
-    return quote_outcome(analysis) if quote_trail?
+    after_quote || back_to_the_quote || quiet_by_rule || ask
+  end
 
-    # A voice note or a photo alone: the assistant reads it when it answers.
-    return result(true, 'midia', detail: attachment_types.uniq.join(', ')) if analysis.empty? && attachment_types.any?
+  # A photo alone says nothing: how the assistant answered it tells whether
+  # the client is sending what he will move. nil when he stays archived.
+  def after_reply(reply)
+    return unless client_message? && @llm && reply.present?
 
-    @llm ? ask_llm(analysis) : by_rules(analysis)
+    @archived = archived_conversation
+    @trail = detect_trail if @archived
+    return unless STAGE_FOR_TRAIL.key?(@trail)
+
+    decision = @classifier.archived_decision(llm_context.merge(assistant_reply: reply))
+    return unless ACTIONS[decision.action] == :leave && decision.confidence >= MIN_CONFIDENCE
+
+    result(:leave, 'ia_pela_resposta', source: 'ia', confidence: decision.confidence, detail: decision.reason)
+  rescue Classifier::Error
+    nil
   end
 
   private
@@ -106,41 +121,80 @@ class Rotta::AutomaticLabels::ArchiveResume
     @trail == 'orcamento'
   end
 
-  # After a quote, a negotiation or an acceptance is an intent too.
-  def caio_reaches
-    quote_trail? ? [Rules::ANY, Rules::POST] : [Rules::ANY]
+  # The same decision a client in Orçamento feito goes through. Before the
+  # quote the client is the assistant's.
+  def after_quote
+    return unless quote_trail?
+
+    outcome = Decision.new(@message, llm: @llm, classifier: @classifier, labels: [STAGE_FOR_TRAIL[@trail]], text: @spoken).call
+    return unless outcome.apply?
+
+    going_ahead = GOING_AHEAD.include?(outcome.category)
+    # "Gostaria de retomar o contato": only the AI reads a closing there.
+    return if NOT_FOR_CAIO_YET.include?(outcome.category) || (going_ahead && outcome.source == 'ia')
+
+    stays = still_archived(going_ahead ? %i[reply quiet] : %i[quiet])
+    return stays if stays
+
+    outcome.recovered = true
+    outcome.archived_at = @archived.additional_attributes.to_h['rotta_archived_at']
+    outcome.archived_conversation_id = @archived.display_id
+    result(:caio, outcome.category, caio: outcome, source: outcome.source, confidence: outcome.confidence, detail: outcome.reason)
   end
 
-  # A client who got the quote. Media may carry a decision nobody read yet
-  # (voice notes are transcribed only on request): Caio looks at it.
-  def quote_outcome(analysis)
-    return result(false, 'midia_apos_orcamento', detail: attachment_types.uniq.join(', ')) if attachment_types.any?
-    return result(false, 'sem_retomada') if analysis.decline || analysis.deferral
+  # What the AI answers when it does not see the client coming back. A
+  # complaint only stays when he also refuses ("já contratei outra porque vocês
+  # demoraram"). nil when Caio is right, or when the AI is down.
+  def still_archived(actions)
+    return if !@llm || (attachment_types - ['audio']).any?
 
-    @llm ? ask_llm(analysis) : by_rules(analysis)
+    answer = ask
+    answer if answer.source == 'ia' && actions.include?(answer.action)
   end
 
-  def ask_llm(analysis)
-    decision = @classifier.resume_decision(llm_context, trail: @trail)
-    if decision.resume? && decision.confidence >= MIN_CONFIDENCE
-      return result(true, 'ia_retomar', source: 'ia', confidence: decision.confidence, detail: decision.reason)
-    end
+  # Another day, a new quote or an adjusted one: the assistant collects the
+  # changes and quotes again.
+  def back_to_the_quote
+    asked = %w[remarcacao revisao_orcamento].find { |category| @analysis.categories.include?(category) }
+    return result(:leave, Decision::REVISION, detail: Rules::CATEGORIES[asked]) if asked
 
-    result(false, 'ia_nao_retomar', source: 'ia', confidence: decision.confidence, detail: decision.reason)
+    # Before the quote a file is the list of what goes.
+    result(:leave, 'documento') if !quote_trail? && attachment_types.include?('file')
+  end
+
+  # "Sim" and "ok" may answer a question of ours, and "bom dia" or "?" wants an
+  # answer: then the AI reads them.
+  def quiet_by_rule
+    return if (attachment_types - ['audio']).any? || !@analysis.idle?
+    return if @analysis.text.match?(GREETING) || @analysis.text.include?('?')
+    # A voice note nobody could transcribe: the assistant hears it.
+    return if voice_note? && @analysis.empty?
+
+    result(:quiet, 'sem_retomada') unless company_asked?
+  end
+
+  def ask
+    return by_rules unless @llm
+
+    decision = @classifier.archived_decision(llm_context)
+    action = ACTIONS.fetch(decision.action)
+    # A doubt never takes the label off, and never leaves the client unanswered.
+    action = :reply if decision.confidence < MIN_CONFIDENCE
+    result(action, "ia_#{decision.action}", source: 'ia', confidence: decision.confidence, detail: decision.reason)
   rescue Classifier::Error => e
-    by_rules(analysis, detail: "IA indisponível: #{e.message}")
+    by_rules("IA indisponível: #{e.message}")
   end
 
-  # Without the AI. Before the quote: anything but thanks, a refusal or a
-  # "vou pensar". After it: only a plain greeting.
-  def by_rules(analysis, detail: nil)
-    if quote_trail?
-      greeting = analysis.greeting && analysis.text.match?(GREETING)
-      return result(greeting, greeting ? 'regra_retomar' : 'sem_retomada', detail: detail)
-    end
-    return result(false, 'sem_retomada', detail: detail) if analysis.idle?
+  # Without the AI the label stays: the assistant answers and, if nobody does,
+  # the client goes back to his trail (Processor#check_unanswered).
+  def by_rules(detail = nil)
+    quiet = @analysis.idle? && !@analysis.text.match?(GREETING)
+    result(quiet ? :quiet : :reply, quiet ? 'sem_retomada' : 'regra_responder', detail: detail)
+  end
 
-    result(true, 'regra_retomar', detail: detail)
+  def company_asked?
+    last = company_messages(@conversation).reorder(created_at: :desc, id: :desc).pick(:content)
+    Rules.clean(last).include?('?')
   end
 
   # The conversation itself when archived, or the earlier archived
@@ -236,7 +290,8 @@ class Rotta::AutomaticLabels::ArchiveResume
     end
     recent = recent.sort_by { |message| [message.created_at, message.id] }.last(CONTEXT_MESSAGES)
     {
-      last_message: describe(@message),
+      quoted: quote_trail?,
+      last_message: voice_note? && @spoken.present? ? "[áudio] #{@spoken}" : describe(@message),
       recent_messages: recent.map do |message|
         { role: message.message_type == 'incoming' ? 'cliente' : 'empresa', content: describe(message) }
       end
@@ -254,7 +309,7 @@ class Rotta::AutomaticLabels::ArchiveResume
 
   def text
     @text ||= begin
-      content = @message.content.to_s
+      content = (@spoken || @message.content).to_s
       content.match?(Decision::AUDIO_PLACEHOLDER) ? '' : content
     end
   end
@@ -265,6 +320,10 @@ class Rotta::AutomaticLabels::ArchiveResume
       types = @message.attachments.map { |attachment| attachment.file_type.to_s }
       types.empty? && @message.content.to_s.match?(Decision::AUDIO_PLACEHOLDER) ? ['audio'] : types
     end
+  end
+
+  def voice_note?
+    attachment_types.include?('audio')
   end
 
   def client_message?
@@ -279,8 +338,8 @@ class Rotta::AutomaticLabels::ArchiveResume
     I18n.transliterate(value.to_s).downcase.gsub(/[^a-z0-9]+/, '-').gsub(/^-|-$/, '').sub(/\A\d+-/, '')
   end
 
-  def result(resume, reason, source: 'regra', confidence: nil, detail: nil)
-    Result.new(resume: resume, reason: reason, stage: STAGE_FOR_TRAIL[@trail], trail: @trail, source: source,
-               confidence: confidence, detail: detail, archived: @archived)
+  def result(action, reason, source: 'regra', confidence: nil, detail: nil, caio: nil)
+    Result.new(action: action, reason: reason, stage: STAGE_FOR_TRAIL[@trail], trail: @trail, source: source,
+               confidence: confidence, detail: detail, archived: @archived, caio: caio)
   end
 end

@@ -82,43 +82,34 @@ RSpec.describe Rotta::AutomaticLabels::HumanNeedClassifier do
     expect(decision).to have_attributes(alert?: true, confidence: 0.97, reason: 'falta uma caixa da mudança')
   end
 
-  it 'decides whether an archived client goes back to the assistant' do
+  it 'decides what to do with a client who writes while archived' do
     http_client = double
     request = nil
     allow(http_client).to receive(:post) do |*arguments|
       request = arguments
-      response_with('{"resume":true,"confidence":0.88,"reason":"cliente voltou a pedir o orçamento"}')
+      response_with('{"acao":"trilha","confidence":0.88,"reason":"cliente voltou a pedir o orçamento"}')
     end
 
     decision = described_class.new(http_client:, api_key: 'test-key')
-                              .resume_decision(last_message: 'Bom dia', recent_messages: [{ role: 'empresa', content: 'Qual o destino?' }])
+                              .archived_decision(last_message: 'Pode ser', quoted: true, assistant_reply: 'Anotei o sofá',
+                                                 recent_messages: [{ role: 'empresa', content: 'Qual o destino?' }])
 
     body = JSON.parse(request[1][:body])
-    expect(body['messages'][0]['content']).to eq(described_class::RESUME_PROMPT)
-    expect(JSON.parse(body['messages'][1]['content'])).to include('ultima_mensagem_do_cliente' => 'Bom dia', 'fase' => 'archived')
-    expect(decision).to have_attributes(resume: true, confidence: 0.88)
-    expect(decision).to be_resume
+    expect(body['messages'][0]['content']).to eq(described_class::ARCHIVED_PROMPT)
+    expect(JSON.parse(body['messages'][1]['content']))
+      .to include('ultima_mensagem_do_cliente' => 'Pode ser', 'fase' => 'archived', 'resposta_da_assistente' => 'Anotei o sofá',
+                  'situacao' => 'O cliente já tinha recebido um orçamento com valores.')
+    expect(decision).to have_attributes(action: 'trilha', confidence: 0.88)
   end
 
-  it 'uses the quote prompt for a client who already got the quote' do
-    request = nil
-    http_client = double
-    allow(http_client).to receive(:post) do |*arguments|
-      request = arguments
-      response_with('{"resume":true,"confidence":0.9,"reason":"só cumprimentou"}')
+  it 'refuses an archived decision without a known action or a valid confidence' do
+    ['{"acao":"trilha","confidence":"alta"}', '{"acao":"outra","confidence":0.9}'].each do |answer|
+      http_client = double(post: response_with(answer))
+
+      expect do
+        described_class.new(http_client:, api_key: 'test-key').archived_decision(last_message: 'Oi')
+      end.to raise_error(described_class::Error)
     end
-
-    described_class.new(http_client:, api_key: 'test-key').resume_decision({ last_message: 'Bom dia' }, trail: 'orcamento')
-
-    expect(JSON.parse(request[1][:body])['messages'][0]['content']).to eq(described_class::RESUME_QUOTE_PROMPT)
-  end
-
-  it 'refuses a resume decision without a valid confidence' do
-    http_client = double(post: response_with('{"resume":true,"confidence":"alta"}'))
-
-    expect do
-      described_class.new(http_client:, api_key: 'test-key').resume_decision(last_message: 'Oi')
-    end.to raise_error(described_class::Error)
   end
 
   it 'classifies an image as a document' do

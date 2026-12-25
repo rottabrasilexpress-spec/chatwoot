@@ -1,4 +1,6 @@
 class Rotta::AutomaticLabels::Processor
+  include Rotta::AutomaticLabels::ArchivedClient
+
   CONTACT_STAGES = %w[primeiro-contato segundo-contato terceiro-contato ultimo-contato contato-instantaneo].freeze
   BUDGET_STAGES = %w[kelvin orcamento-feito orcamento-tentativa-2 orcamento-tentativa-3 orcamento-tentativa-4
                      orcamento-5-dias orcamento-10-dias orcamento-15-dias orcamento-instantaneo mudanca-futura].freeze
@@ -19,9 +21,6 @@ class Rotta::AutomaticLabels::Processor
   AUDIO_REVIEW_DELAY = 45.seconds
   # A closed client's voice note is transcribed once its file is synced.
   CLOSED_VOICE_DELAY = 25.seconds
-  # A client who returns often sends several messages in a row: the assistant
-  # gets them together.
-  ARCHIVE_RESUME_DELAY = 15.seconds
 
   def initialize(message)
     @message = message
@@ -37,15 +36,13 @@ class Rotta::AutomaticLabels::Processor
     apply_first_contact if @settings['first_contact'] && incoming? && !revised
     apply_kelvin if @settings['kelvin'] && outgoing? && pre_budget?(@message.content)
     client = incoming? && !@message.private?
-    resumed = @settings['caio_attention'] && client && apply_archive_resume
-    if @settings['caio_attention'] && client && !resumed
-      apply_caio_attention
-      apply_archive_ai_on
-    end
-    schedule_closed_voice if @settings['caio_attention'] && client && !resumed
-    schedule_rejection_archive if @settings['rejection_archive'] && client && !resumed
+    archived = @settings['caio_attention'] && client && apply_archive_message
+    apply_caio_attention if @settings['caio_attention'] && client && !archived
+    schedule_closed_voice if @settings['caio_attention'] && client && !archived
+    schedule_rejection_archive if @settings['rejection_archive'] && client && !archived
     schedule_route_decline_archive if @settings['rejection_archive'] && outgoing?
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
+    schedule_archive_review if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
     raise
@@ -55,6 +52,7 @@ class Rotta::AutomaticLabels::Processor
   # answered it, Caio is called. Caio Atenção is only ever removed by a person.
   def check_unanswered
     return unless @conversation && @account && @settings['caio_attention']
+    return release_unanswered_archive if answered_in_archive?
     return if @conversation.rotta_archived? || caio_label_present?
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_unanswered")
 
@@ -104,30 +102,6 @@ class Rotta::AutomaticLabels::Processor
     record('caio_closed_voice', 'skipped', nil, 'reason' => 'transcricao_falhou', 'erro' => e.message.first(240))
   end
 
-  # Runs ARCHIVE_RESUME_DELAY after an archived client went back to the
-  # assistant: takes the assistant off pause in n8n and has it answer what the
-  # client wrote since.
-  def dispatch_archive_resume
-    return unless @conversation && @account
-    return unless @account.rotta_automatic_label_logs.exists?(event_key: ["#{@message.id}:archive_resume", "#{@message.id}:archive_ai_on"],
-                                                              status: 'applied')
-    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_resume_dispatch")
-
-    @conversation.reload
-    return record('archive_resume_dispatch', 'skipped', nil, 'reason' => 'arquivado_de_novo') if @conversation.rotta_archived?
-
-    later = @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
-                         .where('(messages.created_at, messages.id) > (?, ?)', @message.created_at, @message.id)
-    return record('archive_resume_dispatch', 'skipped', nil, 'reason' => 'ja_respondido') if later.exists?
-
-    remote_jid = RottaAiStatus::RemoteJid.for(@conversation)
-    return record('archive_resume_dispatch', 'skipped', nil, 'reason' => 'sem_whatsapp') unless remote_jid&.end_with?('@s.whatsapp.net')
-
-    text = archive_resume_text
-    answer = RottaAiStatus::ResumeClient.new.resume(conversation_id: @conversation.display_id, remote_jid: remote_jid, text: text)
-    record('archive_resume_dispatch', 'applied', nil, 'lines' => text.lines.size, 'n8n' => answer.slice('status', 'scopes'))
-  end
-
   private
 
   def incoming?
@@ -144,8 +118,9 @@ class Rotta::AutomaticLabels::Processor
     mutate_labels('first_contact', add: 'primeiro-contato')
   end
 
+  # A pre-quote sent inside the archive is the quote trail: the label comes off.
   def apply_kelvin
-    mutate_labels('kelvin', add: 'kelvin', remove: 'primeiro-contato')
+    mutate_labels('kelvin', add: 'kelvin', remove: ['primeiro-contato', *ARCHIVED_LABELS])
   end
 
   # A revision request after a quote goes back to the assistant, which
@@ -169,84 +144,6 @@ class Rotta::AutomaticLabels::Processor
       record('budget_revision', 'skipped', nil, 'reason' => 'aguarda_pre_orcamento', 'labels' => @conversation.label_list.to_a)
       true
     end
-  end
-
-  # An archived client still before the quote goes back to the assistant
-  # (see ArchiveResume). Returns true when it did, so Caio is not called.
-  def apply_archive_resume
-    return false if caio_label_present?
-
-    logs = @account.rotta_automatic_label_logs.where(event_key: "#{@message.id}:archive_resume")
-    return logs.where(status: 'applied').exists? if logs.exists?
-
-    result = Rotta::AutomaticLabels::ArchiveResume.new(@message).call
-    return false unless result
-
-    @archive_result = result
-    unless result.resume?
-      record('archive_resume', 'skipped', nil, result.log_metadata)
-      return false
-    end
-
-    return false unless apply_archive_resume_labels(result)
-
-    Rotta::ArchiveResumeJob.set(wait: ARCHIVE_RESUME_DELAY).perform_later(@message.id)
-    true
-  end
-
-  # An archived client in the contact or quote trail who left the archive
-  # through Caio (closing, negotiation, a new quote, media) gets the assistant
-  # back too, even if a person paused it with "att, rotta". Thanks or a
-  # refusal keep the archive, so the assistant stays off. A closed client
-  # stays with the people.
-  def apply_archive_ai_on
-    return unless @archive_result && Rotta::AutomaticLabels::ArchiveResume::STAGE_FOR_TRAIL.key?(@archive_result.trail)
-    return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:archive_ai_on")
-
-    caio = @account.rotta_automatic_label_logs.find_by(event_key: "#{@message.id}:caio_attention", status: 'applied')
-    return unless caio && caio.metadata.to_h['recovered_from_archive'] == true
-
-    record('archive_ai_on', 'applied', nil, @archive_result.log_metadata.merge('reason' => 'saiu_do_arquivado_pelo_caio'))
-    Rotta::ArchiveResumeJob.set(wait: ARCHIVE_RESUME_DELAY).perform_later(@message.id)
-  end
-
-  def apply_archive_resume_labels(result)
-    @conversation.with_lock do
-      @conversation.reload
-      archived_here = result.archived == @conversation
-      if (archived_here && !@conversation.rotta_archived?) || caio_label_present?
-        record('archive_resume', 'skipped', nil, result.log_metadata.merge('reason' => 'mudou_antes_de_aplicar'))
-        next false
-      end
-
-      stage_title = account_label_title(result.stage) || raise("Etiqueta #{result.stage} não foi encontrada nesta conta.")
-      kept = @conversation.label_list.to_a.reject { |label| ARCHIVED_LABELS.include?(canonical(label)) }
-      attributes = (@conversation.additional_attributes || {}).deep_dup
-      attributes['rotta_archive_resume'] = result.to_attributes(@message)
-      @conversation.additional_attributes = attributes
-      @conversation.update_labels((kept + [stage_title]).uniq)
-      @conversation.reload
-      raise 'A confirmação autoritativa das etiquetas falhou.' unless @conversation.label_list.include?(stage_title)
-
-      record('archive_resume', 'applied', nil, result.log_metadata.merge('labels' => @conversation.label_list))
-      true
-    end
-  end
-
-  # What the client wrote since they returned, for the assistant to answer.
-  # A voice note or a photo is already in the assistant's memory: it is named.
-  def archive_resume_text
-    names = { 'audio' => 'um áudio', 'image' => 'uma imagem', 'video' => 'um vídeo', 'file' => 'um arquivo' }
-    @conversation.messages.where(message_type: :incoming, private: false)
-                 .where('(messages.created_at, messages.id) >= (?, ?)', @message.created_at, @message.id)
-                 .reorder(:created_at, :id).limit(20).filter_map do |message|
-      content = Rotta::AutomaticLabels::CaioRules.clean(message.content).strip
-      content = '' if content.match?(Rotta::AutomaticLabels::CaioDecision::AUDIO_PLACEHOLDER)
-      media = message.attachments.map { |attachment| names[attachment.file_type.to_s] }.compact.uniq
-      next content.presence if media.empty?
-
-      [content.presence, "[O cliente enviou #{media.join(' e ')}]"].compact.join(' ')
-    end.join("\n").first(RottaAiStatus::ResumeClient::MAX_TEXT_CHARS)
   end
 
   def apply_caio_attention
@@ -389,16 +286,13 @@ class Rotta::AutomaticLabels::Processor
       account_label_title(slug) || raise("Etiqueta #{slug} não foi encontrada nesta conta.")
     end
 
-    updated = (current + add_titles).uniq
-    if remove
-      remove_title = account_label_title(remove)
-      updated -= [remove_title] if remove_title
-    end
+    remove_titles = Array(remove).filter_map { |slug| account_label_title(slug) }
+    updated = (current + add_titles).uniq - remove_titles
     return record(key, 'no_op', nil, labels: current) if updated.sort == current.sort
 
     @conversation.update_labels(updated)
     @conversation.reload
-    unless (add_titles - @conversation.label_list).empty? && (!remove_title || !@conversation.label_list.include?(remove_title))
+    unless (add_titles - @conversation.label_list).empty? && !@conversation.label_list.intersect?(remove_titles)
       raise 'A confirmação autoritativa das etiquetas falhou.'
     end
 

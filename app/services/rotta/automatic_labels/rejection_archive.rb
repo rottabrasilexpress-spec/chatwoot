@@ -102,6 +102,11 @@ class Rotta::AutomaticLabels::RejectionArchive
     skip('ia_indisponivel', 'erro' => e.message.first(240))
   end
 
+  def self.human?(message)
+    attributes = message.content_attributes.to_h
+    attributes['uazapi_track_source'] == 'chatwoot-human' || attributes['uazapi_was_sent_by_api'] == false
+  end
+
   # What the client said in a voice note; nil while its file is not synced.
   def spoken_text
     audio_file && transcript
@@ -240,8 +245,7 @@ class Rotta::AutomaticLabels::RejectionArchive
   end
 
   def human?(message)
-    attributes = message.content_attributes.to_h
-    attributes['uazapi_track_source'] == 'chatwoot-human' || attributes['uazapi_was_sent_by_api'] == false
+    self.class.human?(message)
   end
 
   # Archiving resolves the contact's other conversations too.

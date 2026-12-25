@@ -5,7 +5,7 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
   let(:inbox) { create(:inbox, account: account) }
   let(:conversation) { create(:conversation, account: account, inbox: inbox) }
   let(:classifier) { instance_double(Rotta::AutomaticLabels::HumanNeedClassifier) }
-  let(:decision_class) { Rotta::AutomaticLabels::HumanNeedClassifier::ResumeDecision }
+  let(:decision_class) { Rotta::AutomaticLabels::HumanNeedClassifier::ArchivedDecision }
 
   before do
     allow(Rotta::AutomaticLabels::HumanNeedClassifier).to receive(:available?).and_return(true)
@@ -20,86 +20,126 @@ RSpec.describe Rotta::AutomaticLabels::ArchiveResume do
                      message_type: :incoming, content_type: :text, content: content)
   end
 
-  def judge(message)
-    described_class.new(message, classifier: classifier).call
+  def judge(message, **options)
+    described_class.new(message, classifier: classifier, **options).call
   end
 
-  it 'resumes when the AI says the client came back to quote' do
-    allow(classifier).to receive(:resume_decision)
-      .and_return(decision_class.new(resume: true, confidence: 0.9, reason: 'cliente voltou'))
-
-    result = judge(incoming('Bom dia'))
-
-    expect(result).to be_resume
-    expect(result).to have_attributes(stage: 'primeiro-contato', trail: 'contato', source: 'ia')
+  def ai_says(action, confidence: 0.9)
+    allow(classifier).to receive(:archived_decision)
+      .and_return(decision_class.new(action: action, confidence: confidence, reason: 'motivo'))
   end
 
-  it 'gives a client who already got the quote and wants another day back to the assistant' do
-    conversation.update!(additional_attributes: conversation.additional_attributes.to_h
-                                                            .merge('rotta_archived_previous_labels' => ['orcamento-feito']))
-
-    expect(judge(incoming('Consigo mudar a data da mudança?'))).to have_attributes(resume: true, stage: 'orcamento-feito')
-    expect(judge(incoming('Quero fechar, mas preciso mudar a data'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+  def archived_from(*labels)
+    conversation.update!(additional_attributes: conversation.additional_attributes.to_h.merge('rotta_archived_previous_labels' => labels))
   end
 
-  it 'keeps the archive when the AI is not sure enough' do
-    allow(classifier).to receive(:resume_decision)
-      .and_return(decision_class.new(resume: true, confidence: 0.4, reason: 'talvez'))
+  it 'lets the assistant answer a greeting without leaving the archive' do
+    ai_says('responder')
 
-    expect(judge(incoming('hm'))).not_to be_resume
+    expect(judge(incoming('Bom dia'))).to have_attributes(action: :reply, trail: 'contato', source: 'ia')
   end
 
-  it 'falls back to the rules when the AI fails' do
-    allow(classifier).to receive(:resume_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'timeout')
+  it 'leaves the archive when the client is back to his move' do
+    ai_says('trilha')
 
-    expect(judge(incoming('Oi, voltei'))).to be_resume
-    expect(judge(incoming('Não preciso mais, obrigado'))).not_to be_resume
+    expect(judge(incoming('Quero retomar o orçamento da mudança'))).to have_attributes(action: :leave, stage: 'primeiro-contato')
+  end
+
+  it 'never goes back to KELVIN by itself' do
+    archived_from('kelvin')
+    ai_says('trilha')
+
+    expect(judge(incoming('Podemos continuar?'))).to have_attributes(action: :leave, stage: 'primeiro-contato')
+  end
+
+  it 'keeps the archive when the AI is not sure enough, and still answers' do
+    ai_says('trilha', confidence: 0.4)
+
+    expect(judge(incoming('hm'))).to have_attributes(action: :reply)
+  end
+
+  it 'keeps the archive and answers when the AI fails' do
+    allow(classifier).to receive(:archived_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'timeout')
+
+    expect(judge(incoming('Oi, voltei'))).to have_attributes(action: :reply)
+    expect(judge(incoming('Não preciso mais, obrigado'))).to have_attributes(action: :quiet)
+  end
+
+  it 'asks the AI about a "sim" that answers our question' do
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, content_type: :text,
+                     status: :delivered, created_at: 1.hour.ago, content: 'Ainda precisa da mudança?')
+    ai_says('trilha')
+
+    expect(judge(incoming('Sim'))).to have_attributes(action: :leave)
+  end
+
+  it 'says nothing to a thanks, a deleted message or an auto reply' do
+    expect(classifier).not_to receive(:archived_decision)
+
+    expect(judge(incoming('Ok, obrigado'))).to have_attributes(action: :quiet)
+    expect(judge(incoming('🗑️ [ Mensagem deletada ]'))).to have_attributes(action: :quiet)
+  end
+
+  it 'waits for what a voice note says' do
+    message = incoming('[audio]')
+
+    expect(judge(message)).to have_attributes(action: :listen)
+    ai_says('silencio')
+    expect(judge(message, spoken: 'já contratei outra empresa, obrigada')).to have_attributes(action: :quiet)
   end
 
   describe 'a client who got the quote' do
     before do
+      archived_from('orcamento-feito')
       create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
                        content_type: :text, status: :delivered, created_at: 1.day.ago,
                        content: "ORÇAMENTO FINAL - ROTTA\nValor: R$ 3.000,00")
+      allow(classifier).to receive(:call).and_return(
+        Rotta::AutomaticLabels::HumanNeedClassifier::Decision.new(needs_human: false, confidence: 0.9, category: 'ia', reason: 'nada')
+      )
     end
 
-    it 'goes back to Orçamento feito when he only greets' do
-      expect(classifier).to receive(:resume_decision).with(anything, trail: 'orcamento')
-                                                     .and_return(decision_class.new(resume: true, confidence: 0.9, reason: 'só cumprimentou'))
+    it 'stays archived when he only greets' do
+      ai_says('responder')
 
-      result = judge(incoming('Bom dia !'))
-
-      expect(result).to be_resume
-      expect(result).to have_attributes(stage: 'orcamento-feito', trail: 'orcamento', source: 'ia')
+      expect(judge(incoming('Bom dia !'))).to have_attributes(action: :reply, trail: 'orcamento')
     end
 
-    it 'stays with Caio when the AI sees an evident intent' do
-      allow(classifier).to receive(:resume_decision)
-        .and_return(decision_class.new(resume: false, confidence: 0.9, reason: 'dúvida sobre o seguro'))
+    it 'goes to Caio when he says he wants to close' do
+      ai_says('trilha')
 
-      expect(judge(incoming('O seguro cobre o sofá?'))).to have_attributes(resume: false, reason: 'ia_nao_retomar')
+      result = judge(incoming('Bom dia, quero fechar'))
+
+      expect(result).to have_attributes(action: :caio, reason: 'quer_fechar')
+      expect(result.caio.recovered).to be(true)
     end
 
-    it 'never asks the AI when he wants to close or redo the quote' do
-      expect(classifier).not_to receive(:resume_decision)
+    it 'does not take the price in a refusal for a negotiation' do
+      ai_says('silencio')
 
-      expect(judge(incoming('Bom dia, quero fechar'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
-      expect(judge(incoming('Pode refazer o orçamento sem o armário?')))
-        .to have_attributes(resume: true, reason: 'reajuste_com_a_ia', stage: 'orcamento-feito')
+      expect(judge(incoming('Não cabe no meu orçamento, recebi uma proposta mais barata de outra empresa')))
+        .to have_attributes(action: :quiet)
     end
 
-    it 'resumes only a plain greeting when the AI fails' do
-      allow(classifier).to receive(:resume_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'timeout')
+    it 'goes back to Orçamento feito when only the AI reads a closing' do
+      allow(classifier).to receive(:call).and_return(
+        Rotta::AutomaticLabels::HumanNeedClassifier::Decision.new(needs_human: true, confidence: 0.9, category: 'quer_fechar', reason: 'voltou')
+      )
+      ai_says('trilha')
 
-      expect(judge(incoming('Boa tarde, tudo bem?'))).to have_attributes(resume: true, stage: 'orcamento-feito')
-      expect(judge(incoming('Ok, obrigado'))).not_to be_resume
+      expect(judge(incoming('Gostaria de retomar o contato'))).to have_attributes(action: :leave, stage: 'orcamento-feito')
+    end
+
+    it 'gives another day or a new quote back to the assistant' do
+      expect(judge(incoming('Consigo mudar a data da mudança?'))).to have_attributes(action: :leave, stage: 'orcamento-feito')
+      expect(judge(incoming('Pode refazer o orçamento sem o armário?'))).to have_attributes(action: :leave, reason: 'reajuste_com_a_ia')
     end
   end
 
-  it 'leaves a request for Caio to Caio' do
-    expect(classifier).not_to receive(:resume_decision)
+  it 'leaves a client who had closed to the people' do
+    archived_from('clientes-fechados')
 
-    expect(judge(incoming('Quero falar com um atendente'))).to have_attributes(resume: false, reason: 'pedido_para_o_caio')
+    expect(judge(incoming('Bom dia, o caminhão chega que horas?'))).to have_attributes(action: :people)
   end
 
   it 'returns nothing for a conversation that is not archived' do

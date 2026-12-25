@@ -95,6 +95,12 @@ export const RELEASE_INFO = {
     title: 'Grupo do motorista e Desfazer',
     text: 'A extensão funciona em todos os computadores, e desfazer um Finalizar volta a entrega também.',
   },
+  '2026-12-25c-arquivados': {
+    kind: 'new',
+    icon: 'i-lucide-archive-restore',
+    title: 'A Isabela atende dentro de Arquivados',
+    text: 'O cliente só sai de Arquivados quando volta a tratar da mudança dele.',
+  },
 };
 
 const DAY = 86400000;

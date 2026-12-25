@@ -209,7 +209,7 @@ Equipe: 2 ajudantes")
       expect(conversation.label_list).to include('caio-atencao')
       expect(conversation.label_list).not_to include('arquivado')
       expect(conversation.additional_attributes['rotta_caio_attention']).to include('recovered_from_archive' => true,
-                                                                                    'phase' => 'archived')
+                                                                                    'phase' => 'post_quote')
     end
 
     it 'leaves an archived client who only thanks in the archive' do
@@ -223,6 +223,15 @@ Equipe: 2 ajudantes")
     end
 
     describe 'archived before the quote' do
+      let(:ai) { instance_double(Rotta::AutomaticLabels::HumanNeedClassifier) }
+
+      def ai_says(action)
+        allow(Rotta::AutomaticLabels::HumanNeedClassifier).to receive_messages(available?: true, new: ai)
+        allow(ai).to receive(:archived_decision).and_return(
+          Rotta::AutomaticLabels::HumanNeedClassifier::ArchivedDecision.new(action: action, confidence: 0.9, reason: 'motivo')
+        )
+      end
+
       def archive_from(stage)
         create_prior_inbound_message
         conversation.update_labels([stage])
@@ -232,6 +241,7 @@ Equipe: 2 ajudantes")
 
       it 'sends a client archived in the contact trail back to the assistant' do
         archive_from('primeiro-contato')
+        ai_says('trilha')
         expect(conversation.additional_attributes['rotta_archived_previous_labels']).to eq(['primeiro-contato'])
         message = incoming('Bom dia, desculpa a demora, ainda preciso fazer a mudança')
 
@@ -249,13 +259,37 @@ Equipe: 2 ajudantes")
         expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention")).to be_nil
       end
 
-      it 'sends a client archived after the pre-quote back to KELVIN' do
-        create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
-                         content_type: :text, status: :delivered, created_at: 1.hour.ago,
-                         content: "PRÉ-ORÇAMENTO\nOrigem: São Paulo\nDestino: Curitiba\nInventário: cama")
+      it 'has the assistant answer a greeting inside the archive' do
         archive_from('kelvin')
+        ai_says('responder')
+        message = incoming('Bom dia')
 
-        described_class.new(incoming('Oi, voltei. Faltou alguma informação?')).perform
+        expect { described_class.new(message).perform }
+          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
+
+        expect(conversation.reload.label_list).to contain_exactly('arquivado')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_reply")).to have_attributes(status: 'applied')
+        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention")).to be_nil
+      end
+
+      it 'puts a client nobody answered back in his trail' do
+        archive_from('segundo-contato')
+        ai_says('responder')
+        message = incoming('Bom dia')
+        described_class.new(message).perform
+
+        described_class.new(message).check_unanswered
+
+        expect(conversation.reload.label_list).to contain_exactly('primeiro-contato')
+      end
+
+      it 'leaves the archive for KELVIN when the pre-quote goes out' do
+        archive_from('primeiro-contato')
+        message = create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
+                                   content_type: :text, status: :delivered,
+                                   content: "PRÉ-ORÇAMENTO\nOrigem: São Paulo\nDestino: Curitiba\nInventário: cama")
+
+        described_class.new(message).perform
 
         expect(conversation.reload.label_list).to contain_exactly('kelvin')
       end
@@ -271,33 +305,45 @@ Equipe: 2 ajudantes")
           .to have_attributes(status: 'skipped')
       end
 
-      it 'calls Caio and turns the assistant back on when the client wants to close' do
+      it 'never calls Caio before the quote, even when the client wants to close' do
         archive_from('terceiro-contato')
+        ai_says('trilha')
         message = incoming('Quero fechar a mudança, como faço o pagamento?')
 
-        expect { described_class.new(message).perform }
-          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
+        described_class.new(message).perform
 
-        expect(conversation.reload.label_list).to include('caio-atencao')
-        expect(conversation.label_list).not_to include('primeiro-contato')
-        expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_ai_on"))
-          .to have_attributes(status: 'applied')
+        expect(conversation.reload.label_list).to contain_exactly('primeiro-contato')
       end
 
-      it 'asks n8n to answer a client who left the archive through Caio' do
-        archive_from('terceiro-contato')
-        conversation.contact.update!(phone_number: '+5511991234567')
+      it 'calls Caio and has n8n answer a client with the quote who wants to close' do
+        create_received_quote(created_at: 2.days.ago)
+        archive_from('orcamento-feito')
+        ai_says('trilha')
         message = incoming('Quero fechar a mudança, como faço o pagamento?')
         described_class.new(message).perform
         client = instance_double(RottaAiStatus::ResumeClient)
         allow(RottaAiStatus::ResumeClient).to receive(:new).and_return(client)
         allow(RottaAiStatus::RemoteJid).to receive(:for).and_return('5511991234567@s.whatsapp.net')
 
+        expect(conversation.reload.label_list).to include('caio-atencao')
         expect(client).to receive(:resume).once.and_return('ok' => true, 'status' => 'resumed')
         2.times { described_class.new(message).dispatch_archive_resume }
 
         expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_resume_dispatch"))
           .to have_attributes(status: 'applied')
+      end
+
+      it 'does not ask again when the assistant is already on' do
+        archive_from('primeiro-contato')
+        ai_says('responder')
+        message = incoming('Bom dia')
+        described_class.new(message).perform
+        allow(RottaAiStatus::RemoteJid).to receive(:for).and_return('5511991234567@s.whatsapp.net')
+        allow(RottaAiStatus::Client).to receive(:new)
+          .and_return(instance_double(RottaAiStatus::Client, statuses_for: { '5511991234567@s.whatsapp.net' => 'active' }))
+
+        expect(RottaAiStatus::ResumeClient).not_to receive(:new)
+        described_class.new(message).dispatch_archive_resume
       end
 
       it 'keeps the assistant off for a closed client who goes to Caio' do
@@ -310,30 +356,17 @@ Equipe: 2 ajudantes")
         expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:archive_ai_on")).to be_nil
       end
 
-      it 'leaves a client with the quote who shows what he wants to Caio, with the assistant on' do
-        create_received_quote
-        archive_from('orcamento-feito')
-        message = incoming('Bom dia, ainda tenho interesse')
-
-        expect { described_class.new(message).perform }
-          .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
-
-        expect(conversation.reload.label_list).to include('caio-atencao')
-        expect(conversation.additional_attributes['rotta_archive_resume']).to be_nil
-      end
-
-      it 'sends a client with the quote who only greets back to Orçamento feito and the assistant' do
+      it 'sends a client back to the quote he got, without Caio' do
         create_received_quote(created_at: 2.days.ago)
         archive_from('orcamento-tentativa-2')
-        message = incoming('Bom dia !')
+        message = incoming('Consigo mudar a data da mudança?')
 
         expect { described_class.new(message).perform }
           .to have_enqueued_job(Rotta::ArchiveResumeJob).with(message.id)
 
         conversation.reload
         expect(conversation.label_list).to contain_exactly('orcamento-feito')
-        expect(conversation.additional_attributes['rotta_archive_resume']).to include('stage' => 'orcamento-feito',
-                                                                                      'trail' => 'orcamento')
+        expect(conversation.additional_attributes['rotta_archive_resume']).to include('stage' => 'orcamento-feito', 'trail' => 'orcamento')
         expect(account.rotta_automatic_label_logs.find_by(event_key: "#{message.id}:caio_attention")).to be_nil
       end
 
@@ -344,6 +377,7 @@ Equipe: 2 ajudantes")
         create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :activity,
                          content: 'Kelvin adicionou ultimo-contato', created_at: 2.days.ago)
         conversation.reload
+        ai_says('trilha')
 
         described_class.new(incoming('Oi, desculpa a demora')).perform
 

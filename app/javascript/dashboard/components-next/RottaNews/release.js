@@ -700,6 +700,38 @@ const FEWER_MISSES = [
     ],
   },
 ];
+
+const ARCHIVED_CLIENTS = [
+  {
+    icon: 'i-lucide-archive-restore',
+    title: 'A Isabela responde quem está em Arquivados',
+    body: 'Antes, um “bom dia” já tirava o cliente de lá. Agora ela conversa com ele ali mesmo, e a etiqueta só sai quando ele volta a tratar da mudança.',
+    list: [
+      [
+        'i-lucide-message-circle',
+        '“Oi”, “ainda não sei a data”: a Isabela responde e o cliente continua em Arquivados',
+      ],
+      [
+        'i-lucide-clipboard-list',
+        'Pediu orçamento, mandou a lista ou a data: vai para Primeiro contato. Se já tinha recebido o valor, vai para Orçamento feito',
+      ],
+      [
+        'i-lucide-handshake',
+        'Já tinha o valor e quer fechar, negociar ou mandou documento: vai para Caio Atenção',
+      ],
+      [
+        'i-lucide-moon',
+        '“Obrigado” ou “já fechei com outra”: fica em Arquivados, sem resposta',
+      ],
+    ],
+  },
+  {
+    icon: 'i-lucide-user-round',
+    title: 'E se eu estiver conversando com ele?',
+    body: 'Se você escreveu para um cliente arquivado, a Isabela espera 20 minutos antes de responder por você. Se ninguém responder em 30 minutos, ele volta para a lista do atendimento.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -715,6 +747,7 @@ const RELEASE_STEPS = {
   '2026-12-24j-ajustes': SAME_DAY_PDF,
   '2026-12-25a-avisos': FEWER_MISSES,
   '2026-12-25b-grupo': DRIVER_GROUP,
+  '2026-12-25c-arquivados': ARCHIVED_CLIENTS,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
