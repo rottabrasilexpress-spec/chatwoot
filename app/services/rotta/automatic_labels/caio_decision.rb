@@ -240,6 +240,11 @@ class Rotta::AutomaticLabels::CaioDecision
     if strong && @llm && LONG_TEXT_CHECKED.include?(strong) && @analysis.text.length > LONG_TEXT
       return ask_llm(phase, hint: strong, fallback: strong)
     end
+    # Before closing nothing was carried yet: the AI tells an item of the list
+    # from a complaint.
+    if strong == 'reclamacao' && @llm && phase != 'closed' && Rules.only_damage?(@analysis.text)
+      return ask_llm(phase, hint: strong, fallback: strong)
+    end
     return applied(strong, phase) if strong
 
     attachment = attachment_outcome(phase)

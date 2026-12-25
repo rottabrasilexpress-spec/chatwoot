@@ -164,6 +164,15 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     end
   end
 
+  it 'knows a damage word alone from a complaint' do
+    ['A geladeira está quebrada, essa não vai', 'O armário está riscado, pode levar assim mesmo'].each do |text|
+      expect(described_class.only_damage?(analysis(text).text)).to be(true), text
+    end
+    ['A geladeira quebrou e ninguém me responde', 'Isso é um absurdo', 'Vou levar a geladeira'].each do |text|
+      expect(described_class.only_damage?(analysis(text).text)).to be(false), text
+    end
+  end
+
   it 'tells a client from an auto reply' do
     ['No momento estou sem dinheiro, consegue fazer por 2 mil?', 'Qual o horário de atendimento de vocês?',
      'Tem cupom de desconto?'].each { |text| expect(analysis(text).auto_reply).to be(false), text }

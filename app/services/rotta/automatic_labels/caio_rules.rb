@@ -144,6 +144,9 @@ class Rotta::AutomaticLabels::CaioRules
                     antecipar\ a\ (?:mudanca|data|coleta))\b/x
   DOCUMENTS = /\b(?:rg|cpf|cnh|cnpj|identidade|documentos?|comprovante\ de\ (?:residencia|endereco))\b/
   DOCUMENT_ACTION = /\b(?:mand\w*|envi\w*|segue|seguem|anex\w*|precis\w*|quais|qual|onde|passo|passar|aqui\ esta|ta\ ai|esta\ ai)\b/
+  # Said before closing, these describe the client's own furniture ("a geladeira
+  # está quebrada, essa não vai"); after it, what happened on the way.
+  DAMAGE = /\b(?:quebr(?:ou|aram|ado|ada|ados|adas)|danific\w*|riscad\w*|amassad\w*)\b/
   COMPLAINT = /
     \b(?:reclama\w*|absurdo|descaso|pessimo|horrivel|falta\ de\ respeito|enganad\w*|golpe|procon|reclame\ aqui|
        ninguem\ (?:me\ )?(?:responde|atende|retorna)|
@@ -281,6 +284,11 @@ class Rotta::AutomaticLabels::CaioRules
   # marker of a reply to a message that was not found.
   def self.clean(content)
     content.to_s.lines.reject { |line| line.lstrip.start_with?('>') }.join("\n").gsub(QUOTED_MARKER, ' ').strip
+  end
+
+  # A complaint only because of a damage word.
+  def self.only_damage?(text)
+    text.match?(DAMAGE) && !text.gsub(DAMAGE, ' ').match?(COMPLAINT)
   end
 
   # Emoji become spaces, never "?", so they cannot look like questions.
