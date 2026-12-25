@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Rotta Controller WhatsApp",
   "short_name": "Rotta WhatsApp",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Cria o grupo do motorista no WhatsApp Web a partir do chat da Rotta Brasil Express.",
   "minimum_chrome_version": "111",
   "icons": {
@@ -19,6 +19,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://atendimento.via-cargo.com/*",
         "https://n8nsaas-chatwoot-rotta.u9nqzz.easypanel.host/*"
       ],
       "js": ["bridge.js"],

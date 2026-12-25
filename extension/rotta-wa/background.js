@@ -3,7 +3,11 @@
 // Requests live in session storage: the service worker may sleep meanwhile.
 const WA_URL = 'https://web.whatsapp.com/';
 const WA_ORIGIN = 'https://web.whatsapp.com';
-const CHAT_ORIGIN = 'https://n8nsaas-chatwoot-rotta.u9nqzz.easypanel.host';
+// The chat opens at both addresses.
+const CHAT_ORIGINS = new Set([
+  'https://atendimento.via-cargo.com',
+  'https://n8nsaas-chatwoot-rotta.u9nqzz.easypanel.host',
+]);
 const MAX_AGE = 15 * 60 * 1000;
 // A request WhatsApp Web has not picked up by then is reported as failed.
 const TAKE_TIMEOUT = 60 * 1000;
@@ -189,7 +193,7 @@ const originOf = sender => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!sender.tab || sender.id !== chrome.runtime.id) return false;
   const origin = originOf(sender);
-  if (message?.type === 'create' && origin === CHAT_ORIGIN) {
+  if (message?.type === 'create' && CHAT_ORIGINS.has(origin)) {
     const request = validate(message);
     if (request.error) {
       if (request.id) notify(sender.tab.id, { id: request.id, status: 'error', error: request.error });

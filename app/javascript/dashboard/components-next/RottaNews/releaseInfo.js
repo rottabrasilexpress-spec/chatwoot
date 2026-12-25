@@ -89,6 +89,12 @@ export const RELEASE_INFO = {
     title: 'Menos cliente sem resposta',
     text: 'Cliente fechado que pergunta, muda a data ou o endereço avisa o Caio.',
   },
+  '2026-12-25b-grupo': {
+    kind: 'fix',
+    icon: 'i-ph-whatsapp-logo',
+    title: 'Grupo do motorista e Desfazer',
+    text: 'A extensão funciona em todos os computadores, e desfazer um Finalizar volta a entrega também.',
+  },
 };
 
 const DAY = 86400000;

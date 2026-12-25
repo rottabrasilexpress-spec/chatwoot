@@ -58,8 +58,10 @@ class Rotta::Calendar::Finish
     change_labels(conversation, take: CLOSED, put: FINISHED, reason: 'finished')
   end
 
-  # "Desfazer". The person who took it back is not asked again right away.
+  # "Desfazer". The person who took it back is not asked again right away, and
+  # the delivery this same click confirmed is taken back with it.
   def reopen!(conversation)
+    take_delivery_back(conversation)
     change_labels(conversation, take: FINISHED, put: CLOSED, reason: 'reopened')
     snooze.set('finish', conversation.display_id, NOT_YET)
   end
@@ -75,7 +77,15 @@ class Rotta::Calendar::Finish
     return if card[:finish][:delivered]
 
     RottaMovePlan.for(conversation).mark_done!({ 'delivery' => card[:delivery_on] },
-                                               proof: { 'delivery' => { 'by' => @user.name, 'at' => Time.current.iso8601 } })
+                                               proof: { 'delivery' => { 'by' => @user.name, 'at' => Time.current.iso8601, 'finish' => true } })
+  end
+
+  # A delivery somebody told in the conversation stays: only the click's goes.
+  def take_delivery_back(conversation)
+    plan = RottaMovePlan.for(conversation)
+    return unless plan.proof('delivery').to_h['finish']
+
+    plan.not_done!('delivery')
   end
 
   # Only this label changes; the others, Caio Atenção included, stay.

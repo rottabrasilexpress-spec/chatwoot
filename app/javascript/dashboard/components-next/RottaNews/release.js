@@ -629,6 +629,30 @@ const SAME_DAY_PDF = [
   },
 ];
 
+const DRIVER_GROUP = [
+  {
+    icon: 'i-ph-whatsapp-logo',
+    title: 'O grupo do motorista volta a ser criado sozinho',
+    body: 'Em alguns computadores aparecia “Extensão não instalada” mesmo com ela instalada. Se aparecer para você, troque pela nova uma vez só:',
+    list: [
+      [
+        'i-lucide-trash-2',
+        'Na página de extensões do navegador, remova a Rotta Controller WhatsApp antiga',
+      ],
+      [
+        'i-lucide-download',
+        'No Inventário, clique em Baixar extensão e siga o Como instalar',
+      ],
+    ],
+    after: 'Se já aparece “Extensão ativa”, não precisa fazer nada.',
+  },
+  {
+    icon: 'i-lucide-undo-2',
+    title: 'Desfazer agora desfaz tudo',
+    body: 'Se alguém clicar em Finalizar por engano e desfizer, a entrega que aquele clique marcou também volta. Antes ela continuava riscada no Calendário.',
+  },
+];
+
 const FEWER_MISSES = [
   {
     icon: 'i-lucide-bell-ring',
@@ -682,6 +706,7 @@ const RELEASE_STEPS = {
   '2026-12-24i-atencao': ATTENTION_AND_PDF,
   '2026-12-24j-ajustes': SAME_DAY_PDF,
   '2026-12-25a-avisos': FEWER_MISSES,
+  '2026-12-25b-grupo': DRIVER_GROUP,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
