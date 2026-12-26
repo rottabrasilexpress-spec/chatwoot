@@ -63,16 +63,20 @@ const getters = {
   getLastEmailInSelectedChat: (stage, _getters) => {
     const selectedChat = _getters.getSelectedChat;
     const { messages = [] } = selectedChat;
-    const lastEmail = [...messages].reverse().find(message => {
-      const { message_type: messageType } = message;
-      if (message.private) return false;
+    // From the end, without copying the whole history on every new message.
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index];
+      if (
+        !message.private &&
+        [MESSAGE_TYPE.OUTGOING, MESSAGE_TYPE.INCOMING].includes(
+          message.message_type
+        )
+      ) {
+        return message;
+      }
+    }
 
-      return [MESSAGE_TYPE.OUTGOING, MESSAGE_TYPE.INCOMING].includes(
-        messageType
-      );
-    });
-
-    return lastEmail;
+    return undefined;
   },
   getMineChats: (_state, _, __, rootGetters) => activeFilters => {
     const currentUserID = rootGetters.getCurrentUser?.id;

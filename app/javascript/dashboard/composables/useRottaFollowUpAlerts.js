@@ -9,6 +9,9 @@ const state = reactive({ alerts: [] });
 let subscribers = 0;
 let timer = null;
 let inFlight = null;
+let loadedAt = 0;
+// The server keeps the same answer for this long.
+const SERVER_CACHE_MS = 60 * 1000;
 
 export const normalizeAlerts = data =>
   Array.isArray(data?.alerts)
@@ -24,6 +27,7 @@ export const refreshRottaFollowUpAlerts = () => {
     .create({ action: 'alerts' })
     .then(({ data }) => {
       state.alerts = normalizeAlerts(data);
+      loadedAt = Date.now();
     })
     .catch(() => {
       // Keep the last known state; a transient failure must not hide or
@@ -41,7 +45,8 @@ const tick = () => {
 };
 
 const onVisibilityChange = () => {
-  if (!document.hidden) refreshRottaFollowUpAlerts();
+  if (document.hidden || Date.now() - loadedAt < SERVER_CACHE_MS) return;
+  refreshRottaFollowUpAlerts();
 };
 
 const start = () => {
@@ -87,4 +92,5 @@ export const resetRottaFollowUpAlertsForTests = () => {
   clearInterval(timer);
   timer = null;
   inFlight = null;
+  loadedAt = 0;
 };

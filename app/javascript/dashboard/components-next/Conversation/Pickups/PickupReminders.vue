@@ -20,6 +20,9 @@ const acknowledging = ref(false);
 const error = ref(false);
 const accountId = computed(() => route.params.accountId);
 let inFlight = false;
+let loadedAt = 0;
+// Coming back to the tab fires focus and visibility, many times an hour.
+const RETURN_FRESH_MS = 15 * 1000;
 let timer;
 
 const readReminders = async () => {
@@ -30,6 +33,7 @@ const readReminders = async () => {
   try {
     const { data } = await api.reminders();
     if (account !== accountId.value) return;
+    loadedAt = Date.now();
     date.value = data.day;
     reminders.value = data.items;
   } catch {
@@ -51,6 +55,10 @@ watch(
   { flush: 'post' }
 );
 
+const onReturn = () => {
+  if (Date.now() - loadedAt >= RETURN_FRESH_MS) readReminders();
+};
+
 watch(accountId, () => {
   reminders.value = [];
   readReminders();
@@ -59,14 +67,14 @@ watch(accountId, () => {
 watch(pickupRevision, readReminders);
 onMounted(() => {
   readReminders();
-  document.addEventListener('visibilitychange', readReminders);
-  window.addEventListener('focus', readReminders);
+  document.addEventListener('visibilitychange', onReturn);
+  window.addEventListener('focus', onReturn);
   timer = window.setInterval(readReminders, 120000);
 });
 
 onUnmounted(() => {
-  document.removeEventListener('visibilitychange', readReminders);
-  window.removeEventListener('focus', readReminders);
+  document.removeEventListener('visibilitychange', onReturn);
+  window.removeEventListener('focus', onReturn);
   window.clearInterval(timer);
 });
 

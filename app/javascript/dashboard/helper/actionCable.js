@@ -3,6 +3,8 @@ import { pushHubUpdate } from 'dashboard/composables/useRottaHubUpdates';
 import { pushDateNotice } from 'dashboard/composables/useRottaDateNotices';
 import { reportAnswered } from 'dashboard/helper/rottaReport';
 import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
+import { whenTabVisible } from 'dashboard/composables/whenTabVisible';
+import { markLabelCountsChanged } from 'dashboard/store/modules/labels';
 import AuthAPI from '../api/auth';
 import BaseActionCableConnector from '../../shared/helpers/BaseActionCableConnector';
 import DashboardAudioNotificationHelper from './AudioAlerts/DashboardAudioNotificationHelper';
@@ -28,6 +30,9 @@ const FILTERED_UNREAD_COUNTS_REFRESH_RETRY_MS = 30000;
 const FILTERED_UNREAD_COUNTS_REFRESH_RETRY_JITTER_MS = 15000;
 const MENTION_UNREAD_COUNTS_REFETCH_DELAY_MS = 5000;
 const LABEL_CATALOG_REFRESH_RETRY_MS = 600;
+// One message brings several events (message, conversation, read): the counts
+// are read once for all of them.
+const STATS_WINDOW_MS = 400;
 const getFilteredUnreadCountsRefreshRetryDelay = () =>
   FILTERED_UNREAD_COUNTS_REFRESH_RETRY_MS +
   Math.random() * FILTERED_UNREAD_COUNTS_REFRESH_RETRY_JITTER_MS;
@@ -43,6 +48,7 @@ class ActionCableConnector extends BaseActionCableConnector {
     this.mentionUnreadCountsRetryTimer = null;
     this.filteredUnreadCountsRetryTimer = null;
     this.labelCatalogRefreshTimer = null;
+    this.statsTimer = null;
     this.events = {
       'message.created': this.onMessageCreated,
       'message.updated': this.onMessageUpdated,
@@ -89,6 +95,7 @@ class ActionCableConnector extends BaseActionCableConnector {
 
   // eslint-disable-next-line class-methods-use-this
   onReconnect = () => {
+    markLabelCountsChanged();
     emitter.emit(BUS_EVENTS.WEBSOCKET_RECONNECT);
   };
 
@@ -225,8 +232,13 @@ class ActionCableConnector extends BaseActionCableConnector {
       Object.keys(changedAttributes).some(key => labelChangeKeys.includes(key));
 
     if (hasLabelChange) {
-      this.app.$store.dispatch('labels/get', { forceNetwork: true });
-      this.scheduleLabelCatalogRefresh();
+      markLabelCountsChanged();
+      // The refresh below brings the new counts through the sidebar. The
+      // catalog itself is only missing something when the label is new.
+      if (this.hasUnknownLabel(data)) {
+        this.app.$store.dispatch('labels/get', { forceNetwork: true });
+        this.scheduleLabelCatalogRefresh();
+      }
       emitter.emit(BUS_EVENTS.ROTTA_FOLLOW_UP_REFRESH, data);
     }
   };
@@ -272,6 +284,13 @@ class ActionCableConnector extends BaseActionCableConnector {
     return normalizedLabels.some(label =>
       ['arquivado', 'arquivados'].includes(label)
     );
+  };
+
+  hasUnknownLabel = ({ labels }) => {
+    if (!Array.isArray(labels)) return true;
+    const catalog = this.app.$store.getters['labels/getLabels'] || [];
+    const titles = new Set(catalog.map(({ title }) => title));
+    return labels.some(label => !titles.has(label?.title ?? label));
   };
 
   scheduleLabelCatalogRefresh = () => {
@@ -391,7 +410,9 @@ class ActionCableConnector extends BaseActionCableConnector {
     if (!this.isConversationUnreadCountsEnabled()) return;
 
     this.lastUnreadCountsFetchAt = Date.now();
-    this.app.$store.dispatch('conversationUnreadCounts/get');
+    whenTabVisible('unread-counts', () =>
+      this.app.$store.dispatch('conversationUnreadCounts/get')
+    );
   };
 
   isConversationUnreadCountsEnabled = () => {
@@ -459,9 +480,17 @@ class ActionCableConnector extends BaseActionCableConnector {
     }, 30000);
   };
 
-  // eslint-disable-next-line class-methods-use-this
+  // Joins the events of a short window; the window always ends in a read, so
+  // the last event is never left out.
   fetchConversationStats = () => {
-    emitter.emit('fetch_conversation_stats');
+    markLabelCountsChanged();
+    if (this.statsTimer) return;
+    this.statsTimer = setTimeout(() => {
+      this.statsTimer = null;
+      whenTabVisible('conversation-stats', () =>
+        emitter.emit('fetch_conversation_stats')
+      );
+    }, STATS_WINDOW_MS);
   };
 
   onContactDelete = data => {

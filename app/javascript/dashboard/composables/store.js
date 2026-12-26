@@ -7,13 +7,24 @@ export const useStore = () => {
   return vm.proxy.$store;
 };
 
+// Each getter becomes a computed only when it is read. Creating all of them up
+// front cost hundreds of computeds per caller, and every message bubble calls
+// this (labels, UI settings).
 export const useStoreGetters = () => {
   const store = useStore();
-  return Object.fromEntries(
-    Object.keys(store.getters).map(getter => [
-      getter,
-      computed(() => store.getters[getter]),
-    ])
+  return new Proxy(
+    {},
+    {
+      get(cache, getter) {
+        if (typeof getter !== 'string' || !(getter in store.getters)) {
+          return undefined;
+        }
+        if (!cache[getter]) {
+          cache[getter] = computed(() => store.getters[getter]);
+        }
+        return cache[getter];
+      },
+    }
   );
 };
 

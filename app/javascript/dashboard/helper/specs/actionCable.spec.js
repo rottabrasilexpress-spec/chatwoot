@@ -54,6 +54,7 @@ describe('ActionCableConnector - Copilot Tests', () => {
   });
 
   afterEach(() => {
+    clearTimeout(actionCable.statsTimer);
     vi.restoreAllMocks();
     vi.clearAllTimers();
     vi.useRealTimers();

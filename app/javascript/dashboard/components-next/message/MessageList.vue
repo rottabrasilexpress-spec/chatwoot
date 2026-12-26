@@ -50,6 +50,12 @@ const emit = defineEmits(['retry']);
 
 const accountLabels = useMapGetter('labels/getLabels');
 
+const labelTitles = computed(() =>
+  (accountLabels.value || [])
+    .map(label => String(label?.title || '').toLocaleLowerCase())
+    .filter(Boolean)
+);
+
 const isLabelActivity = message => {
   const activity =
     message?.content_attributes?.activity ||
@@ -65,11 +71,7 @@ const isLabelActivity = message => {
   const content = String(message?.content || '').toLocaleLowerCase();
   if (!/\b(adicionou|removeu|added|removed)\b/.test(content)) return false;
 
-  const labels = (accountLabels.value || [])
-    .map(label => String(label?.title || '').toLocaleLowerCase())
-    .filter(Boolean);
-
-  return labels.some(label => content.includes(label));
+  return labelTitles.value.some(label => content.includes(label));
 };
 
 const CAMEL_CASE_OPTIONS = {
@@ -239,6 +241,16 @@ const shouldGroupWithNext = (index, searchList) => {
   return true;
 };
 
+// The same card object while the quote is the same, or the bubble would be
+// drawn again on every change of the list.
+const quoteCards = new WeakMap();
+const quoteCard = quote => {
+  if (!quoteCards.has(quote)) {
+    quoteCards.set(quote, { content: quote.content, senderName: quote.author });
+  }
+  return quoteCards.get(quote);
+};
+
 /**
  * Gets the message that was replied to
  * @param {Object} parentMessage - The message containing the reply reference
@@ -253,9 +265,7 @@ const getInReplyToMessage = parentMessage => {
 
   // A quoted WhatsApp reply whose original is not loaded: show the quote text.
   const quote = parentMessage.contentAttributes?.rottaQuote;
-  if (!inReplyToMessageId && quote) {
-    return { content: quote.content, senderName: quote.author };
-  }
+  if (!inReplyToMessageId && quote) return quoteCard(quote);
 
   if (!inReplyToMessageId) return null;
 

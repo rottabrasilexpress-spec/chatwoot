@@ -5,6 +5,8 @@ import { pickupRevision } from 'dashboard/composables/useRottaPickupDialog';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
 
 const REFRESH_MS = 5 * 60 * 1000;
+// Coming back to the tab fires focus and visibility, many times an hour.
+const RETURN_FRESH_MS = 15 * 1000;
 const EMPTY = { waiting: 0, rows: [], finish: [], signatures: [], day: '' };
 
 export const crewKey = row => `${row.id}-${row.role}-${row.place}`;
@@ -22,6 +24,7 @@ const screens = new Set();
 let timer;
 let soon;
 let account = null;
+let loadedAt = 0;
 // An answer given while the list was on its way makes that list old.
 let answers = 0;
 
@@ -37,6 +40,7 @@ const refresh = async () => {
       refreshSoon();
       return;
     }
+    loadedAt = Date.now();
     alerts.value = {
       ...EMPTY,
       ...data,
@@ -51,16 +55,21 @@ const refreshSoon = () => {
   soon = window.setTimeout(refresh, 800);
 };
 
+const onReturn = () => {
+  if (document.hidden || Date.now() - loadedAt < RETURN_FRESH_MS) return;
+  refreshSoon();
+};
+
 const start = () => {
   timer = window.setInterval(refresh, REFRESH_MS);
-  window.addEventListener('focus', refreshSoon);
-  document.addEventListener('visibilitychange', refreshSoon);
+  window.addEventListener('focus', onReturn);
+  document.addEventListener('visibilitychange', onReturn);
 };
 const stop = () => {
   window.clearInterval(timer);
   window.clearTimeout(soon);
-  window.removeEventListener('focus', refreshSoon);
-  document.removeEventListener('visibilitychange', refreshSoon);
+  window.removeEventListener('focus', onReturn);
+  document.removeEventListener('visibilitychange', onReturn);
 };
 
 const listed = list =>
@@ -122,6 +131,7 @@ export const useRottaCalendarAlerts = accountId => {
     id => {
       if (!id || id === account) return;
       account = id;
+      loadedAt = 0;
       alerts.value = EMPTY;
       held.value = [];
       refreshSoon();

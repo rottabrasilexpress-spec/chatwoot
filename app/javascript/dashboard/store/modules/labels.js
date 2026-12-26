@@ -1,3 +1,4 @@
+import { whenTabVisible } from 'dashboard/composables/whenTabVisible';
 import * as MutationHelpers from 'shared/helpers/vuex/mutationHelpers';
 import types from '../mutation-types';
 import LabelsAPI from '../../api/labels';
@@ -87,7 +88,63 @@ export const buildSidebarLabelCounts = records =>
     ])
   );
 
-let sidebarCountsRequestId = 0;
+let labelsRequestId = 0;
+let committedRequestId = 0;
+// When each network read still running began. Reads in flight are shared
+// (coalescedGet), so a new one may bring the answer of the oldest of them.
+const runningSince = new Map();
+let countsChangedAt = 0;
+// The last forced `get`: when it began and when it landed.
+let forcedRead = null;
+// The sidebar asks for counts a second after the catalog lands.
+const FORCED_READ_FRESH_MS = 3000;
+
+// Something may have changed the counts: what was read before is old.
+export const markLabelCountsChanged = () => {
+  countsChangedAt = Date.now();
+  forcedRead = null;
+};
+
+const readFromNetwork = async () => {
+  labelsRequestId += 1;
+  const requestId = labelsRequestId;
+  const startedAt = Math.min(Date.now(), ...runningSince.values());
+  runningSince.set(requestId, startedAt);
+  try {
+    const response = await LabelsAPI.get(false);
+    const records = [...response.data.payload].sort((a, b) =>
+      a.title.localeCompare(b.title)
+    );
+    return { requestId, startedAt, records };
+  } finally {
+    runningSince.delete(requestId);
+  }
+};
+
+// A late answer never overwrites a newer one already on screen.
+const commitLabels = (commit, { requestId, records }) => {
+  if (requestId < committedRequestId) return;
+  committedRequestId = requestId;
+  commit(types.SET_LABELS, records);
+  commit(SIDEBAR_LABEL_COUNTS_MUTATION, buildSidebarLabelCounts(records));
+};
+
+const sameValue = (a, b) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    typeof a === 'object' &&
+    typeof b === 'object' &&
+    JSON.stringify(a) === JSON.stringify(b));
+
+const updateInPlace = (target, source) => {
+  Object.keys(target).forEach(key => {
+    if (!(key in source)) delete target[key];
+  });
+  Object.keys(source).forEach(key => {
+    if (!sameValue(target[key], source[key])) target[key] = source[key];
+  });
+};
 
 export const state = {
   records: [],
@@ -132,6 +189,7 @@ export const actions = {
       const isExistingKeyValid = await LabelsAPI.validateCacheKey(newKey);
       if (!isExistingKeyValid) {
         const response = await LabelsAPI.refetchAndCommit(newKey);
+        markLabelCountsChanged();
         commit(types.SET_LABELS, response.data.payload);
       }
     } catch (error) {
@@ -142,7 +200,15 @@ export const actions = {
   get: async function getLabels({ commit }, { forceNetwork = false } = {}) {
     commit(types.SET_LABEL_UI_FLAG, { isFetching: true });
     try {
-      const response = await LabelsAPI.get(!forceNetwork);
+      if (forceNetwork) {
+        const read = await readFromNetwork();
+        commitLabels(commit, read);
+        if (read.startedAt > countsChangedAt) {
+          forcedRead = { landedAt: Date.now() };
+        }
+        return;
+      }
+      const response = await LabelsAPI.get(true);
       const sortedLabels = response.data.payload.sort((a, b) =>
         a.title.localeCompare(b.title)
       );
@@ -154,18 +220,27 @@ export const actions = {
     }
   },
 
-  getSidebarCounts: async function getSidebarCounts({ commit }) {
-    sidebarCountsRequestId += 1;
-    const requestId = sidebarCountsRequestId;
-    try {
-      const response = await LabelsAPI.get(false);
-      if (requestId !== sidebarCountsRequestId) return;
-
-      const records = [...response.data.payload].sort((a, b) =>
-        a.title.localeCompare(b.title)
+  getSidebarCounts: async function getSidebarCounts({ commit, dispatch }) {
+    if (document.hidden) {
+      whenTabVisible('sidebar-label-counts', () =>
+        dispatch('getSidebarCounts')
       );
-      commit(types.SET_LABELS, records);
-      commit(SIDEBAR_LABEL_COUNTS_MUTATION, buildSidebarLabelCounts(records));
+      return;
+    }
+    // Opening the chat: `get` has just brought these same counts.
+    const landedAt = forcedRead?.landedAt;
+    forcedRead = null;
+    if (landedAt && Date.now() - landedAt < FORCED_READ_FRESH_MS) return;
+
+    const askedAt = Date.now();
+    try {
+      let read = await readFromNetwork();
+      commitLabels(commit, read);
+      // It shared a read that began before the change it was asked for.
+      if (read.startedAt < countsChangedAt && countsChangedAt <= askedAt) {
+        read = await readFromNetwork();
+        commitLabels(commit, read);
+      }
     } catch (error) {
       // Keep the last known counts when the authoritative refresh fails.
     }
@@ -176,6 +251,7 @@ export const actions = {
     try {
       const response = await LabelsAPI.create(cannedObj);
       AnalyticsHelper.track(LABEL_EVENTS.CREATE);
+      markLabelCountsChanged();
       commit(types.ADD_LABEL, response.data);
     } catch (error) {
       const errorMessage = error?.response?.data?.message;
@@ -190,6 +266,7 @@ export const actions = {
     try {
       const response = await LabelsAPI.update(id, updateObj);
       AnalyticsHelper.track(LABEL_EVENTS.UPDATE);
+      markLabelCountsChanged();
       commit(types.EDIT_LABEL, response.data);
     } catch (error) {
       throw new Error(error);
@@ -203,6 +280,7 @@ export const actions = {
     try {
       await LabelsAPI.delete(id);
       AnalyticsHelper.track(LABEL_EVENTS.DELETED);
+      markLabelCountsChanged();
       commit(types.DELETE_LABEL, id);
     } catch (error) {
       throw new Error(error);
@@ -220,11 +298,27 @@ export const mutations = {
     };
   },
 
-  [types.SET_LABELS]: MutationHelpers.set,
+  // Counts are read again after every conversation event. With the same labels
+  // in the same order only the values that changed are written, so the cards
+  // and bubbles that read titles and colours are not drawn again.
+  [types.SET_LABELS](_state, records) {
+    const isSameCatalog =
+      records.length > 0 &&
+      records.length === _state.records.length &&
+      records.every(({ id }, index) => id === _state.records[index].id);
+    if (!isSameCatalog) {
+      MutationHelpers.set(_state, records);
+      return;
+    }
+    records.forEach((record, index) =>
+      updateInPlace(_state.records[index], record)
+    );
+  },
   [types.ADD_LABEL]: MutationHelpers.create,
   [types.EDIT_LABEL]: MutationHelpers.update,
   [types.DELETE_LABEL]: MutationHelpers.destroy,
   [SIDEBAR_LABEL_COUNTS_MUTATION](_state, counts) {
+    if (sameValue(_state.sidebarLabelCounts, counts)) return;
     _state.sidebarLabelCounts = counts;
   },
 };

@@ -44,12 +44,23 @@ const dayNumber = parts =>
   Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)) /
   DAY_MS;
 
+// The list asks for the day of every message several times per render, and
+// Intl is slow: the answer for a given time never changes.
+const MAX_DAY_KEYS = 5000;
+const dayKeys = new Map();
+
 /** Calendar day (Brasília time) of a message, as `yyyy-mm-dd`. */
 export const messageDayKey = time => {
   const date = toDate(time);
   if (!date) return '';
+  const at = date.getTime();
+  const known = dayKeys.get(at);
+  if (known) return known;
   const parts = dayParts(date);
-  return `${parts.year}-${parts.month}-${parts.day}`;
+  const key = `${parts.year}-${parts.month}-${parts.day}`;
+  if (dayKeys.size >= MAX_DAY_KEYS) dayKeys.clear();
+  dayKeys.set(at, key);
+  return key;
 };
 
 /**
@@ -253,6 +264,12 @@ export const reactionEmojiOf = message => {
   return match ? match[1] : null;
 };
 
+// A message that did not change keeps the same folded/unfolded object, so its
+// bubble is not drawn again every time another message arrives.
+const foldedCache = new WeakMap();
+const unfoldedCache = new WeakMap();
+const plainContentCache = new WeakMap();
+
 export const foldReactionMessages = messages => {
   const byTarget = new Map();
   const visible = [];
@@ -272,13 +289,23 @@ export const foldReactionMessages = messages => {
   return visible.map(message => {
     const entry = byTarget.get(message.id);
     if (!entry) return message;
-    return {
+    const cached = foldedCache.get(message);
+    if (
+      cached &&
+      cached.entry.customer === entry.customer &&
+      cached.entry.us === entry.us
+    ) {
+      return cached.result;
+    }
+    const result = {
       ...message,
       contentAttributes: {
         ...message.contentAttributes,
         rottaFoldedReactions: entry,
       },
     };
+    foldedCache.set(message, { entry, result });
+    return result;
   });
 };
 
@@ -313,13 +340,22 @@ export const parseQuotedReply = content => {
   return { author: author.trim(), quote, reply: match[2].trim() };
 };
 
+// Finding a quote reads the history backwards: normalize each text only once.
+const plainContent = message => {
+  const cached = plainContentCache.get(message);
+  if (cached && cached.content === message.content) return cached.text;
+  const text = plainText(message.content);
+  plainContentCache.set(message, { content: message.content, text });
+  return text;
+};
+
 const findQuotedMessage = (messages, index, quote) => {
   const needle = plainText(quote).slice(0, 80);
   if (needle.length < 2) return null;
   for (let i = index - 1; i >= 0; i -= 1) {
     const candidate = messages[i];
     const usable = !candidate?.private && candidate?.messageType !== 2;
-    const text = usable ? plainText(candidate?.content) : '';
+    const text = usable && candidate ? plainContent(candidate) : '';
     if (text && (text.includes(needle) || needle.startsWith(text.slice(0, 80))))
       return candidate;
   }
@@ -332,7 +368,15 @@ export const unfoldQuotedReplies = messages =>
     const parsed = parseQuotedReply(message?.content);
     if (!parsed || /reagiu a uma mensagem/i.test(parsed.reply)) return message;
     const original = findQuotedMessage(messages, index, parsed.quote);
-    return {
+    const cached = unfoldedCache.get(message);
+    if (
+      cached &&
+      cached.originalId === original?.id &&
+      cached.content === message.content
+    ) {
+      return cached.result;
+    }
+    const result = {
       ...message,
       content: parsed.reply,
       contentAttributes: {
@@ -341,4 +385,10 @@ export const unfoldQuotedReplies = messages =>
         rottaQuote: { author: parsed.author, content: parsed.quote },
       },
     };
+    unfoldedCache.set(message, {
+      originalId: original?.id,
+      content: message.content,
+      result,
+    });
+    return result;
   });
