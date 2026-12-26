@@ -15,46 +15,46 @@ const window = (moveDate, collectionWindow = '', schedule = null) => {
 describe('addressWithoutNumber', () => {
   it.each([
     [
-      'Rua das Flores, 334, Vila Nova, Itatiba/SP, CEP 13256-050',
-      'Rua das Flores, Vila Nova, Itatiba/SP',
+      'Rua das Flores, 334, Vila Nova, Santos/SP, CEP 00000-000',
+      'Rua das Flores, Vila Nova, Santos/SP',
     ],
     [
-      'Rua das flores 17, colibris ap303, João Pessoa-PB',
-      'Rua das flores, colibris, João Pessoa-PB',
+      'Rua do exemplo 25, bairro novo ap404, Cidade Azul-PB',
+      'Rua do exemplo, bairro novo, Cidade Azul-PB',
     ],
     [
-      'Rua antonio machado100, bl 12A AP 1223, centro, palhoça - SC Cep- 88135-338',
-      'Rua antonio machado, centro, palhoça - SC',
+      'Rua do modelo200, bl 9B AP 707, centro, cidade verde - SC Cep- 00000-000',
+      'Rua do modelo, centro, cidade verde - SC',
     ],
     [
-      'Parnaiba-PI\nBairro: Planalto\nRua: Padre Antonio\nNúmero 692\nCEP: 64218310',
-      'Parnaiba-PI, Planalto, Rua Padre Antonio',
+      'Cidade Azul-PI\nBairro: Teste\nRua: Padre Exemplo\nNúmero 501\nCEP: 00000000',
+      'Cidade Azul-PI, Teste, Rua Padre Exemplo',
     ],
     [
-      'Rua:Avenida Central,n° 688, Bloco 01 Apto 103 - Residencial Green\nBairro: Jardim Maria \nCidade: Salto\nEstado: São Paulo\nCep: 13322-270',
-      'Avenida Central, Residencial Green, Jardim Maria, Salto, São Paulo',
+      'Rua:Avenida Modelo,n° 501, Bloco 07 Apto 202 - Residencial Teste\nBairro: Jardim Novo \nCidade: Santos\nEstado: São Paulo\nCep: 00000-000',
+      'Avenida Modelo, Residencial Teste, Jardim Novo, Santos, São Paulo',
     ],
-    ['Rua C69, 495, apt 1704, bloco Scene, Goiânia, GO', /^Rua C69, /],
+    ['Rua K12, 300, apt 808, bloco Azul, Cidade Verde, GO', /^Rua K12, /],
     [
-      'Rua das Acácias, 5-4, Itinga, Lauro de Freitas/BA',
-      'Rua das Acácias, Itinga, Lauro de Freitas/BA',
-    ],
-    [
-      'Rua A 17 22, Vila Verde, Três Lagoas/MS',
-      'Rua A, Vila Verde, Três Lagoas/MS',
-    ],
-    ['Rua Adélia N163 Apto:401', 'Rua Adélia'],
-    [
-      'Rua Sete 846 Perdizes São Paulo sp 05004001',
-      'Rua Sete Perdizes São Paulo sp',
+      'Rua das Acácias, 7-2, Bairro Novo, Cidade Azul/BA',
+      'Rua das Acácias, Bairro Novo, Cidade Azul/BA',
     ],
     [
-      'Rua Irineu Pinto 374 Condominio Elisa LT 272. Cep 24914-345. Cidade: Maricá /RJ.',
-      /^Rua Irineu Pinto Condominio Elisa, Maricá/,
+      'Rua B 31 44, Vila Teste, Cidade Azul/MS',
+      'Rua B, Vila Teste, Cidade Azul/MS',
+    ],
+    ['Rua Exemplo N250 Apto:808', 'Rua Exemplo'],
+    [
+      'Rua Modelo 505 Bairro Novo Santos sp 00000000',
+      'Rua Modelo Bairro Novo Santos sp',
     ],
     [
-      'Rua Siena 2050, Condomínio Siena, casa 2, Barra Velha/SC',
-      'Rua Siena, Condomínio Siena, Barra Velha/SC',
+      'Rua Exemplo 505 Condominio Teste LT 99. Cep 00000-000. Cidade: Santos /SP.',
+      /^Rua Exemplo Condominio Teste, Santos/,
+    ],
+    [
+      'Rua Modelo 3000, Condomínio Teste, casa 9, Cidade Azul/SC',
+      'Rua Modelo, Condomínio Teste, Cidade Azul/SC',
     ],
     ['Rua 15 de Novembro, 200, Centro', 'Rua 15 de Novembro, Centro'],
     ['Avenida 9 de Julho 1000, São Paulo', 'Avenida 9 de Julho, São Paulo'],
@@ -213,14 +213,26 @@ describe('driverOfferText', () => {
     expect(text).not.toContain('ajudante');
   });
 
+  it('never carries what only the team sees', () => {
+    const inside = {
+      budget_value: 'R$ 9.230,88',
+      signedTotal: 9230.88,
+      services: 'montar 2 móveis',
+      margin: '51%',
+      client: 'Marina Teste',
+    };
+    const text = driverOfferText({ ...offer, ...inside });
+    expect(text).toBe(driverOfferText(offer));
+    expect(text).not.toMatch(/9\.?230|montar|51%|Marina/);
+  });
+
   it('takes the number off an address typed as the city', () => {
     const text = driverOfferText({
       ...offer,
-      origin:
-        'rua do sol, 960, apto 13, jardim verde, sao jose do rio preto/sp',
+      origin: 'rua do sol, 777, apto 15, jardim teste, santos/sp',
       destination: 'Rua Sem Cidade 512',
     });
-    expect(text).not.toMatch(/960|512|13/);
+    expect(text).not.toMatch(/777|512|15/);
   });
 
   it('counts one helper as one', () => {

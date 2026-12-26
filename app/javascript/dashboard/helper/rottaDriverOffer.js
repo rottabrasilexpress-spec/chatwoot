@@ -53,7 +53,7 @@ export const addressWithoutNumber = value => {
       /(?:^|[\s,])(?:n[úu]mero|num|n)\s*[º°o]?\s*[.:]?\s*\d[\w/-]*/gi,
       ' '
     )
-    // "machado100": the number glued to the name of the street.
+    // "modelo200": the number glued to the name of the street.
     .replace(/(\p{L}{3,})\d+/gu, '$1');
 
   // Numbers that are part of a name stay: "Rua 7", "15 de Novembro".
