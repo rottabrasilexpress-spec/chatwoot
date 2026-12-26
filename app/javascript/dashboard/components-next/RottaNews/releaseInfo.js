@@ -107,6 +107,12 @@ export const RELEASE_INFO = {
     title: 'Resumo do frete para o motorista',
     text: 'O texto fica pronto no perfil do cliente. E a cubagem ganhou o botão Recalcular.',
   },
+  '2026-12-26a-preco': {
+    kind: 'better',
+    icon: 'i-lucide-triangle-alert',
+    title: 'Alerta de preço baixo',
+    text: 'Aparece no perfil quando a cubagem recalculada muda a faixa de preço.',
+  },
 };
 
 const DAY = 86400000;

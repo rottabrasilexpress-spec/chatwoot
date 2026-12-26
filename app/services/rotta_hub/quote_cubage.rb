@@ -24,7 +24,8 @@ module RottaHub
       body = JSON.parse(response.body.to_s)
       return nil unless response.code.to_i == 200 && body.is_a?(Hash) && body['ok'] == true
 
-      body.slice('found', 'code', 'status', 'updated_at', 'cubage', 'vehicle', 'item_cubage', 'items')
+      body.slice('found', 'code', 'status', 'updated_at', 'cubage', 'vehicle', 'item_cubage', 'items',
+                 'priced_cubage', 'km', 'with_services', 'transport_only')
     rescue StandardError => e
       Rails.logger.warn("[rotta] cubagem do orcamento indisponivel: #{e.class}")
       nil

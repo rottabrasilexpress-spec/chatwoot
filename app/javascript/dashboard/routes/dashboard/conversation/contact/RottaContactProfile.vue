@@ -14,7 +14,7 @@ import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.v
 import DriverOfferCard from 'dashboard/components-next/RottaDriverOffer/DriverOfferCard.vue';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
 import { parseMoney } from 'dashboard/helper/driverGroup';
-import { cubageView } from 'dashboard/helper/rottaCubage';
+import { cubageView, lowPriceAlert } from 'dashboard/helper/rottaCubage';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 import MessageApi from 'dashboard/api/inbox/message';
 import {
@@ -383,6 +383,14 @@ const cubage = computed(() =>
     quote: quote.value,
     check: cubageCheck.value,
     items: form.items,
+  })
+);
+// The recalculated cubage falls in a dearer bracket than the one charged.
+const lowPrice = computed(() =>
+  lowPriceAlert({
+    view: cubage.value,
+    quote: quote.value,
+    charged: signedTotal.value || parseMoney(form.budget_value),
   })
 );
 const itemCubage = computed(() =>
@@ -755,6 +763,26 @@ const noteGroups = computed(() => {
             />
             {{ isMeasuring ? 'Recalculando…' : 'Recalcular' }}
           </button>
+        </div>
+      </div>
+
+      <div v-if="lowPrice" class="rotta-fin rp-lowprice" role="status">
+        <span class="i-lucide-triangle-alert size-4" aria-hidden="true" />
+        <div>
+          <strong>O preço pode ter ficado baixo</strong>
+          <p>
+            A cubagem passou para {{ formatM3(cubage.m3) }} e mudou de faixa na
+            tabela.
+            <template v-if="lowPrice.extra">
+              Pela conta da calculadora, o transporte ficaria cerca de
+              <b>{{ formatMoney(lowPrice.extra) }}</b> mais caro.
+            </template>
+            {{
+              signedTotal
+                ? 'O contrato já está assinado: leve isso em conta no valor do motorista.'
+                : 'O valor do cliente não mudou. Confira antes de fechar.'
+            }}
+          </p>
         </div>
       </div>
 
@@ -1751,6 +1779,36 @@ const noteGroups = computed(() => {
   font-size: 0.6875rem;
   line-height: 1.3;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rp-lowprice {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.85rem;
+  color: var(--f-amber);
+  background: var(--f-amber-soft);
+  border-radius: 0.75rem;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.rp-lowprice > span {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.rp-lowprice strong {
+  font-weight: 650;
+}
+
+.rp-lowprice p {
+  margin: 0.125rem 0 0;
+  color: var(--f-ink);
+}
+
+.rp-lowprice b {
   white-space: nowrap;
 }
 

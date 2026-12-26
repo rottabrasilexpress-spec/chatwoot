@@ -774,6 +774,16 @@ const DRIVER_OFFER = [
   },
 ];
 
+const LOW_PRICE = [
+  {
+    icon: 'i-lucide-triangle-alert',
+    title: 'O chat avisa se o preço ficou baixo',
+    body: 'Quando você clica em “Recalcular” na cubagem e o volume sobe tanto que muda a faixa de preço, aparece um aviso amarelo no perfil, com a diferença aproximada.',
+    after:
+      'O valor do cliente não muda sozinho. Com o contrato ainda aberto, confira o preço antes de fechar. Já assinado, leve em conta no valor do motorista.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -791,6 +801,7 @@ const RELEASE_STEPS = {
   '2026-12-25b-grupo': DRIVER_GROUP,
   '2026-12-25c-arquivados': ARCHIVED_CLIENTS,
   '2026-12-25d-motorista': DRIVER_OFFER,
+  '2026-12-26a-preco': LOW_PRICE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
