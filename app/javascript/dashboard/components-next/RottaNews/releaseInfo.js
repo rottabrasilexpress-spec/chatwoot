@@ -125,6 +125,12 @@ export const RELEASE_INFO = {
     title: 'Janela do frete para o motorista',
     text: 'Botão próprio no perfil, valor com e sem ajudantes e texto em um clique.',
   },
+  '2026-12-26d-fechamento': {
+    kind: 'better',
+    icon: 'i-lucide-handshake',
+    title: 'WhatsApp avisa quem quer fechar',
+    text: 'O Caio recebe no celular dele só os clientes que querem fechar.',
+  },
 };
 
 const DAY = 86400000;

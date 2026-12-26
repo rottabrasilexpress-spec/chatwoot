@@ -150,7 +150,11 @@ class Rotta::AutomaticLabels::Processor
 
   def apply_caio_attention
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_attention")
-    return note_waiting if caio_label_present?
+    if caio_label_present?
+      # Already with Caio for another reason: wanting to close is news.
+      Rotta::AutomaticLabels::ClosingNotice.schedule(@message, Rotta::AutomaticLabels::ClosingNotice.category_of(@message))
+      return note_waiting
+    end
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).call
     if outcome.apply?
@@ -189,6 +193,7 @@ class Rotta::AutomaticLabels::Processor
   # An archived conversation leaves the archive: the archive keeps only its
   # own label, so the client could not carry Caio Atenção there.
   def apply_caio_outcome(outcome, key)
+    Rotta::AutomaticLabels::ClosingNotice.schedule(@message, outcome.category)
     @conversation.with_lock do
       @conversation.reload
       next record(key, 'no_op', nil, 'reason' => 'already_applied') if caio_label_present?

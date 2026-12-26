@@ -71,6 +71,38 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
 
   # A client who already closed: the main prompt ignores refusals, which is right
   # before the contract and wrong after it.
+  # Before Caio is called on his WhatsApp (see ClosingNotice): only a client who
+  # is closing now, never one who asks, waits, refuses or already closed.
+  CLOSING_PROMPT = <<~PROMPT.freeze
+    Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
+    O cliente já recebeu o orçamento. O Caio é o vendedor que fecha os negócios e recebe um aviso no celular dele
+    SOMENTE quando o cliente quer fechar agora. Aviso à toa faz ele parar de olhar. Decida se é esse o caso, lendo a
+    conversa e principalmente a última mensagem do cliente.
+
+    Marque alert=true quando o cliente decidiu e quer seguir com a Rotta:
+    - diz que quer fechar, contratar, reservar, agendar ou seguir ("vamos fechar", "pode reservar", "fechado");
+    - aceita a proposta ou escolhe uma das opções do orçamento ("aceito", "fico com a opção 1", "só o transporte mesmo");
+    - responde que sim quando a empresa oferece fechar, reservar a data ou fazer o contrato;
+    - pede o contrato, manda os dados ou documentos para o contrato, ou pergunta para onde enviar;
+    - pede o Pix, o link ou os dados para pagar o sinal, ou avisa que vai pagar ou pagou;
+    - diz que decidiu pela Rotta ou que vai fazer com a Rotta, mesmo que ainda
+      falte acertar a data ou o imóvel ("decidi fechar com vocês, só estou esperando o contrato do aluguel");
+    - já escolheu a opção ou aceitou nas mensagens anteriores e agora trata do próximo passo (como pagar, que dia);
+    - pergunta o próximo passo para fechar ("se fecharmos, como funciona agora?").
+    Marque alert=false quando o cliente:
+    - só pergunta preço, parcela, juros, forma de pagamento, seguro, prazo ou como funciona, sem ter aceitado nada;
+    - pede desconto ou acha caro, sem dizer que fecha;
+    - deixa para depois: vai pensar, ver, conversar, confirmar a data, esperar dinheiro, ou só pode fechar mais para
+      frente, mesmo dizendo que tem interesse (se já disse que decidiu pela Rotta, é alert=true);
+    - diz que não quer fechar agora, desistiu ou fechou com outra empresa ou pessoa;
+    - usa "fechar" ou "contrato" para outro assunto (casa, aluguel, caixas, prédio);
+    - só agradece, cumprimenta ou manda dados para o orçamento;
+    - já fechou com a Rotta e fala de outra coisa.
+    Não invente fatos. Na dúvida, marque alert=false.
+    Retorne SOMENTE JSON válido:
+    {"alert":true,"confidence":0.0,"reason":"motivo curto em português, até 120 caracteres"}
+  PROMPT
+
   CLOSED_EXIT_PROMPT = <<~PROMPT.freeze
     Você analisa conversas de WhatsApp da Rotta Brasil Express, empresa de mudanças e fretes.
     Este cliente JÁ FECHOU a mudança (contrato feito ou em andamento) ou já fez a mudança. As regras acharam na
@@ -235,6 +267,11 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
   # context: { last_message:, recent_messages: [{ role:, content: }], phase:, hint: }
   def closed_exit_decision(context)
     closed_decision(CLOSED_EXIT_PROMPT, context)
+  end
+
+  # Whether the client wants to close now, to call Caio on WhatsApp.
+  def closing_decision(context)
+    closed_decision(CLOSING_PROMPT, context)
   end
 
   # A closed client wrote and nobody answered: does somebody have to see it?

@@ -850,6 +850,18 @@ const VISUAL_TOUR = [
   },
 ];
 
+const CLOSING_NOTICE = [
+  {
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    fallback: 'No celular, abra o menu e toque em Caio Atenção.',
+    icon: 'i-lucide-handshake',
+    title: 'O WhatsApp do Caio só toca para fechar',
+    body: 'Quando um cliente quer fechar, o Caio recebe no celular dele o nome, a etiqueta, a rota, o valor e o que o cliente escreveu.',
+    after:
+      'Os outros motivos, como dúvida ou desconto, continuam aparecendo aqui em Caio Atenção.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -870,6 +882,7 @@ const RELEASE_STEPS = {
   '2026-12-26a-preco': LOW_PRICE,
   '2026-12-26b-tutorial': VISUAL_TOUR,
   '2026-12-26c-motorista': DRIVER_WINDOW,
+  '2026-12-26d-fechamento': CLOSING_NOTICE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
