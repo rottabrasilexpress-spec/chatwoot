@@ -377,6 +377,9 @@ class Webhooks::UazapiController < ActionController::API
 
     return render json: { ok: true, ignored: 'conteúdo não suportado' } if content.blank?
 
+    title = interactive_title(incoming)
+    content = "#{title}\n\n#{content}" if title.present? && !content.start_with?(title)
+
     message = conversation.with_lock do
       # The webhook and SendReplyJob can finish at the same time. Recheck while
       # holding the conversation lock so a retry cannot create a second bubble.
@@ -405,7 +408,44 @@ class Webhooks::UazapiController < ActionController::API
     render json: { ok: true, message_ids: [message.id], source_id: provider_id }
   end
 
+  # A message with buttons keeps its title, picture and links apart from the text.
+  def interactive_message(message)
+    payload_hashes(message).find { |node| node['InteractiveMessage'].is_a?(Hash) }
+  end
+
+  def interactive_header(message)
+    header = interactive_message(message).to_h['header']
+    header.is_a?(Hash) ? header : {}
+  end
+
+  def interactive_title(message)
+    interactive_header(message)['title'].to_s.strip.presence
+  end
+
+  def interactive_picture?(message)
+    media = interactive_header(message)['Media']
+    media.is_a?(Hash) && media['ImageMessage'].is_a?(Hash)
+  end
+
+  # Only the ones that open a page: { 'title' =>, 'url' => }
+  def interactive_links(message)
+    flow = interactive_message(message).to_h.dig('InteractiveMessage', 'NativeFlowMessage')
+    buttons = flow['buttons'] if flow.is_a?(Hash)
+    Array(buttons).filter_map do |button|
+      next unless button.is_a?(Hash) && button['name'] == 'cta_url'
+
+      params = JSON.parse(button['buttonParamsJSON'].to_s)
+      url = params['url'].to_s
+      { 'title' => params['display_text'].to_s.strip.first(60), 'url' => url } if url.match?(%r{\Ahttps?://}i)
+    rescue JSON::ParserError
+      nil
+    end.first(3).presence
+  end
+
   def enqueue_message_media(message, incoming, provider_id)
+    if interactive_picture?(incoming)
+      return RottaUazapiMessageMediaSyncJob.enqueue(message, provider_id, incoming_media_url(incoming), 'ImageMessage')
+    end
     return unless incoming_media?(incoming, provider_id)
 
     RottaUazapiMessageMediaSyncJob.enqueue(message, provider_id, incoming_media_url(incoming), incoming_media_type(incoming))
@@ -483,7 +523,8 @@ class Webhooks::UazapiController < ActionController::API
       'uazapi_message_type' => value_for_keys(incoming, %w[type messageType]),
       'uazapi_was_sent_by_api' => value_for_keys(incoming, %w[wasSentByApi was_sent_by_api]),
       'uazapi_track_source' => value_for_keys(payload, %w[track_source trackSource]),
-      'uazapi_track_id' => value_for_keys(payload, %w[track_id trackId])
+      'uazapi_track_id' => value_for_keys(payload, %w[track_id trackId]),
+      'rotta_buttons' => interactive_links(incoming)
     }.compact
 
     quoted_id = value_for_keys(incoming, %w[quoted quotedId quoted_id replyid reply_id])

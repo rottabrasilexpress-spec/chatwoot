@@ -1,10 +1,12 @@
-// The custom combination: one colour for each part of the chat, from a short
-// list per part. Inside a part the options share lightness and strength and
+// The custom combination: one colour for each part of the chat. Each part has a
+// short list of picks that match, and also takes any colour (rottaFreeColor.js),
+// kept as "#rrggbb" in the place of the name. In the short list, inside a part the options share lightness and strength and
 // only change hue, so any mix still belongs together and stays readable
 // (rottaCustomTheme.spec.js measures the mixes). Each option carries its light
 // and dark version, so one pick serves both.
 //
 // The text is not a choice: it is worked out from the backgrounds.
+import { freeOption, isHex } from './rottaFreeColor';
 import { ROTTA_THEMES } from './rottaThemes';
 
 export const CUSTOM_THEME = 'personalizada';
@@ -240,7 +242,9 @@ export const CUSTOM_STARTS = {
   },
 };
 
-const optionOf = (field, id) => field.options.find(option => option.id === id);
+export const optionOf = (field, id) =>
+  field.options.find(option => option.id === id) ||
+  (isHex(id) ? freeOption(field.id, id) : undefined);
 
 /** Keeps the known picks; anything missing or unknown takes the default. */
 export const cleanColors = colors =>

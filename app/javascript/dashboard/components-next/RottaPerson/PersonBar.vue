@@ -166,13 +166,19 @@ const showMessage = async () => {
     :data-phase="phase"
   >
     <Icon icon="i-lucide-bell" class="person-bar__bell" aria-hidden="true" />
-    <div class="person-bar__text" aria-live="polite">
-      <p class="person-bar__title">
-        <b>{{ title }}</b>
-        <span v-if="person.why" :title="person.why">{{ person.why }}</span>
-      </p>
-      <p class="person-bar__sub" :title="person.quote">{{ text }}</p>
-    </div>
+    <p class="person-bar__text" aria-live="polite">
+      <b class="person-bar__title">{{ title }}</b>
+      <span
+        v-if="person.why && phase === 'waiting'"
+        class="person-bar__why"
+        :title="person.why"
+      >
+        {{ person.why }}
+      </span>
+      <span class="person-bar__sub" :title="person.quote || text">
+        {{ text }}
+      </span>
+    </p>
     <div v-if="phase === 'asking'" class="person-bar__actions">
       <button
         type="button"
@@ -243,12 +249,18 @@ const showMessage = async () => {
 </template>
 
 <style scoped>
+/* One line. The handle that resizes the message field covers 1rem above it with
+   a veil: the bar stays over that veil and leaves room to grab the handle. */
 .person-bar {
+  position: relative;
+  z-index: 11;
   display: flex;
-  gap: 0.6875rem;
+  gap: 0.625rem;
   align-items: center;
-  padding: 0.5625rem 0.625rem 0.5625rem 0.875rem;
-  margin: 0.5rem 0.75rem 0;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.375rem 0.25rem 0.875rem;
+  margin: 0.5rem 0.75rem 0.75rem;
+  container-type: inline-size;
   color: var(--p-text);
   background: var(--p-soft);
   border-radius: 0.875rem;
@@ -262,40 +274,52 @@ const showMessage = async () => {
 }
 
 .person-bar__text {
-  flex: 1;
-  min-width: 0;
-}
-
-.person-bar__text p {
-  margin: 0;
-}
-
-.person-bar__title {
   display: flex;
+  flex: 1;
   gap: 0.5rem;
   align-items: baseline;
+  min-width: 0;
+  margin: 0;
   font-size: 0.8125rem;
-  line-height: 1.125rem;
+  line-height: 1.25rem;
 }
 
-.person-bar__title b {
-  flex-shrink: 0;
-  max-width: 100%;
-  font-weight: 600;
-  color: var(--p-ink);
-}
-
-.person-bar__title span,
-.person-bar__sub {
+.person-bar__text > * {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.person-bar__title {
+  flex-shrink: 0;
+  max-width: 100%;
+  font-weight: 600;
+  color: var(--p-ink);
+}
+
+.person-bar__why {
+  flex-shrink: 0;
+  max-width: 55%;
+}
+
 .person-bar__sub {
-  font-size: 0.75rem;
-  line-height: 1rem;
+  flex: 1;
+  color: rgb(var(--slate-11));
+}
+
+/* A narrow conversation keeps what matters: the reason while it waits, the
+   question while it asks. The rest is on the title of the text. */
+@container (max-width: 47rem) {
+  .person-bar__why {
+    flex-shrink: 1;
+    max-width: none;
+  }
+
+  .person-bar__why + .person-bar__sub,
+  [data-phase='asking'] .person-bar__title {
+    display: none;
+  }
 }
 
 .person-bar__actions {
@@ -431,42 +455,19 @@ const showMessage = async () => {
 @media (max-width: 767px) {
   .person-bar {
     flex-wrap: wrap;
-    gap: 0.25rem 0.625rem;
-    padding: 0.6875rem 0.75rem;
-    margin: 0.375rem 0.5rem 0;
-    border-radius: 1.25rem;
+    gap: 0.375rem 0.5rem;
+    padding: 0.5rem 0.625rem 0.5rem 0.75rem;
+    margin: 0.375rem 0.5rem 0.75rem;
+    border-radius: 1.125rem;
   }
 
-  .person-bar__bell {
-    align-self: flex-start;
-    margin-top: 0.125rem;
-  }
-
-  .person-bar__title {
-    display: block;
-    font-size: 1rem;
-    line-height: 1.3125rem;
-  }
-
-  .person-bar__title span {
-    display: block;
+  .person-bar__text {
     font-size: 0.875rem;
-    line-height: 1.1875rem;
-  }
-
-  .person-bar__sub {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    font-size: 0.875rem;
-    line-height: 1.1875rem;
-    white-space: normal;
   }
 
   .person-bar__actions {
     flex: 1 0 100%;
     gap: 0.5rem;
-    margin-top: 0.25rem;
   }
 
   .person-btn {
@@ -488,5 +489,12 @@ const showMessage = async () => {
   .person-menu-enter-from {
     transform: none;
   }
+}
+</style>
+
+<style>
+/* A minimized window waits above the bar, not over its buttons. */
+body:has(.person-bar) .rw-pill {
+  margin-bottom: 3.25rem;
 }
 </style>

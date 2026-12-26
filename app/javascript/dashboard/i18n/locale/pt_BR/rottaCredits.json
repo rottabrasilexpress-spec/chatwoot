@@ -16,6 +16,7 @@
     "LASTS_LESS": "Dura menos de 1 dia no ritmo atual",
     "LASTS_LONG": "Dura mais de 30 dias no ritmo atual",
     "ESTIMATE": "A média de gasto aparece depois do primeiro dia. Até lá, a previsão usa US$ 4 por dia.",
+    "FULL": "100% é saldo para duas semanas de uso ou mais.",
     "TODAY": "Gasto hoje",
     "AVERAGE": "Média por dia",
     "LEGEND": {

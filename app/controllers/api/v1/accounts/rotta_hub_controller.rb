@@ -380,7 +380,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
     authorize conversation, :show?
     response.headers['Cache-Control'] = 'no-store'
-    render json: RottaHub::ClosingGaps.new(conversation).call
+    gaps = RottaHub::ClosingGaps.new(conversation).call
+    situation = RottaHub::ClientSituation.new(conversation).text
+    # The assistant reads `text` before every answer.
+    render json: gaps.merge('situation' => situation, 'text' => [situation, gaps['text']].compact_blank.join("\n\n"))
   end
 
   # O atendente viu o alerta da trava e enviou mesmo assim: fica uma linha na conversa.
@@ -440,7 +443,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   # "Atualizar" button.
   def ai_credits
     response.headers['Cache-Control'] = 'no-store'
-    render json: Rotta::OpenRouterCredits.new.call(force: ActiveModel::Type::Boolean.new.cast(params[:refresh]))
+    credits = Rotta::OpenRouterCredits.new.call(force: ActiveModel::Type::Boolean.new.cast(params[:refresh]))
+    render json: Rotta::OpenRouterCredits.for_user(credits, Current.user)
   rescue Rotta::OpenRouterCredits::Error => e
     render json: { error: e.message }, status: :failed_dependency
   end

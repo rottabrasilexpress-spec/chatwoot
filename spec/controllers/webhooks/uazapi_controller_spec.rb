@@ -482,6 +482,26 @@ RSpec.describe 'Webhooks::UazapiController', type: :request do
       )
     end
 
+    it 'keeps the title, the picture and the links of a message with buttons' do
+      api_inbox = create(:inbox, channel: create(:channel_api, account: account), account: account)
+      contact_inbox = create(:contact_inbox, inbox: api_inbox, contact: contact, source_id: '5511999999999@s.whatsapp.net')
+      conversation = create(:conversation, account: account, inbox: api_inbox, contact: contact, contact_inbox: contact_inbox)
+      button = { name: 'cta_url', buttonParamsJSON: { display_text: 'Abrir no chat', url: 'https://example.com/8' }.to_json }
+
+      expect do
+        post_uazapi(event: 'messages', data: { message: {
+                      messageid: 'uazapi-menu-1', chatid: '5511999999999@s.whatsapp.net', fromMe: true, wasSentByApi: true,
+                      messageType: 'NativeFlowMessage', text: 'Cliente: Ana',
+                      content: { InteractiveMessage: { NativeFlowMessage: { buttons: [button] } },
+                                 header: { title: '*QUER FECHAR*', Media: { ImageMessage: { mimetype: 'image/jpeg' } } } }
+                    } })
+      end.to have_enqueued_job(RottaUazapiMessageMediaSyncJob)
+
+      message = conversation.messages.find_by!(source_id: 'uazapi-menu-1')
+      expect(message.content).to eq("*QUER FECHAR*\n\nCliente: Ana")
+      expect(message.content_attributes['rotta_buttons']).to eq([{ 'title' => 'Abrir no chat', 'url' => 'https://example.com/8' }])
+    end
+
     it 'correlates a Chatwoot-originated echo by track_id instead of duplicating it' do
       api_channel = create(:channel_api, account: account)
       api_inbox = create(:inbox, channel: api_channel, account: account)

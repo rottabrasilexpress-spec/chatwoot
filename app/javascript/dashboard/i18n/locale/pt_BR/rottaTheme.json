@@ -12,9 +12,19 @@
     "CUSTOM": {
       "NAME": "Personalizada",
       "HINT": "Escolha a cor de cada parte",
-      "NOTE": "Os tons já combinam entre si. O texto se ajusta sozinho.",
+      "NOTE": "O texto se ajusta sozinho a qualquer cor.",
       "START_OVER": "Recomeçar",
-      "UNDO": "Desfazer"
+      "UNDO": "Desfazer",
+      "MINE": "Sua cor",
+      "MORE": "Mais cores",
+      "MORE_FOR": "Mais cores para {part}",
+      "ANY": "Escolher qualquer cor",
+      "ANY_HINT": "Se o texto não puder ser lido, o tom se ajusta um pouco.",
+      "TWINS": {
+        "OUT_CANVAS": "Nosso balão ficou quase igual ao fundo da conversa.",
+        "IN_CANVAS": "O balão do cliente ficou quase igual ao fundo da conversa.",
+        "OUT_IN": "Os dois balões ficaram quase iguais."
+      }
     },
     "PARTS": {
       "SIDE": "Menu lateral",
@@ -26,6 +36,21 @@
       "FIELD": "Campo de mensagem",
       "ACCENT": "Botões e seleção",
       "NOTICE": "Avisos rápidos"
+    },
+    "HUES": {
+      "VERMELHO": "Vermelho",
+      "LARANJA": "Laranja",
+      "AMBAR": "Âmbar",
+      "AMARELO": "Amarelo",
+      "LIMAO": "Verde-limão",
+      "VERDE": "Verde",
+      "TURQUESA": "Turquesa",
+      "CIANO": "Ciano",
+      "AZUL": "Azul",
+      "INDIGO": "Índigo",
+      "ROXO": "Roxo",
+      "ROSA": "Rosa",
+      "CINZA": "Cinza"
     }
   }
 }

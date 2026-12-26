@@ -30,8 +30,23 @@ class Rotta::AutomaticLabels::RejectionRules
     'preco' => 'Cliente recusou por causa do valor'
   }.freeze
 
-  # Longer messages mix a refusal with other subjects: a person reads them.
+  # Longer messages mix a refusal with other subjects: the rules alone do not
+  # read them (the AI does, see POSSIBLE).
   MAX_CHARS = 320
+  MAX_POSSIBLE_CHARS = 800
+
+  # Clients refuse in ways no list foresees: "já confirmei com outra
+  # transportadora", "repensei e não vou mandar", "não, já resolvido", "minha
+  # mãe já fechou com o serviço" stayed unarchived in December 2026 because the
+  # patterns below did not have the verb. Any of these words is enough for the
+  # AI to read the whole conversation: it decides, not the word.
+  POSSIBLE = /
+    \bn(?:ao|aum|n|em|enhum\w*|unca)\b|\bja\b|\boutr[ao]s?\b|\b(?:empresa|transportadora|prestador|parente|conhecid[oa]|amig[oa])\b|
+    \b(?:fech|contrat|confirm|acert|combin|agend|escolh|opt|conseg|consig|resolv|arrum|encontr|ach(?:ei|amos)|desist|cancel|encerr|
+         dispens|desconsider|decid|repens|suspend|agradec|imprevist|particular)\w*|
+    \bmud(?:ei|amos|ou)\b|\b(?:infelizmente|sorte|mesmo\ assim|deix\w*|somente|apenas|era\ so|so\ (?:um|o)\ orcamento|sem\ interesse|
+    parar?\ de|proxima|ficar\ aqui|por\ conta|consegui)\b
+  /x
 
   OTHERS = '(?:outr[ao]s?|uma?\ (?:empresa|transportadora|pessoa|prestador|rapaz|transportador|frete|carreto|motorista|caminhao)|' \
            'a\ (?:empresa|transportadora)|o\ (?:rapaz|motorista)|empresa|transportadora|prestador|transportador|' \
@@ -44,7 +59,9 @@ class Rotta::AutomaticLabels::RejectionRules
 
   CLOSED_ELSEWHERE = /
     \b(?:fechei|fechamos|fechou|fechar|fechando|contratei|contratamos|contratou|contratar|contratando|alinhamos|optei|optamos|
-         optando|seguir|segui|seguimos|seguindo|finalizei|realizei|resolvi|avancar|avancamos|fiz\ (?:o\ )?contrato)
+         optando|seguir|segui|seguimos|seguindo|finalizei|realizei|resolvi|avancar|avancamos|fiz\ (?:o\ )?contrato|
+         confirmei|confirmamos|confirmado|confirmada|acertei|acertamos|acertado|combinei|combinamos|combinado|agendei|agendamos|
+         agendado|marquei|marcamos|escolhi|escolhemos|decidi|decidimos|assinei|assinamos)
       \ (?:a\ mudanca\ |o\ frete\ |o\ processo\ |o\ contrato\ |o\ transporte\ |o\ servico\ |tudo\ |ja\ )?
       (?:com|por|pela|pelo)\ #{OTHERS}|
     \b(?:fechei|fechamos|contratei|contratamos)\ (?:um|uma)\ (?:frete|transportadora|empresa|prestador|carreto|caminhao)|
@@ -219,6 +236,13 @@ class Rotta::AutomaticLabels::RejectionRules
 
   def self.call(content)
     new(content).call
+  end
+
+  # Worth the AI's reading, even when no pattern recognises a refusal.
+  def self.possible?(content)
+    text = Rotta::AutomaticLabels::CaioRules.normalize(content)
+    text.length.between?(2, MAX_POSSIBLE_CHARS) && text.match?(POSSIBLE) &&
+      !text.match?(Rotta::AutomaticLabels::CaioRules::AUTO_REPLY)
   end
 
   def self.final_offer?(content)

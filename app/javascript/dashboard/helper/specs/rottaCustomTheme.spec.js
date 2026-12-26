@@ -5,6 +5,7 @@ import {
   customTheme,
   startFrom,
 } from '../rottaCustomTheme';
+import { colorChart, freeOption } from '../rottaFreeColor';
 import { ROTTA_THEMES } from '../rottaThemes';
 import { THEME_BASE } from '../rottaThemeBase';
 import { hex, legibility, lum, themeRules, toLch } from '../rottaThemeTokens';
@@ -60,6 +61,45 @@ describe('Rotta custom colours', () => {
       );
     });
     expect([...low]).toEqual([]);
+  });
+
+  // Every tone of the wide charts and the extremes of the free picker.
+  it('keeps every text readable with any colour in any part', () => {
+    const wild = ['#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ff00ff'];
+    wild.push('#00ffff', '#000000', '#ffffff', '#808080', '#7a4b12', '#c86b98');
+    const low = new Set();
+    Object.values(CUSTOM_STARTS).forEach(start =>
+      CUSTOM_FIELDS.forEach(({ id }) => {
+        const tones = colorChart(id)
+          .flat()
+          .map(({ color }) => color);
+        [...tones, ...wild].forEach(color => {
+          const theme = customTheme({ ...start, [id]: color });
+          themeRules(theme, THEME_BASE);
+          MODES.forEach(mode =>
+            Object.entries(legibility(theme, mode, THEME_BASE)).forEach(
+              ([pair, value]) => {
+                const quiet = mode === 'dark' && pair === 'hora/lista';
+                if (value < (quiet ? 3.4 : 4.4))
+                  low.add(`${mode} ${id} ${color} ${pair} ${value.toFixed(2)}`);
+              }
+            )
+          );
+        });
+      })
+    );
+    expect([...low]).toEqual([]);
+  });
+
+  it('keeps the picked colour as it is when the text reads on it', () => {
+    CUSTOM_FIELDS.forEach(({ id }) =>
+      colorChart(id)
+        .flat()
+        .slice(0, 48)
+        .forEach(({ color }) =>
+          expect(freeOption(id, color).light, `${id} ${color}`).toBe(color)
+        )
+    );
   });
 
   it('never lets a bubble sink into the background or the other bubble', () => {
@@ -123,9 +163,8 @@ describe('Rotta custom colours', () => {
     );
     expect(startFrom('inexistente')).toEqual(CUSTOM_STARTS.atual);
     expect(cleanColors(null)).toEqual(CUSTOM_STARTS.atual);
-    expect(cleanColors({ side: 'mata', list: 'neon', extra: 'x' })).toEqual({
-      ...CUSTOM_STARTS.atual,
-      side: 'mata',
-    });
+    expect(
+      cleanColors({ side: 'mata', list: 'neon', out: '#A1B2C3', extra: 'x' })
+    ).toEqual({ ...CUSTOM_STARTS.atual, side: 'mata', out: '#A1B2C3' });
   });
 });

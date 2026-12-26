@@ -697,16 +697,6 @@ provide('rottaShowConversation', () => {
   background: #5ab55a !important;
 }
 
-.rotta-contact-window__lights .rotta-light > span {
-  opacity: 0;
-  transition: opacity 120ms ease;
-}
-
-.rotta-contact-window__lights:hover .rotta-light > span,
-.rotta-contact-window__lights .rotta-light:focus-visible > span {
-  opacity: 1;
-}
-
 .rotta-contact-window__pass {
   margin-inline-start: auto;
 }

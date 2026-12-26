@@ -49,6 +49,17 @@ RSpec.describe Rotta::OpenRouterCredits do
     end
   end
 
+  it 'sends the amounts only to Kelvin; the others get the percentage' do
+    allow(http_client).to receive(:get).and_return(balance(365, 337))
+    credits = travel_to(Time.zone.parse('2026-12-23T12:00:00Z')) { service.call }
+
+    expect(credits).to include(remaining: 28.0, percent: 50)
+    expect(described_class.for_user(credits, instance_double(User, id: 1))).to eq(credits)
+    others = described_class.for_user(credits, instance_double(User, id: 2))
+    expect(others).to include(percent: 50, days_left: 7.0)
+    expect(others.keys).not_to include(:remaining, :spent_today, :daily_average)
+  end
+
   it 'fails clearly with nothing saved' do
     allow(http_client).to receive(:get).and_return(failure(401))
 

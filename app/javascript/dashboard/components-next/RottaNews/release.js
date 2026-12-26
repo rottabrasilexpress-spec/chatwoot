@@ -929,6 +929,40 @@ const FASTER_CHAT = [
       'Se você trocar de tela no meio de uma mensagem, o que já digitou continua salvo na conversa.',
   },
 ];
+const MORE_COLORS = [
+  {
+    target: inMenu('[data-testid="rotta-theme-trigger"]'),
+    fallback: 'No celular, abra o menu: Cores fica na parte de baixo.',
+    icon: 'i-lucide-palette',
+    title: 'Agora dá para usar qualquer cor',
+    body: 'Clique em Cores e depois em Personalizada. No fim de cada linha há uma rodinha colorida: ela abre dezenas de tons e também deixa escolher qualquer cor.',
+    after:
+      'A cor vale só para você. O texto se ajusta sozinho para dar para ler.',
+  },
+  {
+    demo: { scene: 'person', focus: '.person-bar' },
+    icon: 'i-lucide-bell',
+    title: 'O aviso cabe em uma linha',
+    body: 'O aviso de quem espera uma pessoa ficou em uma linha só e não cobre mais a conversa. Passe o mouse em cima para ler o motivo inteiro.',
+  },
+  {
+    target: inMenu('[data-testid="rotta-credits-trigger"]'),
+    fallback: 'No celular, abra o menu: Créditos fica na parte de baixo.',
+    icon: 'i-lucide-battery-medium',
+    title: 'Créditos em porcentagem',
+    body: 'Para a equipe, os créditos da IA aparecem em porcentagem. Verde está tranquilo; quando ficar vermelho, avise o Kelvin.',
+  },
+  {
+    icon: 'i-ph-trash-fill',
+    title: 'Quem desiste vai sozinho para Arquivados',
+    body: 'A IA entende muito mais jeitos de dizer não, como “já confirmei com outra transportadora”, com a Isabela ligada ou desligada.',
+    list: [
+      'Se você estiver atendendo, ela espera 15 minutos antes de arquivar.',
+      'Se o cliente não foi claro e ninguém respondeu, ela pergunta uma vez.',
+      'A Isabela também passou a saber de contrato expirado, assinatura e pagamento.',
+    ],
+  },
+];
 
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
@@ -954,6 +988,7 @@ const RELEASE_STEPS = {
   '2026-12-26e-equipe': CREW_NOTICE,
   '2026-12-26f-pessoa': PERSON_NOTICE,
   '2026-12-26g-rapidez': FASTER_CHAT,
+  '2026-12-26h-cores': MORE_COLORS,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

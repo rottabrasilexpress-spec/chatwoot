@@ -21,6 +21,15 @@ class Rotta::OpenRouterCredits
   LOW_DAYS = 3
   MEDIUM_DAYS = 7
   ZONE = 'America/Sao_Paulo'.freeze
+  # 100% is two weeks of use or more.
+  FULL_DAYS = 14
+  # Only Kelvin reads amounts: everybody else gets the percentage.
+  OWNER_ID = 1
+  AMOUNTS = %i[remaining spent_today daily_average].freeze
+
+  def self.for_user(credits, user)
+    user&.id == OWNER_ID ? credits : credits.except(*AMOUNTS)
+  end
 
   class Error < StandardError; end
 
@@ -90,9 +99,17 @@ class Rotta::OpenRouterCredits
       spent_today: spent_today(reading),
       daily_average: average&.round(2),
       days_left: days_left.round(1),
+      percent: percent_for(remaining, days_left),
       level: level_for(days_left),
       updated_at: reading['at']
     }
+  end
+
+  # Something left is never 0%.
+  def percent_for(remaining, days_left)
+    return 0 unless remaining.positive?
+
+    (days_left / FULL_DAYS * 100).round.clamp(1, 100)
   end
 
   def level_for(days_left)

@@ -11,6 +11,7 @@ import {
   lastsKey,
   readingTime,
   shortAmount,
+  showsMoney,
 } from 'dashboard/helper/openRouterCredits';
 import TeleportWithDirection from 'dashboard/components-next/TeleportWithDirection.vue';
 
@@ -37,8 +38,16 @@ const status = computed(() => {
   if (credits.value) return t(`ROTTA_CREDITS.LEVEL.${level.value}`);
   return t(isLoading.value ? 'ROTTA_CREDITS.LOADING' : 'ROTTA_CREDITS.NONE');
 });
-const amount = computed(() =>
-  credits.value ? creditAmount(credits.value.remaining) : status.value
+// Kelvin reads the amount in dollars; the other agents, the percentage.
+const hasMoney = computed(() => showsMoney(credits.value));
+const amount = computed(() => {
+  if (!credits.value) return status.value;
+  return hasMoney.value
+    ? creditAmount(credits.value.remaining)
+    : `${credits.value.percent}%`;
+});
+const narrowAmount = computed(() =>
+  hasMoney.value ? shortAmount(credits.value.remaining) : amount.value
 );
 const lasts = computed(() => {
   const key = lastsKey(credits.value);
@@ -138,7 +147,7 @@ watch(
       </span>
     </template>
     <span v-else-if="credits" class="rotta-credits-trigger__short">
-      {{ shortAmount(credits.remaining) }}
+      {{ narrowAmount }}
     </span>
   </button>
 
@@ -188,7 +197,7 @@ watch(
         </div>
         <p v-if="lasts" class="rotta-credits-panel__lasts">{{ lasts }}</p>
 
-        <dl v-if="credits" class="rotta-credits-facts">
+        <dl v-if="hasMoney" class="rotta-credits-facts">
           <div>
             <dt>{{ t('ROTTA_CREDITS.TODAY') }}</dt>
             <dd>{{ creditAmount(credits.spent_today || 0) }}</dd>
@@ -202,7 +211,7 @@ watch(
           v-if="credits && !credits.daily_average"
           class="rotta-credits-panel__note"
         >
-          {{ t('ROTTA_CREDITS.ESTIMATE') }}
+          {{ t(hasMoney ? 'ROTTA_CREDITS.ESTIMATE' : 'ROTTA_CREDITS.FULL') }}
         </p>
 
         <ul
@@ -245,6 +254,7 @@ watch(
         </footer>
 
         <a
+          v-if="hasMoney"
           class="rotta-credits-add"
           :href="CREDITS_URL"
           target="_blank"

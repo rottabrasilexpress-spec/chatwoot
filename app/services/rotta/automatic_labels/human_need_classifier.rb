@@ -169,7 +169,16 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       "mesmo assim obrigada pela atenção". A negociação acabou, mesmo que ele repita o valor que queria pagar
       ("o que foi repassado foi 1500, não mais") ou fale da forma de pagamento: kind "preco";
     - pede para não receber mais mensagens ou para encerrar a cotação.
-    A ultima_mensagem_do_cliente pode juntar várias mensagens seguidas, separadas por " / ": leia todas juntas.
+    A ultima_mensagem_do_cliente pode juntar várias mensagens seguidas, separadas por " / ": leia todas juntas
+    ("não vou pré / Precisar" é "não vou precisar").
+    Entenda pelo SENTIDO, não pelas palavras: o cliente escreve com erro de digitação, sem acento, com gíria,
+    abreviação, frase pela metade ou indireta. "Já confirmei com outra transportadora", "repensei e não vou mandar",
+    "não, já resolvido", "já mudei obg", "minha mãe já fechou com o serviço", "aconteceram uns imprevistos e não
+    vamos mais", "eu consegui fazer o transporte", "não tenho como assumir esse compromisso, obrigado pela atenção"
+    são recusas claras. Um "não, obrigado" sozinho é recusa quando responde a um convite para seguir, fechar ou
+    retomar o orçamento; não é quando responde "ficou alguma dúvida?", "precisa de mais alguma coisa?" ou a
+    pergunta sobre um item ou serviço.
+    Só "obrigado", "ok", "boas festas" ou emoji nunca é recusa.
     Quem diz se ainda quer fechar é o cliente: depois do valor final, só marque false se ele pedir ou aceitar algo.
     Marque rejection=false quando:
     - a mensagem recusa só um item ou serviço do orçamento (ajudante, montagem, desmontagem, embalagem, seguro,
@@ -190,10 +199,15 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - o cliente já fechou com a Rotta (contrato, sinal, mudança agendada) e fala em cancelar: isso é com uma pessoa;
     - é resposta automática, propaganda ou mensagem que não é para a empresa.
     Use as mensagens recentes para entender a que a última mensagem responde. Não invente fatos.
-    Na dúvida, marque rejection=false.
+    mensagens_depois traz o que veio DEPOIS da última mensagem do cliente, quando houver: se a empresa fez uma nova
+    proposta e a conversa segue aberta, marque rejection=false.
+    Na dúvida, marque rejection=false. Marque duvida=true somente quando a mensagem parece encerrar o assunto, mas
+    pode não ser recusa ("era só um orçamento, obrigado", "deixa por enquanto", "boa sorte aí"): a empresa pergunta
+    uma vez se ele ainda quer a mudança. Adiamento, pergunta, conversa normal, agradecimento simples e reclamação
+    de preço ficam com duvida=false.
     kind deve ser um destes: #{Rotta::AutomaticLabels::RejectionRules::KINDS.keys.join(', ')}.
     Retorne SOMENTE JSON válido:
-    {"rejection":true,"confidence":0.0,"kind":"fechou_com_outra","reason":"motivo curto em português, até 120 caracteres"}
+    {"rejection":true,"duvida":false,"confidence":0.0,"kind":"fechou_com_outra","reason":"motivo curto em português, até 120 caracteres"}
   PROMPT
 
   ANSWERED_PROMPT = <<~PROMPT.freeze
@@ -218,9 +232,13 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     {"resolvido":true,"confianca":0.0,"motivo":"o que a equipe respondeu ou o que falta, em português, até 120 caracteres"}
   PROMPT
 
-  RejectionDecision = Struct.new(:rejection, :confidence, :kind, :reason, keyword_init: true) do
+  RejectionDecision = Struct.new(:rejection, :confidence, :kind, :reason, :doubt, keyword_init: true) do
     def rejection?
       rejection == true
+    end
+
+    def doubt?
+      doubt == true && !rejection?
     end
   end
 
@@ -458,6 +476,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
         { de: item[:role].to_s, texto: item[:content].to_s.first(MAX_MESSAGE_CHARS) }
       end,
       ultima_mensagem_do_cliente: context[:last_message].to_s.first(MAX_MESSAGE_CHARS),
+      mensagens_depois: context[:later_messages].presence&.map { |text| text.to_s.first(MAX_MESSAGE_CHARS) },
       resposta_da_assistente_ao_audio: context[:assistant_reply].to_s.first(MAX_MESSAGE_CHARS).presence
     }.compact
   end
@@ -534,7 +553,7 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
 
     kind = parsed['kind'].to_s
     kind = 'sem_interesse' unless Rotta::AutomaticLabels::RejectionRules::KINDS.key?(kind)
-    RejectionDecision.new(rejection: parsed['rejection'] == true, confidence: confidence, kind: kind,
+    RejectionDecision.new(rejection: parsed['rejection'] == true, confidence: confidence, kind: kind, doubt: parsed['duvida'] == true,
                           reason: parsed['reason'].to_s.strip.first(240))
   rescue TypeError, ArgumentError => e
     raise Error, "Decisão de recusa inválida: #{e.message}"

@@ -16,6 +16,7 @@
     "LASTS_LESS": "Lasts less than 1 day at this pace",
     "LASTS_LONG": "Lasts more than 30 days at this pace",
     "ESTIMATE": "The average shows after the first day. Until then the forecast uses US$ 4 per day.",
+    "FULL": "100% is enough for two weeks of use or more.",
     "TODAY": "Spent today",
     "AVERAGE": "Average per day",
     "LEGEND": {

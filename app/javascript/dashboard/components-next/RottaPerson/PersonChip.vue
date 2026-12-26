@@ -15,9 +15,9 @@ const person = computed(() => personNeeded(props.conversation));
 <template>
   <div v-if="person" class="rotta-person person-chip">
     <Icon icon="i-lucide-bell" class="person-chip__bell" aria-hidden="true" />
-    <span class="person-chip__text">
+    <span class="person-chip__text" :title="person.why">
       <b>Precisa de uma pessoa</b>
-      <small v-if="person.why" :title="person.why">{{ person.why }}</small>
+      <small v-if="person.why">{{ person.why }}</small>
     </span>
   </div>
 </template>
@@ -26,10 +26,10 @@ const person = computed(() => personNeeded(props.conversation));
 .person-chip {
   display: inline-flex;
   gap: 0.375rem;
-  align-items: flex-start;
+  align-items: center;
   width: fit-content;
-  max-width: 100%;
-  padding: 0.25rem 0.625rem 0.25rem 0.4375rem;
+  max-width: calc(100% - 1rem);
+  padding: 0.1875rem 0.625rem 0.1875rem 0.4375rem;
   font-size: 0.75rem;
   line-height: 1rem;
   background: var(--p-soft);
@@ -40,29 +40,26 @@ const person = computed(() => personNeeded(props.conversation));
   flex-shrink: 0;
   width: 0.875rem;
   height: 0.875rem;
-  margin-top: 0.0625rem;
   color: var(--p-ink);
 }
 
+/* One line, always: what does not fit is on the title. */
 .person-chip__text {
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .person-chip b {
-  display: block;
+  margin-inline-end: 0.375rem;
   font-weight: 600;
   color: var(--p-ink);
 }
 
 .person-chip small {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
   font-size: inherit;
-  line-height: inherit;
   color: var(--p-text);
-  overflow-wrap: anywhere;
 }
 
 @media (max-width: 767px) {

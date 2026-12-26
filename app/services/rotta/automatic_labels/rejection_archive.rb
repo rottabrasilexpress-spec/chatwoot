@@ -3,26 +3,36 @@
 # interest or asked not to receive messages.
 #
 # Three gates, and a doubt at any of them keeps the conversation as it is:
-#   1. RejectionRules: the message reads as a final refusal. A voice note is
-#      transcribed and always goes to the AI: a spoken refusal is long and
-#      loose, the rules would miss it;
-#   2. the conversation: nobody is serving the client, the client did not go on
-#      writing, no person answered (see #blocked_reason);
+#   1. RejectionRules: the message reads as a final refusal, or has a word that
+#      may be one (the AI understands it, the word only calls the AI). A voice
+#      note is transcribed and always goes to the AI;
+#   2. the conversation: the client did not go on writing (see #blocked_reason).
+#      When a person is serving the client, PERSON_WAIT gives them time to
+#      answer, and the AI also reads what they wrote;
 #   3. the AI reads the conversation and confirms the refusal with a high
 #      confidence.
 # Runs DELAY after the message (RejectionArchiveJob), so a client who sends
 # several messages in a row is read as a whole. Archiving pauses the assistant
 # in n8n and drops the reply it was preparing ("Pausar IA ao arquivar"). When
 # the assistant answered the refusal first, its answer is the goodbye: the
-# conversation is archived without a second one.
+# conversation is archived without a second one. It works the same with the
+# assistant on or off.
+# When the message may or may not be a goodbye and nobody answers it, the client
+# is asked once whether they still want the move.
 # Closed clients are never touched: a person decides those. A client in Caio
-# Atenção who gives up is archived too (every label goes), unless a person
-# wrote to them in the last RECENT_HUMAN_WINDOW.
+# Atenção who gives up is archived too (every label goes).
 class Rotta::AutomaticLabels::RejectionArchive
   DELAY = 25.seconds
   MIN_CONFIDENCE = 0.9
-  # A person wrote to the client recently: the person decides.
+  # A person wrote to the client recently: they get PERSON_WAIT to answer the
+  # refusal (a better offer keeps the client), then the AI reads it all.
   RECENT_HUMAN_WINDOW = 2.hours
+  PERSON_WAIT = 15.minutes
+  # The assistant answers within a couple of minutes: only then the question.
+  QUESTION_WAIT = 4.minutes
+  QUESTION_EVERY = 30.days
+  QUESTION_KEY = 'rotta_rejection_question'.freeze
+  QUESTION = 'Só pra eu me organizar por aqui: você ainda quer seguir com a mudança com a gente ou posso encerrar o seu atendimento?'.freeze
   # The file of a voice note is synced after the message: the job looks again
   # every AUDIO_RETRY until the message is AUDIO_WAIT old.
   AUDIO_RETRY = 30.seconds
@@ -76,8 +86,33 @@ class Rotta::AutomaticLabels::RejectionArchive
     return false unless message.message_type == 'incoming' && !message.private?
     return false if message.conversation.nil? || message.conversation.rotta_archived?
     return true if audio?(message)
+    return true if Gate.call(message.content).candidate?
 
-    Gate.call(message.content).candidate?
+    burst = burst_for(message)
+    Gate.possible?(burst) || (burst.match?(/\p{L}/) && asked_before?(message))
+  end
+
+  # The client's messages since the company last wrote, this one included: a
+  # refusal often comes in pieces ("Obrigada. Mas por esse valor não dá" /
+  # "Não mais" / "Mesmo assim obrigada pela atenção").
+  def self.burst_for(message)
+    before = message.conversation.messages.where('(messages.created_at, messages.id) < (?, ?)', message.created_at, message.id)
+    last_company = last_company_message(message)
+    scope = before.where(message_type: :incoming, private: false)
+    scope = scope.where('(messages.created_at, messages.id) > (?, ?)', last_company.created_at, last_company.id) if last_company
+    texts = scope.reorder(created_at: :desc, id: :desc).limit(BURST_MESSAGES - 1).to_a.reverse.map(&:content) + [message.content]
+    texts.map { |content| Rules.clean(content).gsub(/\s+/, ' ').strip }.reject(&:blank?).join(' / ')
+  end
+
+  def self.last_company_message(message)
+    message.conversation.messages.where('(messages.created_at, messages.id) < (?, ?)', message.created_at, message.id)
+           .where(message_type: :outgoing, private: false).where.not(status: :failed)
+           .reorder(created_at: :desc, id: :desc).first
+  end
+
+  # The client is answering the question about still wanting the move.
+  def self.asked_before?(message)
+    last_company_message(message)&.additional_attributes.to_h[QUESTION_KEY] == true
   end
 
   # Its file, or the placeholder that comes before the file is synced.
@@ -92,12 +127,13 @@ class Rotta::AutomaticLabels::RejectionArchive
     return audio_call if self.class.audio?(@message)
 
     gate = Gate.call(@message.content)
-    return skip('sem_recusa', 'bloqueio' => gate.pattern) unless gate.candidate?
+    return skip('sem_recusa', 'bloqueio' => gate.pattern) unless self.class.candidate?(@message)
 
     reason = blocked_reason
-    return skip(reason, 'tipo' => gate.kind) if reason
+    return skip(reason, { 'tipo' => gate.kind }.compact) if reason
+    return look_later(PERSON_WAIT) if wait_for_person?
 
-    decide(gate.kind, client_burst)
+    decide(gate.kind, self.class.burst_for(@message), { 'bloqueio' => gate.pattern }.compact)
   rescue Classifier::Error => e
     skip('ia_indisponivel', 'erro' => e.message.first(240))
   end
@@ -131,16 +167,32 @@ class Rotta::AutomaticLabels::RejectionArchive
 
   private
 
-  # The client's messages since the company last wrote, this one included: a
-  # refusal often comes in pieces ("Obrigada. Mas por esse valor não dá" /
-  # "Não mais" / "Mesmo assim obrigada pela atenção").
-  def client_burst
-    last_company = prior_messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
-                                 .reorder(created_at: :desc, id: :desc).first
-    scope = prior_messages.where(message_type: :incoming, private: false)
-    scope = scope.where('(messages.created_at, messages.id) > (?, ?)', last_company.created_at, last_company.id) if last_company
-    texts = scope.reorder(created_at: :desc, id: :desc).limit(BURST_MESSAGES - 1).to_a.reverse.map(&:content) + [@message.content]
-    texts.map { |content| Rules.clean(content).gsub(/\s+/, ' ').strip }.reject(&:blank?).join(' / ')
+  # Runs again WAIT after the message and logs nothing, so that run decides.
+  def look_later(wait)
+    Rotta::RejectionArchiveJob.set(wait_until: @message.created_at + wait).perform_later(@message.id)
+    nil
+  end
+
+  def wait_for_person?
+    @message.created_at > PERSON_WAIT.ago && recent_human_reply?
+  end
+
+  # The client was unclear and nobody answered: asks once, never over a person.
+  def ask_in_doubt(metadata)
+    return skip('duvida_ja_respondida', metadata) if later_company_messages.any? || recent_human_reply? || asked_recently?
+    return look_later(QUESTION_WAIT) if @message.created_at > QUESTION_WAIT.ago
+
+    @conversation.with_lock do
+      next skip('duvida_ja_respondida', metadata) if blocked_reason || later_company_messages.any?
+
+      question = send_message(QUESTION, QUESTION_KEY)
+      skip('duvida_perguntou', metadata.merge('pergunta_message_id' => question.id))
+    end
+  end
+
+  def asked_recently?
+    @conversation.messages.where(message_type: :outgoing).where('messages.created_at > ?', QUESTION_EVERY.ago)
+                 .reorder(id: :desc).limit(200).any? { |message| message.additional_attributes.to_h[QUESTION_KEY] == true }
   end
 
   # A voice note is read through its transcription, always by the AI: the
@@ -149,6 +201,7 @@ class Rotta::AutomaticLabels::RejectionArchive
     reason = blocked_reason
     return skip(reason, 'midia' => 'audio') if reason
     return wait_for_audio unless audio_file
+    return look_later(PERSON_WAIT) if wait_for_person?
 
     spoken = transcript
     metadata = { 'midia' => 'audio', 'transcricao' => spoken.first(240) }
@@ -195,6 +248,7 @@ class Rotta::AutomaticLabels::RejectionArchive
     decision = @classifier.rejection_decision(llm_context(rule_kind, last_message))
     metadata = extra.merge('tipo' => decision.kind, 'regra' => rule_kind, 'confianca' => decision.confidence,
                            'motivo' => decision.reason).compact
+    return ask_in_doubt(metadata) if decision.doubt?
     return skip('ia_nao_confirmou', metadata) unless decision.rejection? && decision.confidence >= MIN_CONFIDENCE
 
     apply(decision, metadata)
@@ -210,10 +264,7 @@ class Rotta::AutomaticLabels::RejectionArchive
     return 'canal_nao_suportado' unless @conversation.inbox&.channel_type == 'Channel::Api'
     return 'sem_whatsapp_individual' unless RottaAiStatus::RemoteJid.for(@conversation).to_s.end_with?('@s.whatsapp.net')
     return 'sem_conversa_anterior' unless prior_messages.where(message_type: :outgoing, private: false).exists?
-    # The assistant may answer first; a person answering keeps the conversation.
-    return 'ja_respondido' if later_company_messages.any? { |message| human?(message) }
     return 'cliente_continuou' unless later_client_messages_idle?
-    return 'atendimento_humano' if recent_human_reply?
     return 'outra_conversa_em_atendimento' if other_conversation_in_service?
 
     nil
@@ -232,8 +283,14 @@ class Rotta::AutomaticLabels::RejectionArchive
   def later_client_messages_idle?
     later_messages.where(message_type: :incoming, private: false).limit(10).all? do |message|
       analysis = Rules.analyze(message.content)
-      message.attachments.none? && (analysis.auto_reply || analysis.idle?)
+      sticker?(message) || (message.attachments.none? && (analysis.auto_reply || analysis.idle?))
     end
+  end
+
+  def sticker?(message)
+    message.content.to_s.match?(/\A\[sticker(?:message)?\]\z/i) ||
+      (message.content.blank? && message.attachments.any? &&
+        message.attachments.all? { |attachment| attachment.file.attached? && attachment.file.content_type == 'image/webp' })
   end
 
   # The assistant also writes as a user: a person is a message typed in
@@ -284,10 +341,13 @@ class Rotta::AutomaticLabels::RejectionArchive
   end
 
   def send_farewell(kind)
+    send_message(self.class.farewell_for(kind), 'rotta_rejection_farewell')
+  end
+
+  def send_message(content, mark)
     @conversation.messages.create!(
       account_id: @account.id, inbox_id: @conversation.inbox_id, message_type: :outgoing, content_type: :text,
-      private: false, content: self.class.farewell_for(kind),
-      additional_attributes: { 'rotta_rejection_farewell' => true }
+      private: false, content: content, additional_attributes: { mark => true }
     )
   end
 
@@ -299,6 +359,7 @@ class Rotta::AutomaticLabels::RejectionArchive
       hint: rule_kind && Gate::KINDS[rule_kind],
       negotiation: self.class.negotiation_note(@message),
       last_message: last_message,
+      later_messages: later_company_messages.last(3).map { |message| "empresa: #{describe(message)}" },
       recent_messages: recent.map do |message|
         { role: message.message_type == 'incoming' ? 'cliente' : 'empresa', content: describe(message) }
       end

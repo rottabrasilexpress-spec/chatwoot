@@ -12,9 +12,19 @@
     "CUSTOM": {
       "NAME": "Custom",
       "HINT": "Choose the color of each part",
-      "NOTE": "The tones already match each other. The text adjusts by itself.",
+      "NOTE": "The text adjusts itself to any colour.",
       "START_OVER": "Start over",
-      "UNDO": "Undo"
+      "UNDO": "Undo",
+      "MINE": "Your colour",
+      "MORE": "More colours",
+      "MORE_FOR": "More colours for {part}",
+      "ANY": "Pick any colour",
+      "ANY_HINT": "If the text could not be read, the tone moves a little.",
+      "TWINS": {
+        "OUT_CANVAS": "Our bubble is almost the same as the background.",
+        "IN_CANVAS": "The client bubble is almost the same as the background.",
+        "OUT_IN": "The two bubbles are almost the same."
+      }
     },
     "PARTS": {
       "SIDE": "Sidebar",
@@ -26,6 +36,21 @@
       "FIELD": "Message field",
       "ACCENT": "Buttons and selection",
       "NOTICE": "Quick notices"
+    },
+    "HUES": {
+      "VERMELHO": "Red",
+      "LARANJA": "Orange",
+      "AMBAR": "Amber",
+      "AMARELO": "Yellow",
+      "LIMAO": "Lime",
+      "VERDE": "Green",
+      "TURQUESA": "Turquoise",
+      "CIANO": "Cyan",
+      "AZUL": "Blue",
+      "INDIGO": "Indigo",
+      "ROXO": "Purple",
+      "ROSA": "Pink",
+      "CINZA": "Grey"
     }
   }
 }

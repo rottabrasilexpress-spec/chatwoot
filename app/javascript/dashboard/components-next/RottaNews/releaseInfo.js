@@ -149,6 +149,12 @@ export const RELEASE_INFO = {
     title: 'Chat mais rápido',
     text: 'Abre mais depressa, troca de tela com menos espera e guarda o que você digitava.',
   },
+  '2026-12-26h-cores': {
+    kind: 'new',
+    icon: 'i-lucide-palette',
+    title: 'Qualquer cor e menos recusas esquecidas',
+    text: 'Dezenas de tons por parte do chat, aviso em uma linha e arquivamento mais esperto.',
+  },
 };
 
 const DAY = 86400000;

@@ -12,6 +12,7 @@ const reading = (extra = {}) => ({
   spent_today: 1.25,
   daily_average: null,
   days_left: 4.4,
+  percent: 31,
   level: 'medium',
   updated_at: new Date().toISOString(),
   ...extra,
@@ -65,12 +66,33 @@ describe('RottaCredits', () => {
     expect(text(trigger())).toBe('$ 17');
   });
 
+  it('shows only the percentage to who does not receive the amounts', async () => {
+    const others = reading();
+    ['remaining', 'spent_today', 'daily_average'].forEach(
+      key => delete others[key]
+    );
+    RottaHubAPI.aiCredits.mockResolvedValue({ data: others });
+    await render();
+    expect(text(trigger())).toBe('Créditos31%');
+    expect(trigger().classes()).toContain('is-medium');
+    await trigger().trigger('click');
+    const panel = wrapper.get('[role="dialog"]');
+    expect(text(panel)).toContain('Dura cerca de 4 dias');
+    expect(text(panel)).not.toMatch(/\$|Adicionar/);
+    expect(panel.find('dl').exists()).toBe(false);
+  });
+
   it('reads again from time to time and on the button', async () => {
     await render();
     expect(RottaHubAPI.aiCredits).toHaveBeenLastCalledWith(false);
 
     RottaHubAPI.aiCredits.mockResolvedValue({
-      data: reading({ remaining: 2.1, days_left: 0.5, level: 'low' }),
+      data: reading({
+        remaining: 2.1,
+        days_left: 0.5,
+        percent: 4,
+        level: 'low',
+      }),
     });
     vi.advanceTimersByTime(REFRESH_EVERY);
     await flushPromises();
@@ -78,7 +100,12 @@ describe('RottaCredits', () => {
 
     await trigger().trigger('click');
     RottaHubAPI.aiCredits.mockResolvedValue({
-      data: reading({ remaining: 102, days_left: 25.5, level: 'good' }),
+      data: reading({
+        remaining: 102,
+        days_left: 25.5,
+        percent: 100,
+        level: 'good',
+      }),
     });
     await wrapper.get('[data-testid="rotta-credits-refresh"]').trigger('click');
     await flushPromises();

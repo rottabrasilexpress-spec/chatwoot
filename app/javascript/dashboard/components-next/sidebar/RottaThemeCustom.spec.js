@@ -46,6 +46,30 @@ describe('RottaThemeCustom', () => {
     expect(wrapper.find('[data-part="out"]').text()).toContain('Trigo');
   });
 
+  it('opens the wide chart of one part and takes any colour', async () => {
+    const row = wrapper.find('[data-part="canvas"]');
+    await row.find('.rotta-theme-wheel').trigger('click');
+    const tones = row.findAll('.rotta-theme-chart button');
+    expect(tones).toHaveLength(60);
+    await tones[20].trigger('click');
+    expect(colors().canvas).toMatch(/^#[0-9a-f]{6}$/);
+    expect(tones[20].attributes('aria-pressed')).toBe('true');
+    expect(row.text()).toContain('ROTTA_THEME.CUSTOM.MINE');
+
+    await row.find('input[type="color"]').setValue('#C1D4E7');
+    expect(colors()).toEqual({ ...CUSTOM_STARTS.nevoa, canvas: '#c1d4e7' });
+    expect(wrapper.find('[role="status"]').exists()).toBe(false);
+  });
+
+  it('warns when a free colour hides a bubble', async () => {
+    const row = wrapper.find('[data-part="canvas"]');
+    await row.find('.rotta-theme-wheel').trigger('click');
+    await row.find('input[type="color"]').setValue('#d5e4c6');
+    expect(wrapper.find('[role="status"]').text()).toBe(
+      'ROTTA_THEME.CUSTOM.TWINS.OUT_CANVAS'
+    );
+  });
+
   it('takes "start over" back', async () => {
     await option('side', 'mata').setValue();
     const mine = colors();

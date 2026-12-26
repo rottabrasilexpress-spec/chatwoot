@@ -102,6 +102,13 @@ const emojiCount = computed(() => {
   return emojiOnlyCount(displayedContent.value);
 });
 
+// The links under a WhatsApp message with buttons, such as the notice to Caio.
+const buttons = computed(() => {
+  const { rottaButtons, rotta_buttons: raw } = contentAttributes.value || {};
+  const list = isDeletedMessage.value ? [] : rottaButtons || raw || [];
+  return list.filter(button => /^https?:\/\//i.test(button?.url || ''));
+});
+
 const isTemplateWithEmail = computed(
   () => isTemplate.value && !!contentAttributes.value?.submittedEmail
 );
@@ -121,12 +128,14 @@ const inlineMeta = computed(
     !!displayedContent.value &&
     !hasTranslations.value &&
     !hasOtherAttachments.value &&
+    !buttons.value.length &&
     !isTemplateWithEmail.value
 );
 
 // WhatsApp previews the first link of a text message.
 const previewLink = computed(() => {
   if (isDeletedMessage.value || hasMedia.value || isTemplate.value) return '';
+  if (buttons.value.length) return '';
   return firstLink(displayedContent.value);
 });
 
@@ -197,6 +206,21 @@ const handleSeeOriginal = () => {
         :attachments="allAttachments"
         class="gap-2"
       />
+      <div v-if="buttons.length" class="rotta-bubble-buttons">
+        <a
+          v-for="button in buttons"
+          :key="button.url"
+          :href="button.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="truncate">{{ button.title || button.url }}</span>
+          <span
+            class="i-lucide-arrow-up-right size-3.5 shrink-0"
+            aria-hidden="true"
+          />
+        </a>
+      </div>
       <template v-if="isTemplate">
         <div
           v-if="contentAttributes.submittedEmail"
@@ -237,6 +261,43 @@ p:last-child {
 /* Media sits flush with a 4px frame above the caption. */
 .rotta-media-in-text {
   margin: -0.125rem -0.375rem 0.125rem;
+}
+
+/* WhatsApp: the buttons are rows of the bubble, under a hairline. */
+.rotta-bubble-buttons {
+  display: flex;
+  flex-direction: column;
+  margin: 0.125rem -0.625rem 0;
+}
+
+.rotta-bubble-buttons a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  color: rgb(var(--blue-11));
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-top: 1px solid rgb(var(--slate-12) / 0.1);
+}
+
+.rotta-bubble-buttons a:hover {
+  background: rgb(var(--slate-12) / 0.05);
+}
+
+.rotta-bubble-buttons a:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: -2px;
+}
+
+@media (pointer: coarse) {
+  .rotta-bubble-buttons a {
+    min-height: 2.75rem;
+  }
 }
 
 .rotta-emoji-only {

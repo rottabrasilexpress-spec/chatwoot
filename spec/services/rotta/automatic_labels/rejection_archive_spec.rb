@@ -21,9 +21,9 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
                      message_type: :incoming, content_type: :text, content: content, created_at: created_at)
   end
 
-  def decide(rejection: true, confidence: 0.95, kind: 'fechou_com_outra')
+  def decide(rejection: true, confidence: 0.95, kind: 'fechou_com_outra', doubt: false)
     allow(classifier).to receive(:rejection_decision)
-      .and_return(decision_class.new(rejection: rejection, confidence: confidence, kind: kind, reason: 'teste'))
+      .and_return(decision_class.new(rejection: rejection, confidence: confidence, kind: kind, reason: 'teste', doubt: doubt))
   end
 
   def run(message)
@@ -69,9 +69,58 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(conversation.reload).not_to be_rotta_archived
   end
 
-  it 'never asks the AI about a message that is not a refusal' do
+  # Bruno (26/12/2026): a verb no list had, then a sticker.
+  it 'archives a refusal the patterns do not foresee, even with a sticker after it' do
+    decide
+    message = incoming('Já deixei apalavrado com outra transportadora', created_at: 20.seconds.ago)
+    incoming('[sticker]')
+
+    run(message)
+
+    expect(conversation.reload).to be_rotta_archived
+  end
+
+  it 'reads a refusal broken into pieces' do
+    expect(classifier).to receive(:rejection_decision).with(hash_including(last_message: 'Obrigada. Não vou pré / Precisar'))
+                                                      .and_return(decision_class.new(rejection: true, confidence: 0.95, kind: 'nao_precisa_mais'))
+    incoming('Obrigada. Não vou pré', created_at: 10.seconds.ago)
+    message = incoming('Precisar')
+
+    run(message)
+
+    expect(conversation.reload).to be_rotta_archived
+  end
+
+  it 'asks once when the message may not be a refusal and nobody answered' do
+    decide(rejection: false, doubt: true)
+    message = incoming('Era só um orçamento, obrigado')
+
+    expect { run(message) }.to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+    expect(log(message)).to be_nil
+
+    travel_to(5.minutes.from_now) { run(message) }
+
+    question = conversation.reload.messages.outgoing.last
+    expect(question.content).to eq(described_class::QUESTION)
+    expect(conversation).not_to be_rotta_archived
+    expect(described_class.candidate?(incoming('Pode', created_at: 6.minutes.from_now))).to be(true)
+  end
+
+  it 'does not ask when the assistant already answered' do
+    decide(rejection: false, doubt: true)
+    message = incoming('Era só um orçamento, obrigado', created_at: 5.minutes.ago)
+    create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing, content_type: :text,
+                     content: 'Combinado!', content_attributes: { 'uazapi_was_sent_by_api' => true })
+
+    run(message)
+
+    expect(log(message).metadata).to include('reason' => 'duvida_ja_respondida')
+    expect(conversation.messages.outgoing.last.content).to eq('Combinado!')
+  end
+
+  it 'never asks the AI about a message without any sign of a refusal' do
     expect(classifier).not_to receive(:rejection_decision)
-    message = incoming('Não vou precisar de ajudante')
+    message = incoming('Obrigada!')
 
     run(message)
 
@@ -138,16 +187,18 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(log(message).metadata).to include('despedida' => 'resposta_da_assistente')
   end
 
-  it 'does nothing when a person already answered' do
-    expect(classifier).not_to receive(:rejection_decision)
-    message = incoming('Desisti da mudança', created_at: 20.seconds.ago)
+  it 'lets the AI read the new offer of a person before deciding' do
+    expect(classifier).to receive(:rejection_decision)
+      .with(hash_including(later_messages: ['empresa: Poxa, posso te ajudar com outro valor?']))
+      .and_return(decision_class.new(rejection: false, confidence: 0.9))
+    message = incoming('Desisti da mudança', created_at: 16.minutes.ago)
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
                      content_type: :text, content: 'Poxa, posso te ajudar com outro valor?',
                      content_attributes: { 'uazapi_track_source' => 'chatwoot-human' })
 
     run(message)
 
-    expect(log(message).metadata).to include('reason' => 'ja_respondido')
+    expect(conversation.reload).not_to be_rotta_archived
   end
 
   describe 'voice note' do
@@ -206,17 +257,19 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     end
   end
 
-  it 'leaves the client to a person who wrote recently' do
-    expect(classifier).not_to receive(:rejection_decision)
+  it 'gives a person who wrote recently time to answer, then archives' do
+    decide(kind: 'sem_interesse')
     create(:message, account: account, inbox: inbox, conversation: conversation, message_type: :outgoing,
                      content_type: :text, sender: create(:user, account: account), created_at: 30.minutes.ago,
                      content: 'Conseguimos um desconto para você',
                      content_attributes: { 'uazapi_track_source' => 'chatwoot-human' })
     message = incoming('Não tenho interesse')
 
-    run(message)
+    expect { run(message) }.to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+    expect(conversation.reload).not_to be_rotta_archived
 
-    expect(log(message).metadata).to include('reason' => 'atendimento_humano')
+    travel_to(16.minutes.from_now) { run(message) }
+    expect(conversation.reload).to be_rotta_archived
   end
 
   it 'does not take the assistant for a person' do
