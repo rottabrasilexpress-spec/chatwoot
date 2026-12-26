@@ -116,6 +116,13 @@ rotta_hub_trail_full_sync_job:
   class: 'Rotta::HubTrailFullSyncJob'
   queue: scheduled_jobs
 
+# executed every 10 minutes; closes "Precisa de uma pessoa" for the clients the
+# team already answered when the check right after the message did not run
+rotta_person_answer_sweep_job:
+  cron: '3-59/10 * * * *'
+  class: 'Rotta::PersonAnswerSweepJob'
+  queue: scheduled_jobs
+
 # executed every 10 minutes; origin and destination of the closed clients that
 # still miss them (the label itself already triggers the reading at once).
 rotta_closed_route_job:

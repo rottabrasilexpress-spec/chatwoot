@@ -170,6 +170,7 @@ class Conversation < ApplicationRecord
   before_save :normalize_rotta_archived_labels, prepend: true
   before_save :settle_rotta_future_label, prepend: true
   before_save :track_rotta_archived_at
+  before_save :track_rotta_person_needed
   before_save :archive_conversation_when_label_added
   before_save :restore_conversation_when_archived_label_removed
   before_save :keep_rotta_archived_conversation_resolved
@@ -388,6 +389,19 @@ class Conversation < ApplicationRecord
       attributes.delete('rotta_archived_previous_labels')
     end
     self.additional_attributes = attributes
+  end
+
+  # Why the client is in Caio Atenção goes with the label (Rotta::PersonNeeded).
+  def track_rotta_person_needed
+    return unless rotta_account? && will_save_change_to_label_list?
+
+    previous_labels, current_labels = changes_to_save['label_list'] || changes_to_save[:label_list]
+    before, after = changes_to_save['additional_attributes'] || [additional_attributes, additional_attributes]
+    key = Rotta::PersonNeeded::KEY
+    self.additional_attributes = Rotta::PersonNeeded.settle(
+      additional_attributes, previous_labels, current_labels,
+      reason_given: before.to_h[key] != after.to_h[key], by: Current.user&.name
+    )
   end
 
   def archive_conversation_when_label_added

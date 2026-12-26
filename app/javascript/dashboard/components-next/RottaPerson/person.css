@@ -1,0 +1,15 @@
+/* "Precisa de uma pessoa": amber is what waits for somebody, in every palette. */
+.rotta-person {
+  --p-ink: #6f4a0c;
+  --p-text: rgb(var(--slate-12));
+  --p-soft: rgb(207 156 58 / 0.2);
+  --p-button: #fffdf9;
+  --p-press: rgb(111 74 12 / 0.1);
+}
+
+.dark .rotta-person {
+  --p-ink: #ebbd6e;
+  --p-soft: rgb(207 160 70 / 0.18);
+  --p-button: rgb(255 245 230 / 0.13);
+  --p-press: rgb(255 245 230 / 0.1);
+}

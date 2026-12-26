@@ -12,6 +12,7 @@ import ConversationLabelSuggestion from './conversation/LabelSuggestion.vue';
 import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
+import PersonBar from 'dashboard/components-next/RottaPerson/PersonBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
 
@@ -57,6 +58,7 @@ export default {
     Banner,
     ConversationLabelSuggestion,
     Icon,
+    PersonBar,
     Spinner,
     ResizableEditorWrapper,
     ReferralBubble,
@@ -132,6 +134,11 @@ export default {
         this.isLabelSuggestionFeatureEnabled &&
         !this.messageSentSinceOpened
       );
+    },
+    clientName() {
+      const sender = this.currentChat.meta?.sender;
+      const contact = this.$store.getters['contacts/getContact']?.(sender?.id);
+      return contact?.name || sender?.name || '';
     },
     inboxId() {
       return this.currentChat.inbox_id;
@@ -802,6 +809,11 @@ export default {
           </span>
         </button>
       </Transition>
+      <PersonBar
+        v-if="currentChat.id"
+        :conversation="currentChat"
+        :name="clientName"
+      />
       <ResizableEditorWrapper
         ref="resizableEditorWrapperRef"
         :container-height="Math.max(0, containerHeight - topBannerHeight)"

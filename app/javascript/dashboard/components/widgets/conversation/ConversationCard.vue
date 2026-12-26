@@ -25,6 +25,7 @@ import CardPriorityIcon from 'dashboard/components-next/Conversation/Conversatio
 import UnreadBadge from 'dashboard/components-next/Conversation/ConversationCard/UnreadBadge.vue';
 import SLACardLabel from './components/SLACardLabel.vue';
 import RottaArchiveRecoveryBadge from './RottaArchiveRecoveryBadge.vue';
+import PersonChip from 'dashboard/components-next/RottaPerson/PersonChip.vue';
 import VoiceCallStatus from './VoiceCallStatus.vue';
 import ConversationAiStatus from './ConversationAiStatus.vue';
 import HubTrailDots from 'dashboard/components-next/RottaHub/HubTrailDots.vue';
@@ -387,6 +388,7 @@ const selectedModel = computed({
           />
         </template>
       </CardLabels>
+      <PersonChip :conversation="chat" class="mx-2 mt-1.5" />
     </div>
     <MoveRouteHoverCard
       v-if="closedPickup"

@@ -873,6 +873,40 @@ const CREW_NOTICE = [
       'O número ao lado de Calendário continua mostrando quanto falta contratar.',
   },
 ];
+const PERSON_NOTICE = [
+  {
+    demo: { scene: 'person', focus: '.person-chip' },
+    icon: 'i-lucide-bell',
+    title: 'Quem ainda espera uma pessoa',
+    body: 'O cliente que está em Caio Atenção e ainda não teve resposta ganha este aviso na lista de conversas, com o motivo.',
+    after: 'Abrir ou ler a conversa não tira o aviso.',
+  },
+  {
+    demo: { scene: 'person', focus: '.person-bar' },
+    icon: 'i-lucide-message-circle',
+    title: 'O mesmo aviso dentro da conversa',
+    body: 'Ele fica acima do campo de mensagem. Responda o que o cliente pediu e o aviso sai sozinho em cerca de um minuto.',
+    after:
+      'Resposta da Isabela não conta, e “só um momento” também não: o cliente continua esperando.',
+  },
+  {
+    demo: { scene: 'person-ask', focus: '.person-bar__actions' },
+    icon: 'i-lucide-circle-help',
+    title: 'Quando o chat fica na dúvida, ele pergunta',
+    body: 'Leia a última mensagem e responda:',
+    list: [
+      ['i-lucide-check', 'Sim, resolvido: tira o aviso para toda a equipe'],
+      ['i-lucide-bell', 'Ainda não: o aviso continua'],
+    ],
+  },
+  {
+    demo: { scene: 'person', focus: '.person-bar__menu' },
+    icon: 'i-lucide-phone',
+    title: 'Resolveu por telefone?',
+    body: 'Clique em Já resolvi. Você escolhe se tira só o aviso ou também a etiqueta Caio Atenção.',
+    after: 'Se o cliente pedir outra coisa depois, o aviso volta.',
+  },
+];
 const CLOSING_NOTICE = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -907,6 +941,7 @@ const RELEASE_STEPS = {
   '2026-12-26c-motorista': DRIVER_WINDOW,
   '2026-12-26d-fechamento': CLOSING_NOTICE,
   '2026-12-26e-equipe': CREW_NOTICE,
+  '2026-12-26f-pessoa': PERSON_NOTICE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -137,6 +137,12 @@ export const RELEASE_INFO = {
     title: 'Aviso de ajudantes mais calmo',
     text: 'Uma pergunta por cliente, e o lembrete só volta na manhã seguinte.',
   },
+  '2026-12-26f-pessoa': {
+    kind: 'new',
+    icon: 'i-lucide-bell',
+    title: 'Precisa de uma pessoa',
+    text: 'O chat mostra quem está em Caio Atenção e ainda não teve resposta.',
+  },
 };
 
 const DAY = 86400000;

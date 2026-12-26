@@ -43,6 +43,7 @@ class Rotta::AutomaticLabels::Processor
     schedule_route_decline_archive if @settings['rejection_archive'] && outgoing?
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
     schedule_archive_review if @settings['caio_attention'] && outgoing? && !@message.private?
+    schedule_person_answer if @settings['caio_attention'] && outgoing? && !@message.private?
   rescue StandardError => e
     record('processor', 'failed', e.message, error_class: e.class.name)
     raise
@@ -53,7 +54,7 @@ class Rotta::AutomaticLabels::Processor
   def check_unanswered
     return unless @conversation && @account && @settings['caio_attention']
     return release_unanswered_archive if answered_in_archive?
-    return if @conversation.rotta_archived? || caio_label_present?
+    return if @conversation.rotta_archived? || person.pending?
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_unanswered")
 
     answered = @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
@@ -75,7 +76,7 @@ class Rotta::AutomaticLabels::Processor
   def review_audio
     return unless @conversation && @account && @settings['caio_attention']
     # Archived meanwhile (a refusal in the audio): Caio would take it out of the archive.
-    return if caio_label_present? || @conversation.rotta_archived?
+    return if person.pending? || @conversation.rotta_archived?
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_audio")
 
     outcome = Rotta::AutomaticLabels::CaioDecision.new(@message).audio_reply_outcome
@@ -88,7 +89,7 @@ class Rotta::AutomaticLabels::Processor
   # person too, even with the assistant off.
   def review_closed_voice
     return unless @conversation && @account && @settings['caio_attention']
-    return if caio_label_present? || @conversation.rotta_archived?
+    return if person.pending? || @conversation.rotta_archived?
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_closed_voice")
 
     spoken = Rotta::AutomaticLabels::RejectionArchive.new(@message).spoken_text
@@ -150,7 +151,7 @@ class Rotta::AutomaticLabels::Processor
 
   def apply_caio_attention
     return if @account.rotta_automatic_label_logs.exists?(event_key: "#{@message.id}:caio_attention")
-    if caio_label_present?
+    if person.pending?
       # Already with Caio for another reason: wanting to close is news.
       Rotta::AutomaticLabels::ClosingNotice.schedule(@message, Rotta::AutomaticLabels::ClosingNotice.category_of(@message))
       return note_waiting
@@ -181,7 +182,7 @@ class Rotta::AutomaticLabels::Processor
 
       attributes = (@conversation.additional_attributes || {}).deep_dup
       attributes['rotta_caio_attention'] = outcome.to_attributes(@message)
-      @conversation.update!(additional_attributes: attributes)
+      person.renew!(attributes['rotta_caio_attention'])
       record('caio_attention', 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_anotado'))
       true
     end
@@ -196,7 +197,12 @@ class Rotta::AutomaticLabels::Processor
     Rotta::AutomaticLabels::ClosingNotice.schedule(@message, outcome.category)
     @conversation.with_lock do
       @conversation.reload
-      next record(key, 'no_op', nil, 'reason' => 'already_applied') if caio_label_present?
+      next record(key, 'no_op', nil, 'reason' => 'already_applied') if person.pending?
+      # Still in Caio Atenção, but the team had settled the reason before.
+      if caio_label_present?
+        person.renew!(outcome.to_attributes(@message))
+        next record(key, 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_novo'))
+      end
 
       caio_title = account_label_title(CAIO_LABEL) || raise("Etiqueta #{CAIO_LABEL} não foi encontrada nesta conta.")
       kept = @conversation.label_list.to_a.reject { |label| ARCHIVED_LABELS.include?(canonical(label)) }
@@ -229,9 +235,15 @@ class Rotta::AutomaticLabels::Processor
     Rotta::CaioAudioReviewJob.set(wait: AUDIO_REVIEW_DELAY).perform_later(pending.message_id)
   end
 
+  # The client waits for a person and somebody wrote: Rotta::PersonNeeded reads
+  # it once WhatsApp tells who wrote (the team and the assistant share a user).
+  def schedule_person_answer
+    Rotta::PersonAnswerJob.set(wait: Rotta::PersonNeeded::CHECK_DELAY).perform_later(@conversation.id) if person.pending?
+  end
+
   def schedule_closed_voice
     return unless canonical_labels.intersect?(Rotta::AutomaticLabels::CaioDecision::CLOSED_STAGES)
-    return if caio_label_present? || !Rotta::AutomaticLabels::RejectionArchive.audio?(@message)
+    return if person.pending? || !Rotta::AutomaticLabels::RejectionArchive.audio?(@message)
 
     Rotta::ClosedVoiceReviewJob.set(wait: CLOSED_VOICE_DELAY).perform_later(@message.id)
   end
@@ -268,6 +280,10 @@ class Rotta::AutomaticLabels::Processor
     logs = @account.rotta_automatic_label_logs.where(conversation: @conversation, automation_key: 'caio_unanswered')
     logs.where('created_at > ?', @message.created_at)
         .any? { |log| log.metadata.to_h['reason'] == Rotta::AutomaticLabels::CaioDecision::READ_WITHOUT_NEED }
+  end
+
+  def person
+    @person ||= Rotta::PersonNeeded.new(@conversation)
   end
 
   def caio_label_present?

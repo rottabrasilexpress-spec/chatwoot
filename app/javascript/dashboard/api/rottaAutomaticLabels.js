@@ -13,6 +13,10 @@ class RottaAutomaticLabelsAPI extends ApiClient {
   updateSettings(data) {
     return axios.patch(this.url, data);
   }
+
+  personNeeded(data) {
+    return axios.post(`${this.url}/person_needed`, data);
+  }
 }
 
 export default new RottaAutomaticLabelsAPI();

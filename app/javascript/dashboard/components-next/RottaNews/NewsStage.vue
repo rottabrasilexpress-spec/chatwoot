@@ -7,6 +7,8 @@ import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
 import FutureMoveCard from '../RottaFuture/FutureMoveCard.vue';
 import DriverOffer from '../RottaDriverOffer/DriverOffer.vue';
 import DriverOfferButton from '../RottaDriverOffer/DriverOfferButton.vue';
+import PersonBar from '../RottaPerson/PersonBar.vue';
+import PersonChip from '../RottaPerson/PersonChip.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
 import '../RottaCalendar/calendar.css';
@@ -36,9 +38,13 @@ const progress = computed(() =>
 const move = sample.contact.custom_attributes.rotta_move_profile;
 const driverValue = ref('3.500,00');
 const helpersValue = ref('');
-const title = computed(() =>
-  props.scene === 'driver' ? 'Frete para o motorista' : 'Perfil do cliente'
-);
+const isPerson = computed(() => props.scene.startsWith('person'));
+const title = computed(() => {
+  if (isPerson.value) return 'Conversas';
+  return props.scene === 'driver'
+    ? 'Frete para o motorista'
+    : 'Perfil do cliente';
+});
 // A single card gets a window of its own size.
 const isFull = computed(() => ['profile', 'driver'].includes(props.scene));
 const isWindow = computed(() => props.place.kind === 'window');
@@ -111,6 +117,24 @@ defineExpose({ body });
         :today="sample.today"
         open
       />
+      <div v-else-if="isPerson" class="ns__chat">
+        <div class="ns__card">
+          <span class="ns__avatar">CE</span>
+          <div>
+            <strong>{{ sample.inNeed.name }}</strong>
+            <p>{{ sample.inNeed.last }}</p>
+            <PersonChip :conversation="sample.inNeed.chat" />
+          </div>
+        </div>
+        <PersonBar
+          :key="scene"
+          :conversation="
+            scene === 'person' ? sample.inNeed.chat : sample.inNeed.answered
+          "
+          :name="sample.inNeed.name"
+        />
+        <div class="ns__field">Digite uma mensagem</div>
+      </div>
       <CrewNotice
         v-else-if="scene === 'crew'"
         :rows="sample.crew"
@@ -242,6 +266,51 @@ defineExpose({ body });
   color: var(--f-accent);
   background: var(--f-accent-soft);
   border-radius: 999px;
+}
+
+.ns__chat {
+  padding: 0 0.75rem;
+}
+
+.ns__card {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-bottom: 1.5rem;
+  background: var(--f-card);
+  border-radius: 0.875rem;
+}
+
+.ns__card .ns__avatar {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.ns__card strong {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.ns__card p {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
+}
+
+.ns__chat :deep(.person-bar) {
+  margin: 0;
+}
+
+.ns__field {
+  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--f-ink-3);
+  background: var(--f-card);
+  border-radius: 1.25rem;
 }
 
 @container (min-width: 700px) {

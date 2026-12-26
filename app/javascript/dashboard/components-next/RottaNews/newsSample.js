@@ -192,3 +192,23 @@ export const profileDemo = {
     ],
   },
 };
+
+// "Precisa de uma pessoa": who waits, and the same client when the chat asks.
+const need = {
+  category: 'duvida_comercial',
+  excerpt: 'O seguro já está incluso nesse valor?',
+  message_id: 1,
+  applied_at: iso(-0.05),
+};
+const chatOf = info => ({
+  id: 1,
+  labels: ['caio-atencao'],
+  messages: [],
+  additional_attributes: { rotta_caio_attention: info },
+});
+export const inNeed = {
+  name: 'Carla Exemplo',
+  last: need.excerpt,
+  chat: chatOf(need),
+  answered: chatOf({ ...need, asked: 2 }),
+};

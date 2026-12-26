@@ -10,6 +10,20 @@ class Api::V1::Accounts::RottaAutomaticLabelsController < Api::V1::Accounts::Bas
     render json: payload
   end
 
+  # The buttons of "Precisa de uma pessoa" in the conversation.
+  def person_needed
+    conversation = Current.account.conversations.find_by!(display_id: params[:conversation_id])
+    authorize conversation, :show?
+    person = Rotta::PersonNeeded.new(conversation)
+    done = case params[:decision]
+           when 'resolved' then person.resolve!(current_user)
+           when 'not_yet' then person.not_yet!(params[:message_id])
+           end
+    return render json: { error: 'Este cliente já saiu do aviso.' }, status: :unprocessable_entity unless done
+
+    render json: { info: person.info }
+  end
+
   private
 
   def ensure_agent

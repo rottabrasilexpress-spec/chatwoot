@@ -18,6 +18,7 @@ import {
   sameAmount,
 } from 'dashboard/helper/rottaQuoteHistory';
 import { quotePdfOf } from 'dashboard/helper/rottaQuotePdf';
+import { messageOnScreen } from 'dashboard/helper/rottaMessageJump';
 
 // Every quote sent to the client, the newest first, with what changed from one
 // to the next. The amount that counts (the signed contract, else the one in the
@@ -134,18 +135,6 @@ const fill = price => {
 const choose = (entry, price) => {
   if (!inProfile.value.value) fill(price);
   else asking.value = { code: entry.code, price };
-};
-
-// A long conversation brings its old messages little by little.
-const messageOnScreen = async messageId => {
-  const find = () => document.getElementById(`message${messageId}`);
-  for (let tries = 0; !find() && tries < 24; tries += 1) {
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise(resolve => {
-      setTimeout(resolve, 250);
-    });
-  }
-  return Boolean(find());
 };
 
 const openPdf = entry => {
