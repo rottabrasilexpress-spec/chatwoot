@@ -64,7 +64,7 @@ class Rotta::Calendar::Moves
     @cards ||= {}
     @cards[first] ||= begin
       found = conversations(first - QUIET)
-      plans = RottaMovePlan.load(found)
+      plans = RottaMovePlan.load(found, recent: true)
       found.filter_map { |conversation| card(conversation, plans[conversation.id]) }
     end
   end

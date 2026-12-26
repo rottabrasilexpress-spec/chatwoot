@@ -81,20 +81,25 @@ class Conversations::UnreadCounts::Counter
     counts_for_grouped_keys(visible_inbox_ids.index_with { |inbox_id| inbox_keys_for_mode(inbox_id) })
   end
 
+  # EXISTS stops at the first message found, by the index on (conversation_id,
+  # account_id, message_type, created_at). Joining the messages read every one
+  # of every archived conversation at each request.
   def archived_unread_count
     relation = account.conversations
                       .resolved
-                      .left_joins(:messages)
                       .where(<<~SQL.squish, incoming_type: Message.message_types[:incoming], account_id: account.id)
                         conversations.additional_attributes->>'rotta_archived_pending_at' IS NOT NULL
                         OR (
                           conversations.additional_attributes->>'rotta_archived_at' IS NOT NULL
-                          AND messages.message_type = :incoming_type
-                          AND messages.account_id = :account_id
-                          AND messages.created_at > (conversations.additional_attributes->>'rotta_archived_at')::timestamptz
+                          AND EXISTS (
+                            SELECT 1 FROM messages
+                            WHERE messages.conversation_id = conversations.id
+                              AND messages.account_id = :account_id
+                              AND messages.message_type = :incoming_type
+                              AND messages.created_at > (conversations.additional_attributes->>'rotta_archived_at')::timestamptz
+                          )
                         )
                       SQL
-                      .distinct
 
     Conversations::PermissionFilterService.new(relation, user, account).perform.count
   end

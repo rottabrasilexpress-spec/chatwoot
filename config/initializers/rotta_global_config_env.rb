@@ -22,3 +22,21 @@ Rails.application.config.to_prepare do
     end
   end)
 end
+
+# GlobalConfig opened and parsed installation_config.yml (580 lines) at every
+# read, only to learn which settings are booleans, and the page of the chat
+# reads some fifteen settings one by one. The file comes with the image and does
+# not change while the server runs: once is enough.
+Rails.application.config.to_prepare do
+  GlobalConfig.singleton_class.prepend(Module.new do
+    private
+
+    def typecast_config(config)
+      @rotta_boolean_settings ||= ConfigLoader.new.general_configs.uniq { |item| item['name'] }
+                                              .filter_map { |item| item['name'] if item['type'] == 'boolean' }.freeze
+      config.each do |config_key, config_value|
+        config[config_key] = ActiveRecord::Type::Boolean.new.cast(config_value) if @rotta_boolean_settings.include?(config_key)
+      end
+    end
+  end)
+end

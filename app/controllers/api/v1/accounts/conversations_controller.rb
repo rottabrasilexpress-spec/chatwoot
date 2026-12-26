@@ -13,6 +13,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     result = conversation_finder.perform
     @conversations = result[:conversations].preload(:rotta_pickup)
     @conversations_count = result[:count]
+    Rotta::ConversationCards.prepare(@conversations)
   end
 
   def meta
@@ -29,6 +30,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
     # sender/latest message) instead of serializing the whole message history.
     if params[:contact_search] == 'true'
       @conversations = @conversations.preload(:rotta_pickup)
+      Rotta::ConversationCards.prepare(@conversations)
       render :index
     end
   end
@@ -128,6 +130,7 @@ class Api::V1::Accounts::ConversationsController < Api::V1::Accounts::BaseContro
       @conversations = RottaPickup.order_conversations(closed, descending: params[:sort_by] == 'pickup_desc')
     end
     @conversations_count = result[:count]
+    Rotta::ConversationCards.prepare(@conversations)
   rescue CustomExceptions::CustomFilter::InvalidAttribute,
          CustomExceptions::CustomFilter::InvalidOperator,
          CustomExceptions::CustomFilter::InvalidQueryOperator,

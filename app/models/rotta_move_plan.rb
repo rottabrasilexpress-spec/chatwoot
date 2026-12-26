@@ -20,6 +20,7 @@ class RottaMovePlan
         return new(row) if row
 
         keeper.insert([blank_row(conversation.id)])
+        Rotta::Calendar::RecentRows.forget!
         new(keeper.rows([conversation.id]).fetch(conversation.id))
       rescue Rotta::Calendar::Store::Conflict
         retry if (attempts += 1) < SAVE_ATTEMPTS
@@ -34,16 +35,20 @@ class RottaMovePlan
 
     # { conversation_id => plan }. When Supabase does not answer, what it said
     # last: the calendar goes on showing the helpers already hired.
-    def load(conversations)
+    # recent: what it answered in the last minutes will do (lists and notices).
+    def load(conversations, recent: false)
       ids = conversations.map(&:id)
       return {} if ids.empty?
 
-      rows = keeper.rows(ids)
-      Rotta::Calendar::LastKnown.save(rows)
+      rows = recent ? Rotta::Calendar::RecentRows.fetch(ids) { |missing| ask(missing) } : ask(ids)
       rows.transform_values { |row| new(row) }
     rescue Unavailable => e
       Rails.logger.warn("[Rotta::Calendar] #{e.message}")
       Rotta::Calendar::LastKnown.rows(ids).transform_values { |row| new(row) }
+    end
+
+    def ask(ids)
+      keeper.rows(ids).tap { |rows| Rotta::Calendar::LastKnown.save(rows) }
     end
 
     def blank_row(conversation_id)
@@ -98,7 +103,10 @@ class RottaMovePlan
     begin
       take(self.class.keeper.rows([conversation_id])[conversation_id] || raise(Unavailable, 'O registro do Calendário não foi encontrado.'))
       fields = yield(self)
-      take(self.class.keeper.update(conversation_id, version, fields)) if fields
+      if fields
+        take(self.class.keeper.update(conversation_id, version, fields))
+        Rotta::Calendar::RecentRows.forget!
+      end
     rescue Rotta::Calendar::Store::Conflict
       retry if (attempts += 1) < SAVE_ATTEMPTS
       raise

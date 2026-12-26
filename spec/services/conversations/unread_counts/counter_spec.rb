@@ -150,6 +150,19 @@ RSpec.describe Conversations::UnreadCounts::Counter do
     expect(result[:archived_count]).to eq(1)
   end
 
+  it 'counts an archived conversation once, and only for messages received after it was archived' do
+    archived = lambda do
+      create(:conversation, account: account, inbox: visible_inbox, status: :resolved,
+                            additional_attributes: { 'rotta_archived_at' => 5.minutes.ago.iso8601 })
+    end
+    twice, before, answered = Array.new(3) { archived.call }
+    2.times { create(:message, account: account, inbox: visible_inbox, conversation: twice, message_type: :incoming, created_at: 1.minute.ago) }
+    create(:message, account: account, inbox: visible_inbox, conversation: before, message_type: :incoming, created_at: 10.minutes.ago)
+    create(:message, account: account, inbox: visible_inbox, conversation: answered, message_type: :outgoing, created_at: 1.minute.ago)
+
+    expect(described_class.new(account: account, user: agent).perform[:archived_count]).to eq(1)
+  end
+
   it 'recovers the pending count from an incoming message created after the conversation was archived' do
     archived_at = 5.minutes.ago
     archived = create(

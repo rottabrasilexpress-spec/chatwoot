@@ -159,7 +159,7 @@ class Api::V1::Accounts::RottaPickupsController < Api::V1::Accounts::BaseControl
 
   # What the calendar already has as "Coletado" or "Entregue" needs no reminder.
   def still_to_happen(due)
-    plans = RottaMovePlan.load(due.map { |pickup, _, _| pickup.conversation }.uniq)
+    plans = RottaMovePlan.load(due.map { |pickup, _, _| pickup.conversation }.uniq, recent: true)
     due.reject { |pickup, kind, scheduled_on| plans[pickup.conversation_id]&.done?(kind, scheduled_on) }
   end
 

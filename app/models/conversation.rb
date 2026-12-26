@@ -88,6 +88,8 @@ class Conversation < ApplicationRecord
   validate :require_rotta_pickup_for_closed_label, if: :will_save_change_to_label_list?
 
   attr_accessor :rotta_pickup_confirmed
+  # Only in the lists: what Rotta::ConversationCards read for the whole page.
+  attr_accessor :rotta_card
 
   def require_rotta_pickup_for_closed_label
     previous, proposed = changes_to_save['label_list'] || changes_to_save[:label_list]
@@ -249,6 +251,8 @@ class Conversation < ApplicationRecord
   # Preserve the card's existing cap without loading message text/media just
   # to count rows. Each message/event serializer also uses this count.
   def unread_incoming_message_count
+    return rotta_card.unread_count if rotta_card
+
     unread_messages.where(account_id: account_id).incoming.reorder(nil).limit(10).count
   end
 

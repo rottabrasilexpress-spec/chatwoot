@@ -27,8 +27,13 @@ json.meta do
 end
 
 json.id conversation.display_id
-latest_message = conversation.messages.where(account_id: conversation.account_id)
-                             .non_activity_messages.includes(attachments: { file_attachment: :blob }).first
+# In the lists the whole page was read at once (Rotta::ConversationCards).
+latest_message = if conversation.rotta_card
+                   conversation.rotta_card.latest_message
+                 else
+                   conversation.messages.where(account_id: conversation.account_id)
+                               .non_activity_messages.includes(attachments: { file_attachment: :blob }).first
+                 end
 # Shared across the cards of one list render: the same agents and contacts
 # send most latest messages, so their payloads are built once per request.
 @rotta_sender_payloads ||= {}
