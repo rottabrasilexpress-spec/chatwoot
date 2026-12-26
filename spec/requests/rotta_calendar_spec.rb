@@ -52,6 +52,24 @@ RSpec.describe 'Rotta calendar' do
     expect(call(:get, "#{base}/alerts")).to include('waiting' => 1)
   end
 
+  it 'asks once for each client, and keeps the whole client quiet until the morning' do
+    contact.update!(custom_attributes: { 'rotta_move_profile' => profile.merge('disassembly_items' => 'Guarda-roupa') })
+    rows = call(:get, "#{base}/alerts")['rows']
+    expect(rows.pluck('role')).to include('helper', 'fitter')
+    call(:post, "#{base}/alerts/later", items: [rows.first.slice('id', 'days')])
+    alerts = call(:get, "#{base}/alerts")
+    expect(alerts['rows']).to be_empty
+    expect(alerts['waiting']).to be_positive
+  end
+
+  it 'asks again in the next morning, or after lunch on the day of the move' do
+    morning = Time.find_zone(RottaPickup::TIME_ZONE).local(2026, 12, 28, 9, 30)
+    alerts = Rotta::Calendar::HelperAlerts
+    expect(alerts.asks_again_at(today: false, now: morning)).to eq(morning.change(day: 29, hour: 8))
+    expect(alerts.asks_again_at(today: true, now: morning)).to eq(morning.change(hour: 14))
+    expect(alerts.asks_again_at(today: true, now: morning.change(hour: 15))).to eq(morning.change(day: 29, hour: 8))
+  end
+
   it 'asks for who takes the furniture apart too, by the name of each piece' do
     services = { 'disassembly_items' => 'Guarda-roupa; Cama box', 'assembly_items' => 'NÃO (por conta do cliente)' }
     contact.update!(custom_attributes: { 'rotta_move_profile' => profile.merge(services) })

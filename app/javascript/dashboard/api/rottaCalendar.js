@@ -26,7 +26,7 @@ class RottaCalendarAPI extends ApiClient {
     return coalescedGet(`${this.url}/alerts`);
   }
 
-  // "Ainda não": quiet for this person until the next reminder.
+  // "Ainda não": the whole client is quiet for this person until the morning.
   later(items) {
     return axios.post(`${this.url}/alerts/later`, {
       items: items.map(({ id, place, role, days }) => ({

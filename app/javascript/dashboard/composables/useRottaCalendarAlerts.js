@@ -22,13 +22,21 @@ const screens = new Set();
 let timer;
 let soon;
 let account = null;
+// An answer given while the list was on its way makes that list old.
+let answers = 0;
 
 const refresh = async () => {
   if (document.hidden || !account) return;
   const asked = account;
+  const before = answers;
   try {
     const { data } = await api.alerts();
     if (asked !== account) return;
+    if (before !== answers) {
+      // eslint-disable-next-line no-use-before-define
+      refreshSoon();
+      return;
+    }
     alerts.value = {
       ...EMPTY,
       ...data,
@@ -137,6 +145,7 @@ export const useRottaCalendarAlerts = accountId => {
     refresh,
     hire: async (row, hired = true) => {
       const { data } = await api.crew(row.id, row, hired);
+      answers += 1;
       if (hired) hold('rows', row);
       else restore('rows', row);
       return data.move;
@@ -158,12 +167,14 @@ export const useRottaCalendarAlerts = accountId => {
     forgetMove: row => drop('finish', row),
     later: async rows => {
       await api.later(rows);
+      answers += 1;
       rows.forEach(row => drop('rows', row));
     },
-    // "Ainda não" and "Lembrar depois": quiet for this person for some hours.
+    // "Lembrar depois": quiet for this person for some hours.
     quiet: async (list, row) => {
       const kind = list === 'finish' ? 'finish' : row.doc;
       await api.quiet([{ id: row.id, kind, level: row.level }]);
+      answers += 1;
       drop(list, row);
     },
   };

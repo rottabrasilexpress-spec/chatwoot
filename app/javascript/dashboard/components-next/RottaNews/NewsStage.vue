@@ -1,5 +1,6 @@
 <script setup>
 import { computed, defineAsyncComponent, ref } from 'vue';
+import CrewNotice from '../RottaCalendar/CrewNotice.vue';
 import FinishNotice from '../RottaCalendar/FinishNotice.vue';
 import SignatureNotice from '../RottaCalendar/SignatureNotice.vue';
 import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
@@ -105,6 +106,14 @@ defineExpose({ body });
       <FinishNotice
         v-else-if="scene === 'finish'"
         :rows="[sample.finished]"
+        :done="{}"
+        :busy="{}"
+        :today="sample.today"
+        open
+      />
+      <CrewNotice
+        v-else-if="scene === 'crew'"
+        :rows="sample.crew"
         :done="{}"
         :busy="{}"
         :today="sample.today"

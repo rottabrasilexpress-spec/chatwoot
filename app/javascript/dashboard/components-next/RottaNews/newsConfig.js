@@ -31,6 +31,7 @@ export const RELEASES = [
   '2026-12-26b-tutorial',
   '2026-12-26c-motorista',
   '2026-12-26d-fechamento',
+  '2026-12-26e-equipe',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

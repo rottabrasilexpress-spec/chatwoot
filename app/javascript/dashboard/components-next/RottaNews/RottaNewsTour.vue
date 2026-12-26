@@ -51,7 +51,7 @@ const STILL_MS = 260;
 const POINTER = { wait: 900, go: 650, press: 170, key: 75, rest: 900 };
 // Long enough to read, so nobody just clicks through.
 const READ_MS = { least: 1500, letter: 9, most: 3500 };
-const CORNER_SCENES = ['finish', 'sign', 'sent', 'expired'];
+const CORNER_SCENES = ['finish', 'sign', 'sent', 'expired', 'crew'];
 
 const route = useRoute();
 const router = useRouter();

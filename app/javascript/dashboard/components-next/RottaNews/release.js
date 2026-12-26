@@ -850,6 +850,29 @@ const VISUAL_TOUR = [
   },
 ];
 
+const CREW_NOTICE = [
+  {
+    demo: { scene: 'crew', focus: '.cal-crew' },
+    icon: 'i-lucide-users',
+    title: 'Ajudantes: uma pergunta por cliente',
+    body: 'O aviso agora mostra junto tudo o que falta contratar na coleta e na entrega. Antes eram até 4 perguntas para a mesma mudança.',
+    after: 'Contratou só uma parte? Clique em Contratei na linha dela.',
+  },
+  {
+    demo: { scene: 'crew', focus: '[data-act="all"]' },
+    icon: 'i-lucide-circle-check',
+    title: 'Contratou todo mundo?',
+    body: 'Um clique em Já contratei tudo responde por todas as linhas daquele cliente. Dá para desfazer por alguns segundos.',
+  },
+  {
+    demo: { scene: 'crew', focus: '[data-act="later"]' },
+    icon: 'i-lucide-clock-3',
+    title: 'O Ainda não dura mais',
+    body: 'O cliente inteiro some do aviso e só volta na manhã seguinte, junto com os outros. No dia da mudança, quem clica de manhã é lembrado mais uma vez, às 14h.',
+    after:
+      'O número ao lado de Calendário continua mostrando quanto falta contratar.',
+  },
+];
 const CLOSING_NOTICE = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -883,6 +906,7 @@ const RELEASE_STEPS = {
   '2026-12-26b-tutorial': VISUAL_TOUR,
   '2026-12-26c-motorista': DRIVER_WINDOW,
   '2026-12-26d-fechamento': CLOSING_NOTICE,
+  '2026-12-26e-equipe': CREW_NOTICE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -4,9 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import CalendarAppIcon from 'dashboard/components-next/sidebar/CalendarAppIcon.vue';
+import CrewNotice from './CrewNotice.vue';
 import FinishNotice from './FinishNotice.vue';
-import NoticeCard from './NoticeCard.vue';
 import SignatureNotice from './SignatureNotice.vue';
 import MessageAPI from 'dashboard/api/inbox/message';
 import api from 'dashboard/api/rottaCalendar';
@@ -27,11 +26,9 @@ import {
 } from 'dashboard/composables/useRottaDateNotices';
 import {
   KINDS,
-  crewText,
   dateRange,
   evidence,
   plural,
-  relativeDay,
 } from 'dashboard/helper/rottaCalendar';
 import { draftInConversation } from 'dashboard/helper/conversationDraft';
 import { openHubDoc } from 'dashboard/helper/hubDocWindow';
@@ -74,13 +71,6 @@ const busy = reactive({});
 const done = reactive({});
 const timers = {};
 const keyOf = crewKey;
-const open = computed(() => rows.value.filter(row => !done[keyOf(row)]));
-const title = computed(() => {
-  const clients = new Set(open.value.map(({ id }) => id)).size;
-  return clients
-    ? `${plural(clients, 'mudança próxima', 'mudanças próximas')} sem equipe confirmada`
-    : 'Tudo certo com a equipe';
-});
 // The calendar already shows this list beside the days.
 const asks = computed(
   () => rows.value.length > 0 && route.name !== 'rotta_calendar'
@@ -133,22 +123,39 @@ const run = async (key, task) => {
     delete busy[key];
   }
 };
-const confirm = async row => {
+const confirmOne = async row => {
   const key = keyOf(row);
-  if (!(await run(key, () => hire(row)))) return;
+  if (!(await run(key, () => hire(row)))) return false;
   done[key] = true;
   timers[key] = window.setTimeout(() => {
     forget(row);
     delete done[key];
   }, DONE_MS);
+  return true;
+};
+// One after the other: they are all kept in the same record of the client.
+const confirm = async list => {
+  const key = `crew-${list[0].id}`;
+  if (busy[key]) return;
+  busy[key] = true;
+  try {
+    await list.reduce(
+      async (before, row) => (await before) && confirmOne(row),
+      Promise.resolve(true)
+    );
+  } finally {
+    delete busy[key];
+  }
 };
 const takeBack = async row => {
   const key = keyOf(row);
   window.clearTimeout(timers[key]);
   if (await run(key, () => hire(row, false))) delete done[key];
 };
-const notYet = list =>
-  run(list.length > 1 ? 'all' : keyOf(list[0]), () => later(list));
+const notYet = list => {
+  const clients = new Set(list.map(({ id }) => id)).size;
+  return run(clients > 1 ? 'all' : `crew-${list[0].id}`, () => later(list));
+};
 
 const finishRow = async row => {
   const key = `finish-${row.id}`;
@@ -255,12 +262,6 @@ const openDocument = row =>
     docKey: row.doc,
     closed: true,
   });
-
-const needText = row => {
-  const text = crewText(row);
-  const what = `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-  return row.city ? `${what} em ${row.city}` : what;
-};
 
 const goTo = id =>
   router.push({
@@ -390,96 +391,20 @@ const before = change => {
       @later="signLater"
     />
 
-    <NoticeCard
+    <CrewNotice
       v-if="asks && shows('crew')"
       key="helpers"
-      title="A equipe já foi contratada?"
-      :subtitle="title"
-      label="Equipe para contratar"
+      :rows="rows"
+      :done="done"
+      :busy="busy"
+      :today="today"
       :open="current === 'crew'"
       @toggle="toggle('crew')"
-    >
-      <template #icon><CalendarAppIcon /></template>
-      <ul class="cal-notice__list">
-        <li
-          v-for="row in rows"
-          :key="keyOf(row)"
-          :class="[`is-${row.kind}`, { 'is-done': done[keyOf(row)] }]"
-        >
-          <button
-            type="button"
-            class="cal-notice__who"
-            :aria-label="`Ver ${row.name} no calendário`"
-            @click="goTo(row.id)"
-          >
-            <span class="cal-notice__photo">
-              <Avatar
-                :name="row.name"
-                :src="row.photo || ''"
-                :size="36"
-                rounded-full
-              />
-              <span class="cal-tile">
-                <Icon :icon="KINDS[row.kind].icon" />
-              </span>
-            </span>
-            <span>
-              <b>{{ row.name }}</b>
-              <span class="cal-notice__what">
-                {{ KINDS[row.kind].name }} {{ relativeDay(row.day, today) }}
-              </span>
-              <span>
-                {{ needText(row) }}
-              </span>
-            </span>
-          </button>
-          <div v-if="done[keyOf(row)]" class="cal-notice__done">
-            <span><Icon icon="i-lucide-circle-check" /> Contratado</span>
-            <button
-              type="button"
-              class="fin-btn is-plain"
-              :disabled="busy[keyOf(row)]"
-              @click="takeBack(row)"
-            >
-              Desfazer
-            </button>
-          </div>
-          <div v-else class="cal-notice__buttons">
-            <button
-              type="button"
-              class="fin-btn"
-              :disabled="busy[keyOf(row)]"
-              title="Pergunto de novo mais tarde"
-              @click="notYet([row])"
-            >
-              Ainda não
-            </button>
-            <button
-              type="button"
-              class="fin-btn is-good"
-              :disabled="busy[keyOf(row)]"
-              @click="confirm(row)"
-            >
-              {{ busy[keyOf(row)] ? 'Salvando…' : 'Já contratei' }}
-            </button>
-          </div>
-        </li>
-      </ul>
-      <footer class="cal-notice__foot">
-        <button
-          v-if="open.length > 1"
-          type="button"
-          class="fin-btn is-plain"
-          :disabled="busy.all"
-          @click="notYet(open)"
-        >
-          Lembrar todos depois
-        </button>
-        <button type="button" class="fin-btn is-plain" @click="goTo()">
-          Abrir o calendário
-        </button>
-      </footer>
-    </NoticeCard>
+      @hire="confirm"
+      @undo="takeBack"
+      @later="notYet"
+      @see="goTo"
+    />
 
     <button
       v-if="isPiled"

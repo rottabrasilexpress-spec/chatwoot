@@ -50,6 +50,24 @@ export const finished = {
     inventory: 'signed',
   },
 };
+const dayOf = days =>
+  new Date(Date.parse(today) + days * 86400000).toISOString().slice(0, 10);
+const crewPart = (place, role, days, extra) => ({
+  id: 4,
+  name: 'Davi Exemplo',
+  place,
+  role,
+  kind: place === 'origin' ? 'pickup' : 'delivery',
+  day: dayOf(days),
+  days,
+  city: place === 'origin' ? 'Santos - SP' : 'Curitiba - PR',
+  ...extra,
+});
+export const crew = [
+  crewPart('origin', 'helper', 2, { count: 2 }),
+  crewPart('origin', 'fitter', 2, { items: ['Guarda-roupa', 'Cama box'] }),
+  crewPart('destination', 'helper', 5, { count: 2 }),
+];
 export const checks = {
   [signKey(expired)]: { deadline_at: iso(3), people: [] },
 };

@@ -131,6 +131,12 @@ export const RELEASE_INFO = {
     title: 'WhatsApp avisa quem quer fechar',
     text: 'O Caio recebe no celular dele só os clientes que querem fechar.',
   },
+  '2026-12-26e-equipe': {
+    kind: 'better',
+    icon: 'i-lucide-users',
+    title: 'Aviso de ajudantes mais calmo',
+    text: 'Uma pergunta por cliente, e o lembrete só volta na manhã seguinte.',
+  },
 };
 
 const DAY = 86400000;
