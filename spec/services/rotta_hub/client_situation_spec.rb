@@ -37,6 +37,18 @@ RSpec.describe RottaHub::ClientSituation do
     expect(text).to include('Contrato: assinado por todos em 20/12/2026', 'Inventário: já assinado pelo motorista; falta o cliente')
   end
 
+  it 'forgets the unsigned contract of a freight that was made again and signed' do
+    trail(contract: { 'state' => 'signed', 'done_at' => '2026-12-20T12:00:00Z' })
+    hub = contact.custom_attributes['rotta_hub']
+    old = { 'id' => 'f0', 'code' => 'RB-0', 'created_at' => '2026-12-10T10:00:00Z', 'docs' => { 'contract' => { 'state' => 'expired' } } }
+    contact.update!(custom_attributes: { 'rotta_hub' => hub.merge('freights' => [old, *hub['freights']]) })
+
+    text = described_class.new(conversation.reload).text
+
+    expect(text).to include('Contrato: assinado por todos')
+    expect(text).not_to include('expirou', 'RB-0')
+  end
+
   it 'has nothing to say about a client without documents' do
     expect(described_class.new(conversation).text).to eq('')
   end

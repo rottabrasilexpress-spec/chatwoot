@@ -43,10 +43,16 @@ module RottaHub
 
     private
 
+    # A freight made twice leaves an old contract without signature behind: once
+    # one is signed, the unsigned ones created before it say nothing.
     def freights
-      trail = TrailStore.value_for(@contact).to_h
-      Array(trail['freights']).reject { |freight| freight['status'].to_s.match?(/cancel/i) }
-                              .sort_by { |freight| freight['created_at'].to_s }.last(MAX_FREIGHTS).reverse
+      @freights ||= begin
+        list = Array(TrailStore.value_for(@contact).to_h['freights'])
+               .reject { |freight| freight['status'].to_s.match?(/cancel/i) }.sort_by { |freight| freight['created_at'].to_s }
+        signed = list.rindex { |freight| freight.dig('docs', 'contract', 'state') == 'signed' }
+        list = list.select.with_index { |freight, i| i >= signed || freight.dig('docs', 'contract', 'state') == 'signed' } if signed
+        list.last(MAX_FREIGHTS).reverse
+      end
     end
 
     def freight_lines(freight)
@@ -98,7 +104,7 @@ module RottaHub
     def note_lines
       notes = @conversation.messages.where(message_type: :activity).where('messages.created_at > ?', NOTES_WINDOW.ago)
                            .where('content LIKE ?', "#{NOTE_PREFIX}%").reorder(created_at: :desc, id: :desc).limit(MAX_NOTES).to_a.reverse
-      notes.map { |note| "Recado de #{day(note.created_at, time: true)}: #{note.content.delete_prefix(NOTE_PREFIX).squish.truncate(160)}" }
+      notes.map { |note| "Recado de #{day(note.created_at, time: true)}: #{note.content.delete_prefix(NOTE_PREFIX).squish.sub(/ · frete \h+\z/, '').truncate(160)}" }
     end
 
     def deadline(doc)
