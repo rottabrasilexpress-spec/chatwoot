@@ -249,12 +249,12 @@ onBeforeUnmount(() => {
           <Icon v-if="step.icon" :icon="step.icon" />
           {{ total > 1 ? `Passo ${index + 1} de ${total}` : 'O que mudou' }}
           <button
-            v-if="canLeave && !isLast"
+            v-if="replay && !isLast"
             type="button"
             class="news__leave"
             @click="finish"
           >
-            {{ replay ? 'Fechar' : 'Marcar como já vi' }}
+            Fechar
           </button>
         </p>
         <div aria-live="polite">
@@ -271,6 +271,16 @@ onBeforeUnmount(() => {
             {{ step.fallback }}
           </p>
         </div>
+        <!-- Only Kelvin: everybody else goes through the steps. -->
+        <button
+          v-if="canLeave && !replay"
+          type="button"
+          class="fin-btn news__skip"
+          @click="finish"
+        >
+          <Icon icon="i-lucide-check-check" />
+          Dispensar, não mostrar mais
+        </button>
         <footer>
           <progress
             :class="{ invisible: total === 1 }"
@@ -478,6 +488,16 @@ onBeforeUnmount(() => {
   color: var(--f-ink);
   background: var(--f-field);
   border-radius: 0.75rem;
+}
+
+.news__card .news__skip {
+  width: 100%;
+  min-height: 2.25rem;
+  margin-top: 1rem;
+}
+
+.news__card .news__skip + footer {
+  margin-top: 0.75rem;
 }
 
 .news__card footer {

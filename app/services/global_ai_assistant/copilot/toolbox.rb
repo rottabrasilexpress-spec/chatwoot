@@ -156,9 +156,10 @@ module GlobalAiAssistant
 
       def cubage
         data = RottaHub::QuoteCubage.new(@snapshot.contact).call
-        return 'A calculadora não tem orçamento deste cliente.' unless data && data['found']
+        check = RottaHub::CubageCheck.saved_for(@snapshot.contact)&.slice('m3', 'vehicle', 'at')
+        return 'A calculadora não tem orçamento deste cliente.' unless (data && data['found']) || check
 
-        JSON.generate(data).first(9000)
+        JSON.generate(data.to_h.merge('recalculada_pela_equipe' => check).compact).first(9000)
       end
 
       def volume(args)

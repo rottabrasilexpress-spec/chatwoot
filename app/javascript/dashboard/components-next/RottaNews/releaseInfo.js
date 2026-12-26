@@ -101,6 +101,12 @@ export const RELEASE_INFO = {
     title: 'A Isabela atende dentro de Arquivados',
     text: 'O cliente só sai de Arquivados quando volta a tratar da mudança dele.',
   },
+  '2026-12-25d-motorista': {
+    kind: 'new',
+    icon: 'i-lucide-truck',
+    title: 'Resumo do frete para o motorista',
+    text: 'O texto fica pronto no perfil do cliente. E a cubagem ganhou o botão Recalcular.',
+  },
 };
 
 const DAY = 86400000;

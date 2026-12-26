@@ -732,6 +732,48 @@ const ARCHIVED_CLIENTS = [
   },
 ];
 
+const DRIVER_OFFER = [
+  {
+    icon: 'i-lucide-truck',
+    title: 'O frete pronto para mandar ao motorista',
+    body: 'No perfil do cliente apareceu o cartão “Resumo do frete para o motorista”. Ele monta sozinho a mensagem com a rota, a data da coleta, o valor, a cubagem e a lista de itens.',
+    after:
+      'Clique em “Copiar texto” e cole na conversa com o motorista. O nome do cliente e o valor que ele paga nunca aparecem no texto.',
+  },
+  {
+    icon: 'i-lucide-hand-coins',
+    title: 'Você escolhe quanto pagar',
+    body: 'No alto do cartão ficam o valor cobrado do cliente, os serviços contratados e quanto sobra para a Rotta. Digite o valor do motorista e o texto muda na hora.',
+    after:
+      'Para o valor continuar guardado no perfil, clique em “Salvar perfil”.',
+  },
+  {
+    icon: 'i-lucide-toggle-right',
+    title: 'Os botões mudam o texto',
+    list: [
+      [
+        'i-lucide-map-pin',
+        'Mostrar os endereços: vão sempre sem o número da casa',
+      ],
+      [
+        'i-lucide-users',
+        'Oferecer a parte dos ajudantes: só aparece quando a mudança tem ajudantes. O motorista pode ajudar ou contratar alguém',
+      ],
+      [
+        'i-lucide-truck',
+        'Só o transporte: avisa que ele não precisa carregar nem descarregar',
+      ],
+    ],
+  },
+  {
+    icon: 'i-lucide-refresh-cw',
+    title: 'Ficou na dúvida com a cubagem?',
+    body: 'Clique em “Recalcular”, embaixo da cubagem do perfil. A IA mede cada item da lista de novo, até os que não estão na tabela de medidas.',
+    after:
+      'Vale sempre o maior número, para o caminhão nunca sair pequeno. O preço do cliente não muda.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -748,6 +790,7 @@ const RELEASE_STEPS = {
   '2026-12-25a-avisos': FEWER_MISSES,
   '2026-12-25b-grupo': DRIVER_GROUP,
   '2026-12-25c-arquivados': ARCHIVED_CLIENTS,
+  '2026-12-25d-motorista': DRIVER_OFFER,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

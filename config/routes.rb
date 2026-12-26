@@ -108,6 +108,7 @@ Rails.application.routes.draw do
           get 'rotta_hub/route_insights', to: 'rotta_hub#route_insights'
           get 'rotta_hub/antt_status', to: 'rotta_hub#antt_status'
           get 'rotta_hub/contacts/:contact_id/quote_cubage', to: 'rotta_hub#quote_cubage'
+          post 'rotta_hub/contacts/:contact_id/recalculate_cubage', to: 'rotta_hub#recalculate_cubage'
           get 'rotta_hub/contacts/:contact_id/quote_history', to: 'rotta_hub#quote_history'
           post 'rotta_hub/divergence_check', to: 'rotta_hub#divergence_check'
           post 'rotta_hub/divergence_override', to: 'rotta_hub#divergence_override'

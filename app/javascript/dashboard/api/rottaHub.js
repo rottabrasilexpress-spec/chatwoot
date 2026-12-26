@@ -131,6 +131,13 @@ class RottaHubAPI extends ApiClient {
     return axios.get(`${this.url}/contacts/${contactId}/quote_cubage`);
   }
 
+  // Measures the item list again; starts a job (see paymentJob).
+  recalculateCubage(contactId, items) {
+    return axios.post(`${this.url}/contacts/${contactId}/recalculate_cubage`, {
+      items,
+    });
+  }
+
   // Every quote sent to the contact ({ quotes, pending }), newest first.
   quoteHistory(contactId) {
     return axios.get(`${this.url}/contacts/${contactId}/quote_history`);

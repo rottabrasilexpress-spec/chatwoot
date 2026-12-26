@@ -24,6 +24,7 @@ export const RELEASES = [
   '2026-12-25a-avisos',
   '2026-12-25b-grupo',
   '2026-12-25c-arquivados',
+  '2026-12-25d-motorista',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

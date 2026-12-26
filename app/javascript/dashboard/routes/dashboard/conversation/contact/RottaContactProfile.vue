@@ -11,6 +11,10 @@ import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
 import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
+import DriverOfferCard from 'dashboard/components-next/RottaDriverOffer/DriverOfferCard.vue';
+import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
+import { parseMoney } from 'dashboard/helper/driverGroup';
+import { cubageView } from 'dashboard/helper/rottaCubage';
 import { bestAddress } from 'dashboard/helper/rottaRouteMap';
 import MessageApi from 'dashboard/api/inbox/message';
 import {
@@ -325,15 +329,6 @@ const fold = text =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
-const parseMoney = value => {
-  const digits = String(value || '').replace(/[^\d,.-]/g, '');
-  if (!digits) return null;
-  const normalised = digits.includes(',')
-    ? digits.replace(/\./g, '').replace(',', '.')
-    : digits;
-  const number = Number.parseFloat(normalised);
-  return Number.isFinite(number) && number > 0 ? number : null;
-};
 const formatMoney = value =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
     value
@@ -351,14 +346,19 @@ const margin = computed(() => {
 // Cubagem e veiculo do ultimo orcamento da calculadora.
 const quote = ref(null);
 const quoteState = ref('idle');
+// "Recalcular": the list measured again, apart from the calculator.
+const cubageCheck = ref(null);
+const isMeasuring = ref(false);
 const loadQuote = async () => {
   const id = props.contact?.id;
   if (!id) return;
   quoteState.value = 'loading';
+  cubageCheck.value = null;
   try {
     const { data } = await RottaHubAPI.quoteCubage(id);
     if (props.contact?.id !== id) return;
     quote.value = data?.found ? data : null;
+    cubageCheck.value = data?.check || null;
     quoteState.value = 'ready';
   } catch (error) {
     if (props.contact?.id === id) quoteState.value = 'error';
@@ -378,11 +378,69 @@ const quoteDate = computed(() => {
         month: '2-digit',
       }).format(date);
 });
-const itemCubage = computed(() =>
-  (quote.value?.item_cubage || [])
-    .filter(row => row && row.name)
-    .sort((a, b) => Number(b.m3) - Number(a.m3))
+const cubage = computed(() =>
+  cubageView({
+    quote: quote.value,
+    check: cubageCheck.value,
+    items: form.items,
+  })
 );
+const itemCubage = computed(() =>
+  [...(cubage.value?.rows || [])].sort((a, b) => Number(b.m3) - Number(a.m3))
+);
+const rowNote = row => {
+  if (row.source === 'raised')
+    return `medida ajustada, a tabela dava ${formatM3(row.table_m3)}`;
+  if (row.source === 'ai') return 'medida da IA';
+  return row.estimated || row.doubt ? 'estimado' : '';
+};
+// Where the number on the tile comes from, in one line.
+const cubageNote = computed(() => {
+  if (isMeasuring.value) return 'Medindo item por item…';
+  const { fromCheck, calculated, measured, outdated } = cubage.value || {};
+  if (fromCheck)
+    return calculated
+      ? `Recalculada. Na calculadora era ${formatM3(calculated)}`
+      : 'Recalculada pela lista de itens';
+  if (measured)
+    return measured === calculated
+      ? 'Conferida: deu o mesmo valor'
+      : `Conferida: a lista dá ${formatM3(measured)}. Fica o maior`;
+  return outdated ? 'A lista mudou depois da conferência' : '';
+});
+const recalculateCubage = async () => {
+  const id = props.contact?.id;
+  if (!id || isMeasuring.value) return;
+  if (!textOf('items')) {
+    useAlert('Preencha a lista de itens antes de recalcular a cubagem.');
+    return;
+  }
+  const before = cubage.value?.m3 || 0;
+  isMeasuring.value = true;
+  try {
+    const result = await runPaymentJob(
+      () => RottaHubAPI.recalculateCubage(id, textOf('items')),
+      () => props.contact?.id === id
+    );
+    if (!result) return;
+    cubageCheck.value = result;
+    if (!before) useAlert(`Cubagem calculada: ${formatM3(result.m3)}.`);
+    else
+      useAlert(
+        result.m3 > before
+          ? `A cubagem subiu de ${formatM3(before)} para ${formatM3(result.m3)}. O preço não muda sozinho.`
+          : `Cubagem conferida. Continua ${formatM3(before)}.`
+      );
+  } catch (error) {
+    useAlert(
+      error.response?.data?.error ||
+        (error.isJob && error.message) ||
+        'Não foi possível recalcular a cubagem agora. Tente de novo.'
+    );
+  } finally {
+    isMeasuring.value = false;
+  }
+};
 
 // Montagem e desmontagem: Sim / Nao, um movel por linha, fotos do chat por movel.
 const NOT_NEEDED = 'Não precisa';
@@ -652,11 +710,11 @@ const noteGroups = computed(() => {
             <span class="i-lucide-box size-3.5" aria-hidden="true" />
             Cubagem
           </span>
-          <template v-if="quote && quote.cubage">
-            <strong class="rp-tile__cube">{{ formatM3(quote.cubage) }}</strong>
+          <template v-if="cubage">
+            <strong class="rp-tile__cube">{{ formatM3(cubage.m3) }}</strong>
             <small class="rp-tile__foot">
-              {{ quote.vehicle || 'Veículo a definir' }}
-              <span v-if="quoteDate">
+              {{ cubage.vehicle || 'Veículo a definir' }}
+              <span v-if="quoteDate && !cubage.fromCheck">
                 · {{ quote.code }} de {{ quoteDate }}
               </span>
             </small>
@@ -673,6 +731,30 @@ const noteGroups = computed(() => {
               }}
             </small>
           </template>
+          <small
+            v-if="cubageNote"
+            class="rp-tile__foot rp-tile__note"
+            role="status"
+          >
+            {{ cubageNote }}
+          </small>
+          <button
+            type="button"
+            class="rp-tile__again"
+            title="Mede de novo cada item da lista. O preço não muda."
+            :disabled="isMeasuring"
+            :aria-busy="isMeasuring"
+            @click="recalculateCubage"
+          >
+            <span
+              class="i-lucide-refresh-cw size-3.5"
+              :class="{
+                'animate-spin motion-reduce:animate-none': isMeasuring,
+              }"
+              aria-hidden="true"
+            />
+            {{ isMeasuring ? 'Recalculando…' : 'Recalcular' }}
+          </button>
         </div>
       </div>
 
@@ -694,6 +776,16 @@ const noteGroups = computed(() => {
         :contact="contact"
         :conversation-id="conversationId"
         :schedule="paymentSchedule"
+      />
+
+      <!-- O frete para oferecer ao motorista: valor, opções e texto pronto -->
+      <DriverOfferCard
+        :key="contact?.id"
+        v-model:driver-value="form.driver_value"
+        :profile="form"
+        :signed-total="signedTotal"
+        :schedule="paymentSchedule"
+        :cubage="cubage?.m3"
       />
 
       <!-- Rota: cidade, endereço completo e mapa na mesma linha -->
@@ -784,8 +876,8 @@ const noteGroups = computed(() => {
       <section class="rp-card" aria-labelledby="rp-items-title">
         <header class="rp-card__head">
           <h4 id="rp-items-title">Lista de itens</h4>
-          <span v-if="quote && quote.cubage" class="rp-chip">
-            {{ formatM3(quote.cubage) }} no total
+          <span v-if="cubage" class="rp-chip">
+            {{ formatM3(cubage.m3) }} no total
           </span>
         </header>
         <label class="rotta-contact-profile__field">
@@ -806,7 +898,7 @@ const noteGroups = computed(() => {
               <span class="rp-cube__qty">{{ row.quantity }}×</span>
               <span class="rp-cube__name">
                 {{ row.name }}
-                <em v-if="row.estimated">estimado</em>
+                <em v-if="rowNote(row)">{{ rowNote(row) }}</em>
               </span>
               <span class="rp-cube__m3">{{ formatM3(row.m3) }}</span>
             </li>
@@ -1662,6 +1754,49 @@ const noteGroups = computed(() => {
   white-space: nowrap;
 }
 
+.rp-tile__note {
+  @apply text-n-slate-11;
+  white-space: normal;
+}
+
+.rp-tile__again {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 1.75rem;
+  margin-top: 0.25rem;
+  padding: 0 0.7rem;
+  color: var(--rotta-accent-ink, #994f2b);
+  background: rgb(var(--rotta-accent-rgb, 176 98 58) / 0.12);
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+
+.rp-tile__again:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.rp-tile__again:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.rp-tile__again:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .rp-tile__again {
+    min-height: 2.75rem;
+  }
+}
+
 .rp-tile--freight .rp-tile__foot {
   color: var(--rotta-accent-ink, #8a5a42);
 }
@@ -2345,6 +2480,11 @@ const noteGroups = computed(() => {
 }
 :global(.dark .rp-note.is-gray) {
   --tone: 170 170 178;
+}
+
+:global(.dark .rotta-contact-profile .rp-tile__again) {
+  color: #eeb698;
+  background: rgb(230 160 120 / 0.16);
 }
 
 :global(.dark .rp-tile--freight .rp-tile__label),
