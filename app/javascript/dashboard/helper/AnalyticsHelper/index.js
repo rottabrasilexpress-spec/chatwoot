@@ -1,5 +1,3 @@
-import * as amplitude from '@amplitude/analytics-browser';
-
 /**
  * AnalyticsHelper class to initialize and track user analytics
  * @class AnalyticsHelper
@@ -14,6 +12,8 @@ export class AnalyticsHelper {
     this.analyticsToken = analyticsToken;
     this.analytics = null;
     this.user = {};
+    this.isLoading = false;
+    this.waiting = [];
   }
 
   /**
@@ -26,10 +26,29 @@ export class AnalyticsHelper {
       return;
     }
 
-    amplitude.init(this.analyticsToken, {
-      defaultTracking: false,
-    });
-    this.analytics = amplitude;
+    // Large, and only installations with a token use it. What happens while it
+    // loads waits in order.
+    this.isLoading = true;
+    try {
+      const amplitude = await import('@amplitude/analytics-browser');
+      amplitude.init(this.analyticsToken, {
+        defaultTracking: false,
+      });
+      this.analytics = amplitude;
+      this.waiting.forEach(call => call());
+    } finally {
+      this.isLoading = false;
+      this.waiting = [];
+    }
+  }
+
+  /**
+   * Keep a call for when the library arrives
+   * @function
+   * @param {Function} call - what to run then
+   */
+  waitForLibrary(call) {
+    if (this.isLoading) this.waiting.push(call);
   }
 
   /**
@@ -38,14 +57,16 @@ export class AnalyticsHelper {
    * @param {Object} user - User object
    */
   identify(user) {
-    if (!this.analytics || !user) {
+    if (!user) return;
+    if (!this.analytics) {
+      this.waitForLibrary(() => this.identify(user));
       return;
     }
 
     this.user = user;
     this.analytics.setUserId(`user-${this.user.id.toString()}`);
 
-    const identifyEvent = new amplitude.Identify();
+    const identifyEvent = new this.analytics.Identify();
     identifyEvent.set('email', this.user.email);
     identifyEvent.set('name', this.user.name);
     identifyEvent.set('avatar', this.user.avatar_url);
@@ -60,7 +81,7 @@ export class AnalyticsHelper {
 
       this.analytics.setGroup('company', groupId);
 
-      const groupIdentify = new amplitude.Identify();
+      const groupIdentify = new this.analytics.Identify();
       groupIdentify.set('name', currentAccount.name);
       this.analytics.groupIdentify('company', groupId, groupIdentify);
     }
@@ -74,6 +95,7 @@ export class AnalyticsHelper {
    */
   track(eventName, properties = {}) {
     if (!this.analytics) {
+      this.waitForLibrary(() => this.track(eventName, properties));
       return;
     }
     this.analytics.track(eventName, properties);
@@ -87,6 +109,7 @@ export class AnalyticsHelper {
    */
   page(pageName, properties = {}) {
     if (!this.analytics) {
+      this.waitForLibrary(() => this.page(pageName, properties));
       return;
     }
 

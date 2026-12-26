@@ -1,6 +1,7 @@
 import { frontendURL } from '../../../../helper/URLHelper';
 import { ROLES } from 'dashboard/constants/permissions.js';
-import SettingsWrapper from '../SettingsWrapper.vue';
+
+const SettingsWrapper = () => import('../SettingsWrapper.vue');
 
 const GlobalAiAssistant = () => import('./GlobalAiAssistant.vue');
 

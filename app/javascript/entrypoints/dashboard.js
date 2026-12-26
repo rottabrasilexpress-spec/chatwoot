@@ -3,20 +3,20 @@ import { createI18n } from 'vue-i18n';
 
 import axios from 'axios';
 // Global Components
-import hljsVuePlugin from '@highlightjs/vue-plugin';
-
-import { plugin, defaultConfig } from '@formkit/vue';
 import WootWizard from 'components/ui/Wizard.vue';
 import FloatingVue from 'floating-vue';
-import WootUiKit from 'dashboard/components';
+import WootUiKit, { uiKitLoaders } from 'dashboard/components';
 import App from 'dashboard/App.vue';
 import { prepareDashboardI18n } from 'dashboard/i18n/localeLoader';
 import createAxios from 'dashboard/helper/APIHelper';
 
-import commonHelpers, { isJSONValid } from 'dashboard/helper/commons';
+import commonHelpers from 'dashboard/helper/commons';
+import { lazyScreens, preloadWhenIdle } from 'dashboard/helper/idlePreload';
+import { reloadStaleTab } from 'dashboard/helper/staleTabReload';
 import { sync } from 'vuex-router-sync';
 import { createPinia } from 'pinia';
 import router, { initalizeRouter } from 'dashboard/routes';
+import { loadConversationView } from 'dashboard/routes/dashboard/conversation/conversation.routes';
 import store from 'dashboard/store';
 import constants from 'dashboard/constants/globals';
 import * as Sentry from '@sentry/vue';
@@ -34,6 +34,10 @@ import { installMobileTapGuard } from 'shared/helpers/mobileTapGuard';
 
 import 'floating-vue/dist/style.css';
 import '@chatwoot/viz/style.css';
+
+// The first screen, in parallel with the person's profile. The router asks for
+// the same file later and reports a failure then.
+loadConversationView().catch(() => {});
 
 const i18n = createI18n({
   legacy: false, // https://github.com/intlify/vue-i18n/issues/1902
@@ -79,14 +83,6 @@ if (window.errorLoggingConfig) {
 
 app.use(VueDOMPurifyHTML, domPurifyConfig);
 app.use(WootUiKit);
-app.use(
-  plugin,
-  defaultConfig({
-    rules: {
-      JSON: ({ value }) => isJSONValid(value),
-    },
-  })
-);
 app.use(FloatingVue, {
   instantMove: true,
   arrowOverflow: false,
@@ -101,7 +97,6 @@ app.use(FloatingVue, {
     },
   },
 });
-app.use(hljsVuePlugin);
 
 app.component('woot-wizard', WootWizard);
 app.component('fluent-icon', FluentIcon);
@@ -122,11 +117,22 @@ window.axios = createAxios(axios);
 initializeChatwootEvents();
 initializeAnalyticsEvents();
 initalizeRouter();
+reloadStaleTab(router);
 
-window.onload = async () => {
-  await prepareDashboardI18n(
-    i18n,
-    window.chatwootConfig?.selectedLocale || 'en'
-  );
-  app.mount('#app');
-};
+// This file is a module, so the page is already parsed here: there is no need to
+// wait for every image and icon (window.onload) before showing the chat.
+prepareDashboardI18n(i18n, window.chatwootConfig?.selectedLocale || 'en').then(
+  () => {
+    app.mount('#app');
+    // Most used first. The client's profile comes with the conversation screen.
+    preloadWhenIdle([
+      () => import('dashboard/routes/dashboard/calendar/CalendarPage.vue'),
+      () =>
+        import(
+          'dashboard/components-next/NewConversation/components/ComposeNewConversationForm.vue'
+        ),
+      ...uiKitLoaders,
+      ...lazyScreens(router),
+    ]);
+  }
+);

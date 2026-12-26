@@ -1,5 +1,12 @@
 <script setup>
-import { reactive, ref, computed, onMounted, watch } from 'vue';
+import {
+  reactive,
+  ref,
+  computed,
+  onMounted,
+  watch,
+  defineAsyncComponent,
+} from 'vue';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -21,7 +28,6 @@ import {
 import { frontendURL, conversationUrl } from 'dashboard/helper/URLHelper';
 
 import Popover from 'dashboard/components-next/popover/Popover.vue';
-import ComposeNewConversationForm from 'dashboard/components-next/NewConversation/components/ComposeNewConversationForm.vue';
 
 const props = defineProps({
   contactId: {
@@ -35,6 +41,14 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['close']);
+
+// The form brings the whole text editor with it: it comes apart from the menu.
+const ComposeNewConversationForm = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/components-next/NewConversation/components/ComposeNewConversationForm.vue'
+    )
+);
 
 const searchContacts = createContactSearcher();
 const store = useStore();

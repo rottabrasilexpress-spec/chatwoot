@@ -1,7 +1,11 @@
 /* eslint arrow-body-style: 0 */
 import { frontendURL } from '../../../helper/URLHelper';
 import store from '../../../store';
-import ConversationView from './ConversationView.vue';
+
+// Apart from the shell, so the page paints before the editor and the messages
+// are read. entrypoints/dashboard.js asks for it right away.
+export const loadConversationView = () => import('./ConversationView.vue');
+const ConversationView = loadConversationView;
 
 const CONVERSATION_PERMISSIONS = [
   'administrator',

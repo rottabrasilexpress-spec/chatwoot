@@ -1,0 +1,2 @@
+import{M as o}from"./vue-dompurify-html-Br1uH6zb.js";const u=()=>{const g=(e,t,s,r)=>new o(e,t,s,r).formattedMessage,a=(e,t)=>new o(e,t).plainText;return{formatMessage:g,getPlainText:a,truncateMessage:(e="")=>e.length<100?e:`${e.slice(0,97)}...`,highlightContent:(e="",t="",s="")=>{const r=a(e),n=t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");return r.replace(new RegExp(`(${n})`,"ig"),`<span class="${s}">$1</span>`)}}};export{u};
+//# sourceMappingURL=useMessageFormatter-Cspk22ZI.js.map

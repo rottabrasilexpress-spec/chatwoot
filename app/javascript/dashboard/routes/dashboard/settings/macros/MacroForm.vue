@@ -118,7 +118,7 @@ export default {
 <template>
   <div class="flex flex-col w-full h-auto lg:flex-row lg:h-full">
     <div
-      class="flex-1 w-full h-full max-h-full ltr:pl-12 ltr:pr-6 rtl:pl-6 rtl:pr-12 py-4 overflow-y-auto lg:w-auto macro-gradient-radial dark:macro-dark-gradient-radial macro-gradient-radial-size"
+      class="flex-1 w-full h-full max-h-full ltr:pl-12 ltr:pr-6 rtl:pl-6 rtl:pr-12 py-4 overflow-y-auto lg:w-auto macro-gradient-radial"
     >
       <div :inert="readOnly" :class="{ 'opacity-75': readOnly }">
         <MacroNodes
@@ -146,19 +146,14 @@ export default {
 </template>
 
 <style scoped>
-@tailwind components;
+/* Plain CSS on purpose: "@tailwind components" here copied every icon of the
+   app into this one screen. */
+.macro-gradient-radial {
+  background-image: radial-gradient(#ebf0f5 1.2px, transparent 0);
+  background-size: 1rem 1rem;
+}
 
-@layer components {
-  .macro-gradient-radial {
-    background-image: radial-gradient(#ebf0f5 1.2px, transparent 0);
-  }
-
-  .macro-dark-gradient-radial {
-    background-image: radial-gradient(#293f51 1.2px, transparent 0);
-  }
-
-  .macro-gradient-radial-size {
-    background-size: 1rem 1rem;
-  }
+.dark .macro-gradient-radial {
+  background-image: radial-gradient(#293f51 1.2px, transparent 0);
 }
 </style>

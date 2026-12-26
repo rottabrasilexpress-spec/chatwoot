@@ -1,9 +1,11 @@
 <!-- eslint-disable vue/v-slot-style -->
 <script>
+import { getCurrentInstance } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';
 import { useIntegrationHook } from 'dashboard/composables/useIntegrationHook';
-import { FormKit } from '@formkit/vue';
+import { FormKit, plugin, defaultConfig } from '@formkit/vue';
+import { isJSONValid } from 'dashboard/helper/commons';
 import { useBranding } from 'shared/composables/useBranding';
 
 import NextButton from 'dashboard/components-next/button/Button.vue';
@@ -21,6 +23,16 @@ export default {
   },
   emits: ['close'],
   setup(props) {
+    // Only this form uses FormKit, so it is set up here and not when the chat
+    // opens. The app ignores a plugin it already has.
+    getCurrentInstance().appContext.app.use(
+      plugin,
+      defaultConfig({
+        rules: {
+          JSON: ({ value }) => isJSONValid(value),
+        },
+      })
+    );
     const { integration, isHookTypeInbox } = useIntegrationHook(
       props.integrationId
     );

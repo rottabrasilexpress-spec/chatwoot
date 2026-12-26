@@ -1,4 +1,3 @@
-import { Device } from '@twilio/voice-sdk';
 import VoiceAPI from './voiceAPIClient';
 
 const createCallDisconnectedEvent = () => new CustomEvent('call:disconnected');
@@ -15,7 +14,11 @@ class TwilioVoiceClient extends EventTarget {
   async initializeDevice(inboxId) {
     this.destroyDevice();
 
-    const response = await VoiceAPI.getToken(inboxId);
+    // The library is large and only calls need it.
+    const [{ Device }, response] = await Promise.all([
+      import('@twilio/voice-sdk'),
+      VoiceAPI.getToken(inboxId),
+    ]);
     const { token, account_id } = response || {};
     if (!token) throw new Error('Invalid token');
 

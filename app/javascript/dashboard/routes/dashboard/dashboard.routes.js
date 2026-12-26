@@ -10,16 +10,17 @@ import helpcenterRoutes from './helpcenter/helpcenter.routes';
 import campaignsRoutes from './campaigns/campaigns.routes';
 import { routes as captainRoutes } from './captain/captain.routes';
 import AppContainer from './Dashboard.vue';
-import Suspended from './suspended/Index.vue';
-import NoAccounts from './noAccounts/Index.vue';
-import OnboardingAccountDetails from './onboarding/Index.vue';
-import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
 import calculator from './settings/calculator/calculator.routes';
 import globalAi from './settings/globalAi/globalAi.routes';
 import quotePdf from './quotePdf/quotePdf.routes';
 import routeMap from './routeMap/routeMap.routes';
 import gmail from './gmail/gmail.routes';
 import calendar from './calendar/calendar.routes';
+
+const Suspended = () => import('./suspended/Index.vue');
+const NoAccounts = () => import('./noAccounts/Index.vue');
+const OnboardingAccountDetails = () => import('./onboarding/Index.vue');
+const OnboardingInboxSetup = () => import('./onboarding/InboxSetup.vue');
 
 export default {
   routes: [

@@ -1,0 +1,2 @@
+const a=async t=>{try{const r=typeof t=="object"&&t!==null?JSON.stringify(t,null,2):String(t??"");await navigator.clipboard.writeText(r)}catch(r){throw new Error(`Unable to copy text to clipboard: ${r.message}`)}},l=(t,r=6)=>{if(!(t!=null&&t.clipboardData))return null;const o=t.clipboardData.getData("text").replace(/\D/g,"").slice(0,r);return o.length===r?o:null};export{a as c,l as h};
+//# sourceMappingURL=clipboard-Pnm3Zc3J.js.map

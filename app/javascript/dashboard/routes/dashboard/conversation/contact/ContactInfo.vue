@@ -1,4 +1,5 @@
 <script>
+import 'flag-icons/css/flag-icons.min.css';
 import { toRef } from 'vue';
 import { mapGetters } from 'vuex';
 import { useAlert } from 'dashboard/composables';

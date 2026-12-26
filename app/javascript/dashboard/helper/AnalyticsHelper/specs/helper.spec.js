@@ -30,6 +30,24 @@ describe('AnalyticsHelper', () => {
       expect(analyticsHelper.analytics).not.toBe(null);
     });
 
+    it('keeps what happens while the library loads, in order', async () => {
+      const loading = analyticsHelper.init();
+      analyticsHelper.page('home');
+      analyticsHelper.track('Test Event');
+      await loading;
+      expect(
+        analyticsHelper.analytics.track.mock.calls.map(([name]) => name)
+      ).toEqual(['$pageview', 'Test Event']);
+    });
+
+    it('keeps nothing when there is no token', async () => {
+      analyticsHelper = new AnalyticsHelper();
+      const loading = analyticsHelper.init();
+      analyticsHelper.track('Test Event');
+      await loading;
+      expect(analyticsHelper.waiting).toEqual([]);
+    });
+
     it('should not initialize amplitude if token is not provided', async () => {
       analyticsHelper = new AnalyticsHelper();
       await analyticsHelper.init();
@@ -41,6 +59,7 @@ describe('AnalyticsHelper', () => {
     beforeEach(() => {
       analyticsHelper.analytics = {
         setUserId: vi.fn(),
+        Identify: vi.fn(() => ({ set: vi.fn() })),
         identify: vi.fn(),
         setGroup: vi.fn(),
         groupIdentify: vi.fn(),

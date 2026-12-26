@@ -1100,3 +1100,30 @@ describe('ReplyBox', () => {
     });
   });
 });
+
+describe('ReplyBox draft when leaving the conversation', () => {
+  const box = extra => ({
+    message: 'ainda digitando',
+    draftConversationId: '42',
+    draftReplyMode: 'REPLY',
+    conversationIdByRoute: undefined,
+    saveDraft: vi.fn(),
+    ...extra,
+  });
+  const { saveDraftBeforeLeaving, saveCurrentDraft } = ReplyBox.methods;
+
+  it('keeps what was typed for the conversation it belongs to', () => {
+    const context = box();
+    saveDraftBeforeLeaving.call(context);
+    expect(context.saveDraft).toHaveBeenCalledWith('42', 'REPLY');
+  });
+
+  it('saves nothing without a conversation or a text', () => {
+    const late = box();
+    saveCurrentDraft.call(late);
+    const empty = box({ message: '' });
+    saveDraftBeforeLeaving.call(empty);
+    expect(late.saveDraft).not.toHaveBeenCalled();
+    expect(empty.saveDraft).not.toHaveBeenCalled();
+  });
+});

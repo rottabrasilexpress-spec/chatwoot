@@ -143,6 +143,12 @@ export const RELEASE_INFO = {
     title: 'Precisa de uma pessoa',
     text: 'O chat mostra quem está em Caio Atenção e ainda não teve resposta.',
   },
+  '2026-12-26g-rapidez': {
+    kind: 'better',
+    icon: 'i-lucide-gauge',
+    title: 'Chat mais rápido',
+    text: 'Abre mais depressa, troca de tela com menos espera e guarda o que você digitava.',
+  },
 };
 
 const DAY = 86400000;

@@ -650,7 +650,7 @@ export default {
     this.setCCAndToEmailsFromLastChat();
     this.doAutoSaveDraft = debounce(
       () => {
-        this.saveDraft(this.conversationIdByRoute, this.effectiveReplyMode);
+        this.saveCurrentDraft();
       },
       500,
       true
@@ -673,6 +673,9 @@ export default {
       this.insertConversationAiBriefDraft
     );
     emitter.on(CMD_AI_ASSIST, this.executeCopilotAction);
+  },
+  beforeUnmount() {
+    this.saveDraftBeforeLeaving();
   },
   unmounted() {
     document.removeEventListener('paste', this.onPaste);
@@ -770,6 +773,18 @@ export default {
           message: draftToSave,
         });
       }
+    },
+    // Leaving for another screen (Calendar, Gmail) takes the conversation out of
+    // the address before this box is gone: by then only the box still knows
+    // whose text it is, and the last words typed were lost.
+    saveCurrentDraft() {
+      if (!this.conversationIdByRoute) return;
+      this.saveDraft(this.conversationIdByRoute, this.effectiveReplyMode);
+    },
+    saveDraftBeforeLeaving() {
+      if (this.conversationIdByRoute || !this.draftConversationId) return;
+      if (!this.message) return;
+      this.saveDraft(this.draftConversationId, this.draftReplyMode);
     },
     setToDraft(conversationId, replyType) {
       this.saveDraft(conversationId, replyType);
@@ -1417,7 +1432,7 @@ export default {
     },
     onBlur() {
       this.isFocused = false;
-      this.saveDraft(this.conversationIdByRoute, this.effectiveReplyMode);
+      this.saveCurrentDraft();
     },
     onFocus() {
       this.isFocused = true;

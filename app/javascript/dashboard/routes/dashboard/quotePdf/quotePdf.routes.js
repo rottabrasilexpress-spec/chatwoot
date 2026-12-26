@@ -1,6 +1,7 @@
 import { frontendURL } from '../../../helper/URLHelper';
 import { ROLES } from 'dashboard/constants/permissions.js';
-import SettingsWrapper from '../settings/SettingsWrapper.vue';
+
+const SettingsWrapper = () => import('../settings/SettingsWrapper.vue');
 
 const QuotePdf = () => import('./QuotePdf.vue');
 

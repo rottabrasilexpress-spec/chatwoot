@@ -918,6 +918,17 @@ const CLOSING_NOTICE = [
       'Os outros motivos, como dúvida ou desconto, continuam aparecendo aqui em Caio Atenção.',
   },
 ];
+const FASTER_CHAT = [
+  {
+    target: inMenu('a[href$="/calendario"]'),
+    fallback: 'No celular, abra o menu e toque em qualquer tela.',
+    icon: 'i-lucide-gauge',
+    title: 'O chat ficou mais rápido',
+    body: 'Ele abre mais depressa e as telas do menu, como o Calendário, trocam com menos espera. Nada mudou de lugar.',
+    after:
+      'Se você trocar de tela no meio de uma mensagem, o que já digitou continua salvo na conversa.',
+  },
+];
 
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
@@ -942,6 +953,7 @@ const RELEASE_STEPS = {
   '2026-12-26d-fechamento': CLOSING_NOTICE,
   '2026-12-26e-equipe': CREW_NOTICE,
   '2026-12-26f-pessoa': PERSON_NOTICE,
+  '2026-12-26g-rapidez': FASTER_CHAT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

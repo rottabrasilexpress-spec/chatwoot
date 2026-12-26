@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import 'highlight.js/styles/default.css';
 import 'highlight.js/lib/common';
+import hljsVuePlugin from '@highlightjs/vue-plugin';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { useAlert } from 'dashboard/composables';
@@ -25,6 +26,8 @@ const props = defineProps({
     default: 'Chatwoot Codepen',
   },
 });
+
+const highlightjs = hljsVuePlugin.component;
 
 const { t } = useI18n();
 
