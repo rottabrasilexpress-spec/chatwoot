@@ -7,6 +7,7 @@ export const TYPED_NOW_KEY = 'rotta_profile_typed_now';
 export const PROFILE_LABELS = {
   budget_value: 'Valor do transporte',
   driver_value: 'Valor do motorista',
+  driver_value_helpers: 'Valor do motorista com ajudantes',
   origin: 'Cidade da coleta',
   origin_address: 'Endereço de coleta',
   destination: 'Cidade da entrega',

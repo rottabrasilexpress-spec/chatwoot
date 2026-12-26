@@ -1,0 +1,176 @@
+import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
+import { listKey } from 'dashboard/helper/rottaCubage';
+
+// The invented clients of the tour (NewsStage.vue). No real name, address or
+// value goes in here.
+const dayFrom = days => new Date(Date.now() + days * 86400000);
+const iso = days => dayFrom(days).toISOString();
+export const today = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+}).format(new Date());
+
+export const waiting = {
+  id: 1,
+  name: 'Ana Exemplo',
+  doc: 'contract',
+  level: 'waiting',
+  over: false,
+  can_remind: true,
+  sent_at: iso(-1),
+  deadline_at: iso(3),
+};
+export const expired = {
+  id: 2,
+  name: 'Bruno Exemplo',
+  doc: 'inventory',
+  level: 'expired',
+  over: false,
+  driver_signed: true,
+  can_remind: false,
+  sent_at: iso(-6),
+  deadline_at: iso(-3),
+};
+export const finished = {
+  id: 3,
+  name: 'Carla Exemplo',
+  origin: 'São Paulo - SP',
+  destination: 'Curitiba - PR',
+  proof: { quote: 'Já descarregamos tudo', said_by: 'equipe' },
+  signing: [],
+  finish: {
+    ready: true,
+    delivered: true,
+    delivery_on: today,
+    paid: true,
+    total: 4000,
+    remaining: 0,
+    parcels: 3,
+    paid_parcels: 3,
+    contract: 'signed',
+    inventory: 'signed',
+  },
+};
+export const checks = {
+  [signKey(expired)]: { deadline_at: iso(3), people: [] },
+};
+
+const items = [
+  { quantity: 1, name: 'Geladeira' },
+  { quantity: 1, name: 'Sofá' },
+  { quantity: 12, name: 'Caixas' },
+];
+export const quotes = [
+  {
+    code: 'B',
+    at: iso(-1),
+    value: 5980,
+    transport_only: 5380,
+    cubage: 19.8,
+    items,
+    services: [],
+    kind: 'material',
+    previous_code: 'A',
+    changes: ['➕ Incluiu: Máquina de lavar', '🔄 Caixas: 10 → 12'],
+    message_id: 2,
+    conversation_id: 1,
+  },
+  {
+    code: 'A',
+    at: iso(-5),
+    value: 5600,
+    transport_only: 5000,
+    cubage: 18.6,
+    items: items.slice(0, 2),
+    services: [],
+    changes: [],
+    message_id: 1,
+    conversation_id: 1,
+  },
+];
+
+const inMonths = iso(110).slice(0, 7);
+export const future = {
+  conversation_id: 1,
+  customer_name: 'Davi Exemplo',
+  date: `${inMonths}-01`,
+  precision: 'month',
+  said: 'só daqui uns meses, quando acabar a escola',
+  source: 'client',
+  status: 'active',
+  next_kind: 'touch',
+  next_at: new Date(
+    Date.parse(`${inMonths}-01T13:00:00Z`) - 45 * 86400000
+  ).toISOString(),
+  touch: 0,
+};
+
+// The move profile, with a list the "Recalcular" of the example measures bigger.
+const dayMonth = days => {
+  const [, month, day] = iso(days).slice(0, 10).split('-');
+  return `${day}/${month}`;
+};
+const list = [
+  '• [1] Geladeira duplex',
+  '• [1] Guarda-roupa casal 6 portas',
+  '• [1] Cama box queen',
+  '• [1] Sofá retrátil 3 lugares',
+  '• [1] Mesa de jantar 6 lugares',
+  '• [6] Cadeiras',
+  '• [1] Moto Honda CG 160',
+  '• [30] Caixas',
+].join('\n');
+export const contact = {
+  name: 'Marina Exemplo',
+  custom_attributes: {
+    rotta_move_profile: {
+      origin: 'Santos/SP',
+      destination: 'Curitiba/PR',
+      origin_address: 'Rua das Flores, 120, Centro, Santos/SP',
+      destination_address: 'Avenida do Exemplo, 450, apto 12, Curitiba/PR',
+      move_date: dayMonth(11),
+      collection_window: `coleta entre ${dayMonth(10)} e ${dayMonth(12)}`,
+      budget_value: 'R$ 6.200,00',
+      driver_value: '',
+      items: list,
+      helpers_origin: 2,
+      helpers_destination: 2,
+      disassembly_items: 'Não precisa',
+      assembly_items: 'Não precisa',
+      observations: '',
+    },
+  },
+};
+export const profileDemo = {
+  quote: {
+    found: true,
+    code: 'EXEMPLO',
+    updated_at: iso(-2),
+    cubage: 17.4,
+    priced_cubage: 17.4,
+    vehicle: 'VUC',
+    km: 480,
+    with_services: 6200,
+    transport_only: 5600,
+    item_cubage: [],
+  },
+  check: {
+    m3: 19.8,
+    vehicle: 'Caminhão 3/4',
+    list_key: listKey(list),
+    items: [
+      {
+        name: 'Guarda-roupa casal 6 portas',
+        quantity: 1,
+        m3: 2.67,
+        source: 'table',
+      },
+      {
+        name: 'Moto Honda CG 160',
+        quantity: 1,
+        m3: 2.03,
+        source: 'ai',
+        doubt: true,
+      },
+    ],
+  },
+};

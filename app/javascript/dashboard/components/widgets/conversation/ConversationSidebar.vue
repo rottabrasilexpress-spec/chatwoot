@@ -283,6 +283,8 @@ const onWindowKey = event => {
   if (event.key !== 'Escape' || !isWindow.value || event.defaultPrevented)
     return;
   if (minimized.value) return;
+  // A window opened over the profile, like the driver's, closes only itself.
+  if (event.target?.closest?.('.rw')) return;
   if (passthrough.value && !windowRef.value?.contains(document.activeElement))
     return;
   const above = document.querySelector(
@@ -484,6 +486,8 @@ provide('rottaShowConversation', () => {
           'dialog.ProseMirror-prompt-backdrop',
           '[data-popover-content]',
           '[data-popover-backdrop]',
+          '.rw',
+          '.rw-pill',
         ],
       },
     ]"

@@ -36,7 +36,7 @@ const props = defineProps({
   client: { type: String, default: '' },
   origin: { type: String, default: '' },
   destination: { type: String, default: '' },
-  // Invented quotes, for the notice that teaches this card (NewsDemo.vue).
+  // Invented quotes, for the notice that teaches this card (NewsStage.vue).
   sample: { type: Array, default: null },
 });
 

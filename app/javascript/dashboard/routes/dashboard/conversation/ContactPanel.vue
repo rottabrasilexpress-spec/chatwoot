@@ -16,6 +16,7 @@ import ConversationAction from './ConversationAction.vue';
 import ConversationParticipant from './ConversationParticipant.vue';
 import ContactInfo from './contact/ContactInfo.vue';
 import RottaContactProfile from './contact/RottaContactProfile.vue';
+import DriverOfferButton from 'dashboard/components-next/RottaDriverOffer/DriverOfferButton.vue';
 import HubTrailPanel from 'dashboard/components-next/RottaHub/HubTrailPanel.vue';
 import RottaFollowUpProfile from './contact/RottaFollowUpProfile.vue';
 import FutureMoveCard from 'dashboard/components-next/RottaFuture/FutureMoveCard.vue';
@@ -64,6 +65,7 @@ const {
 } = useUISettings();
 
 const dragging = ref(false);
+const driverOpen = ref(0);
 const conversationSidebarItems = ref([]);
 
 const shopifyIntegration = useFunctionGetter(
@@ -192,6 +194,7 @@ onMounted(() => {
             conversationAdditionalAttributes
           "
         />
+        <DriverOfferButton :contact="contact" @open="driverOpen = Date.now()" />
         <HubTrailPanel :contact="contact" :conversation-id="conversationId" />
       </div>
       <div class="rotta-contact-panel__details">
@@ -200,6 +203,7 @@ onMounted(() => {
           :labels="currentChat.labels || []"
         />
         <RottaContactProfile
+          v-model:driver-open="driverOpen"
           :contact="contact"
           :conversation-id="conversationId"
         />

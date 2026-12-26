@@ -11,7 +11,7 @@ import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
 import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
-import DriverOfferCard from 'dashboard/components-next/RottaDriverOffer/DriverOfferCard.vue';
+import DriverOfferWindow from 'dashboard/components-next/RottaDriverOffer/DriverOfferWindow.vue';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
 import { parseMoney } from 'dashboard/helper/driverGroup';
 import { cubageView, lowPriceAlert } from 'dashboard/helper/rottaCubage';
@@ -46,6 +46,12 @@ const props = defineProps({
     type: [Number, String],
     default: undefined,
   },
+  // The invented client of the tour: { quote, check }. Nothing is asked to the
+  // server nor saved.
+  demo: {
+    type: Object,
+    default: null,
+  },
 });
 
 // Google Maps shortcut: the fullest address typed (street, else city), so
@@ -58,6 +64,10 @@ const mapDestination = computed(() =>
   // eslint-disable-next-line no-use-before-define
   bestAddress(form.destination_address, form.destination)
 );
+
+// The window of the freight for the driver, opened by the left column.
+// It is the time of the last click, so clicking again brings it back.
+const driverOpen = defineModel('driverOpen', { type: Number, default: 0 });
 
 const store = useStore();
 const paymentSchedule = computed(
@@ -93,6 +103,7 @@ const createEmptyProfile = () => ({
   collection_window: '',
   budget_value: '',
   driver_value: '',
+  driver_value_helpers: '',
   items: '',
   observations: '',
   helpers_origin: 0,
@@ -178,6 +189,7 @@ const normalisedProfile = () => ({
   collection_window: textOf('collection_window'),
   budget_value: textOf('budget_value'),
   driver_value: textOf('driver_value'),
+  driver_value_helpers: textOf('driver_value_helpers'),
   items: textOf('items'),
   observations: textOf('observations'),
   helpers_origin: clampHelpers(form.helpers_origin),
@@ -189,6 +201,7 @@ const normalisedProfile = () => ({
 // The profile on screen: the client it belongs to and how it was before the
 // person typed, to know which fields they changed.
 let loaded = { contactId: null, name: '', profile: {} };
+let sending = null;
 const changedFields = () =>
   changedProfileFields(loaded.profile, normalisedProfile());
 const contactName = () =>
@@ -199,12 +212,17 @@ const contactName = () =>
   )[0].trim();
 // Leaving with something typed and not saved: ask before throwing it away.
 const keepUnsaved = () => {
-  if (!isDirty.value || isSaving.value || !loaded.contactId) return;
-  keepProfileDraft({
-    contactId: loaded.contactId,
-    name: loaded.name,
-    changed: changedFields(),
-  });
+  if (!isDirty.value || !loaded.contactId) return;
+  // What is already on its way to the server is not asked again.
+  const changed = sending
+    ? changedProfileFields(sending, normalisedProfile())
+    : changedFields();
+  if (Object.keys(changed).length)
+    keepProfileDraft({
+      contactId: loaded.contactId,
+      name: loaded.name,
+      changed,
+    });
   isDirty.value = false;
 };
 
@@ -245,14 +263,19 @@ const save = async () => {
     isDirty.value = false;
     return;
   }
+  const sent = normalisedProfile();
+  sending = sent;
   isSaving.value = true;
   try {
     await store.dispatch('contacts/update', {
       id: contactId,
       customAttributes: profileUpdate(savedProfile.value, changed),
     });
-    // Another client may be on screen by now, with edits of their own.
-    if (loaded.contactId === contactId) isDirty.value = false;
+    // Another client may be on screen by now, with edits of their own; and what
+    // was typed while it was saving is still to be saved.
+    if (loaded.contactId === contactId)
+      isDirty.value =
+        Object.keys(changedProfileFields(sent, normalisedProfile())).length > 0;
     useAlert('Perfil da mudança salvo.');
   } catch (error) {
     useAlert(error.message || 'Não foi possível salvar o perfil da mudança.');
@@ -260,6 +283,7 @@ const save = async () => {
     if (loaded.contactId !== contactId)
       keepProfileDraft({ contactId, name, changed });
   } finally {
+    sending = null;
     isSaving.value = false;
   }
 };
@@ -350,6 +374,11 @@ const quoteState = ref('idle');
 const cubageCheck = ref(null);
 const isMeasuring = ref(false);
 const loadQuote = async () => {
+  if (props.demo) {
+    quote.value = props.demo.quote;
+    quoteState.value = 'ready';
+    return;
+  }
   const id = props.contact?.id;
   if (!id) return;
   quoteState.value = 'loading';
@@ -365,6 +394,13 @@ const loadQuote = async () => {
   }
 };
 watch(() => props.contact?.id, loadQuote, { immediate: true });
+// The window belongs to the client on screen.
+watch(
+  () => props.contact?.id,
+  () => {
+    driverOpen.value = 0;
+  }
+);
 const formatM3 = value =>
   `${Number(value || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })} m³`;
 const quoteDate = computed(() => {
@@ -417,6 +453,14 @@ const cubageNote = computed(() => {
   return outdated ? 'A lista mudou depois da conferência' : '';
 });
 const recalculateCubage = async () => {
+  if (props.demo) {
+    isMeasuring.value = true;
+    setTimeout(() => {
+      cubageCheck.value = props.demo.check;
+      isMeasuring.value = false;
+    }, 900);
+    return;
+  }
   const id = props.contact?.id;
   if (!id || isMeasuring.value) return;
   if (!textOf('items')) {
@@ -788,6 +832,7 @@ const noteGroups = computed(() => {
 
       <!-- Todos os orçamentos enviados e o que mudou de um para o outro -->
       <QuoteTimeline
+        v-if="!demo"
         :contact-id="contact?.id"
         :conversation-id="conversationId"
         :amount="form.budget_value"
@@ -804,16 +849,6 @@ const noteGroups = computed(() => {
         :contact="contact"
         :conversation-id="conversationId"
         :schedule="paymentSchedule"
-      />
-
-      <!-- O frete para oferecer ao motorista: valor, opções e texto pronto -->
-      <DriverOfferCard
-        :key="contact?.id"
-        v-model:driver-value="form.driver_value"
-        :profile="form"
-        :signed-total="signedTotal"
-        :schedule="paymentSchedule"
-        :cubage="cubage?.m3"
       />
 
       <!-- Rota: cidade, endereço completo e mapa na mesma linha -->
@@ -1280,6 +1315,23 @@ const noteGroups = computed(() => {
         </button>
       </div>
     </form>
+
+    <DriverOfferWindow
+      v-if="driverOpen"
+      v-model:driver-value="form.driver_value"
+      v-model:helpers-value="form.driver_value_helpers"
+      :opened-at="driverOpen"
+      :profile="form"
+      :client="contactName()"
+      :signed-total="signedTotal"
+      :schedule="paymentSchedule"
+      :cubage="cubage?.m3"
+      :dirty="isDirty"
+      :saving="isSaving"
+      @typed="markDirty"
+      @save="save"
+      @close="driverOpen = 0"
+    />
 
     <section
       class="rotta-contact-profile__activity"

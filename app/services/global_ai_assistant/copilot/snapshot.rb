@@ -17,6 +17,7 @@ module GlobalAiAssistant
         'origin' => 'Origem', 'destination' => 'Destino', 'origin_address' => 'Endereço completo da coleta',
         'destination_address' => 'Endereço completo da entrega', 'move_date' => 'Data da mudança',
         'collection_window' => 'Janela de coleta', 'budget_value' => 'Valor do orçamento', 'driver_value' => 'Valor do motorista (interno)',
+        'driver_value_helpers' => 'Valor do motorista com ajudantes (interno)',
         'helpers_origin' => 'Ajudantes na origem', 'helpers_destination' => 'Ajudantes no destino',
         'disassembly_items' => 'Desmontar', 'assembly_items' => 'Montar', 'items' => 'Itens', 'observations' => 'Observações'
       }.freeze

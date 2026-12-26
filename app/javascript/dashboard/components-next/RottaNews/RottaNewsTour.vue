@@ -21,28 +21,37 @@ import {
   saveStep,
   STEP_KEY,
 } from './newsConfig';
-import NewsDemo from './NewsDemo.vue';
-import { frameOf, placeCard, visible } from './newsTargets';
+import NewsStage from './NewsStage.vue';
+import {
+  arrowPaths,
+  frameOf,
+  placeCard,
+  placeStage,
+  ringPath,
+  veilPath,
+  visible,
+  WIDE,
+} from './newsTargets';
 import { stepsOf } from './release';
 import '../RottaPayments/tokens.css';
 
-// The tour of an update, over any screen of the chat. It goes page by page,
-// points at each thing and only leaves after the last step. Shown again from
+// The tour of an update, over any screen of the chat. It opens the place where
+// the change happened (a page, or a window with an invented client), blurs the
+// rest, circles the thing, points an arrow at it and, when there is something to
+// press, a pointer shows the click. It only leaves after the last step. Shown again from
 // "Novidades" (`replay`), it can be closed at any time.
 const props = defineProps({ replay: { type: String, default: '' } });
 const emit = defineEmits(['done']);
 const START_MS = 1200;
 const FIND_MS = 200;
 // Then the step goes on without pointing at anything.
-const GIVE_UP_MS = 3000;
+const GIVE_UP_MS = 6000;
+// The target has to stand still for this long before the circle is drawn.
+const STILL_MS = 260;
+const POINTER = { wait: 900, go: 650, press: 170, key: 75, rest: 900 };
 // Long enough to read, so nobody just clicks through.
 const READ_MS = { least: 1500, letter: 9, most: 3500 };
-const ARROWS = {
-  left: 'i-lucide-arrow-left',
-  right: 'i-lucide-arrow-right',
-  up: 'i-lucide-arrow-up',
-  down: 'i-lucide-arrow-down',
-};
+const CORNER_SCENES = ['finish', 'sign', 'sent', 'expired'];
 
 const route = useRoute();
 const router = useRouter();
@@ -69,10 +78,28 @@ const nextButton = ref(null);
 const cardSize = ref({ width: 380, height: 240 });
 const view = ref({ width: window.innerWidth, height: window.innerHeight });
 const rect = ref(null);
-const frame = computed(() => frameOf(rect.value, view.value));
+const bounds = ref(null);
+const stage = ref(null);
+const stagePlace = computed(() => {
+  const { demo } = step.value;
+  if (!demo) return null;
+  const kind = CORNER_SCENES.includes(demo.scene) ? 'corner' : 'window';
+  return { ...placeStage(kind, cardSize.value, view.value), kind };
+});
+const frame = computed(() => frameOf(rect.value, view.value, bounds.value));
 const place = computed(() =>
-  placeCard(frame.value, cardSize.value, view.value)
+  placeCard(frame.value, cardSize.value, view.value, stagePlace.value)
 );
+const veil = computed(
+  () => `path(evenodd, "${veilPath(frame.value, view.value)}")`
+);
+// The circle and the arrow are drawn once the target stops moving.
+const still = ref(false);
+const ring = computed(() => frame.value && ringPath(frame.value));
+const arrow = computed(
+  () => place.value.arrow && arrowPaths(place.value.arrow)
+);
+const pointer = ref(null);
 const readMs = computed(() => {
   const { body = '', after = '', list = [] } = step.value;
   const letters = [body, after, ...list.map(([, text]) => text)].join(
@@ -88,6 +115,9 @@ let frameId = 0;
 let readTimer;
 let startTimer;
 let cameFrom = null;
+let movedAt = 0;
+let reveal = false;
+let run = 0;
 
 const samePlace = (a, b) =>
   !a ||
@@ -95,31 +125,140 @@ const samePlace = (a, b) =>
   ['top', 'left', 'right', 'bottom'].every(
     side => Math.abs(a[side] - b[side]) < 0.5
   );
+const findTarget = () => {
+  const { demo, target: find } = step.value;
+  if (!demo) return find?.() || null;
+  return visible(stage.value?.$el?.querySelector(demo.focus));
+};
+// Brings the target to the middle of the example, or its top when it is tall.
+const showInStage = () => {
+  const { body } = stage.value || {};
+  const element = stage.value?.$el?.querySelector(step.value.demo?.focus);
+  if (!body || !element) return;
+  const tall = element.offsetHeight > body.clientHeight * 0.8;
+  element.scrollIntoView({
+    block: tall ? 'start' : 'center',
+    behavior: 'smooth',
+  });
+};
+
+const wait = ms =>
+  new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+const calm = () =>
+  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const write = (element, value) => {
+  element.value = value;
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+};
+// A pointer leaves the card, presses the real button of the example and the
+// screen answers. `unless`: it was already done, when the person comes back.
+const showHow = async mine => {
+  const { act, demo } = step.value;
+  const root = stage.value?.$el;
+  if (!act || !demo || !root || (act.unless && root.querySelector(act.unless)))
+    return;
+  const element = root.querySelector(act.press);
+  if (!element) return;
+  if (!calm()) {
+    await wait(POINTER.wait);
+    if (mine !== run) return;
+    const start = place.value.arrow?.tail || {
+      x: place.value.left,
+      y: place.value.top,
+    };
+    pointer.value = { ...start, pressed: false };
+    await wait(40);
+    if (mine !== run) return;
+    const at = element.getBoundingClientRect();
+    pointer.value = {
+      x: at.left + Math.min(at.width / 2, 90),
+      y: at.top + at.height / 2,
+      pressed: false,
+    };
+    await wait(POINTER.go);
+    if (mine !== run) return;
+    pointer.value = { ...pointer.value, pressed: true };
+    await wait(POINTER.press);
+    if (mine !== run) return;
+    pointer.value = { ...pointer.value, pressed: false };
+  }
+  if (act.write) {
+    const letters = calm()
+      ? [act.write]
+      : [...act.write].map((_, at) => act.write.slice(0, at + 1));
+    for (let at = 0; at < letters.length && mine === run; at += 1) {
+      write(element, letters[at]);
+      // eslint-disable-next-line no-await-in-loop
+      if (!calm()) await wait(POINTER.key);
+    }
+    // The person went on in the middle: the next steps show the whole value.
+    if (mine !== run && element.isConnected) write(element, act.write);
+  } else element.click();
+  await wait(POINTER.rest);
+  if (mine === run) pointer.value = null;
+};
+
 // Follows the target while the page scrolls, loads and changes size.
 const follow = now => {
   frameId = requestAnimationFrame(follow);
   const { innerWidth: width, innerHeight: height } = window;
-  if (width !== view.value.width || height !== view.value.height)
+  if (width !== view.value.width || height !== view.value.height) {
     view.value = { width, height };
-  if (step.value.target && !visible(target) && now - lastFind > FIND_MS) {
-    lastFind = now;
-    target = step.value.target();
-    lost.value = !target && now - started > GIVE_UP_MS;
+    reveal = true;
   }
+  const { demo, target: pointsAt } = step.value;
+  if (
+    (demo || pointsAt) &&
+    (!target?.isConnected || !visible(target)) &&
+    now - lastFind > FIND_MS
+  ) {
+    lastFind = now;
+    target = findTarget();
+    lost.value = !target && now - started > GIVE_UP_MS;
+    // It may have just shown up below what is on screen.
+    if (demo) reveal = true;
+  }
+  if (reveal && demo && stage.value) {
+    reveal = false;
+    showInStage();
+  }
+  const inside =
+    stagePlace.value?.kind === 'window'
+      ? stage.value?.body?.getBoundingClientRect()
+      : null;
+  if (
+    Boolean(inside) !== Boolean(bounds.value) ||
+    !samePlace(inside, bounds.value)
+  )
+    bounds.value = inside || null;
   const next = visible(target)?.getBoundingClientRect() || null;
-  if (Boolean(next) !== Boolean(rect.value) || !samePlace(next, rect.value))
+  if (Boolean(next) !== Boolean(rect.value) || !samePlace(next, rect.value)) {
     rect.value = next;
+    movedAt = now;
+  }
+  if (!still.value && next && now - movedAt > STILL_MS) {
+    still.value = true;
+    showHow(run);
+  }
   if (!card.value) return;
   const { offsetWidth, offsetHeight } = card.value;
   if (
     offsetWidth !== cardSize.value.width ||
     offsetHeight !== cardSize.value.height
-  )
+  ) {
     cardSize.value = { width: offsetWidth, height: offsetHeight };
+    reveal = true;
+  }
 };
 
 const enter = async () => {
+  run += 1;
   target = null;
+  reveal = true;
+  still.value = false;
+  pointer.value = null;
   lost.value = false;
   canGo.value = false;
   started = performance.now();
@@ -143,12 +282,14 @@ const enter = async () => {
   // The page may still be loading what this step shows.
   const prepare = tries => {
     if (current !== step.value || !current.before) return;
-    current.before();
-    if (tries && !current.target?.()) setTimeout(() => prepare(tries - 1), 500);
+    current.before(stage.value?.$el);
+    if (tries && (current.demo || current.target) && !findTarget())
+      setTimeout(() => prepare(tries - 1), 500);
   };
-  prepare(5);
+  prepare(10);
 };
 const finish = async () => {
+  run += 1;
   shown.value = false;
   if (!props.replay) {
     remember(STEP_KEY, null);
@@ -201,6 +342,7 @@ onMounted(() => {
   document.addEventListener('keydown', onKey, true);
 });
 onBeforeUnmount(() => {
+  run += 1;
   clearTimeout(startTimer);
   clearTimeout(readTimer);
   cancelAnimationFrame(frameId);
@@ -220,29 +362,52 @@ onBeforeUnmount(() => {
       @click.stop
       @pointerdown.stop
     >
+      <template v-if="stagePlace">
+        <div v-if="stagePlace.kind === 'window'" class="news__back" />
+        <NewsStage
+          ref="stage"
+          :key="step.demo.scene"
+          :scene="step.demo.scene"
+          :place="stagePlace"
+        />
+      </template>
       <div
-        v-if="frame"
-        class="news__frame"
-        :style="{
-          transform: `translate(${frame.left}px, ${frame.top}px)`,
-          width: `${frame.width}px`,
-          height: `${frame.height}px`,
-        }"
+        class="news__veil"
+        :class="{ 'is-over-stage': stagePlace?.kind === 'window' }"
+        :style="{ clipPath: veil }"
       />
-      <div v-else class="news__veil" />
-      <span
-        v-if="place.arrow"
-        class="news__arrow"
-        :class="`to-${place.arrow.to}`"
-        :style="{ left: `${place.arrow.x}px`, top: `${place.arrow.y}px` }"
+      <svg
+        v-if="still && ring"
+        :key="index"
+        class="news__ink"
         aria-hidden="true"
       >
-        <Icon :icon="ARROWS[place.arrow.to]" />
+        <path class="news__pulse" :d="ring" />
+        <path class="news__ring" :d="ring" pathLength="1" />
+        <template v-if="arrow">
+          <path class="news__line is-shade" :d="arrow.line" pathLength="1" />
+          <path class="news__line" :d="arrow.line" pathLength="1" />
+          <path class="news__head is-shade" :d="arrow.head" />
+          <path class="news__head" :d="arrow.head" />
+        </template>
+      </svg>
+      <span
+        v-if="pointer"
+        class="news__pointer"
+        :class="{ 'is-pressed': pointer.pressed }"
+        :style="{ transform: `translate(${pointer.x}px, ${pointer.y}px)` }"
+        aria-hidden="true"
+      >
+        <i />
+        <svg viewBox="0 0 24 24">
+          <path d="M5 2.5v16.2l4.3-3.9 2.7 6.3 3-1.3-2.7-6.2h5.9z" />
+        </svg>
       </span>
 
       <section
         ref="card"
         class="news__card"
+        :class="{ 'is-docked': stagePlace && view.width < WIDE }"
         :style="{ transform: `translate(${place.left}px, ${place.top}px)` }"
       >
         <p class="news__count">
@@ -257,10 +422,9 @@ onBeforeUnmount(() => {
             Fechar
           </button>
         </p>
-        <div aria-live="polite">
+        <div :key="index" class="news__words" aria-live="polite">
           <h2 id="news-title">{{ step.title }}</h2>
           <p v-if="step.body">{{ step.body }}</p>
-          <NewsDemo v-if="step.demo" v-bind="step.demo" />
           <ul v-if="step.list">
             <li v-for="[icon, text] in step.list" :key="text">
               <span><Icon :icon="icon" /></span>{{ text }}
@@ -325,62 +489,158 @@ onBeforeUnmount(() => {
   visibility: hidden;
 }
 
-.news__veil {
+/* The rest of the screen, out of focus, with a clear window over the target. */
+.news__veil,
+.news__back {
   position: absolute;
   inset: 0;
-  background: rgb(24 16 10 / 0.46);
+  background: rgb(24 16 10 / 0.42);
+  backdrop-filter: blur(7px) saturate(0.85);
 }
 
-.news__frame {
+.news__veil {
+  pointer-events: none;
+  transition: clip-path 360ms var(--f-ease);
+}
+
+/* The example stays recognisable behind it: only the page is really blurred. */
+.news__veil.is-over-stage {
+  background: rgb(24 16 10 / 0.34);
+  backdrop-filter: blur(2.5px) saturate(0.9);
+}
+
+.news__back {
+  background: rgb(24 16 10 / 0.3);
+  backdrop-filter: blur(10px) saturate(0.85);
+}
+
+.news__ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke: var(--rotta-accent-top, #ba6b42);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.news__ring {
+  stroke-width: 3.5;
+  stroke-dasharray: 1;
+  animation: news-draw 620ms var(--f-ease) both;
+}
+
+.news__pulse {
+  stroke-width: 3;
+  opacity: 0;
+  animation: news-pulse 1500ms 620ms ease-out 3;
+}
+
+/* A light edge keeps the arrow readable over any colour. */
+.news__line,
+.news__head {
+  stroke-width: 4;
+}
+
+.news__line.is-shade,
+.news__head.is-shade {
+  stroke: #fff8f0;
+  stroke-width: 8;
+}
+
+.news__line {
+  stroke-dasharray: 1;
+  animation: news-draw 460ms 380ms var(--f-ease) both;
+}
+
+.news__head {
+  animation: news-show 160ms 760ms ease-out both;
+}
+
+@keyframes news-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes news-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes news-pulse {
+  from {
+    opacity: 0.7;
+    stroke-width: 3;
+  }
+
+  to {
+    opacity: 0;
+    stroke-width: 20;
+  }
+}
+
+.news__pointer {
   position: absolute;
   top: 0;
   left: 0;
   pointer-events: none;
-  border-radius: 0.875rem;
-  box-shadow:
-    0 0 0 2.5px var(--rotta-accent-top, #ba6b42),
-    0 0 0 200vmax rgb(24 16 10 / 0.46);
-  transition:
-    transform 320ms var(--f-ease),
-    width 320ms var(--f-ease),
-    height 320ms var(--f-ease);
+  transition: transform 620ms var(--f-ease);
 }
 
-.news__arrow {
+.news__pointer svg {
   position: absolute;
-  display: grid;
-  place-items: center;
-  width: 2.125rem;
-  height: 2.125rem;
-  margin: -1.0625rem 0 0 -1.0625rem;
-  font-size: 1.25rem;
-  color: #fff;
-  pointer-events: none;
-  background: var(--rotta-accent-bottom, #a45730);
+  top: -3px;
+  left: -6px;
+  width: 1.875rem;
+  height: 1.875rem;
+  fill: #1f1b16;
+  stroke: #fff;
+  stroke-width: 1.6;
+  filter: drop-shadow(0 3px 5px rgb(0 0 0 / 0.35));
+  transition: transform 130ms ease-out;
+}
+
+.news__pointer.is-pressed svg {
+  transform: scale(0.84);
+}
+
+.news__pointer i {
+  position: absolute;
+  top: -1.125rem;
+  left: -1.125rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: rgb(var(--rotta-accent-rgb, 176 98 58) / 0.5);
   border-radius: 999px;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.28);
-  animation: news-point 900ms ease-in-out infinite alternate;
+  opacity: 0;
+  transform: scale(0.3);
+  transition:
+    opacity 220ms ease-out,
+    transform 220ms ease-out;
 }
 
-.news__arrow.to-left {
-  --by: -6px, 0;
+.news__pointer.is-pressed i {
+  opacity: 1;
+  transform: none;
 }
 
-.news__arrow.to-right {
-  --by: 6px, 0;
+.news__words {
+  animation: news-words 260ms var(--f-ease) both;
 }
 
-.news__arrow.to-up {
-  --by: 0, -6px;
-}
-
-.news__arrow.to-down {
-  --by: 0, 6px;
-}
-
-@keyframes news-point {
-  to {
-    transform: translate(var(--by));
+@keyframes news-words {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
   }
 }
 
@@ -401,6 +661,10 @@ onBeforeUnmount(() => {
     0 0 0 0.5px var(--f-line),
     0 24px 60px rgb(30 18 10 / 0.38);
   transition: transform 320ms var(--f-ease);
+}
+
+.news__card.is-docked {
+  max-height: 54dvh;
 }
 
 .news__card p {
@@ -578,12 +842,19 @@ onBeforeUnmount(() => {
 
 @media (prefers-reduced-motion: reduce) {
   .news__card,
-  .news__frame {
+  .news__veil {
     transition: none;
   }
 
-  .news__arrow {
+  .news__ring,
+  .news__line,
+  .news__head,
+  .news__words {
     animation: none;
+  }
+
+  .news__pulse {
+    display: none;
   }
 }
 </style>

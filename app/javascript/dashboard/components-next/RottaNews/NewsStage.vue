@@ -1,0 +1,269 @@
+<script setup>
+import { computed, defineAsyncComponent, ref } from 'vue';
+import FinishNotice from '../RottaCalendar/FinishNotice.vue';
+import SignatureNotice from '../RottaCalendar/SignatureNotice.vue';
+import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
+import FutureMoveCard from '../RottaFuture/FutureMoveCard.vue';
+import DriverOffer from '../RottaDriverOffer/DriverOffer.vue';
+import DriverOfferButton from '../RottaDriverOffer/DriverOfferButton.vue';
+import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
+import * as sample from './newsSample';
+import '../RottaCalendar/calendar.css';
+import '../RottaCalendar/notices.css';
+
+// The real screen of the thing being taught, at its real size and place, with
+// an invented client: the notices on the corner, the cards of the profile in
+// the client's window. Nobody can click it and nothing here reaches the server.
+const props = defineProps({
+  scene: { type: String, required: true },
+  place: { type: Object, required: true },
+});
+const RottaContactProfile = defineAsyncComponent(
+  () =>
+    import(
+      'dashboard/routes/dashboard/conversation/contact/RottaContactProfile.vue'
+    )
+);
+
+const row = computed(() =>
+  props.scene === 'expired' ? sample.expired : sample.waiting
+);
+const progress = computed(() =>
+  props.scene === 'sent' ? { [signKey(sample.waiting)]: { step: 'done' } } : {}
+);
+// What the pointer of the tour types stays from one step to the next.
+const move = sample.contact.custom_attributes.rotta_move_profile;
+const driverValue = ref('3.500,00');
+const helpersValue = ref('');
+const title = computed(() =>
+  props.scene === 'driver' ? 'Frete para o motorista' : 'Perfil do cliente'
+);
+// A single card gets a window of its own size.
+const isFull = computed(() => ['profile', 'driver'].includes(props.scene));
+const isWindow = computed(() => props.place.kind === 'window');
+const body = ref(null);
+defineExpose({ body });
+</script>
+
+<!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
+<template>
+  <div
+    class="ns"
+    :class="`is-${place.kind}`"
+    :style="{
+      left: `${place.left}px`,
+      top: `${place.top}px`,
+      width: `${place.width}px`,
+      [isFull ? 'height' : 'maxHeight']: `${place.height}px`,
+    }"
+    inert
+    aria-hidden="true"
+  >
+    <header v-if="isWindow" class="ns__bar">
+      <span class="ns__lights"><i /><i /><i /></span>
+      <strong>{{ title }}</strong>
+      <span class="ns__tag">Exemplo</span>
+    </header>
+    <div
+      ref="body"
+      class="ns__body"
+      :class="{
+        'rotta-cal cal-notices': !isWindow,
+        'is-flush': scene === 'driver',
+      }"
+    >
+      <div v-if="scene === 'profile'" class="ns__profile">
+        <div class="ns__client">
+          <span class="ns__avatar">ME</span>
+          <strong>{{ sample.contact.name }}</strong>
+          <DriverOfferButton :contact="sample.contact" />
+        </div>
+        <RottaContactProfile
+          :contact="sample.contact"
+          :demo="sample.profileDemo"
+        />
+      </div>
+      <DriverOffer
+        v-else-if="scene === 'driver'"
+        v-model:driver-value="driverValue"
+        v-model:helpers-value="helpersValue"
+        :profile="move"
+        :cubage="sample.profileDemo.quote.cubage"
+      />
+      <QuoteTimeline
+        v-else-if="scene === 'quotes' || scene === 'contract'"
+        :key="scene"
+        :sample="sample.quotes"
+        :amount="scene === 'contract' ? 'R$ 5.000,00' : 'R$ 5.980,00'"
+        :contract="scene === 'contract' ? 5000 : null"
+      />
+      <FutureMoveCard
+        v-else-if="scene === 'future'"
+        :conversation-id="1"
+        :sample="sample.future"
+      />
+      <FinishNotice
+        v-else-if="scene === 'finish'"
+        :rows="[sample.finished]"
+        :done="{}"
+        :busy="{}"
+        :today="sample.today"
+        open
+      />
+      <SignatureNotice
+        v-else
+        :key="scene"
+        :rows="[row]"
+        :busy="{}"
+        :progress="progress"
+        :checks="sample.checks"
+        :today="sample.today"
+        open
+      />
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.ns {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  animation: ns-open 420ms var(--f-ease) both;
+}
+
+.ns.is-window {
+  overflow: hidden;
+  background: var(--f-paper);
+  border-radius: 1rem;
+  box-shadow:
+    0 0 0 0.5px var(--f-line),
+    0 30px 80px rgb(30 18 10 / 0.42);
+}
+
+.ns__bar {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.75rem;
+  align-items: center;
+  height: 2.75rem;
+  padding: 0 0.875rem;
+  font-size: 0.8125rem;
+  border-bottom: 0.5px solid var(--f-line);
+}
+
+.ns__bar strong {
+  font-weight: 600;
+}
+
+.ns__lights {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ns__lights i {
+  width: 0.75rem;
+  height: 0.75rem;
+  background: #e0695e;
+  border-radius: 999px;
+}
+
+.ns__lights i:nth-child(2) {
+  background: #e0ac45;
+}
+
+.ns__lights i:nth-child(3) {
+  background: #58a866;
+}
+
+.ns__tag {
+  padding: 0.125rem 0.5rem;
+  margin-left: auto;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--f-accent);
+  background: var(--f-accent-soft);
+  border-radius: 999px;
+}
+
+.ns__body {
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: none;
+}
+
+.is-window .ns__body {
+  flex: 1;
+  padding: 1rem 0;
+}
+
+.ns__body {
+  container-type: inline-size;
+}
+
+.ns__body :deep(*) {
+  scroll-margin: 1.25rem;
+}
+
+.is-window .ns__body.is-flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.ns__client {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.9375rem;
+}
+
+.ns__client strong {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+
+.ns__avatar {
+  display: grid;
+  place-items: center;
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--f-accent);
+  background: var(--f-accent-soft);
+  border-radius: 999px;
+}
+
+@container (min-width: 700px) {
+  .ns__profile {
+    display: grid;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.is-window .ns__body > :deep(.qt),
+.is-window .ns__body > :deep(.fmc) {
+  margin: 0 1rem;
+}
+
+.ns.is-corner .ns__body {
+  position: static;
+  display: block;
+}
+
+@keyframes ns-open {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(14px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ns {
+    animation: none;
+  }
+}
+</style>

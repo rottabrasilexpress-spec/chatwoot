@@ -24,7 +24,7 @@ import { todayInBrazil } from 'dashboard/helper/rottaPickup';
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   labels: { type: Array, default: () => [] },
-  // An invented client, for the notice that teaches this card (NewsDemo.vue).
+  // An invented client, for the notice that teaches this card (NewsStage.vue).
   sample: { type: Object, default: null },
 });
 

@@ -173,22 +173,45 @@ describe('driverOfferText', () => {
     expect(text).not.toMatch(/334|1200/);
   });
 
-  it.each([
-    [1, 0, 'só você já resolve'],
-    [2, 2, 'você e mais 1 ajudante, na coleta e na entrega'],
-    [1, 2, 'na coleta só você já resolve, e na entrega você e mais 1 ajudante'],
-    [0, 3, 'você e mais 2 ajudantes'],
-  ])('offers the part of %i + %i helpers', (origin, destination, expected) => {
-    const text = driverOfferText({
-      ...offer,
-      helpersOrigin: origin,
-      helpersDestination: destination,
-      offerHelpers: true,
-    });
-    expect(text).toContain(expected);
-    expect(text).toContain('por sua conta');
-    expect(text).not.toContain('por nossa conta');
+  it('says the freight is available, a simple move and an estimated cubage', () => {
+    const text = driverOfferText(offer);
+    expect(text).toMatch(
+      /^Fala, meu amigo! Tudo certinho\?\n\nTenho um frete disponível\./
+    );
+    expect(text).toContain('É uma mudança simples, de *São Vicente - SP*');
+    expect(text).toContain('*Cubagem estimada:* 16,4 m³');
   });
+
+  it.each([
+    [1, 0, 'Aí não precisa contratar ninguém.'],
+    [1, 1, 'Aí não precisa contratar ninguém.'],
+    [2, 2, 'Aí só contrata mais 1 na coleta e mais 1 na entrega.'],
+    [
+      1,
+      2,
+      'Aí na coleta não precisa contratar ninguém e na entrega só contrata mais 1.',
+    ],
+    [0, 3, 'Aí só contrata mais 2.'],
+  ])(
+    'offers two prices with %i + %i helpers',
+    (origin, destination, himself) => {
+      const text = driverOfferText({
+        ...offer,
+        helpersOrigin: origin,
+        helpersDestination: destination,
+        offerHelpers: true,
+        valueWithHelpers: '5300',
+      });
+      expect(text).toContain('*Somente o transporte: R$ 4.500,00*');
+      expect(text).toMatch(/\*Transporte mais ajudantes?: R\$ 5\.300,00\*/);
+      expect(text).toContain('Esse valor já é o total');
+      expect(text).toContain(helpersLine(origin, destination));
+      expect(text).toMatch(/fazer a vez d(o|e um) ajudante/);
+      expect(text).toContain(himself);
+      // One price per option, never a third one above them.
+      expect(text).not.toContain('*Valor:*');
+    }
+  );
 
   it('only the transport leaves the helpers out', () => {
     const text = driverOfferText({
@@ -197,7 +220,8 @@ describe('driverOfferText', () => {
       transportOnly: true,
     });
     expect(text).toContain('livre de carga e descarga');
-    expect(text).not.toContain('ajudante');
+    expect(text).toContain('*Valor:* R$ 4.500,00');
+    expect(text).not.toMatch(/ajudante|🚚/);
   });
 
   it('says what is still open', () => {

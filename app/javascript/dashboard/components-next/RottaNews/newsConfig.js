@@ -3,7 +3,9 @@
 //
 // For each update:
 //   1. add its id here, always starting with the date: they are read in order;
-//   2. add its steps to release.js under the same id;
+//   2. add its steps to release.js under the same id. They show the change on
+//      the screen: a `target` on a page, or a `demo` of the real component with
+//      an invented client (NewsStage.vue). Text alone is for what has no place;
 //   3. add its line to releaseInfo.js, for the list of "Novidades".
 // They stay here after everybody has finished: "Novidades", at the end of the
 // menu, keeps them all. Who missed two updates sees both. The steps are only
@@ -26,6 +28,8 @@ export const RELEASES = [
   '2026-12-25c-arquivados',
   '2026-12-25d-motorista',
   '2026-12-26a-preco',
+  '2026-12-26b-tutorial',
+  '2026-12-26c-motorista',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

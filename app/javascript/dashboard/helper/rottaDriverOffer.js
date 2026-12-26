@@ -216,22 +216,35 @@ export const helpersLine = (origin, destination) =>
     .filter(Boolean)
     .join(' e ');
 
-const withDriver = count =>
-  count === 1 ? 'só você já resolve' : `você e mais ${people(count - 1)}`;
-const helpersOffer = (origin, destination) => {
-  const total = origin + destination;
-  const need = `Essa mudança precisa de ${helpersLine(origin, destination)}.`;
-  let himself;
+// What is left to hire when the driver takes the place of one helper.
+const hiring = count =>
+  count === 1
+    ? 'não precisa contratar ninguém'
+    : `só contrata mais ${count - 1}`;
+const helperHimself = (origin, destination) => {
   if (origin && destination && origin !== destination)
-    himself = `na coleta ${withDriver(origin)}, e na entrega ${withDriver(destination)}`;
-  else if (origin && destination)
-    himself = `${withDriver(origin)}, na coleta e na entrega`;
-  else himself = withDriver(origin || destination);
+    return `na coleta ${hiring(origin)} e na entrega ${hiring(destination)}`;
+  const count = origin || destination;
+  if (origin && destination && count > 1)
+    return `${hiring(count)} na coleta e mais ${count - 1} na entrega`;
+  return hiring(count);
+};
+// The two prices the driver can choose from, always with what each one covers.
+const twoOptions = (origin, destination, transport, withHelpers) => {
+  const one = origin + destination === 1;
+  const both = origin && destination ? ' na coleta e na entrega' : '';
+  const place = `${one ? 'do' : 'de um'} ajudante${both}`;
   return [
-    `${need} Se quiser, essa parte pode ficar com você:`,
-    `• Você mesmo ajuda: ${himself}`,
-    `• Ou você contrata ${total === 1 ? 'o ajudante' : 'os ajudantes'} por sua conta`,
-  ].join('\n');
+    '*Você escolhe entre duas opções:*',
+    `1️⃣ *Somente o transporte: ${transport}*\nLivre de carga e descarga. ${one ? 'O ajudante fica' : 'Os ajudantes ficam'} por nossa conta.`,
+    `2️⃣ *Transporte mais ajudante${one ? '' : 's'}: ${withHelpers}*\n${[
+      `A mudança precisa de ${helpersLine(origin, destination)}.`,
+      one
+        ? 'Esse valor já é o total, com o ajudante. Você mesmo contrata e paga ele.'
+        : 'Esse valor já é o total, com os ajudantes. Você mesmo contrata e paga eles.',
+      `Você também pode fazer a vez ${place}. Aí ${helperHimself(origin, destination)}.`,
+    ].join(' ')}`,
+  ].join('\n\n');
 };
 
 // ---------- The text ----------
@@ -258,6 +271,8 @@ export const driverOfferText = ({
   destinationAddress,
   window,
   value,
+  // The whole price when the driver also takes care of the helpers.
+  valueWithHelpers,
   cubage,
   items,
   helpersOrigin = 0,
@@ -272,14 +287,18 @@ export const driverOfferText = ({
   const between = [from && `de *${from}*`, to && `para *${to}*`]
     .filter(Boolean)
     .join(' ');
-  const amount = parseMoney(value);
+  const price = typed => {
+    const amount = parseMoney(typed);
+    return amount ? money(amount) : 'a combinar';
+  };
   const list = itemLines(items);
   const helpers = helpersOrigin + helpersDestination > 0;
+  const choice = helpers && offerHelpers && !transportOnly;
 
   const facts = [
     `🗓️ *Coleta:* ${pickupText(window, today)}`,
-    `💰 *Valor:* ${amount ? money(amount) : 'a combinar'}`,
-    cubage ? `📦 *Cubagem:* ${volume(cubage)}` : '',
+    choice ? '' : `💰 *Valor:* ${price(value)}`,
+    cubage ? `📦 *Cubagem estimada:* ${volume(cubage)}` : '',
   ].filter(Boolean);
   const places = showAddresses
     ? [
@@ -293,17 +312,22 @@ export const driverOfferText = ({
         .filter(Boolean)
     : [];
   let service = '';
-  if (transportOnly)
+  if (choice)
+    service = twoOptions(
+      helpersOrigin,
+      helpersDestination,
+      price(value),
+      price(valueWithHelpers)
+    );
+  else if (transportOnly)
     service =
-      '🚚 É só o transporte, livre de carga e descarga. Você não precisa carregar nem descarregar nada.';
-  else if (helpers && offerHelpers)
-    service = `👷 ${helpersOffer(helpersOrigin, helpersDestination)}`;
+      'É somente o transporte, livre de carga e descarga. Você não precisa carregar nem descarregar nada.';
   else if (helpers)
     service = `👷 Vai ter ${helpersLine(helpersOrigin, helpersDestination)}, por nossa conta.`;
 
   return [
-    'Fala, meu amigo! Tudo bem? Está disponível para um frete?',
-    `É uma mudança residencial${between ? ` ${between}` : ''}.`,
+    'Fala, meu amigo! Tudo certinho?',
+    `Tenho um frete disponível. É uma mudança simples${between ? `, ${between}` : ''}.`,
     facts.join('\n'),
     places.join('\n'),
     service,

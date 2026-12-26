@@ -113,6 +113,18 @@ export const RELEASE_INFO = {
     title: 'Alerta de preço baixo',
     text: 'Aparece no perfil quando a cubagem recalculada muda a faixa de preço.',
   },
+  '2026-12-26b-tutorial': {
+    kind: 'better',
+    icon: 'i-lucide-presentation',
+    title: 'Novidades mostradas na tela',
+    text: 'O tutorial abre o lugar da mudança, circula, aponta e mostra o clique.',
+  },
+  '2026-12-26c-motorista': {
+    kind: 'better',
+    icon: 'i-lucide-truck',
+    title: 'Janela do frete para o motorista',
+    text: 'Botão próprio no perfil, valor com e sem ajudantes e texto em um clique.',
+  },
 };
 
 const DAY = 86400000;

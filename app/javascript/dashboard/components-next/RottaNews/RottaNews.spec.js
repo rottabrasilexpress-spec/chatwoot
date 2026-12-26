@@ -8,7 +8,14 @@ import {
   savedStep,
   saveStep,
 } from './newsConfig';
-import { frameOf, placeCard } from './newsTargets';
+import {
+  arrowPaths,
+  frameOf,
+  placeCard,
+  placeStage,
+  ringPath,
+  veilPath,
+} from './newsTargets';
 import { stepsOf } from './release';
 import { dayName, KINDS, RELEASE_INFO } from './releaseInfo';
 
@@ -73,6 +80,49 @@ describe('RottaNews', () => {
     expect(whole.arrow).toBeUndefined();
     [menu, side, top, whole, placeCard(null, card, view)].forEach(place =>
       expect(inside(place)).toBe(true)
+    );
+  });
+
+  it('opens the example beside the card, or above it on a small screen', () => {
+    [view, { width: 1024, height: 768 }].forEach(size => {
+      const stage = { ...placeStage('window', card, size), kind: 'window' };
+      const place = placeCard(null, card, size, stage);
+      expect(inside(place, size)).toBe(true);
+      expect(place.left).toBeGreaterThan(stage.left + stage.width);
+      const near = frameOf(
+        rect(stage.left + 40, stage.top + 80, 300, 90),
+        size
+      );
+      expect(placeCard(near, card, size, stage).arrow.to).toBe('left');
+    });
+    const phone = { width: 390, height: 844 };
+    const top = { ...placeStage('window', { width: 366, height: 260 }, phone) };
+    const below = placeCard(null, { width: 366, height: 260 }, phone, top);
+    expect(below.top).toBeGreaterThan(top.top + top.height);
+  });
+
+  it('draws the hole, the circle and the arrow with real numbers', () => {
+    const near = frameOf(rect(200, 200, 120, 40), view);
+    const shapes = [
+      veilPath(null, view),
+      veilPath(near, view),
+      ringPath(near),
+      ringPath(frameOf(rect(100, 100, 600, 300), view)),
+      ...Object.values(
+        arrowPaths({ tail: { x: 10, y: 10 }, tip: { x: 90, y: 50 } })
+      ),
+    ];
+    shapes.forEach(path => expect(path).not.toMatch(/NaN|undefined|Infinity/));
+    // The same commands, so the browser slides the hole between two targets.
+    const commands = path => path.replace(/[^A-Z]/gi, '');
+    expect(commands(shapes[0])).toBe(commands(shapes[1]));
+  });
+
+  it('shows every update on the screen, from the visual tour on', () => {
+    RELEASES.filter(id => id >= '2026-12-25d').forEach(id =>
+      expect(stepsOf([id]).some(({ target, demo }) => target || demo)).toBe(
+        true
+      )
     );
   });
 

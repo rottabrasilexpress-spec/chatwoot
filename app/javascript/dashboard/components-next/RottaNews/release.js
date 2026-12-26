@@ -5,6 +5,9 @@ import { visible } from './newsTargets';
 // points at; without it the card stays in the middle. `route` is the page of the
 // step, and `before` leaves the page ready for it. No technical words: whoever
 // reads this only uses the chat.
+// `demo` opens the real component on the screen, with an invented client, and
+// `focus` is what gets circled there. `act` presses a button of the example (or
+// writes in it); `before` leaves the page, or the example, ready for the step.
 const CALENDAR = { name: 'rotta_calendar' };
 const onScreen = selector => () => visible(document.querySelector(selector));
 const first =
@@ -14,6 +17,12 @@ const first =
       .flatMap(selector => [...document.querySelectorAll(selector)])
       .map(visible)
       .find(Boolean) || null;
+// Something in the menu, brought into view when the menu is scrolled.
+const inMenu = selector => () => {
+  const element = document.querySelector(selector);
+  if (element && !visible(element)) element.scrollIntoView({ block: 'center' });
+  return visible(element);
+};
 const click = selector => document.querySelector(selector)?.click();
 const toMonth = () => {
   click('.cal-side__close');
@@ -521,6 +530,7 @@ const FUTURE_GUIDE = [
     ],
   },
   {
+    demo: { scene: 'future', focus: '.fmc' },
     icon: 'i-lucide-tag',
     title: 'Colocou a etiqueta à mão?',
     body: 'O chat pergunta na hora quando vai ser a mudança. Vale o dia certo, só o mês ou “Sem data”.',
@@ -655,6 +665,8 @@ const DRIVER_GROUP = [
 
 const FEWER_MISSES = [
   {
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    fallback: 'No celular, abra o menu e toque em Caio Atenção.',
     icon: 'i-lucide-bell-ring',
     title: 'Cliente fechado não fica sem resposta',
     body: 'A etiqueta Caio Atenção agora entra sozinha nestes casos:',
@@ -703,6 +715,8 @@ const FEWER_MISSES = [
 
 const ARCHIVED_CLIENTS = [
   {
+    target: inMenu('a[href$="/archived/conversations"]'),
+    fallback: 'No celular, abra o menu e toque em Arquivados.',
     icon: 'i-lucide-archive-restore',
     title: 'A Isabela responde quem está em Arquivados',
     body: 'Antes, um “bom dia” já tirava o cliente de lá. Agora ela conversa com ele ali mesmo, e a etiqueta só sai quando ele volta a tratar da mudança.',
@@ -732,55 +746,107 @@ const ARCHIVED_CLIENTS = [
   },
 ];
 
+const profile = focus => ({ scene: 'profile', focus });
+const driver = focus => ({ scene: 'driver', focus });
+const line = at => `.do__switches li:nth-child(${at})`;
+const turnOn = at => ({
+  press: `${line(at)} [role="switch"]`,
+  unless: `${line(at)} [aria-checked="true"]`,
+});
 const DRIVER_OFFER = [
   {
     icon: 'i-lucide-truck',
+    demo: profile('.rotta-driver-button'),
+    act: { press: '.rotta-driver-button' },
     title: 'O frete pronto para mandar ao motorista',
-    body: 'No perfil do cliente apareceu o cartão “Resumo do frete para o motorista”. Ele monta sozinho a mensagem com a rota, a data da coleta, o valor, a cubagem e a lista de itens.',
-    after:
-      'Clique em “Copiar texto” e cole na conversa com o motorista. O nome do cliente e o valor que ele paga nunca aparecem no texto.',
+    body: 'Abra a conversa e clique no nome do cliente, no alto. Junto dos dados dele está este botão, que abre uma janela só do motorista.',
   },
   {
     icon: 'i-lucide-hand-coins',
+    demo: driver('.do__team'),
+    act: { press: '#do-driver-value', write: '3.500,00' },
     title: 'Você escolhe quanto pagar',
-    body: 'No alto do cartão ficam o valor cobrado do cliente, os serviços contratados e quanto sobra para a Rotta. Digite o valor do motorista e o texto muda na hora.',
-    after:
-      'Para o valor continuar guardado no perfil, clique em “Salvar perfil”.',
+    body: 'Em cima fica o que o cliente paga. Embaixo, digite o valor do motorista: aparece na hora quanto fica para a Rotta.',
+    after: 'Para o valor continuar guardado, clique em “Salvar valores”.',
   },
   {
-    icon: 'i-lucide-toggle-right',
-    title: 'Os botões mudam o texto',
-    list: [
-      [
-        'i-lucide-map-pin',
-        'Mostrar os endereços: vão sempre sem o número da casa',
-      ],
-      [
-        'i-lucide-users',
-        'Oferecer a parte dos ajudantes: só aparece quando a mudança tem ajudantes. O motorista pode ajudar ou contratar alguém',
-      ],
-      [
-        'i-lucide-truck',
-        'Só o transporte: avisa que ele não precisa carregar nem descarregar',
-      ],
-    ],
+    icon: 'i-lucide-map-pin',
+    demo: driver(line(1)),
+    act: turnOn(1),
+    title: 'Quer mostrar os endereços?',
+    body: 'Ligue este botão. A rua e o bairro entram no texto, sempre sem o número da casa.',
+  },
+  {
+    icon: 'i-lucide-message-square-text',
+    demo: driver('.do__bubble'),
+    title: 'O texto se escreve sozinho',
+    body: 'É exatamente isto que o motorista vai ler. O nome do cliente e o valor que ele paga nunca aparecem aqui.',
   },
   {
     icon: 'i-lucide-refresh-cw',
-    title: 'Ficou na dúvida com a cubagem?',
-    body: 'Clique em “Recalcular”, embaixo da cubagem do perfil. A IA mede cada item da lista de novo, até os que não estão na tabela de medidas.',
-    after:
-      'Vale sempre o maior número, para o caminhão nunca sair pequeno. O preço do cliente não muda.',
+    demo: profile('.rp-tile--cube'),
+    act: { press: '.rp-tile__again', unless: '.rp-tile__note' },
+    title: 'Dúvida na cubagem? Recalcule',
+    body: 'A IA mede cada item da lista de novo, até os que não estão na tabela de medidas. Vale sempre o maior número, para o caminhão nunca sair pequeno.',
+  },
+];
+
+const DRIVER_WINDOW = [
+  {
+    icon: 'i-lucide-app-window',
+    demo: profile('.rotta-driver-button'),
+    act: { press: '.rotta-driver-button' },
+    title: 'O motorista ganhou uma janela só dele',
+    body: 'Tudo o que é do motorista saiu do meio do perfil e veio para este botão, junto dos dados do cliente.',
+  },
+  {
+    icon: 'i-lucide-users',
+    demo: driver(line(2)),
+    act: turnOn(2),
+    title: 'O motorista também pode levar os ajudantes',
+    body: 'O botão aparece quando a mudança tem ajudantes. Ligue e o texto passa a oferecer duas opções de valor.',
+  },
+  {
+    icon: 'i-lucide-hand-coins',
+    demo: driver('.do__pay--helpers'),
+    before: stage => {
+      if (!stage?.querySelector('.do__pay--helpers'))
+        stage?.querySelector(`${line(2)} [role="switch"]`)?.click();
+    },
+    act: { press: '#do-helpers-value', write: '4.300,00' },
+    title: 'O valor com ajudantes vai aqui',
+    body: 'Digite o valor total: o transporte mais os ajudantes. O texto já explica que ele contrata os ajudantes ou faz a vez de um deles.',
+  },
+  {
+    icon: 'i-lucide-copy',
+    demo: driver('.do__copy'),
+    title: 'Copie o texto inteiro em um clique',
+    body: 'O botão fica sempre à vista, embaixo do texto. Depois é só colar na conversa com o motorista.',
   },
 ];
 
 const LOW_PRICE = [
   {
     icon: 'i-lucide-triangle-alert',
+    demo: profile('.rp-lowprice'),
+    before: stage => {
+      if (!stage?.querySelector('.rp-lowprice'))
+        stage?.querySelector('.rp-tile__again')?.click();
+    },
     title: 'O chat avisa se o preço ficou baixo',
-    body: 'Quando você clica em “Recalcular” na cubagem e o volume sobe tanto que muda a faixa de preço, aparece um aviso amarelo no perfil, com a diferença aproximada.',
+    body: 'Se a cubagem recalculada subir tanto que muda a faixa de preço, este aviso aparece com a diferença aproximada. O valor do cliente não muda sozinho.',
     after:
-      'O valor do cliente não muda sozinho. Com o contrato ainda aberto, confira o preço antes de fechar. Já assinado, leve em conta no valor do motorista.',
+      'Contrato ainda aberto: confira o preço antes de fechar. Já assinado: leve em conta no valor do motorista.',
+  },
+];
+
+const VISUAL_TOUR = [
+  {
+    target: inMenu('.rotta-news-trigger'),
+    title: 'As novidades agora aparecem na tela',
+    body: 'O chat abre o lugar da mudança, circula, aponta e mostra o clique. Os clientes desses exemplos são inventados.',
+    after: 'Para ver qualquer uma de novo, abra Novidades e escolha.',
+    fallback: 'No celular, abra o menu. Novidades fica no fim dele.',
   },
 ];
 
@@ -802,6 +868,8 @@ const RELEASE_STEPS = {
   '2026-12-25c-arquivados': ARCHIVED_CLIENTS,
   '2026-12-25d-motorista': DRIVER_OFFER,
   '2026-12-26a-preco': LOW_PRICE,
+  '2026-12-26b-tutorial': VISUAL_TOUR,
+  '2026-12-26c-motorista': DRIVER_WINDOW,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

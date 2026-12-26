@@ -15,6 +15,7 @@ module Rotta::TypedProfile
   INPUT_KEY = 'rotta_profile_typed_now'.freeze
   FIELDS = %w[
     origin destination origin_address destination_address move_date collection_window budget_value driver_value
+    driver_value_helpers
     items observations helpers_origin helpers_destination assembly_items disassembly_items
   ].freeze
 
