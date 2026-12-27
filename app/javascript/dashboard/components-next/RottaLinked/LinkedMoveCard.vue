@@ -23,11 +23,16 @@ import {
 // they were told, and the way to link, confirm or undo by hand.
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
+  // Invented people of the news: nothing is asked of the server.
+  sample: { type: Array, default: null },
 });
 
 const router = useRouter();
 const { accountId } = useAccount();
-const { links, status, load, show } = useLinkedMoves(() => props.contact);
+const { links, status, load, show } = useLinkedMoves(() =>
+  props.sample ? {} : props.contact
+);
+if (props.sample) show(props.sample);
 const busy = ref(false);
 const isLinking = ref(false);
 const opener = ref(null);

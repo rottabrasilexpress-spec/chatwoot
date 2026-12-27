@@ -386,3 +386,22 @@ export const payments = {
     parcel('entrega', 'Entrega', 'i-lucide-house', 40, 1600),
   ],
 };
+
+// "Mesma mudança": the husband came to close what the wife asked the price of.
+const wife = {
+  contact_id: 9001,
+  name: 'Ana Exemplo',
+  conversation_id: 9002,
+  role: 'quoted',
+  state: 'confirmed',
+  relation: 'esposa',
+  stage: 'Orçamento feito',
+  move: {
+    price: 4850,
+    route: 'Santo André/SP para Curitiba/PR',
+    date: '18/01/2027',
+    lacking: ['endereço de coleta', 'contrato'],
+  },
+};
+export const linked = [wife];
+export const linkedDoubt = [{ ...wife, state: 'doubt', why: 'nome' }];

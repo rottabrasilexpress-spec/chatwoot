@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { getMessageDisplayContent, getPreviewContent } from '../messageContent';
+import {
+  getMessageDisplayContent,
+  getPreviewContent,
+  isMediaArriving,
+} from '../messageContent';
 
 describe('messageContent', () => {
   it('keeps the reaction emoji and removes the provider label', () => {
@@ -80,5 +84,19 @@ describe('messageContent', () => {
       getPreviewContent('> Lucas\n> 📷 Foto\n\n---\n\n**Reply:**\nOi tudo bem')
     ).toBe('Oi tudo bem');
     expect(getPreviewContent('Texto comum')).toBe('Texto comum');
+  });
+});
+
+describe('isMediaArriving', () => {
+  const now = 1_800_000_000_000;
+  const at = now / 1000;
+  it('says the file is coming only while it may still come', () => {
+    expect(isMediaArriving('[AudioMessage]', [], at - 5, now)).toBe(true);
+    expect(isMediaArriving('[AudioMessage]', [{ id: 1 }], at - 5, now)).toBe(
+      false
+    );
+    expect(isMediaArriving('[AudioMessage]', [], at - 600, now)).toBe(false);
+    expect(isMediaArriving('[LocationMessage]', [], at - 5, now)).toBe(false);
+    expect(isMediaArriving('Bom dia', [], at - 5, now)).toBe(false);
   });
 });

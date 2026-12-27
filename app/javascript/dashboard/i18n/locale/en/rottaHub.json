@@ -442,6 +442,7 @@
     "REACTION_REMOVE": "Remove your reaction",
     "REACTION_FROM_US": "Our reaction",
     "REACTION_FROM_CUSTOMER": "Customer reaction",
+    "MEDIA_ARRIVING": "Loading the file…",
     "EMOJI_ONLY_LABEL": "Emoji message",
     "FINANCE_SIGNATURE": {
       "NAME": "Finance Department",

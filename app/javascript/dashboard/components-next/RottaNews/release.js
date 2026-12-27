@@ -1307,6 +1307,40 @@ const TIDY_SCREENS = [
   },
 ];
 
+const SAME_MOVE = [
+  {
+    demo: { scene: 'linked', focus: '.linked__person' },
+    icon: 'i-lucide-users-round',
+    title: 'Uma pessoa cotou, outra veio fechar',
+    body: 'Quando o cliente diz que a esposa, um amigo ou um colega já fez o orçamento, o chat liga as duas conversas. O cartão Mesma mudança mostra quem é e quanto já foi cotado.',
+    list: [
+      ['i-lucide-message-circle', 'Abrir conversa leva à outra pessoa'],
+      ['i-lucide-file-text', 'O contrato e os pagamentos ficam com quem cotou'],
+    ],
+  },
+  {
+    demo: { scene: 'linked-doubt', focus: '.linked__actions' },
+    icon: 'i-lucide-search-check',
+    title: 'Na dúvida, quem decide é você',
+    body: 'Se o nome ou o número não batem, aparece Conferir. Olhe as duas conversas e escolha Confirmar vínculo ou Não é a mesma. Nada é apagado.',
+  },
+  {
+    demo: { scene: 'linked-doubt', focus: '.linked__add' },
+    icon: 'i-lucide-user-plus',
+    title: 'Você também pode ligar duas pessoas',
+    body: 'No perfil do cliente, clique aqui e procure a outra pessoa pelo nome ou pelo número.',
+  },
+];
+
+const FASTER_AUDIO = [
+  {
+    demo: { scene: 'audio', focus: '.ns__bubble' },
+    icon: 'i-lucide-mic',
+    title: 'Áudios chegam mais rápido',
+    body: 'Áudio, foto e documento do cliente não ficam mais presos numa fila. Enquanto o arquivo carrega, um círculo gira ao lado do nome. Logo depois aparece o botão de ouvir.',
+  },
+];
+
 const SAVE_FIRST = [
   {
     demo: { scene: 'move-bar', focus: '.move-bar__new' },
@@ -1372,6 +1406,8 @@ const RELEASE_STEPS = {
   '2026-12-27o-visual': TIDY_SCREENS,
   '2026-12-27p-avisos': NOTES_STAY,
   '2026-12-27q-salvar': SAVE_FIRST,
+  '2026-12-27r-audio': FASTER_AUDIO,
+  '2026-12-27s-vinculo': SAME_MOVE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

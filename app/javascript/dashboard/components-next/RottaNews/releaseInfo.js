@@ -263,6 +263,18 @@ export const RELEASE_INFO = {
     title: 'Novo transporte começa do zero',
     text: 'O que ficou sem salvar no perfil não passa mais para o transporte novo do cliente.',
   },
+  '2026-12-27r-audio': {
+    kind: 'better',
+    icon: 'i-lucide-mic',
+    title: 'Áudios chegam mais rápido',
+    text: 'Áudio, foto e documento do cliente não ficam mais presos numa fila.',
+  },
+  '2026-12-27s-vinculo': {
+    kind: 'new',
+    icon: 'i-lucide-users-round',
+    title: 'Uma pessoa cotou, outra veio fechar',
+    text: 'O chat liga as duas conversas da mesma mudança e mostra quanto já foi cotado.',
+  },
 };
 
 const DAY = 86400000;

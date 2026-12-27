@@ -26,6 +26,21 @@ export const mediaPlaceholder = content => {
   return MEDIA_NAMES.find(([pattern]) => pattern.test(name))?.[1] || '';
 };
 
+// The file of a client's media comes a few seconds after the message itself.
+const FILE_LABELS = MEDIA_NAMES.map(([, label]) => label).filter(
+  label => !/Localização|Contato/.test(label)
+);
+export const ARRIVING_MS = 3 * 60 * 1000;
+export const isMediaArriving = (
+  content,
+  attachments,
+  createdAt,
+  now = Date.now()
+) =>
+  !attachments?.length &&
+  FILE_LABELS.includes(mediaPlaceholder(content)) &&
+  now - createdAt * 1000 < ARRIVING_MS;
+
 /**
  * Removes provider presentation tokens while preserving real captions.
  * Uazapi can persist a reaction as "🥰 [reação]" and media without a caption

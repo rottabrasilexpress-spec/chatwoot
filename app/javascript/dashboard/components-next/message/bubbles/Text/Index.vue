@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { computed, onScopeDispose, ref, watch } from 'vue';
 import BaseBubble from 'next/message/bubbles/Base.vue';
 import FormattedContent from './FormattedContent.vue';
 import LinkPreview from './LinkPreview.vue';
@@ -15,7 +15,10 @@ import {
 } from '../../constants';
 import { useMessageContext } from '../../provider.js';
 import { useTranslations } from 'dashboard/composables/useTranslations';
-import { getMessageDisplayContent } from '../../helpers/messageContent';
+import {
+  getMessageDisplayContent,
+  isMediaArriving,
+} from '../../helpers/messageContent';
 import { emojiOnlyCount } from '../../helpers/rottaMessageUi';
 import { useI18n } from 'vue-i18n';
 
@@ -26,6 +29,7 @@ const {
   messageType,
   variant,
   inReplyTo,
+  createdAt,
 } = useMessageContext();
 const { t } = useI18n();
 
@@ -83,6 +87,32 @@ const hasMedia = computed(() =>
 const hasOtherAttachments = computed(() =>
   allAttachments.value.some(item => !MEDIA_TYPES.includes(item.fileType))
 );
+
+// "Áudio" alone looked like a message that failed: it says the file is coming.
+const now = ref(Date.now());
+const isArriving = computed(
+  () =>
+    !isDeletedMessage.value &&
+    isMediaArriving(
+      content.value,
+      attachments.value,
+      createdAt?.value,
+      now.value
+    )
+);
+let waiting = null;
+watch(
+  isArriving,
+  on => {
+    clearInterval(waiting);
+    if (on)
+      waiting = setInterval(() => {
+        now.value = Date.now();
+      }, 15000);
+  },
+  { immediate: true }
+);
+onScopeDispose(() => clearInterval(waiting));
 
 const isEmpty = computed(() => {
   return !displayedContent.value && !allAttachments.value.length;
@@ -201,6 +231,13 @@ const handleSeeOriginal = () => {
           aria-hidden="true"
         />
         <FormattedContent :content="displayedContent" class="min-w-0" />
+        <span
+          v-if="isArriving"
+          class="rotta-arriving"
+          role="status"
+          :aria-label="t('ROTTA_MESSAGE.MEDIA_ARRIVING')"
+          :title="t('ROTTA_MESSAGE.MEDIA_ARRIVING')"
+        />
       </div>
       <TranslationToggle
         v-if="hasTranslations"
@@ -254,6 +291,30 @@ p:last-child {
 
 .rotta-deleted-message :deep(*) {
   color: inherit !important;
+}
+
+/* The file is still on its way from WhatsApp. */
+.rotta-arriving {
+  flex-shrink: 0;
+  align-self: center;
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid rgb(var(--slate-12) / 0.18);
+  border-top-color: rgb(var(--slate-11));
+  border-radius: 999px;
+  animation: rotta-arriving 800ms linear infinite;
+}
+
+@keyframes rotta-arriving {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rotta-arriving {
+    animation-duration: 3s;
+  }
 }
 
 /* WhatsApp: a photo's bubble is as wide as the photo; the caption wraps. */

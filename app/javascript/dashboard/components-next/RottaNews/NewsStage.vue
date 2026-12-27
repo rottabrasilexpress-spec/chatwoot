@@ -14,6 +14,7 @@ import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
 import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
 import MoveAsk from '../RottaMoves/MoveAsk.vue';
 import MoveBar from '../RottaMoves/MoveBar.vue';
+import LinkedMoveCard from '../RottaLinked/LinkedMoveCard.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
 import HubActivityNote from '../RottaHub/HubActivityNote.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
@@ -51,7 +52,7 @@ const title = computed(() => {
   if (isPerson.value) return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
-  if (props.scene === 'notes') return 'Conversa com Marina';
+  if (['notes', 'audio'].includes(props.scene)) return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
   if (props.scene.startsWith('total')) return 'Financeiro';
   return props.scene === 'driver'
@@ -158,6 +159,15 @@ defineExpose({ body });
         :has-signed="scene === 'move-clear'"
         can-go
       />
+      <div v-else-if="scene === 'audio'" class="ns__chat">
+        <p class="ns__bubble">🎤 Áudio <i /> <time>14:41</time></p>
+      </div>
+      <LinkedMoveCard
+        v-else-if="scene.startsWith('linked')"
+        :key="scene"
+        :contact="sample.contact"
+        :sample="scene === 'linked-doubt' ? sample.linkedDoubt : sample.linked"
+      />
       <DriverGroupCard
         v-else-if="scene === 'group'"
         :contact="sample.groupContact"
@@ -261,6 +271,38 @@ defineExpose({ body });
   gap: 0.625rem;
   padding: 0.5rem 1rem;
   justify-items: center;
+}
+
+.ns__bubble {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: fit-content;
+  padding: 0.5rem 0.75rem;
+  margin: 1rem;
+  font-size: 0.9375rem;
+  background: rgb(var(--slate-12) / 0.06);
+  border-radius: 0.875rem 0.875rem 0.875rem 0.25rem;
+}
+
+.ns__bubble i {
+  width: 0.875rem;
+  height: 0.875rem;
+  border: 2px solid var(--f-line);
+  border-top-color: var(--f-accent);
+  border-radius: 999px;
+  animation: ns-turn 800ms linear infinite;
+}
+
+.ns__bubble time {
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+@keyframes ns-turn {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .ns__moves {
