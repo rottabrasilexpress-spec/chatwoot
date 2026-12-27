@@ -1127,3 +1127,48 @@ describe('ReplyBox draft when leaving the conversation', () => {
     expect(empty.saveDraft).not.toHaveBeenCalled();
   });
 });
+
+describe('ReplyBox attachToReply', () => {
+  const file = new File(['x'], 'como-assinar.mp4', {
+    type: 'video/mp4',
+    lastModified: 1,
+  });
+  const put = context => {
+    const field = {
+      currentChat: { id: 7 },
+      isPrivate: false,
+      isEditorDisabled: false,
+      showFileUpload: true,
+      attachedFiles: [],
+      message: '',
+      addIntoEditor: vi.fn(),
+      onFileUpload: vi.fn(),
+      setReplyMode: vi.fn(),
+      ...context,
+    };
+    const request = { conversationId: 7, file, caption: 'Texto', state: '' };
+    ReplyBox.methods.attachToReply.call(field, request);
+    return { field, request };
+  };
+
+  it('puts the caption with the file only in an empty field', () => {
+    const { field, request } = put();
+    expect(field.onFileUpload).toHaveBeenCalledTimes(1);
+    expect(field.addIntoEditor).toHaveBeenCalledWith('Texto');
+    expect(request).toMatchObject({ state: 'attached', captioned: true });
+
+    const busy = put({ message: 'o que a pessoa escrevia' });
+    expect(busy.field.onFileUpload).toHaveBeenCalledTimes(1);
+    expect(busy.field.addIntoEditor).not.toHaveBeenCalled();
+    expect(busy.request.captioned).toBeUndefined();
+  });
+
+  it('ignores another conversation and never repeats the file', () => {
+    const other = put({ currentChat: { id: 8 } });
+    expect(other.field.onFileUpload).not.toHaveBeenCalled();
+    expect(other.request.state).toBe('');
+    const again = put({ attachedFiles: [{ resource: { file } }] });
+    expect(again.request.state).toBe('repeated');
+    expect(again.field.addIntoEditor).not.toHaveBeenCalled();
+  });
+});

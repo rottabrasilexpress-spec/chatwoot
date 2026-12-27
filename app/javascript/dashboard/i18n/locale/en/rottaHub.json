@@ -140,7 +140,8 @@
     },
     "NOTE": {
       "OPEN": "View in the hub",
-      "NOTIFY": "Tell the client"
+      "NOTIFY": "Tell the client",
+      "VIDEO": "How-to-sign video"
     },
     "UPDATES": {
       "LABEL": "Signature updates",

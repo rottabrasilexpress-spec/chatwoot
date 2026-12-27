@@ -5,6 +5,7 @@ import { useAccount } from 'dashboard/composables/useAccount';
 import { useAlert } from 'dashboard/composables';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
+import { signingVideoFile } from 'dashboard/helper/signingVideo';
 import {
   formatContactCard,
   formatEventCard,
@@ -84,6 +85,12 @@ const OPTIONS = [
     icon: 'i-lucide-calendar-days',
     color: '#ff2e74',
   },
+  {
+    key: 'signing',
+    label: 'Vídeo: como assinar',
+    icon: 'i-lucide-clapperboard',
+    color: '#c8651b',
+  },
 ];
 
 const { currentAccount, updateAccount } = useAccount();
@@ -151,7 +158,30 @@ const onFilesPicked = event => {
   close();
 };
 
+// The ready video that teaches how to sign the contract.
+const isLoadingVideo = ref(false);
+const attachVideo = async () => {
+  if (isLoadingVideo.value) return;
+  isLoadingVideo.value = true;
+  try {
+    const file = await signingVideoFile();
+    // Closed meanwhile: the person gave up, or is in another conversation.
+    if (!isOpen.value) return;
+    const { name, type, size } = file;
+    emit('upload', { name, type, size, file });
+    close();
+  } catch (error) {
+    useAlert('O vídeo não carregou. Tente de novo.');
+  } finally {
+    isLoadingVideo.value = false;
+  }
+};
+
 const selectOption = option => {
+  if (option.key === 'signing') {
+    attachVideo();
+    return;
+  }
   if (option.accept) {
     pickFile(option.accept);
     return;
@@ -264,7 +294,14 @@ defineExpose({ close });
                 class="rotta-attach__icon"
                 :style="{ '--attach-color': option.color }"
               >
-                <span :class="option.icon" class="size-[18px]" />
+                <span
+                  class="size-[18px]"
+                  :class="
+                    option.key === 'signing' && isLoadingVideo
+                      ? 'i-lucide-loader-circle animate-spin'
+                      : option.icon
+                  "
+                />
               </span>
               {{ option.label }}
             </button>

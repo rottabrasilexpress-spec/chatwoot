@@ -11,6 +11,7 @@ import {
   signingReminder,
 } from 'dashboard/helper/hubClientNotice';
 import { whatsappParts } from 'dashboard/helper/driverGroup';
+import { SIGNING_VIDEO, withVideoLine } from 'dashboard/helper/signingVideo';
 
 // The ready message telling the client that a document is waiting for their
 // signature, as it will look on WhatsApp. It goes to the message field:
@@ -24,7 +25,7 @@ const props = defineProps({
   // The calendar already has this move as delivered.
   delivered: { type: Boolean, default: false },
 });
-const emit = defineEmits(['insert', 'openConversation']);
+const emit = defineEmits(['insert', 'insertVideo', 'openConversation']);
 
 const status = computed(() =>
   noticeStatus(props.docKey, props.doc, props.contact?.phone_number)
@@ -36,7 +37,14 @@ const text = computed(() => {
   const write = isReminder.value ? signingReminder : clientNotice;
   return write(docKey, { name: contact?.name, doc, delivered });
 });
-const parts = computed(() => whatsappParts(text.value));
+// The video is about the contract. The bubble shows the two together, as they
+// arrive on WhatsApp.
+const hasVideo = computed(() => props.docKey === 'contract');
+const full = computed(() =>
+  hasVideo.value ? withVideoLine(text.value) : text.value
+);
+const parts = computed(() => whatsappParts(full.value));
+const isPlaying = ref(false);
 const signedText = computed(() =>
   props.doc.state === 'signed'
     ? 'O cliente já assinou. Não precisa avisar.'
@@ -84,13 +92,18 @@ onBeforeUnmount(() => clearTimeout(timer));
           v-if="isConversationOpen"
           type="button"
           class="fin-btn is-good"
-          @click="emit('insert', text)"
+          @click="hasVideo ? emit('insertVideo', full) : emit('insert', text)"
         >
           <span
-            class="i-lucide-message-square-text size-4"
+            class="size-4"
+            :class="
+              hasVideo
+                ? 'i-lucide-clapperboard'
+                : 'i-lucide-message-square-text'
+            "
             aria-hidden="true"
           />
-          Pôr no campo de mensagem
+          {{ hasVideo ? 'Pôr mensagem e vídeo' : 'Pôr no campo de mensagem' }}
         </button>
         <button
           v-else-if="conversationId"
@@ -101,22 +114,62 @@ onBeforeUnmount(() => clearTimeout(timer));
           <span class="i-lucide-message-circle size-4" aria-hidden="true" />
           Abrir a conversa
         </button>
+        <template v-if="hasVideo && isConversationOpen">
+          <button type="button" class="fin-btn" @click="emit('insert', text)">
+            Só a mensagem
+          </button>
+          <button type="button" class="fin-btn" @click="emit('insertVideo')">
+            Só o vídeo
+          </button>
+        </template>
         <button type="button" class="fin-btn" @click="copy">
           <span
             class="size-4"
             :class="copied ? 'i-lucide-check' : 'i-lucide-copy'"
             aria-hidden="true"
           />
-          <span aria-live="polite">{{ copied ? 'Copiado' : 'Copiar' }}</span>
+          <span aria-live="polite">
+            {{ copied ? 'Copiado' : hasVideo ? 'Copiar texto' : 'Copiar' }}
+          </span>
         </button>
       </div>
       <div class="notice__wall">
-        <p class="notice__bubble">
-          <template v-for="(part, index) in parts" :key="index">
-            <strong v-if="part.bold">{{ part.text }}</strong>
-            <template v-else>{{ part.text }}</template>
+        <div class="notice__bubble" :class="{ 'has-video': hasVideo }">
+          <template v-if="hasVideo">
+            <!-- eslint-disable-next-line vuejs-accessibility/media-has-caption -->
+            <video
+              v-if="isPlaying"
+              class="notice__video"
+              :src="SIGNING_VIDEO.url"
+              :poster="SIGNING_VIDEO.poster"
+              controls
+              autoplay
+              playsinline
+            />
+            <button
+              v-else
+              type="button"
+              class="notice__video notice__poster"
+              aria-label="Assistir ao vídeo: como assinar pelo celular"
+              @click="isPlaying = true"
+            >
+              <img :src="SIGNING_VIDEO.poster" alt="" />
+              <span class="notice__play" aria-hidden="true">
+                <span class="i-ph-play-fill size-5" />
+              </span>
+              <span class="notice__time">
+                <span class="i-ph-video-camera-fill size-3" />
+                {{ SIGNING_VIDEO.length }}
+              </span>
+            </button>
           </template>
-        </p>
+          <p>
+            <template v-for="(part, index) in parts" :key="index">
+              <strong v-if="part.bold">{{ part.text }}</strong>
+              <template v-else>{{ part.text }}</template>
+            </template>
+          </p>
+        </div>
       </div>
     </template>
     <p v-else-if="status === 'signed'" id="hub-notice-title">
@@ -223,6 +276,80 @@ onBeforeUnmount(() => clearTimeout(timer));
   background: var(--n-bubble);
   border-radius: 0.875rem 0.25rem 0.875rem 0.875rem;
   box-shadow: 0 1px 1px rgb(60 45 30 / 0.14);
+}
+
+.notice__bubble p {
+  margin: 0;
+}
+
+.notice__bubble.has-video {
+  width: min(100%, 19rem);
+  padding: 0.25rem;
+}
+
+.notice__bubble.has-video p {
+  padding: 0.5rem 0.5rem 0.375rem;
+}
+
+.notice__video {
+  display: block;
+  width: 100%;
+  background: #0b2446;
+  border-radius: 0.6875rem 0.125rem 0.375rem 0.375rem;
+}
+
+video.notice__video {
+  max-height: 26rem;
+}
+
+.notice__poster {
+  position: relative;
+  height: 11rem;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.notice__poster:focus-visible {
+  outline: 2px solid var(--f-accent);
+  outline-offset: 2px;
+}
+
+.notice__poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.notice__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  color: #fff;
+  background: rgb(10 16 28 / 0.62);
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.notice__poster:active .notice__play {
+  transform: translate(-50%, -50%) scale(0.94);
+}
+
+.notice__time {
+  position: absolute;
+  bottom: 0.375rem;
+  left: 0.5rem;
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+  font-size: 0.6875rem;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.7);
 }
 
 .notice__bubble strong {

@@ -19,6 +19,13 @@ export const waiting = {
   sent_at: iso(-1),
   deadline_at: iso(3),
 };
+// The contract that has just gone out, in the window of the document.
+export const justSent = {
+  state: 'sent',
+  sent_at: iso(0),
+  deadline_at: iso(5),
+  signers: [{ role: 'customer', status: 'pending', phone: '5511900000000' }],
+};
 export const expired = {
   id: 2,
   name: 'Bruno Exemplo',

@@ -1,8 +1,10 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
 import HubSeal from './HubSeal.vue';
+import { useAlert } from 'dashboard/composables';
+import { putSigningVideo } from 'dashboard/helper/signingVideo';
 import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 import { noticeStatus } from 'dashboard/helper/hubClientNotice';
 import {
@@ -59,6 +61,18 @@ const openDoc = () =>
     freightId: freightId.value,
     docKey: docKey.value,
   });
+
+// The video that teaches how to sign, straight to the message field.
+const isLoading = ref(false);
+const sendVideo = async () => {
+  if (isLoading.value) return;
+  isLoading.value = true;
+  const { notice } = await putSigningVideo({
+    conversationId: store.getters.getSelectedChat?.id,
+  });
+  isLoading.value = false;
+  useAlert(notice);
+};
 </script>
 
 <template>
@@ -72,6 +86,24 @@ const openDoc = () =>
       @click="openDoc"
     >
       {{ t(canNotify ? 'ROTTA_HUB.NOTE.NOTIFY' : 'ROTTA_HUB.NOTE.OPEN') }}
+    </button>
+    <button
+      v-if="canNotify && docKey === 'contract'"
+      type="button"
+      class="flex shrink-0 items-center gap-1 rounded font-medium text-n-blue-11 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+      :disabled="isLoading"
+      @click="sendVideo"
+    >
+      <span
+        class="size-3.5"
+        :class="
+          isLoading
+            ? 'i-lucide-loader-circle animate-spin'
+            : 'i-lucide-clapperboard'
+        "
+        aria-hidden="true"
+      />
+      {{ t('ROTTA_HUB.NOTE.VIDEO') }}
     </button>
   </span>
 </template>

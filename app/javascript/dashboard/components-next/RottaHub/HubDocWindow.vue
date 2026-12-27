@@ -22,6 +22,7 @@ import HubRoute from './HubRoute.vue';
 import InventorySheet from './InventorySheet.vue';
 import { docName } from './hubText';
 import { closeHubDoc, hubDocWindow } from 'dashboard/helper/hubDocWindow';
+import { putSigningVideo } from 'dashboard/helper/signingVideo';
 import {
   clientFirstName,
   noticeStatus,
@@ -256,6 +257,18 @@ const insertNotice = text => {
     },
   });
 };
+const isPuttingVideo = ref(false);
+const insertVideo = async caption => {
+  if (isPuttingVideo.value) return;
+  isPuttingVideo.value = true;
+  const { ok, notice } = await putSigningVideo({
+    conversationId: hubDocWindow.conversationId,
+    ...(caption && { caption }),
+  });
+  isPuttingVideo.value = false;
+  useAlert(notice);
+  if (ok) hubDocWindow.minimized = true;
+};
 const hasNotice = computed(
   () =>
     noticeStatus(docKey.value, doc.value, contact.value.phone_number) === 'send'
@@ -346,6 +359,7 @@ const goToHub = () =>
           :delivered="Boolean(move?.done?.delivery)"
           class="hub-win__notice"
           @insert="insertNotice"
+          @insert-video="insertVideo"
           @open-conversation="openConversation"
         />
         <FreightDriverCard

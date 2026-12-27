@@ -9,6 +9,7 @@ import DriverOffer from '../RottaDriverOffer/DriverOffer.vue';
 import DriverOfferButton from '../RottaDriverOffer/DriverOfferButton.vue';
 import PersonBar from '../RottaPerson/PersonBar.vue';
 import PersonChip from '../RottaPerson/PersonChip.vue';
+import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
 import '../RottaCalendar/calendar.css';
@@ -41,6 +42,7 @@ const helpersValue = ref('');
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
   if (isPerson.value) return 'Conversas';
+  if (props.scene === 'signing') return 'Contrato';
   return props.scene === 'driver'
     ? 'Frete para o motorista'
     : 'Perfil do cliente';
@@ -103,6 +105,15 @@ defineExpose({ body });
         :sample="sample.quotes"
         :amount="scene === 'contract' ? 'R$ 5.000,00' : 'R$ 5.980,00'"
         :contract="scene === 'contract' ? 5000 : null"
+      />
+      <ClientNoticeCard
+        v-else-if="scene === 'signing'"
+        class="ns__notice"
+        :contact="{ name: 'Marina Exemplo', phone_number: '+5511900000000' }"
+        :doc="sample.justSent"
+        doc-key="contract"
+        :conversation-id="1"
+        is-conversation-open
       />
       <FutureMoveCard
         v-else-if="scene === 'future'"
@@ -322,7 +333,8 @@ defineExpose({ body });
 }
 
 .is-window .ns__body > :deep(.qt),
-.is-window .ns__body > :deep(.fmc) {
+.is-window .ns__body > :deep(.fmc),
+.is-window .ns__body > .ns__notice {
   margin: 0 1rem;
 }
 

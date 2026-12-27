@@ -998,6 +998,36 @@ const PHONE_APP = [
   },
 ];
 
+const SIGNING_VIDEO = [
+  {
+    demo: { scene: 'signing', focus: '.fin-btn.is-good' },
+    icon: 'i-lucide-clapperboard',
+    title: 'Vídeo que ensina a assinar',
+    body: 'Enviou o contrato? Na janela dele, clique em Pôr mensagem e vídeo. O texto e o vídeo ficam juntos no campo de mensagem.',
+    list: [
+      ['i-lucide-message-square-text', 'Só a mensagem: vai sem o vídeo'],
+      ['i-lucide-play', 'Só o vídeo: para quem já recebeu a mensagem'],
+    ],
+    after: 'Nada sai sozinho. Você confere e clica em enviar.',
+  },
+  {
+    demo: { scene: 'signing', focus: '.notice__poster' },
+    icon: 'i-lucide-play',
+    title: 'Assista antes de mandar',
+    body: 'Clique no vídeo para ver o que o cliente recebe. Ele tem 1 minuto e meio e mostra cada passo, até o código de segurança.',
+    list: [
+      [
+        'i-lucide-clapperboard',
+        'Na conversa, a linha que avisa que o contrato foi enviado também tem o botão do vídeo',
+      ],
+      [
+        'i-lucide-plus',
+        'O cliente travou em outro momento? Clique no + do campo de mensagem e escolha Vídeo: como assinar',
+      ],
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1025,6 +1055,7 @@ const RELEASE_STEPS = {
   '2026-12-26h-cores': MORE_COLORS,
   '2026-12-26i-recusas': REFUSALS_AGAIN,
   '2026-12-27a-app': PHONE_APP,
+  '2026-12-27b-video': SIGNING_VIDEO,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

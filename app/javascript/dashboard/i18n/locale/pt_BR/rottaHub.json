@@ -140,7 +140,8 @@
     },
     "NOTE": {
       "OPEN": "Ver no hub",
-      "NOTIFY": "Avisar o cliente"
+      "NOTIFY": "Avisar o cliente",
+      "VIDEO": "Vídeo de como assinar"
     },
     "UPDATES": {
       "LABEL": "Atualizações de assinatura",

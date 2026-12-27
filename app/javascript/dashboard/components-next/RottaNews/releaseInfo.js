@@ -167,6 +167,12 @@ export const RELEASE_INFO = {
     title: 'O chat virou aplicativo',
     text: 'Instale no Android ou no iPhone, com ícone próprio, tela cheia e avisos de mensagem.',
   },
+  '2026-12-27b-video': {
+    kind: 'new',
+    icon: 'i-lucide-clapperboard',
+    title: 'Vídeo que ensina a assinar o contrato',
+    text: 'Um clique põe a mensagem e o vídeo no campo, logo depois de enviar o contrato.',
+  },
 };
 
 const DAY = 86400000;

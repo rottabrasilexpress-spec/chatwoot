@@ -1326,10 +1326,11 @@ export default {
     },
     // A file made here (the PDF of a quote) waits in the field like one the
     // agent picked: sending is still their click. request.state tells who
-    // asked what happened.
+    // asked what happened. A caption only enters an empty field.
     attachToReply(request) {
       const { conversationId, file } = request;
       if (Number(this.currentChat.id) !== Number(conversationId)) return;
+      const isFree = !this.isPrivate && !this.message.trim();
       if (this.isPrivate) this.setReplyMode(REPLY_EDITOR_MODES.REPLY);
       if (this.isPrivate || this.isEditorDisabled || !this.showFileUpload) {
         request.state = 'closed';
@@ -1348,6 +1349,9 @@ export default {
       if (repeated) return;
       const { name, type, size } = file;
       this.onFileUpload({ name, type, size, file });
+      if (!request.caption || !isFree) return;
+      this.addIntoEditor(request.caption);
+      request.captioned = true;
     },
     insertConversationAiBriefDraft({ conversationId, text, onInserted }) {
       if (Number(this.currentChat.id) !== Number(conversationId)) return;
