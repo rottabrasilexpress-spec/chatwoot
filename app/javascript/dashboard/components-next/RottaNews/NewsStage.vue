@@ -165,7 +165,7 @@ defineExpose({ body });
       <LinkedMoveCard
         v-else-if="scene.startsWith('linked')"
         :key="scene"
-        :contact="sample.contact"
+        :contact="sample.linkedContact"
         :sample="scene === 'linked-doubt' ? sample.linkedDoubt : sample.linked"
       />
       <DriverGroupCard

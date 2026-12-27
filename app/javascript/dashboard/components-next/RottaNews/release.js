@@ -1328,7 +1328,7 @@ const SAME_MOVE = [
     demo: { scene: 'linked-doubt', focus: '.linked__add' },
     icon: 'i-lucide-user-plus',
     title: 'Você também pode ligar duas pessoas',
-    body: 'No perfil do cliente, clique aqui e procure a outra pessoa pelo nome ou pelo número.',
+    body: 'No perfil do cliente, clique aqui e procure a outra pessoa pelo nome ou pelo número. Se ainda não há ninguém ligado, o botão se chama Outra pessoa trata desta mudança.',
   },
 ];
 

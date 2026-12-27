@@ -403,5 +403,7 @@ const wife = {
     lacking: ['endereço de coleta', 'contrato'],
   },
 };
+// The card shows nothing for a contact without id.
+export const linkedContact = { ...contact, id: 9003 };
 export const linked = [wife];
 export const linkedDoubt = [{ ...wife, state: 'doubt', why: 'nome' }];
