@@ -265,3 +265,23 @@ export const document = {
     ],
   },
 };
+
+// The deposit is paid and the total of the move goes up.
+const parcel = (key, name, icon, percent, due, paid = false) => ({
+  key,
+  name,
+  icon,
+  percent,
+  due,
+  paid,
+  received: paid ? due : 0,
+});
+export const payments = {
+  total: 4000,
+  received: 800,
+  stages: [
+    parcel('sinal', 'Sinal', 'i-lucide-signature', 20, 800, true),
+    parcel('coleta', 'Coleta', 'i-lucide-truck', 40, 1600),
+    parcel('entrega', 'Entrega', 'i-lucide-house', 40, 1600),
+  ],
+};

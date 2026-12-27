@@ -1127,6 +1127,22 @@ const ONE_CLICK_SOLVED = [
     body: 'Clique nos três pontinhos e escolha Tirar o aviso e a etiqueta. Assim o cliente sai de Caio Atenção.',
   },
 ];
+const NEW_TOTAL = [
+  {
+    demo: { scene: 'total', focus: '.fin-total__fields' },
+    icon: 'i-lucide-pencil',
+    title: 'O valor total agora pode mudar',
+    body: 'Abra o Financeiro do cliente e clique em Alterar, ao lado do Valor total. Escreva o novo valor e, se quiser, o motivo.',
+  },
+  {
+    demo: { scene: 'total', focus: '.fin-total__parts' },
+    icon: 'i-lucide-split',
+    title: 'O que já foi pago não muda',
+    body: 'A diferença vai só para as parcelas que ainda faltam. Confira a divisão aqui antes de salvar.',
+    after:
+      'O valor muda também no hub. O contrato já assinado continua como está.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1160,6 +1176,7 @@ const RELEASE_STEPS = {
   '2026-12-27e-menu': ONE_CLICK_ALL,
   '2026-12-27f-documentos': DOCUMENTS_IN_CHAT,
   '2026-12-27g-resolvi': ONE_CLICK_SOLVED,
+  '2026-12-27h-total': NEW_TOTAL,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

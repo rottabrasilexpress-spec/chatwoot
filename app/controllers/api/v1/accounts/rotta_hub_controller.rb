@@ -235,7 +235,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   def update_payment
     finance = RottaHub::PaymentDesk.new(@contact, @freight['id'], user: Current.user)
-                                   .run(params.permit(:op, :stage, :paid, :paid_at, :amount, :reason, :cost))
+                                   .run(params.permit(:op, :stage, :paid, :paid_at, :amount, :reason, :cost, :total, :from, amounts: %i[sinal coleta entrega]))
     render json: finance.merge(contact: @contact.reload.push_event_data)
   end
 

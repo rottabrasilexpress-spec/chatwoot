@@ -203,6 +203,12 @@ export const RELEASE_INFO = {
     title: 'Já resolvi com um clique',
     text: 'O aviso de quem precisa de uma pessoa some na hora, e dá para desfazer.',
   },
+  '2026-12-27h-total': {
+    kind: 'new',
+    icon: 'i-lucide-pencil',
+    title: 'Alterar o valor total',
+    text: 'No Financeiro, a diferença vai só para as parcelas que ainda faltam.',
+  },
 };
 
 const DAY = 86400000;

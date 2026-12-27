@@ -89,7 +89,7 @@ module RottaHub
       old_stages = Array(old.dig('payments', 'stages')).index_by { |stage| stage['key'] }
       return [] if old_stages.empty?
 
-      Array(freight.dig('payments', 'stages')).filter_map do |stage|
+      total_events(freight, old) + Array(freight.dig('payments', 'stages')).filter_map do |stage|
         before = old_stages[stage['key']]
         next if before.nil? || before['paid'] == stage['paid']
 
@@ -97,6 +97,16 @@ module RottaHub
           meta: { 'kind' => stage['paid'] ? 'payment_paid' : 'payment_reopened', 'doc' => 'payment', 'stage' => stage['key'],
                   'state' => stage['paid'] ? 'paid' : 'reopened', 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }
       end
+    end
+
+    # "Valor do frete mudou: de R$ 4.000,00 para R$ 4.400,00"
+    def total_events(freight, old)
+      before = old.dig('payments', 'total').to_f
+      now = freight.dig('payments', 'total').to_f
+      return [] unless before.positive? && now.positive? && (before - now).abs >= 0.01
+
+      [{ text: "Valor do frete mudou: de #{brl(before)} para #{brl(now)}",
+         meta: { 'kind' => 'payment_total', 'doc' => 'payment', 'state' => 'total', 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }]
     end
 
     PAYMENT_NAMES = { 'sinal' => 'Sinal pago', 'coleta' => 'Parcela da coleta paga', 'entrega' => 'Parcela da entrega paga' }.freeze

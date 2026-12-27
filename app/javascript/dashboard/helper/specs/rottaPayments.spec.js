@@ -7,6 +7,7 @@ import {
   parseMoney,
   paymentMark,
   paymentView,
+  splitTotal,
   reviewText,
   sourceText,
 } from '../rottaPayments';
@@ -66,6 +67,58 @@ describe('rottaPayments', () => {
     expect(view.next.key).toBe('coleta');
     expect(view.next.remaining).toBe(200);
     expect(paymentMark(view).text).toBe('1/3');
+  });
+
+  describe('another total for the move', () => {
+    const paidDeposit = extra =>
+      paymentView(contact(extra), freight(['sinal']), now);
+    const sum = amounts =>
+      Math.round(Object.values(amounts).reduce((a, b) => a + b, 0) * 100) / 100;
+
+    it('keeps what was paid and shares the difference', () => {
+      const view = paidDeposit();
+      const { amounts, difference } = splitTotal(view, view.total + 400);
+      expect(difference).toBe(400);
+      expect(amounts.sinal).toBe(view.stages[0].due);
+      expect(amounts.coleta).toBe(view.stages[1].due + 200);
+      expect(amounts.entrega).toBe(view.stages[2].due + 200);
+    });
+
+    it('always adds up, cent by cent, up or down', () => {
+      const view = paidDeposit();
+      [0.01, 0.03, 123.45, -0.01, -999.99].forEach(change => {
+        const total = Math.round((view.total + change) * 100) / 100;
+        expect(sum(splitTotal(view, total).amounts)).toBe(total);
+      });
+    });
+
+    it('shares 20/40/40 while nothing was paid', () => {
+      const view = paymentView(contact(), freight(), now);
+      const { amounts } = splitTotal(view, view.total + 1000);
+      expect(amounts.sinal - view.stages[0].due).toBe(200);
+      expect(amounts.coleta - view.stages[1].due).toBe(400);
+    });
+
+    it('never goes below what already came in', () => {
+      const received = paidDeposit().stages[1].due - 10;
+      const view = paidDeposit({ coleta: { received } });
+      const total = view.total - 500;
+      const { amounts } = splitTotal(view, total);
+      expect(amounts.coleta).toBe(received);
+      expect(sum(amounts)).toBe(total);
+      expect(splitTotal(view, view.received - 1).problem).toMatch(
+        /Já entraram/
+      );
+    });
+
+    it('has nowhere to put it once everything is paid', () => {
+      const view = paymentView(
+        {},
+        freight(['sinal', 'coleta', 'entrega']),
+        now
+      );
+      expect(splitTotal(view, 9999).problem).toMatch(/já foram pagas/);
+    });
   });
 
   it('drops the different-total warning once the hub has the charged total', () => {

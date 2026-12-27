@@ -10,6 +10,7 @@ import { useAlert } from 'dashboard/composables';
 import { frontendURL } from 'dashboard/helper/URLHelper';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import Avatar from 'next/avatar/Avatar.vue';
+import PaymentTotal from './PaymentTotal.vue';
 import PaymentMeter from './PaymentMeter.vue';
 import PaymentTimeline from './PaymentTimeline.vue';
 import PaymentMessages from './PaymentMessages.vue';
@@ -151,6 +152,25 @@ const insertMessage = text => {
       minimize();
     },
   });
+};
+
+// The form that changes the total, open over the parcels.
+const totalForm = ref(null);
+const editTotal = amount => {
+  totalForm.value = { amount: Number(amount) || view.value.total };
+};
+watch(
+  () => view.value?.freight.id,
+  () => {
+    totalForm.value = null;
+  }
+);
+const saveTotal = async payload => {
+  const saved = await save(
+    { op: 'total', ...payload },
+    'Novo total salvo no chat e no hub.'
+  );
+  if (saved) totalForm.value = null;
 };
 
 const messages = ref(null);
@@ -341,9 +361,24 @@ const freightLabel = item =>
                 </p>
                 <p v-if="view.next" class="fin-hero__side">
                   <small>Recebido</small>
-                  <span>
-                    {{ formatBRL(view.received) }} de
+                  <span>{{ formatBRL(view.received) }}</span>
+                </p>
+                <p v-if="view.next" class="fin-hero__side">
+                  <small>Valor total</small>
+                  <span class="fin-hero__total">
                     {{ formatBRL(view.total) }}
+                    <button
+                      type="button"
+                      class="fin-btn is-soft"
+                      :aria-expanded="Boolean(totalForm)"
+                      @click="totalForm ? (totalForm = null) : editTotal()"
+                    >
+                      <span
+                        class="i-lucide-pencil size-3.5"
+                        aria-hidden="true"
+                      />
+                      Alterar
+                    </button>
                   </span>
                 </p>
                 <p v-if="view.next" class="fin-hero__side">
@@ -351,6 +386,15 @@ const freightLabel = item =>
                   <span>{{ view.next.name }}. {{ dueText(view.next) }}</span>
                 </p>
               </div>
+              <PaymentTotal
+                v-if="totalForm && view.next"
+                :key="totalForm.amount"
+                :view="view"
+                :amount="totalForm.amount"
+                :busy="busy"
+                @save="saveTotal"
+                @cancel="totalForm = null"
+              />
               <PaymentMeter :view="view" amounts />
             </section>
             <div class="fin-columns">
@@ -362,6 +406,7 @@ const freightLabel = item =>
                 @message="showMessage"
                 @write="writeMessage"
                 @scan="scan"
+                @total="editTotal"
               />
               <div class="fin-columns__side">
                 <PaymentMessages
@@ -612,6 +657,18 @@ const freightLabel = item =>
   font-weight: 550;
 }
 
+.fin-hero__total {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.fin-hero__total .fin-btn {
+  min-height: 1.625rem;
+  padding: 0.125rem 0.625rem;
+  font-size: 0.75rem;
+}
+
 .fin-columns {
   display: grid;
   grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
@@ -639,6 +696,10 @@ const freightLabel = item =>
 
   .fin-window__title {
     display: none;
+  }
+
+  .fin-hero__total .fin-btn {
+    min-height: 2.25rem;
   }
 
   .fin-window__lights button {

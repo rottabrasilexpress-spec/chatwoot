@@ -46,6 +46,7 @@ module RottaHub
 
       @contact.reload
       lock_reopened(previous)
+      follow_total(previous)
       broadcast
       announce(previous) if @notify && previous&.dig('linked')
       close_contracts(previous)
@@ -166,6 +167,19 @@ module RottaHub
 
         Rotta::ContractClosedLabelJob.perform_later(@contact.id, freight['id'])
         Rotta::PaymentWatchJob.set(wait: 3.minutes).perform_later(nil, nil, @contact.id) if step == 'signed'
+      end
+    end
+
+    # The total of a move changed, here or in the hub: the profile (and all that
+    # reads it: contract, driver's summary, AI) gets the same amount at once.
+    def follow_total(previous)
+      old_freights = Array(previous&.dig('freights')).index_by { |freight| freight['id'] }
+      @freights.each do |freight|
+        old_total = old_freights[freight['id']]&.dig('payments', 'total').to_f
+        total = freight.dig('payments', 'total').to_f
+        next unless old_total.positive? && total.positive? && (old_total - total).abs >= 0.01
+
+        FreightTotal.new(@contact, freight).follow!(old_total)
       end
     end
 

@@ -119,6 +119,12 @@ module RottaHub
       post('/api/integrations/chatwoot/payments', freight_id: freight_id, cost: cost, paid: paid, agent: agent)
     end
 
+    # Another total for the freight, with the parcels already shared.
+    def set_total(freight_id:, value:, from:, amounts:, agent:, reason: nil)
+      post('/api/integrations/chatwoot/payments',
+           { freight_id: freight_id, total: { value: value, from: from, amounts: amounts }, agent: agent, reason: reason }.compact)
+    end
+
     private
 
     def post(path, body)

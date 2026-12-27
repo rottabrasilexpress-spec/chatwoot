@@ -200,6 +200,12 @@ export const paymentView = (
     stages.reduce((sum, stage) => sum + stage.received, 0)
   );
   const next = stages.find(stage => !stage.paid) || null;
+  // "40%" only while the parcel is still that part of the total.
+  const contracted = stages.reduce((sum, stage) => sum + stage.amount, 0);
+  stages.forEach(stage => {
+    stage.isShare =
+      Math.abs(stage.amount - (contracted * stage.percent) / 100) < 0.02;
+  });
   return {
     freight,
     days,
@@ -224,6 +230,61 @@ export const currentPaymentFreight = freights => {
     signed[0] ||
     null
   );
+};
+
+// Another total for the move: the difference goes to the parcels still open, in
+// proportion to their size (40 and 40: half each). What was paid does not
+// change and no parcel goes below what already came in. Works in whole cents,
+// so the parcels always add up to the total. `problem` says why it cannot be.
+export const splitTotal = (view, newTotal) => {
+  const toCents = value => Math.round((Number(value) || 0) * 100);
+  const open = view.stages.filter(stage => !stage.paid);
+  const minimum = stage =>
+    Math.max(toCents(stage.received), toCents(stage.adjust?.amount) + 1, 1);
+  const total = toCents(newTotal);
+  const fixed = view.stages
+    .filter(stage => stage.paid)
+    .reduce((sum, stage) => sum + toCents(stage.due), 0);
+  const floor = open.reduce((sum, stage) => sum + minimum(stage), fixed);
+  if (!open.length) return { problem: 'Todas as parcelas já foram pagas.' };
+  if (total < floor)
+    return {
+      problem: view.received
+        ? `Já entraram ${formatBRL(view.received)}. O novo total precisa ser maior.`
+        : 'Informe um valor maior.',
+    };
+  const parts = Object.fromEntries(
+    view.stages.map(stage => [stage.key, toCents(stage.due)])
+  );
+  // A parcel that would go below its minimum stays there; the others share.
+  let sharing = open;
+  while (sharing.length) {
+    const group = sharing;
+    const kept = view.stages
+      .filter(stage => !group.includes(stage))
+      .reduce((sum, stage) => sum + parts[stage.key], 0);
+    const before = group.reduce((sum, stage) => sum + toCents(stage.due), 0);
+    let rest = total - kept - before;
+    let weight = group.reduce((sum, stage) => sum + (stage.percent || 1), 0);
+    group.forEach(stage => {
+      const part = Math.round((rest * (stage.percent || 1)) / weight);
+      parts[stage.key] = toCents(stage.due) + part;
+      rest -= part;
+      weight -= stage.percent || 1;
+    });
+    const short = group.filter(stage => parts[stage.key] < minimum(stage));
+    if (!short.length) break;
+    short.forEach(stage => {
+      parts[stage.key] = minimum(stage);
+    });
+    sharing = group.filter(stage => !short.includes(stage));
+  }
+  return {
+    difference: cents((total - toCents(view.total)) / 100),
+    amounts: Object.fromEntries(
+      Object.entries(parts).map(([key, value]) => [key, value / 100])
+    ),
+  };
 };
 
 export const dueText = (stage, now = new Date()) => {
@@ -294,6 +355,8 @@ export const logText = line => {
   const stage = STAGE_META[line?.stage]?.long || 'Parcela';
   const amount = line?.amount == null ? '' : formatBRL(Math.abs(line.amount));
   switch (line?.kind) {
+    case 'total':
+      return `Valor total: de ${formatBRL(line.from)} para ${amount}${line.reason ? ` (${line.reason})` : ''}`;
     case 'pago':
       return `${stage} marcada como paga${amount ? `, ${amount}` : ''}`;
     case 'desfeito':

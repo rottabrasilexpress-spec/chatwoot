@@ -222,9 +222,13 @@ module RottaHub
     end
 
     # The client was charged over one total and the hub now has another: the
-    # contract changed on one side only. A person says which one is right.
+    # contract changed on one side only. A person says which one is right. Once
+    # somebody changes the total, what was charged before that no longer counts.
     def other_total?(dismissed)
       return false if @board.nil? || dismissed.include?(@board[:id])
+
+      changed_at = PaymentRules.parse_time(@entry['total_at'])
+      return false if changed_at && @board[:at] <= changed_at
 
       total = @slots.sum { |item| item[:due] }
       (@board[:total] - total).abs > PaymentRules.tolerance(total)

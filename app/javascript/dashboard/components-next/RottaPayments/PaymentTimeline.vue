@@ -20,7 +20,7 @@ const props = defineProps({
   busy: { type: String, default: '' },
   scanning: { type: Boolean, default: false },
 });
-const emit = defineEmits(['save', 'message', 'write', 'scan']);
+const emit = defineEmits(['save', 'message', 'write', 'scan', 'total']);
 
 // One small form at a time, under the parcel it changes.
 const form = reactive({ stage: '', kind: '', amount: '', day: '', reason: '' });
@@ -141,7 +141,7 @@ const history = computed(() => [...props.view.log].reverse());
           <div class="fin-stop__line">
             <span class="fin-stop__name">
               {{ stage.long }}
-              <small>{{ stage.percent }}%</small>
+              <small v-if="stage.isShare">{{ stage.percent }}%</small>
             </span>
             <strong class="fin-stop__amount">{{ formatBRL(stage.due) }}</strong>
           </div>
@@ -223,6 +223,15 @@ const history = computed(() => [...props.view.log].reverse());
                 @click="emit('message', stage.review.message_id)"
               >
                 Ver na conversa
+              </button>
+              <button
+                v-if="isTotal(stage) && stage.review.amount"
+                type="button"
+                class="fin-btn is-main"
+                :disabled="Boolean(busy)"
+                @click="emit('total', stage.review.amount)"
+              >
+                Mudar o total para {{ formatBRL(stage.review.amount) }}
               </button>
               <SureButton
                 :label="

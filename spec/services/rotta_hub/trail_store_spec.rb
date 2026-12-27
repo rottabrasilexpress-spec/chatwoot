@@ -41,6 +41,21 @@ RSpec.describe RottaHub::TrailStore do
     expect(Rotta::ContractClosedLabelJob).to have_received(:perform_later).with(contact.id, 'f1').twice
   end
 
+  it 'takes a new total to the profile, as typed by the team' do
+    money = lambda do |total|
+      [{ 'id' => 'f1', 'status' => 'active', 'payments' => { 'total' => total, 'stages' => [{ 'key' => 'sinal', 'amount' => total }] },
+         'docs' => { 'contract' => { 'state' => 'signed', 'envelope_id' => 'c1' } } }]
+    end
+    contact.update!(custom_attributes: { 'rotta_move_profile' => { 'budget_value' => 'R$ 4.000,00', 'origin' => 'Santos/SP' } })
+    described_class.new(contact.reload, freights: money.call(4000), generated_at: 2.minutes.ago.iso8601).save!
+    described_class.new(contact.reload, freights: money.call(4400), generated_at: Time.current.iso8601).save!
+
+    attributes = contact.reload.custom_attributes
+    expect(attributes['rotta_move_profile']).to eq('budget_value' => 'R$ 4.400,00', 'origin' => 'Santos/SP')
+    expect(attributes.dig('rotta_profile_typed', 'budget_value')).to be_present
+    expect(attributes.dig('rotta_payments', 'freights', 'f1', 'total_at')).to be_present
+  end
+
   it 'ignores an old contract seen for the first time' do
     allow(Rotta::ContractClosedLabelJob).to receive(:perform_later)
     old = [{ 'id' => 'f1', 'docs' => { 'contract' => { 'state' => 'signed', 'envelope_id' => 'c1', 'sent_at' => 40.days.ago.iso8601 } } }]

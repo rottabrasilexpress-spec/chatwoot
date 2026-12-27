@@ -118,7 +118,7 @@ module RottaHub
     # The same board the hub writes, which the team and the clients know.
     def board
       lines = @summary['stages'].map do |stage|
-        line = "*#{ORDINAL[stage['key']]} (#{stage['percent'].to_i}%):* #{brl(stage['due'])} - #{status(stage)}"
+        line = "*#{ORDINAL[stage['key']]}#{share(stage)}:* #{brl(stage['due'])} - #{status(stage)}"
         adjustment = stage['adjust']
         next line unless adjustment
 
@@ -126,6 +126,12 @@ module RottaHub
         "#{line}\n   ↳ _#{kind} de #{brl(adjustment['amount'].abs)}: #{adjustment['reason']}_"
       end
       "*--- STATUS DOS PAGAMENTOS ---*\n*Valor Total do Serviço:* #{brl(@summary['total'])}\n\n#{lines.join("\n")}\n*-----------------------------*"
+    end
+
+    # The percent only while the parcel is still that part of the total.
+    def share(stage)
+      percent = stage['percent'].to_i
+      (stage['amount'] - (@summary['contract_total'] * percent / 100)).abs < 0.02 ? " (#{percent}%)" : ''
     end
 
     def status(stage)
