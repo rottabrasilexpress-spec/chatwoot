@@ -219,3 +219,15 @@ export const inNeed = {
   chat: chatOf(need),
   answered: chatOf({ ...need, asked: 2 }),
 };
+
+// The driver's WhatsApp group, with the value already agreed.
+export const groupContact = {
+  name: 'Marina Exemplo',
+  custom_attributes: {
+    rotta_move_profile: {
+      origin: 'Santos/SP',
+      destination: 'Curitiba/PR',
+      driver_value: '3500',
+    },
+  },
+};

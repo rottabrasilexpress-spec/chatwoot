@@ -234,6 +234,16 @@ const groupDriverName = computed(
     ''
 );
 const usingMatch = computed(() => Boolean(match.value && reuse.value));
+// The number for the group: what was typed, else the one already registered
+// for the same driver the group shows by name. Another CNH, or "é outro
+// número", never falls back to the number of the previous driver.
+const groupDriverPhone = computed(() => {
+  if (phone.value.trim()) return phone.value;
+  if (phoneKept.value === false) return '';
+  if (slotDoc('cnh'))
+    return reuse.value === false ? '' : String(match.value?.phone || '');
+  return String(linked.value?.driver?.phone || '');
+});
 
 // The RNTRC on the free ANTT list (stored on the chat server), checked as
 // soon as the number is read. Not found is shown as such, never as a block.
@@ -498,7 +508,9 @@ const blocker = computed(() => {
 });
 
 const dirty = computed(
-  () => docs.value.length > 0 || Boolean(phone.value.trim())
+  () =>
+    docs.value.length > 0 ||
+    (Boolean(phone.value.trim()) && !phoneFromMatch.value)
 );
 
 const reset = () => {
@@ -766,6 +778,13 @@ const loadLinked = async () => {
     if (alive && freight.value?.id === freightId) {
       linked.value = data;
       contract.value = data?.contract || null;
+      // Opened again with the driver already on the freight: his number comes
+      // along, ready to be changed if a new CNH arrives.
+      const known = whatsappDigits(data?.driver?.phone);
+      if (known && !phone.value.trim() && !docs.value.length) {
+        phone.value = formatWhatsapp(known);
+        phoneFromMatch.value = true;
+      }
     }
   } catch (error) {
     if (freight.value?.id === freightId) linked.value = null;
@@ -784,6 +803,10 @@ const unlink = async () => {
   try {
     await RottaHubAPI.unlinkFreightDriver(props.contact.id, freight.value.id);
     linked.value = { driver: null, files: 0 };
+    if (phoneFromMatch.value && !slotDoc('cnh')) {
+      phone.value = '';
+      phoneFromMatch.value = false;
+    }
     unlinkAsk.value = false;
     linkedNotice.value = t('ROTTA_HUB.INVENTORY.LINKED.DONE', { name });
   } catch (error) {
@@ -1569,7 +1592,7 @@ defineExpose({ open, restore, isBusy });
             <div class="inv-whatsapp-group mt-5">
               <DriverGroupCard
                 :contact="contact"
-                :driver-phone="phone"
+                :driver-phone="groupDriverPhone"
                 :driver-name="groupDriverName"
                 :start-open="false"
               />

@@ -1040,6 +1040,22 @@ const SIGN_OUT = [
   },
 ];
 
+const GROUP_BY_LOGIN = [
+  {
+    demo: { scene: 'group', focus: '.rg-person:last-child' },
+    icon: 'i-lucide-truck',
+    title: 'O número do motorista já vem junto',
+    body: 'Se o motorista já está no frete, o WhatsApp dele aparece sozinho no inventário e no grupo. Antes a tela dizia que ele estava sem WhatsApp.',
+    after: 'Se faltar mesmo, vai aparecer “falta o número”.',
+  },
+  {
+    demo: { scene: 'group', focus: '.rotta-group__who' },
+    icon: 'i-lucide-user-check',
+    title: 'O grupo já sai no seu nome',
+    body: 'O chat sabe quem está criando o grupo pelo login e escreve a mensagem no nome certo. Não precisa mais escolher.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1069,6 +1085,7 @@ const RELEASE_STEPS = {
   '2026-12-27a-app': PHONE_APP,
   '2026-12-27b-video': SIGNING_VIDEO,
   '2026-12-27c-saida': SIGN_OUT,
+  '2026-12-27d-grupo': GROUP_BY_LOGIN,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

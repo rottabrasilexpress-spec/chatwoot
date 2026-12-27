@@ -305,7 +305,7 @@ describe('HubDocWindow — message for the client', () => {
       person: person({ contract: waiting }),
     });
     await flushPromises();
-    await button(wrapper, 'Pôr no campo de mensagem').trigger('click');
+    await button(wrapper, 'Só a mensagem').trigger('click');
     emitter.off(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, listener);
 
     expect(drafts).toHaveLength(1);

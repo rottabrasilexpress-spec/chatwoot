@@ -179,6 +179,12 @@ export const RELEASE_INFO = {
     title: 'Saiu da conta, os avisos param',
     text: 'O celular de quem sai da conta deixa de mostrar mensagens de clientes. Quem volta recebe de novo.',
   },
+  '2026-12-27d-grupo': {
+    kind: 'fix',
+    icon: 'i-lucide-users-round',
+    title: 'Grupo do motorista mais certo',
+    text: 'O WhatsApp do motorista já vem junto e o grupo sai no nome de quem está no chat.',
+  },
 };
 
 const DAY = 86400000;

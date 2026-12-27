@@ -87,12 +87,12 @@ const saveDriverValue = async amount => {
     valueSaved.value = 'error';
   }
 };
-// Kelvin or Caio, from the login; a shared login has to say who it is.
+// Kelvin or Caio, always from the login. Only a shared login, which says
+// nothing about the person, has to choose.
 const currentUser = useMapGetter('getCurrentUser');
 const chosenCreator = ref('');
-const creator = computed(
-  () => chosenCreator.value || creatorFor(currentUser.value?.name)
-);
+const loginCreator = computed(() => creatorFor(currentUser.value?.name));
+const creator = computed(() => loginCreator.value || chosenCreator.value);
 const nameEdited = ref(false);
 const name = ref('');
 // The saved welcome (edited once, used for every group) wins over the
@@ -416,7 +416,23 @@ onBeforeUnmount(() => {
         <div class="flex min-w-0 flex-col gap-3">
           <div class="rotta-group__who">
             <span id="rg-who">{{ t('ROTTA_HUB.GROUP.CREATOR') }}</span>
-            <div class="rg-segments" role="radiogroup" aria-labelledby="rg-who">
+            <span v-if="loginCreator" class="rg-me">
+              <span
+                class="rg-avatar"
+                :class="`is-${loginCreator.toLowerCase()}`"
+                aria-hidden="true"
+              >
+                {{ initials(loginCreator) }}
+              </span>
+              <strong>{{ loginCreator }}</strong>
+              <small>{{ t('ROTTA_HUB.GROUP.CREATOR_LOGIN') }}</small>
+            </span>
+            <div
+              v-else
+              class="rg-segments"
+              role="radiogroup"
+              aria-labelledby="rg-who"
+            >
               <button
                 v-for="person in TEAM"
                 :key="person.label"
@@ -900,6 +916,25 @@ onBeforeUnmount(() => {
   font-size: 0.8125rem;
   font-weight: 600;
   @apply text-n-slate-12;
+}
+
+.rg-me {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.125rem;
+}
+
+.rg-me .rg-avatar {
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.6875rem;
+}
+
+.rg-me small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  @apply text-n-slate-11;
 }
 
 .rg-segments {

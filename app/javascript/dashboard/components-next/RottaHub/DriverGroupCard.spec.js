@@ -199,15 +199,20 @@ describe('DriverGroupCard', () => {
     expect(next.text()).toContain('ROTTA_HUB.GROUP.WELCOME_SAVED');
   });
 
-  it('writes as Caio when Caio is logged in and turns with the switch', async () => {
-    user.name = 'Caio Mazine';
-    const wrapper = mountCard();
-    const text = () => wrapper.find('.rg-bubble__text').text();
-    expect(text()).toContain('Aqui é o Caio');
-    expect(text()).toContain('O Kelvin trabalha comigo');
-    await button(wrapper, 'Kelvin').trigger('click');
-    expect(text()).toContain('Aqui é o Kelvin');
-    expect(text()).toContain('O Caio trabalha comigo');
+  it('writes as whoever is logged in, with nothing to choose', () => {
+    [
+      ['Caio Mazine', 'Caio', 'Kelvin'],
+      ['Kelvin', 'Kelvin', 'Caio'],
+    ].forEach(([login, me, partner]) => {
+      user.name = login;
+      const wrapper = mountCard();
+      const text = wrapper.find('.rg-bubble__text').text();
+      expect(text).toContain(`Aqui é o ${me}`);
+      expect(text).toContain(`O ${partner} trabalha comigo`);
+      expect(wrapper.find('.rg-me').text()).toContain(me);
+      expect(wrapper.find('[role="radiogroup"]').exists()).toBe(false);
+      wrapper.unmount();
+    });
   });
 
   it('asks who is creating the group on a shared login', async () => {
