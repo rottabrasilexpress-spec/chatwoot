@@ -158,7 +158,7 @@ module RottaHub
       return (@unread = true) && nil if @files_left <= 0
 
       @files_left -= 1
-      reading = @reader.receipt(bytes: blob.download, content_type: type, name: blob.filename.to_s, caption: caption)
+      reading = read_file({ bytes: blob.download, content_type: type, name: blob.filename.to_s, caption: caption })
       return unless reading
 
       # Only what the timeline shows: nothing about who paid is kept.
@@ -166,8 +166,31 @@ module RottaHub
       reading = reading['kind'] == 'outro' ? reading.slice('kind') : reading.compact
       @new_reads[attachment.id.to_s] = reading.merge('message_id' => attachment.message_id)
     rescue PaymentReader::Error, ActiveStorage::Error => e
+      @unread = true
       Rails.logger.warn("[rotta_hub] receipt attachment=#{attachment.id} #{e.class} #{e.message.first(100)}")
       nil
+    end
+
+    # The reading is kept for good, so when the first model sees no receipt (or
+    # half of one), the other looks before it is saved.
+    def read_file(file)
+      reading = begin
+        @reader.receipt(**file)
+      rescue PaymentReader::Error
+        nil
+      end
+      return reading unless half_read?(reading)
+
+      second = @reader.receipt(**file, again: true)
+      reading.nil? || !half_read?(second) ? second : reading
+    end
+
+    HALF_READ = %w[nao_comprovante sem_valor sem_recebedor sem_data].freeze
+
+    def half_read?(reading)
+      return true if reading.nil?
+
+      reading['kind'] != 'cobranca' && HALF_READ.include?(PaymentRules.receipt_problem(reading))
     end
 
     def add_said

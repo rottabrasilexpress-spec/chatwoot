@@ -70,8 +70,9 @@ module RottaHub
       @api_key = api_key.to_s.strip
     end
 
-    # What one file says, already cleaned; nil when it cannot be read.
-    def receipt(bytes:, content_type:, name: nil, caption: nil)
+    # What one file says, already cleaned; nil when it cannot be read. `again`:
+    # the other model reads it first, for a second opinion.
+    def receipt(bytes:, content_type:, name: nil, caption: nil, again: false)
       type = content_type.to_s.split(';').first.to_s.downcase.sub('image/jpg', 'image/jpeg')
       return unless TYPES.include?(type) && bytes.bytesize.positive? && bytes.bytesize <= MAX_BYTES
 
@@ -82,7 +83,7 @@ module RottaHub
                { type: 'image_url', image_url: { url: data_url } }
              end
       text = "Agora: #{now_text}. Legenda do cliente: #{caption.to_s.squish.first(300).presence || '(sem legenda)'}"
-      answer = ask(RECEIPT_MODELS, RECEIPT_PROMPT, [{ type: 'text', text: text }, part], max_tokens: 700, pdf: type == 'application/pdf')
+      answer = ask(again ? RECEIPT_MODELS.reverse : RECEIPT_MODELS, RECEIPT_PROMPT, [{ type: 'text', text: text }, part], max_tokens: 700, pdf: type == 'application/pdf')
       clean_receipt(answer)
     end
 
