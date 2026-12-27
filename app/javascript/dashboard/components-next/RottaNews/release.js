@@ -1205,6 +1205,23 @@ const ASK_BIG_CHANGE = [
     after: 'Vale no Financeiro e no perfil. Mudanças pequenas salvam direto.',
   },
 ];
+const SENDING_CONTRACT = [
+  {
+    icon: 'i-lucide-bell-ring',
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    title: 'Mandou os dados do contrato? Vai para o Caio',
+    body: 'Quando pedimos o endereço ou o documento para o contrato e o cliente manda, ou diz que vai mandar, ele entra sozinho em Caio Atenção.',
+    list: [
+      ['i-lucide-map-pin', 'Mandou o endereço completo'],
+      ['i-lucide-id-card', 'Mandou o CPF ou o documento'],
+      ['i-lucide-clock', 'Disse "chegando em casa eu mando"'],
+    ],
+    after:
+      'Antes, só o endereço não chamava ninguém e um cliente ficou esperando.',
+    fallback: 'No celular, abra o menu e toque em Caio Atenção.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1242,6 +1259,7 @@ const RELEASE_STEPS = {
   '2026-12-27i-documentos': SAFER_DOCUMENTS,
   '2026-12-27j-valor': TOTAL_FROM_PROFILE,
   '2026-12-27k-confirmar': ASK_BIG_CHANGE,
+  '2026-12-27l-fechando': SENDING_CONTRACT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

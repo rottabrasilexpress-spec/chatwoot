@@ -281,6 +281,8 @@ class Rotta::AutomaticLabels::CaioDecision
     # "Gostei, vou olhar e aviso" is polite interest, not a request yet.
     direct = post ? (@analysis.categories(Rules::POST) - (@analysis.deferral ? ['interesse'] : [])).first : nil
     return applied(direct, phase) if direct
+    contract = contract_answer unless phase == 'closed'
+    return applied('quer_fechar', phase, source: 'contexto', detail: contract) if contract
     # A new or adjusted quote is the assistant's job: KELVIN comes with the
     # pre-quote it sends, and a recalculation never calls Caio.
     return skip(REVISION, phase) if @analysis.revision?
@@ -548,6 +550,17 @@ class Rotta::AutomaticLabels::CaioDecision
 
   def company_offered_to_advance?
     Rules.normalize(last_company_contents(1).first).match?(OFFER_TO_ADVANCE)
+  end
+
+  # The company asked for the address or the document "pra montar o contrato" and
+  # the client is sending it: that is closing, whatever the words.
+  CONTRACT_DETAILS = { dados: 'Mandou os dados para o contrato', promessa: 'Vai mandar o que falta para o contrato' }.freeze
+
+  def contract_answer
+    return if @analysis.decline
+
+    answer = Rules.contract_answer(@analysis.text)
+    CONTRACT_DETAILS[answer] if answer && last_company_contents(4).any? { |content| Rules.contract_ask?(content) }
   end
 
   def company_requested_documents?

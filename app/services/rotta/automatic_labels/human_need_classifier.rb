@@ -436,6 +436,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
       Marque needs_human=true quando o cliente:
       - quer fechar, contratar, reservar ou agendar, mesmo citando um empecilho (dinheiro, data, aprovação de alguém, preço);
       - envia ou fala de documentos, contrato, assinatura, comprovante ou forma de pagamento (Pix, sinal, entrada, parcelas);
+      - manda, ou diz que vai mandar, os dados que a empresa pediu para o CONTRATO (endereço completo, CPF, foto do
+        documento): ele está fechando, use category quer_fechar;
       - negocia o valor, acha caro, pede desconto, faz contraproposta ou compara com outra empresa, enquanto a
         negociação está aberta;
       - pede para falar com uma pessoa, reclama, cobra uma resposta ou relata um problema;
@@ -445,7 +447,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
         caminhão, seguro, ajudantes, pagamento) ou aceita uma opção;
       - fez uma pergunta que continua sem resposta clara nas mensagens recentes.
       Marque needs_human=false quando a mensagem for só saudação, agradecimento ou confirmação de recebimento; quando o
-      cliente apenas passa dados para montar o orçamento (endereços, lista de itens, fotos de móveis); pedido inicial de
+      cliente apenas passa dados para montar o orçamento (cidades, endereços, lista de itens, fotos de móveis) e a empresa
+      não pediu esses dados para o contrato; pedido inicial de
       orçamento; pedido para refazer, ajustar ou atualizar o orçamento (incluir ou tirar itens, ajudantes, montagem ou
       embalagem, mudar datas ou endereços), inclusive "quanto fica sem ajudante?", porque a assistente coleta as
       mudanças e manda um novo pré-orçamento; recusa sem contraproposta; adiamento sem interesse claro ("vou pensar",

@@ -274,6 +274,23 @@ class Rotta::AutomaticLabels::CaioRules
                        com\ certeza|quero|quero\ sim|aceito|confirmo|confirmado|beleza|certo|pode\ seguir|pode\ fazer|
                        pode\ mandar|manda|top|show|otimo|a\ primeira|a\ segunda|a\ terceira|opcao\ \d|op\ \d|\d)[\s,.!]*)+\z/x
   HINT = /\b(?:fech\w*|contrat\w*|reserv\w*|agend\w*|pagamento|pagar|pix|document\w*|desconto|car[oa]|cancel\w*|assin\w*|sinal|caio)\b/
+  # 27/12 (#6953): the client sent both addresses "pra seguir com o contrato" and
+  # nobody called Caio, because an address alone reads as data for a quote. What
+  # the company asked for tells one from the other.
+  CONTRACT_ASK = /
+    \b(?:montar|seguir|prosseguir|continuar|fazer|gerar|preparar|emitir|fechar|formalizar)\s(?:\w+\s){0,3}contrato\b|
+    \b(?:pro|para\ o|pra\ o|no|do)\ contrato\b
+  /x
+  CONTRACT_NEEDS = /\b(?:enderecos?|documentos?|foto|cpf|rg|cnh|nome\ completo)\b/
+  CONTRACT_DATA = /
+    \b(?:rua|av|avenida|travessa|estrada|rodovia|alameda|praca|quadra|servidao|condominio|loteamento)\b.{2,90}\d|
+    \b\d{5}-?\d{3}\b|\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b|\benderecos?\ (?:completo\ )?(?:de|da|do)\ (?:origem|destino|coleta|entrega)\b
+  /x
+  CONTRACT_PROMISE = /
+    \b(?:vou\ (?:te\ |lhe\ |ja\ )?(?:mandar|enviar|passar|providenciar|separar)|(?:te|lhe|ja|logo)\ (?:te\ )?(?:mando|envio|passo)|
+       (?:mando|envio|passo)\ (?:\w+\ ){0,3}(?:ja|hoje|amanha|logo|depois|mais\ tarde|a\ noite|pra\ vc|pra\ voce|para\ voce|pra\ vcs))\b|
+    \b(?:assim\ que|quando|daqui\ a\ pouco|hoje|amanha|mais\ tarde|a\ noite)\b.{0,60}\b(?:mando|envio|passo|mandarei|enviarei)\b
+  /x
   QUOTED_MARKER = /\[\s*mensagem\s+n[aã]o\s+encontrada[^\]]*\]/i
   # "✏️ [Mensagem editada]" at the end of what he wrote, and a sticker alone.
   STICKER = /\A\s*\[\s*sticker\s*\]\s*\z/i
@@ -287,6 +304,20 @@ class Rotta::AutomaticLabels::CaioRules
   # marks WhatsApp adds by itself.
   def self.clean(content)
     content.to_s.lines.reject { |line| line.lstrip.start_with?('>') }.join("\n").gsub(QUOTED_MARKER, ' ').gsub(WHATSAPP_MARK, ' ').strip
+  end
+
+  # The company asked for what the contract needs.
+  def self.contract_ask?(company_content)
+    text = normalize(company_content)
+    text.match?(CONTRACT_ASK) && text.match?(CONTRACT_NEEDS)
+  end
+
+  # The client answered it: :dados, :promessa ("assim que chegar em casa mando") or nil.
+  def self.contract_answer(text)
+    return :dados if text.match?(CONTRACT_DATA)
+
+    # "Vou passar o número para ele": not to us.
+    :promessa if text.match?(CONTRACT_PROMISE) && !text.match?(/\b(?:para|pra|pro)\ (?:o\ |a\ )?(?:el[ea]s?|meu|minha|pessoal)\b/)
   end
 
   # A complaint only because of a damage word.

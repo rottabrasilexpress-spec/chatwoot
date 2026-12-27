@@ -173,6 +173,18 @@ RSpec.describe Rotta::AutomaticLabels::CaioRules do
     end
   end
 
+  it 'knows who is sending what the contract needs' do
+    ask = 'Ainda preciso dos endereços de origem e destino e da foto do documento pra seguir com o contrato.'
+    expect(described_class.contract_ask?(ask)).to be(true)
+    expect(described_class.contract_ask?('Para calcular o orçamento, me passa o endereço de origem?')).to be(false)
+
+    { 'Endereço de origem: Estrada Fulano, 596, casa 188B' => :dados, 'Rua das Acácias, 25, apto 401' => :dados, '529.982.247-25' => :dados,
+      'To na rua agora, assim que chegar em casa mando pra vc' => :promessa, 'Já te mando tudo só um momento' => :promessa,
+      'vou passar o número para ele' => nil, 'ok obrigado' => nil }.each do |text, answer|
+      expect(described_class.contract_answer(analysis(text).text)).to eq(answer), text
+    end
+  end
+
   it 'tells a client from an auto reply' do
     ['No momento estou sem dinheiro, consegue fazer por 2 mil?', 'Qual o horário de atendimento de vocês?',
      'Tem cupom de desconto?'].each { |text| expect(analysis(text).auto_reply).to be(false), text }

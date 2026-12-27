@@ -47,6 +47,7 @@ export const RELEASES = [
   '2026-12-27i-documentos',
   '2026-12-27j-valor',
   '2026-12-27k-confirmar',
+  '2026-12-27l-fechando',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

@@ -227,6 +227,12 @@ export const RELEASE_INFO = {
     title: 'Confirmação para valor muito diferente',
     text: 'O chat pergunta de novo quando o novo total parece ter um zero a mais ou a menos.',
   },
+  '2026-12-27l-fechando': {
+    kind: 'fix',
+    icon: 'i-lucide-bell-ring',
+    title: 'Dados do contrato chamam o Caio',
+    text: 'Quem manda o endereço ou o documento que pedimos para o contrato entra em Caio Atenção.',
+  },
 };
 
 const DAY = 86400000;
