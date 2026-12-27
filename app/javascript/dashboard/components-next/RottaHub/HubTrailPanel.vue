@@ -205,7 +205,7 @@ const openFreight = () => {
                 >
                   <span
                     class="size-1.5 rounded-full"
-                    :class="SIGNER_DOT[signerTone(signer.status)]"
+                    :class="SIGNER_DOT[signerTone(signer.status, step.doc)]"
                     aria-hidden="true"
                   />
                   {{ roleName(t, signer.role) }}

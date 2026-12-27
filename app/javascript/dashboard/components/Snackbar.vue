@@ -27,14 +27,16 @@ export default {
           : 'bg-n-slate-12 dark:bg-n-slate-7'
       "
     >
-      <div class="rotta-toast__text text-sm font-medium text-white dark:text-white">
+      <div
+        class="rotta-toast__text text-sm font-medium text-white dark:text-white"
+      >
         {{ message }}
       </div>
       <div v-if="action">
         <router-link
           v-if="action.type == 'link'"
           :to="action.to"
-          class="font-medium cursor-pointer select-none text-n-blue-10 hover:text-n-brand"
+          class="pointer-events-auto font-medium cursor-pointer select-none text-n-blue-10 hover:text-n-brand"
         >
           {{ action.message }}
         </router-link>
