@@ -17,8 +17,8 @@ RSpec.describe RottaUazapiMessageMediaSyncJob, type: :job do
     end
   end
 
-  it 'uses the dedicated Uazapi queue' do
-    expect(described_class.queue_name).to eq('uazapi_sync')
+  it 'does not wait behind the profile photos' do
+    expect(described_class.queue_name).to eq('high')
   end
 
   it 'ships the media job in the production overlay' do

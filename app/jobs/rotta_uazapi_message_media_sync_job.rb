@@ -7,7 +7,9 @@ class RottaUazapiMessageMediaSyncJob < ApplicationJob
 
   class MediaSyncError < StandardError; end
 
-  queue_as :uazapi_sync
+  # Not uazapi_sync: that worker runs one job at a time, and every ten minutes
+  # its 50 profile photos held a client's audio for more than two minutes.
+  queue_as :high
   self.enqueue_after_transaction_commit = :always
 
   BASE_URL = ENV.fetch('ROTTABRASIL_UAZAPI_BASE_URL', 'https://transportadoras.uazapi.com').freeze
