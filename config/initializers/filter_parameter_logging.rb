@@ -14,4 +14,4 @@ Rails.application.config.filter_parameters += [filter_regex]
 
 # Driver documents from the inventory pop-up (base64 files, rendered pages and
 # the PDF text layer, with CPF and CNH) never go to the logs.
-Rails.application.config.filter_parameters += [/\A(data|pages|text)\z/]
+Rails.application.config.filter_parameters += [/\A(data|pages|text|values)\z/]

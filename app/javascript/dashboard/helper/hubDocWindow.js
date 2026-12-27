@@ -20,6 +20,9 @@ export const hubDocWindow = reactive({
   closed: false,
   // Changes on every opening, even of the same document.
   request: 0,
+  // The driver's papers asked for by another window ({ contact, freightId,
+  // next: the document to go on with }).
+  driverSheet: null,
 });
 
 export const openHubDoc = ({
@@ -44,6 +47,11 @@ export const openHubDoc = ({
     dates,
     request: hubDocWindow.request + 1,
   });
+};
+
+export const openDriverSheet = request => {
+  hubDocWindow.mounted = true;
+  hubDocWindow.driverSheet = request;
 };
 
 export const closeHubDoc = () => {

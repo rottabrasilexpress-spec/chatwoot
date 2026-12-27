@@ -231,3 +231,37 @@ export const groupContact = {
     },
   },
 };
+
+// The contract being made in the chat.
+export const document = {
+  form: {
+    name: 'MARINA EXEMPLO DA SILVA',
+    document: '000.000.000-00',
+    phone: '(11) 90000-0000',
+    birthDate: '1988-03-14',
+    originAddress: 'Rua das Flores, 100, Centro, São Paulo - SP',
+    destinationAddress: 'Av. Brasil, 200, Centro, Curitiba - PR',
+    collectionDate: '2027-02-10',
+    deliveryDate: '2027-02-20',
+    freightValue: 'R$ 4.500,00',
+    helpersOrigin: 2,
+    helpersDestination: 2,
+    disassemblyItems: '1 guarda-roupa',
+    inventoryRaw: '1 geladeira\n1 sofá\n10 caixas',
+  },
+  checks: {
+    originAddress: { status: 'ok', note: 'client' },
+    destinationAddress: { status: 'check', note: 'team' },
+    collectionDate: { status: 'ok', note: 'scheduled' },
+  },
+  review: {
+    files: [],
+    signers: [
+      {
+        role: 'customer',
+        name: 'MARINA EXEMPLO DA SILVA',
+        phone: '11900000000',
+      },
+    ],
+  },
+};

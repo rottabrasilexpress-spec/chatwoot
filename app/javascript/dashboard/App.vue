@@ -27,6 +27,7 @@ import RottaMailToastHost from './components-next/RottaMailToast/RottaMailToastH
 import { ensureDashboardLocale } from './i18n/localeLoader';
 import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
+import { docMaker } from 'dashboard/helper/docMaker';
 import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
@@ -67,6 +68,9 @@ export default {
     RouteMapWindow: defineAsyncComponent(
       () => import('./components-next/RottaMap/RouteMapWindow.vue')
     ),
+    DocMaker: defineAsyncComponent(
+      () => import('./components-next/RottaDocs/DocMaker.vue')
+    ),
     HubDocWindow: defineAsyncComponent(
       () => import('./components-next/RottaHub/HubDocWindow.vue')
     ),
@@ -97,6 +101,7 @@ export default {
 
     return {
       routeMapWindow,
+      docMaker,
       hubDocWindow,
       paymentWindow,
       futureMoveSheet,
@@ -243,6 +248,7 @@ export default {
       :key="futureMoveSheet.conversationId"
     />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
+    <DocMaker v-if="currentAccountId && docMaker.open" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
     <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />

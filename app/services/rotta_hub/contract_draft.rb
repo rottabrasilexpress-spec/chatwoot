@@ -66,6 +66,22 @@ module RottaHub
       "#{Client.base_url}/?draft=#{draft['id']}"
     end
 
+    # The same draft for the chat's own window: no reading of the conversation
+    # here (it runs beside this) and the document is optional.
+    def create
+      documents = @message ? self.class.documents_for(@message) : []
+      raise Error, 'Esta mensagem não tem documento em PDF, JPG, PNG ou WebP de até 20 MB.' if @message && documents.empty?
+
+      draft = @client.create_draft(payload(documents))
+      upload!(Array(draft['uploads']), documents)
+      draft['id']
+    end
+
+    # What the chat knows now, for a draft that already exists.
+    def values
+      payload([]).except(:files)
+    end
+
     # What the contract will receive, each with how sure the chat is of it:
     # ok (the client said it, or it is scheduled), check (confirm in the hub)
     # or missing. The pop-up shows this before the hub opens.

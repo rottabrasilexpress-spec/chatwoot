@@ -16,7 +16,7 @@ import MenuItem from '../../../components/widgets/conversation/contextMenu/menuI
 import { useTrack } from 'dashboard/composables';
 import NextButton from 'dashboard/components-next/button/Button.vue';
 import ReportCaptainMessageDialog from './ReportCaptainMessageDialog.vue';
-import MakeContractDialog from 'dashboard/components-next/RottaHub/MakeContractDialog.vue';
+import { openDocMaker } from 'dashboard/helper/docMaker';
 
 export default {
   components: {
@@ -25,7 +25,6 @@ export default {
     ContextMenu,
     NextButton,
     ReportCaptainMessageDialog,
-    MakeContractDialog,
   },
   props: {
     message: {
@@ -76,7 +75,6 @@ export default {
   data() {
     return {
       isCannedResponseModalOpen: false,
-      showMakeContract: false,
       showDeleteModal: false,
       showEditModal: false,
       showReactionModal: false,
@@ -348,7 +346,20 @@ export default {
     },
     openMakeContract() {
       this.handleClose();
-      this.showMakeContract = true;
+      const chat = this.$store.getters.getConversationById(
+        this.message.conversation_id
+      );
+      const contact = chat?.meta?.sender;
+      const opened = openDocMaker({
+        type: 'contract',
+        contact,
+        conversationId: this.message.conversation_id,
+        messageId: this.message.id,
+      });
+      if (!opened)
+        useAlert(
+          'Há um documento em preenchimento. Conclua ou feche antes de abrir outro.'
+        );
     },
     openDeleteModal() {
       this.handleClose();
@@ -493,13 +504,6 @@ export default {
         :on-close="hideCannedResponseModal"
       />
     </woot-modal>
-    <MakeContractDialog
-      v-if="showMakeContract && enabledOptions['makeContract']"
-      :conversation-id="message.conversation_id"
-      :message-id="message.id"
-      :attachments="message.attachments"
-      @close="showMakeContract = false"
-    />
     <!-- Confirm Deletion -->
     <woot-delete-modal
       v-if="showDeleteModal && enabledOptions['delete']"

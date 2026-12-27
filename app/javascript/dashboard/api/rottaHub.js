@@ -83,6 +83,13 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // The three documents made in the chat. op: files | review | progress answer
+  // at once; draft | contract | read | save | driver | preview | verify | send
+  // start a job (see paymentJob).
+  documents(contactId, payload) {
+    return axios.post(`${this.url}/contacts/${contactId}/documents`, payload);
+  }
+
   // Inventory pop-up: starts reading one driver document; the result comes
   // from driverDocument(jobId).
   readDriverDocument(payload) {

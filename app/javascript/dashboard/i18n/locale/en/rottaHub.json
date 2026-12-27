@@ -132,11 +132,8 @@
       "LOADING": "Looking for this customer in the hub…"
     },
     "REGISTER": {
-      "BUTTON": "Register in the hub",
-      "TITLE": "Register this customer in the hub?",
-      "DESCRIPTION": "The hub opens a new registration with the phone, the addresses the customer fully confirmed and the collection date. The hub reads the name and documents from the customer's files.",
-      "CONFIRM": "Open registration in the hub",
-      "FAILED": "The registration did not open in the hub. Try again."
+      "BUTTON": "Make contract",
+      "FAILED": "Another document is being filled in. Finish or close it first."
     },
     "NOTE": {
       "OPEN": "View in the hub",
@@ -155,51 +152,6 @@
     },
     "CONTRACT": {
       "MENU": "Make contract",
-      "TITLE": "Make a contract with this document?",
-      "DESCRIPTION": "The hub opens on registration, reads the document and fills in the rest from this conversation.",
-      "FILLS_LABEL": "The hub will fill in",
-      "FILL_DOCUMENT": "Document details",
-      "FILL_ADDRESSES": "Origin and destination",
-      "FILL_DATES": "Pickup and delivery",
-      "FILL_ITEMS": "Item list",
-      "FILL_HELPERS": "Helpers",
-      "FILL_VALUE": "Current price",
-      "SAFE": "Nothing is saved or sent for signature without you. Check the dates in the hub before saving.",
-      "WORKING": "Reading the conversation and sending the document to the hub. This takes a few seconds.",
-      "LABEL_NOTE": "Opening it in the hub moves the client to Closed Clients and removes the other labels. Only Caio Atenção stays.",
-      "LABEL_WAITS": "No exact pickup day in the conversation: the label changes when the contract is sent, with the date from the hub.",
-      "PREPARING": "Preparing...",
-      "CONFIRM": "Open in hub",
-      "FAILED": "Could not prepare the contract in the hub. Try again.",
-      "PROGRESS_TITLE": "Preparing the contract",
-      "PROGRESS_MESSAGE": "Reading the conversation and sending the document to the hub. Keep this tab open.",
-      "STEP_CHAT": "Reading the conversation and sending the document",
-      "STEP_OPEN": "Opening the registration in the hub",
-      "STEP_READ": "Reading the client's document",
-      "STEP_DATES": "Check the dates in the chat",
-      "CHECK_LABEL": "Check before the contract",
-      "CHECK_READING": "The AI is reading the whole conversation and checking each value. It can take up to 2 minutes.",
-      "CHECK_ELAPSED": "{s} s",
-      "CHECK_FAILED": "Could not check the conversation now. The hub opens with what is saved: check everything there.",
-      "CHECK_PARTIAL": "The AI did not answer: the values came from the fixed rules. Check everything in the hub.",
-      "CHECK_SUMMARY": "{ok} confirmed · {check} to check · {missing} missing",
-      "CHECK_HINT": "Check the yellow and red rows in the hub before saving and sending.",
-      "SKIP_WAIT": "Open without waiting",
-      "STATUS": {
-        "ok": "Confirmed",
-        "check": "Check",
-        "missing": "Missing"
-      },
-      "ROWS": {
-        "origin_address": "Pickup address",
-        "destination_address": "Delivery address",
-        "collection_date": "Pickup date",
-        "collection_window": "Pickup window",
-        "delivery_date": "Delivery date",
-        "freight_value": "Freight value",
-        "items": "Item list",
-        "services": "Assembly, disassembly and helpers"
-      },
       "NOTES": {
         "client": "The client said it in the chat.",
         "team": "Noted by the team. Confirm with the client.",
@@ -217,9 +169,7 @@
         "services_listed": "Check each piece of furniture with the customer.",
         "services_pending": "Some furniture is still to be defined or not quoted yet.",
         "services_missing": "The quote includes assembly, but the chat does not say which furniture."
-      },
-      "AI_SAYS": "AI: {reason}",
-      "SHOW_ITEMS": "See items"
+      }
     },
     "INVENTORY": {
       "TITLE": "Inventory",
@@ -299,7 +249,7 @@
         "MISSING": "This number has no WhatsApp. Check with the driver.",
         "UNKNOWN": "Could not check WhatsApp right now. Check the number before sending."
       },
-      "ITEMS_NOTE": "The item list comes from the contract. You check everything in the hub before sending it through ClickSign.",
+      "ITEMS_NOTE": "The item list comes from the contract. You check everything on the next screen before sending.",
       "CHECKLIST": "Inventory status",
       "CHECK_PHONE": "WhatsApp",
       "AND": " and ",
@@ -308,19 +258,14 @@
         "CNH": "The driver's licence is missing.",
         "MATCH": "Say whether to use the driver's record.",
         "PHONE": "A valid driver WhatsApp is missing.",
-        "OPTIONAL": "Without {docs}: you can complete it in the hub.",
-        "READY": "All set. The hub opens the inventory filled in.",
+        "OPTIONAL": "Without {docs}: you can complete it on the next screen.",
+        "READY": "All set. Check the document and send it on the next screen.",
         "BLOCKED": "Driver blocked in the hub: choose another driver.",
         "CHECKING": "Wait: checking the number on WhatsApp.",
         "NO_WHATSAPP": "The driver's WhatsApp does not exist. Fix the number."
       },
-      "CONFIRM": "Open inventory in the hub",
-      "SENDING": "Opening the hub…",
-      "PROGRESS_TITLE": "Preparing the inventory",
-      "PROGRESS_MESSAGE": "Sending the driver's documents to the hub. Do not close this tab.",
-      "STEP_SEND": "Sending driver and documents",
-      "STEP_OPEN": "Opening the freight's inventory",
-      "STEP_CHECK": "Check and send through ClickSign",
+      "CONFIRM": "Continue",
+      "SENDING": "Saving the driver…",
       "ERRORS": {
         "HEIC": "HEIC photos (iPhone) are not accepted. Send JPG or PDF.",
         "TYPE": "Send PDF, JPG, PNG or WebP.",
@@ -329,7 +274,7 @@
         "IMAGE_UNREADABLE": "Could not open this image.",
         "READ": "Could not read the document.",
         "SLOW": "Reading took too long. Try again.",
-        "SEND": "Could not open the inventory in the hub. Try again."
+        "SEND": "Could not save the driver. Try again."
       },
       "DISCARD": {
         "TITLE": "Discard inventory?",
@@ -337,7 +282,6 @@
         "KEEP": "Keep editing",
         "CONFIRM": "Discard"
       },
-      "FILL_IN_CHAT": "Fill in from the chat",
       "DROP_TITLE_TOUCH": "Choose the driver's documents",
       "DROP_TEXT_TOUCH": "Driver's licence, vehicle document and ANTT card. Up to {count} photos or PDFs at once: the AI tells them apart and fills the right slot.",
       "ADD_MORE": "Add another document",
@@ -388,9 +332,9 @@
         "SIGNED": "Contract signed",
         "SIGNED_AT": "Signed {day} at {time}",
         "WAITING": "Waiting for signature",
-        "NO_ITEMS": "The contract has no item list. Fill it in on the hub before sending.",
+        "NO_ITEMS": "The contract has no item list. Fill it in on the next screen.",
         "LOADING": "Loading the contract details…",
-        "FAILED": "The hub did not return the contract details. You can go on: it opens with the item list.",
+        "FAILED": "The hub did not return the contract details. You can go on: they show on the next screen.",
         "PICKUP": "Pickup",
         "DELIVERY": "Delivery",
         "DAY_TIME": "{day} at {time}",

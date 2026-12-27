@@ -9,7 +9,9 @@ import {
   closeHubDoc,
   hubDocWindow,
   openHubDoc,
+  openDriverSheet,
 } from 'dashboard/helper/hubDocWindow';
+import { closeDocMaker, docMaker } from 'dashboard/helper/docMaker';
 
 vi.mock('dashboard/api/rottaHub', () => ({
   default: {
@@ -202,9 +204,10 @@ describe('HubDocWindow — driver of the freight', () => {
   });
 });
 
-describe('HubDocWindow — inventory filled in the chat', () => {
+describe('HubDocWindow — documents made in the chat', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    closeDocMaker();
     RottaHubAPI.freightDriver.mockResolvedValue({
       data: { driver: null, files: 0 },
     });
@@ -219,35 +222,35 @@ describe('HubDocWindow — inventory filled in the chat', () => {
     return wrapper;
   };
 
-  it('opens the sheet for a closed client (label)', async () => {
+  it('opens the maker for a closed client (label)', async () => {
     await openInventory(true, {});
-    expect(openSheet).toHaveBeenCalledTimes(1);
+    expect(docMaker.open).toBe(true);
     expect(hubDocWindow.open).toBe(false);
   });
 
   // Luiza, #8048: contract signed on ClickSign, label "clientes-fechados"
   // never added. The inventory must not depend on the label.
   it.each(['sending', 'sent', 'viewed', 'partial', 'signed'])(
-    'opens the sheet without the label when the contract is %s',
+    'opens the maker without the label when the contract is %s',
     async state => {
       await openInventory(false, {
         contract: { state },
         inventory: { state: 'missing' },
       });
-      expect(openSheet).toHaveBeenCalledTimes(1);
-      expect(openSheet.mock.calls[0][0].id).toBe(FREIGHT);
+      expect(docMaker.open).toBe(true);
+      expect(docMaker).toMatchObject({ type: 'inventory', freightId: FREIGHT });
       expect(hubDocWindow.open).toBe(false);
     }
   );
 
   it.each(['refused', 'expired', 'failed', 'canceled', 'archived'])(
-    'opens the sheet again when the inventory sent before is %s',
+    'opens the maker again when the inventory sent before is %s',
     async state => {
       await openInventory(false, {
         contract: { state: 'signed' },
         inventory: { state },
       });
-      expect(openSheet).toHaveBeenCalledTimes(1);
+      expect(docMaker.open).toBe(true);
     }
   );
 
@@ -256,7 +259,7 @@ describe('HubDocWindow — inventory filled in the chat', () => {
       contract: { state: 'signed' },
       inventory: { state: 'sent', signers: [] },
     });
-    expect(openSheet).not.toHaveBeenCalled();
+    expect(docMaker.open).toBe(false);
     expect(hubDocWindow.open).toBe(true);
     expect(RottaHubAPI.freightDriver).toHaveBeenCalledWith(77, FREIGHT);
   });
@@ -266,21 +269,62 @@ describe('HubDocWindow — inventory filled in the chat', () => {
       contract: { state: 'expired' },
     });
     expect(hubDocWindow.open).toBe(true);
-    await button(wrapper, 'ROTTA_HUB.INVENTORY.FILL_IN_CHAT').trigger('click');
+    await button(wrapper, 'Fazer o inventário').trigger('click');
     await flushPromises();
-    expect(openSheet).toHaveBeenCalledTimes(1);
+    expect(docMaker.open).toBe(true);
   });
 
-  it('opens the sheet when Inventário is picked inside the contract dialog', async () => {
+  it('opens the maker when Inventário is picked inside the contract dialog', async () => {
     const wrapper = openWindow('contract', {
       closed: false,
       person: withDocs({ contract: { state: 'signed' } }),
     });
     await flushPromises();
-    expect(openSheet).not.toHaveBeenCalled();
+    expect(docMaker.open).toBe(false);
     wrapper.findComponent({ name: 'HubRoute' }).vm.$emit('select', 'inventory');
     await flushPromises();
-    expect(openSheet).toHaveBeenCalledTimes(1);
+    expect(docMaker.open).toBe(true);
+  });
+
+  it.each([
+    ['contract', { state: 'missing' }, 'Fazer o contrato'],
+    ['contract', { state: 'expired' }, 'Fazer outro contrato'],
+    ['service_order', { state: 'missing' }, 'Fazer a ordem de serviço'],
+  ])('makes the %s from its own window', async (docKey, doc, text) => {
+    const wrapper = openWindow(docKey, { person: withDocs({ [docKey]: doc }) });
+    await flushPromises();
+    await button(wrapper, text).trigger('click');
+    expect(docMaker).toMatchObject({ open: true, type: docKey });
+    expect(hubDocWindow.open).toBe(false);
+  });
+
+  it('offers no second document while one waits for the signature', async () => {
+    const wrapper = openWindow('contract', {
+      person: withDocs({ contract: { state: 'sent', signers: [] } }),
+    });
+    await flushPromises();
+    expect(wrapper.text()).not.toMatch(/Fazer (o|outro) contrato/);
+  });
+
+  it('reads the papers of the driver and goes on with the document asked', async () => {
+    const wrapper = openWindow('contract');
+    await flushPromises();
+    openDriverSheet({
+      contactId: 77,
+      contact,
+      freightId: FREIGHT,
+      next: 'service_order',
+    });
+    await flushPromises();
+    expect(openSheet.mock.calls[0][0].id).toBe(FREIGHT);
+    wrapper
+      .findComponent({ name: 'InventorySheet' })
+      .vm.$emit('done', { freightId: FREIGHT, contact: null });
+    expect(docMaker).toMatchObject({
+      open: true,
+      type: 'service_order',
+      freightId: FREIGHT,
+    });
   });
 });
 
@@ -359,10 +403,9 @@ describe('HubDocWindow — one window for everybody', () => {
     expect(hubDocWindow.open).toBe(true);
   });
 
-  it('keeps an inventory being filled instead of replacing it', async () => {
-    openWindow('inventory', {
-      person: withDocs({ contract: { state: 'signed' } }),
-    });
+  it("keeps a driver's papers being read instead of replacing them", async () => {
+    openWindow('contract');
+    openDriverSheet({ contactId: 77, contact, freightId: FREIGHT });
     await flushPromises();
     expect(openSheet).toHaveBeenCalledTimes(1);
 
@@ -370,12 +413,7 @@ describe('HubDocWindow — one window for everybody', () => {
     const other = withDocs({ contract: { state: 'signed' } });
     other.id = 88;
     other.custom_attributes.rotta_hub.freights[0].id = 'outro';
-    openHubDoc({
-      contact: other,
-      freightId: 'outro',
-      docKey: 'inventory',
-      closed: true,
-    });
+    openDriverSheet({ contactId: 88, contact: other, freightId: 'outro' });
     await flushPromises();
     expect(restoreSheet).toHaveBeenCalledTimes(1);
     expect(openSheet).toHaveBeenCalledTimes(1);

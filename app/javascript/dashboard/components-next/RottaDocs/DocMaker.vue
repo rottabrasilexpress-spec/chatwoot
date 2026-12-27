@@ -1,0 +1,546 @@
+<!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
+<script setup>
+/* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { useStore } from 'vuex';
+import { useAlert } from 'dashboard/composables';
+import { LARGE_WINDOW } from 'dashboard/composables/useFloatingWindow';
+import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
+import { clientFirstName } from 'dashboard/helper/hubClientNotice';
+import { closeDocMaker, docMaker } from 'dashboard/helper/docMaker';
+import { openDriverSheet, openHubDoc } from 'dashboard/helper/hubDocWindow';
+import {
+  hubDocUrl,
+  openHub,
+  readHubTrail,
+} from 'dashboard/helper/rottaHubTrail';
+import RottaWindow from 'dashboard/components-next/RottaWindow/RottaWindow.vue';
+import DocCheckStep from './DocCheckStep.vue';
+import DocPdfStep from './DocPdfStep.vue';
+import DocSendStep from './DocSendStep.vue';
+import DocSteps from './DocSteps.vue';
+import DocTrackStep from './DocTrackStep.vue';
+import { DOC_TYPES } from './docFields';
+import { STEPS, useDocMaker } from './useDocMaker';
+
+// A contract, an inventory or a service order from start to end in the chat:
+// check, see the PDF, send to ClickSign, follow. The hub keeps everything.
+const store = useStore();
+const contact = computed(() => {
+  const saved = store.getters['contacts/getContact'](docMaker.contactId);
+  return saved?.id ? saved : docMaker.contact || {};
+});
+const maker = useDocMaker({
+  onContact: data => store.dispatch('contacts/updateContact', data),
+  onLabels: labels => {
+    if (labels.status !== 'sem_data')
+      notifyClosedLabels(labels, store.getters['labels/getLabels']);
+    else
+      useAlert(
+        'Sem dia certo de coleta: a etiqueta muda quando o contrato for enviado.'
+      );
+  },
+});
+const {
+  canGoToSend,
+  changed,
+  checking,
+  error,
+  holding,
+  live,
+  loadError,
+  loading,
+  pendingNotices,
+  progress,
+  reading,
+  slow,
+  step,
+  working,
+} = maker;
+
+const windowRef = ref(null);
+const bodyRef = ref(null);
+const doc = computed(() => DOC_TYPES[docMaker.type]);
+const title = computed(() => {
+  const who = clientFirstName(contact.value.name);
+  return who ? `${doc.value.name} de ${who}` : doc.value.name;
+});
+const position = computed(() => STEPS.indexOf(step.value));
+const goBack = index => {
+  if (index < position.value && position.value < 3 && !working.value)
+    step.value = STEPS[index];
+};
+watch(step, () => {
+  error.value = step.value === 'send' ? '' : error.value;
+  nextTick(() => bodyRef.value?.scrollTo({ top: 0 }));
+});
+watch(
+  () => docMaker.request,
+  () => nextTick(() => windowRef.value?.focus())
+);
+
+// Leaving with something typed asks once.
+const asking = ref(false);
+const close = () => {
+  if (docMaker.busy && step.value !== 'track' && !asking.value) {
+    docMaker.minimized = false;
+    asking.value = true;
+    return;
+  }
+  asking.value = false;
+  closeDocMaker();
+};
+watch(step, () => {
+  asking.value = false;
+});
+
+const WORKING = {
+  save: 'Salvando no hub…',
+  draw: 'Montando o PDF…',
+  attach: 'Guardando o documento…',
+  send: 'Enviando…',
+};
+const checkText = computed(() => {
+  if (loading.value || loadError.value) return '';
+  if (reading.value === 'reading') return 'Lendo o documento do cliente';
+  if (checking.value) return 'Esperando a conferência da conversa';
+  if (holding.value.length)
+    return `Falta: ${holding.value
+      .slice(0, 3)
+      .map(field => field.label)
+      .join(', ')}${holding.value.length > 3 ? '…' : ''}`;
+  return 'Ao seguir, os dados ficam salvos no hub.';
+});
+const canDraw = computed(
+  () =>
+    !loading.value &&
+    !loadError.value &&
+    !working.value &&
+    !checking.value &&
+    reading.value !== 'reading' &&
+    !holding.value.length
+);
+const goToProblem = async () => {
+  const field = bodyRef.value?.querySelector('.doc-field.is-stop');
+  field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  field
+    ?.querySelector('input, textarea, button')
+    ?.focus({ preventScroll: true });
+};
+
+// It reaches people's WhatsApp: the first click only arms the button.
+const ARMED_MS = 6000;
+const GUARD_MS = 400;
+const armed = ref(false);
+let armedAt = 0;
+let timer = null;
+const disarm = () => {
+  clearTimeout(timer);
+  armed.value = false;
+};
+const send = () => {
+  if (!armed.value) {
+    armed.value = true;
+    armedAt = Date.now();
+    timer = setTimeout(disarm, ARMED_MS);
+    return;
+  }
+  if (Date.now() - armedAt < GUARD_MS) return;
+  disarm();
+  maker.send();
+};
+onBeforeUnmount(disarm);
+
+// The driver's papers are read in their own pop-up; this window comes back
+// with him filled in.
+const changeDriver = async () => {
+  if (changed.value.length && !(await maker.saveNow())) return;
+  const { contactId, conversationId, freightId, type } = docMaker;
+  const snapshot = contact.value;
+  closeDocMaker();
+  openDriverSheet({
+    contactId,
+    contact: snapshot,
+    conversationId,
+    freightId,
+    next: type,
+  });
+};
+watch(loading, value => {
+  const needsDriver =
+    !value && !loadError.value && docMaker.type !== 'contract';
+  if (needsDriver && !maker.form.driverName) changeDriver();
+});
+const fixSigner = async role => {
+  step.value = 'check';
+  await nextTick();
+  await nextTick();
+  const key = role === 'driver' ? 'driverPhone' : 'phone';
+  const field = bodyRef.value?.querySelector(`[data-field="${key}"]`);
+  field?.scrollIntoView({ block: 'center' });
+  field?.querySelector('input')?.focus({ preventScroll: true });
+};
+const openCurrent = () => {
+  const { contactId, conversationId, freightId, type } = docMaker;
+  const snapshot = contact.value;
+  closeDocMaker();
+  openHubDoc({
+    contact: snapshot,
+    contactId,
+    conversationId,
+    freightId,
+    docKey: type,
+    closed: true,
+  });
+};
+const trail = computed(() => readHubTrail(contact.value));
+const goToHub = () =>
+  openHub(hubDocUrl(trail.value?.hubUrl, docMaker.freightId, docMaker.type));
+const finished = computed(
+  () => progress.value?.job === 'completed' || slow.value
+);
+</script>
+
+<template>
+  <RottaWindow
+    ref="windowRef"
+    v-model:minimized="docMaker.minimized"
+    :label="title"
+    v-bind="LARGE_WINDOW"
+    flush
+    @close="close"
+  >
+    <template #center>
+      <p class="doc-maker__title">
+        <span class="size-4" :class="doc.icon" aria-hidden="true" />
+        {{ title }}
+      </p>
+    </template>
+
+    <div class="doc-maker">
+      <DocSteps
+        :position="position"
+        :locked="Boolean(working)"
+        @back="goBack"
+      />
+
+      <div
+        ref="bodyRef"
+        class="doc-maker__body"
+        :class="{ 'is-pdf': step === 'pdf' }"
+      >
+        <div v-if="loading" class="doc-maker__state" aria-live="polite">
+          <span
+            class="i-lucide-loader-circle size-6 motion-safe:animate-spin"
+            aria-hidden="true"
+          />
+          <p>Buscando os dados na conversa e no hub…</p>
+        </div>
+        <div v-else-if="loadError" class="doc-maker__state" role="alert">
+          <span class="i-lucide-cloud-off size-6" aria-hidden="true" />
+          <p>{{ loadError }}</p>
+          <button type="button" class="fin-btn is-main" @click="maker.start()">
+            Tentar de novo
+          </button>
+        </div>
+        <template v-else>
+          <p v-if="error" class="doc-maker__error" role="alert">
+            <span class="i-lucide-circle-alert size-4" aria-hidden="true" />
+            <span>{{ error }}</span>
+          </p>
+          <DocCheckStep
+            v-if="step === 'check'"
+            :type="docMaker.type"
+            :maker="maker"
+            @driver="changeDriver"
+          />
+          <DocPdfStep
+            v-else-if="step === 'pdf'"
+            :maker="maker"
+            @current="openCurrent"
+          />
+          <DocSendStep
+            v-else-if="step === 'send'"
+            :maker="maker"
+            @fix="fixSigner"
+          />
+          <DocTrackStep v-else :type="docMaker.type" :maker="maker" />
+        </template>
+      </div>
+
+      <footer
+        v-if="asking"
+        class="doc-maker__foot"
+        role="alertdialog"
+        aria-label="Fechar sem enviar"
+      >
+        <p>
+          <strong>Fechar sem enviar?</strong>
+          O que você mudou depois do último PDF se perde.
+        </p>
+        <button type="button" class="fin-btn" @click="asking = false">
+          Continuar aqui
+        </button>
+        <button type="button" class="fin-btn is-main" @click="close">
+          Fechar
+        </button>
+      </footer>
+      <footer v-else class="doc-maker__foot">
+        <template v-if="step === 'check'">
+          <button
+            v-if="trail?.hubUrl && docMaker.freightId"
+            type="button"
+            class="fin-btn is-plain doc-maker__hub"
+            @click="goToHub"
+          >
+            Abrir no hub
+          </button>
+          <p aria-live="polite">
+            <button
+              v-if="checkText.startsWith('Falta')"
+              type="button"
+              class="doc-maker__missing"
+              @click="goToProblem"
+            >
+              {{ checkText }}
+            </button>
+            <template v-else>{{ checkText }}</template>
+          </p>
+          <button
+            type="button"
+            class="fin-btn is-main"
+            :disabled="!canDraw"
+            @click="maker.draw()"
+          >
+            <span
+              v-if="working"
+              class="i-lucide-loader-circle size-4 motion-safe:animate-spin"
+              aria-hidden="true"
+            />
+            {{ WORKING[working] || 'Ver o PDF' }}
+          </button>
+        </template>
+        <template v-else-if="step === 'pdf'">
+          <button type="button" class="fin-btn" @click="step = 'check'">
+            Corrigir dados
+          </button>
+          <p aria-live="polite">
+            <template v-if="!live && pendingNotices">
+              {{
+                pendingNotices === 1
+                  ? '1 aviso para conferir'
+                  : `${pendingNotices} avisos para conferir`
+              }}
+            </template>
+          </p>
+          <button
+            type="button"
+            class="fin-btn is-main"
+            :disabled="!canGoToSend"
+            @click="step = 'send'"
+          >
+            Escolher prazo e enviar
+          </button>
+        </template>
+        <template v-else-if="step === 'send'">
+          <button
+            type="button"
+            class="fin-btn"
+            :disabled="Boolean(working)"
+            @click="step = 'pdf'"
+          >
+            Voltar ao PDF
+          </button>
+          <p />
+          <button
+            type="button"
+            class="fin-btn"
+            :class="armed ? 'is-good' : 'is-main'"
+            :disabled="Boolean(working)"
+            @click="send"
+            @blur="disarm"
+          >
+            <span
+              class="size-4"
+              :class="
+                working
+                  ? 'i-lucide-loader-circle motion-safe:animate-spin'
+                  : 'i-lucide-send'
+              "
+              aria-hidden="true"
+            />
+            <span aria-live="polite">
+              {{
+                WORKING[working] ||
+                (armed
+                  ? 'Clique de novo para enviar'
+                  : 'Enviar para assinatura')
+              }}
+            </span>
+          </button>
+        </template>
+        <template v-else>
+          <p />
+          <button
+            v-if="progress?.error"
+            type="button"
+            class="fin-btn is-main"
+            @click="maker.start()"
+          >
+            Conferir e tentar de novo
+          </button>
+          <template v-else>
+            <button type="button" class="fin-btn" @click="close">Fechar</button>
+            <button
+              v-if="finished"
+              type="button"
+              class="fin-btn is-main"
+              @click="openCurrent"
+            >
+              Acompanhar e avisar
+            </button>
+          </template>
+        </template>
+      </footer>
+    </div>
+  </RottaWindow>
+</template>
+
+<style scoped>
+.doc-maker {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.doc-maker__title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-maker__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  container-type: inline-size;
+}
+
+.doc-maker__state {
+  display: grid;
+  gap: 0.75rem;
+  height: 100%;
+  min-height: 12rem;
+  font-size: 0.875rem;
+  color: var(--f-ink-2);
+  text-align: center;
+  place-content: center;
+  place-items: center;
+}
+
+.doc-maker__state p {
+  max-width: 24rem;
+  margin: 0;
+}
+
+.doc-maker__error {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 0.875rem;
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--f-brick);
+  background: var(--f-brick-soft);
+  border-radius: 0.875rem;
+}
+
+.doc-maker__error > span:first-child {
+  flex: 0 0 auto;
+  margin-top: 0.125rem;
+}
+
+.doc-maker__foot {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.625rem;
+  align-items: center;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: var(--f-paper);
+  border-top: 1px solid var(--f-line);
+}
+
+.doc-maker__foot p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
+  text-align: right;
+}
+
+.doc-maker__foot strong {
+  color: var(--f-ink);
+}
+
+.doc-maker__foot .fin-btn {
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+}
+
+.doc-maker__missing {
+  padding: 0;
+  font: inherit;
+  color: var(--f-brick);
+  text-align: right;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  background: none;
+  border: 0;
+}
+
+@media (max-width: 720px) {
+  .doc-maker__body {
+    padding: 0.75rem;
+  }
+
+  .doc-maker__foot {
+    flex-wrap: wrap;
+    padding-inline: 0.75rem;
+  }
+
+  .doc-maker__foot p {
+    flex: 1 0 100%;
+    order: -1;
+    text-align: center;
+  }
+
+  .doc-maker__foot p:empty {
+    display: none;
+  }
+
+  .doc-maker__missing {
+    text-align: center;
+  }
+
+  .doc-maker__foot .fin-btn {
+    flex: 1 1 auto;
+    min-height: 2.75rem;
+  }
+}
+
+@container (min-width: 46rem) {
+  .doc-maker__body.is-pdf > :deep(.doc-pdf) {
+    min-height: 0;
+  }
+}
+</style>

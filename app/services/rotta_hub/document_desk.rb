@@ -1,0 +1,190 @@
+# Contract, inventory and service order made and sent from the chat. The hub
+# draws the PDF, saves the freight and talks to ClickSign
+# (hub-completo: api/integrations/chatwoot/documents); this side decides which
+# freight and which draft the agent may touch, and keeps the trail in step.
+module RottaHub
+  class DocumentDesk
+    class Error < StandardError; end
+
+    TYPES = %w[contract service_order inventory].freeze
+    # Answered in the request; the others run beside it (see the controller).
+    QUICK = %w[review progress files].freeze
+    JOBS = %w[draft contract read save driver preview verify send].freeze
+    TIMEOUTS = { 'read' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60 }.freeze
+    GRANT_TTL = 12.hours.to_i
+    RECENT_MESSAGES = 60
+
+    # conversation: the one the agent is in, already authorised by the controller.
+    def initialize(contact, user:, conversation: nil, client: nil)
+      @contact = contact
+      @user = user
+      @conversation = conversation
+      @client = client
+    end
+
+    def run(operation, params)
+      raise Error, 'Pedido desconhecido.' unless (QUICK + JOBS).include?(operation)
+
+      send("op_#{operation}", params.to_h.with_indifferent_access)
+    end
+
+    private
+
+    def op_review(params)
+      ask('review', document(params))
+    end
+
+    # A first draft for "Fazer contrato": the client's document (when there is
+    # one) goes to the hub; the values come from the conversation afterwards.
+    def op_draft(params)
+      message = params[:message_id].present? ? conversation!.messages.incoming.find(params[:message_id]) : nil
+      draft_id = contract_draft(message).create
+      grant!('draft', draft_id)
+      { draft_id: draft_id }
+    end
+
+    def op_contract(params)
+      values = contract_draft(nil).values
+      ask('contract', { draft_id: draft!(params), freight_id: freight(params), chat: values }.compact)
+    end
+
+    def op_read(params)
+      ask('read', { draft_id: draft!(params) })
+    end
+
+    # Saves on the hub what the agent changed. A client saved from a contract
+    # goes to Clientes Fechados, as it did when the hub opened.
+    def op_save(params)
+      draft_id = params[:draft_id].present? ? draft!(params) : nil
+      saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: params[:values].to_h, agent: agent }.compact)
+      grant!('freight', saved['freight_id'])
+      sync!
+      saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client : nil, 'contact' => contact_data)
+    end
+
+    def op_driver(params)
+      saved = ask('driver', { draft_id: draft!(params), agent: agent })
+      sync!
+      saved.merge('contact' => contact_data)
+    end
+
+    def op_preview(params)
+      ask('preview', document(params))
+    end
+
+    def op_verify(params)
+      ask('verify', document(params))
+    end
+
+    def op_send(params)
+      body = document(params).merge(
+        seal: params[:seal].to_s, accepted: Array(params[:accepted]).map(&:to_s).first(30), deadline_days: params[:deadline_days].to_i,
+        copy_emails: Array(params[:copy_emails]).map(&:to_s).first(4), signing_order: params[:signing_order].presence, agent: agent
+      ).compact
+      ask('send', body)
+    end
+
+    # The trail is read again once, when the document reaches ClickSign.
+    def op_progress(params)
+      state = ask('progress', { freight_id: freight!(params), envelope_id: params[:envelope_id].to_s })
+      return state unless state['job'] == 'completed' && Redis::Alfred.set("rotta_hub:document_synced:#{state['envelope_id']}", 1, nx: true, ex: 1.day.to_i)
+
+      sync!
+      state.merge('contact' => contact_data)
+    end
+
+    # The documents the client sent in this conversation, newest first.
+    def op_files(_params)
+      messages = conversation!.messages.incoming.joins(:attachments).distinct.reorder(id: :desc).limit(RECENT_MESSAGES)
+      files = messages.flat_map do |message|
+        ContractDraft.documents_for(message).map do |entry|
+          { message_id: message.id, name: entry.name, is_pdf: entry.content_type == 'application/pdf', at: message.created_at.iso8601,
+            thumb: entry.attachment.thumb_url.presence }
+        end
+      end
+      { files: files.first(12) }
+    end
+
+    def document(params)
+      type = params[:document_type].to_s
+      raise Error, 'Documento desconhecido.' unless TYPES.include?(type)
+
+      { freight_id: freight!(params), document_type: type, excluded_files: Array(params[:excluded_files]).map(&:to_s).first(30),
+        contact_phone: @contact.phone_number.to_s.gsub(/\D/, '') }
+    end
+
+    def freight!(params)
+      freight(params) || raise(Error, 'Frete não encontrado na trilha deste cliente.')
+    end
+
+    # Only a freight on this client's trail, or one this chat has just saved.
+    def freight(params)
+      id = params[:freight_id].to_s
+      return if id.blank?
+      return id if Array(TrailStore.value_for(@contact)&.dig('freights')).any? { |freight| freight['id'] == id } || granted?('freight', id)
+
+      raise Error, 'Frete não encontrado na trilha deste cliente.'
+    end
+
+    def draft!(params)
+      id = params[:draft_id].to_s
+      return id if granted?('draft', id)
+
+      raise Error, 'Este pedido expirou. Feche a janela e comece de novo.'
+    end
+
+    # Drafts and new freights belong to this contact only.
+    def grant!(kind, id)
+      Redis::Alfred.set(grant_key(kind, id), @contact.id, ex: GRANT_TTL) if id.present?
+    end
+
+    def self.grant!(contact, kind, id)
+      new(contact, user: nil).send(:grant!, kind, id)
+    end
+
+    def granted?(kind, id)
+      id.match?(/\A[0-9a-f-]{36}\z/i) && Redis::Alfred.get(grant_key(kind, id)).to_s == @contact.id.to_s
+    end
+
+    def grant_key(kind, id)
+      "rotta_hub:document_#{kind}:#{@contact.account_id}:#{id}"
+    end
+
+    def conversation!
+      @conversation || raise(Error, 'Abra esta janela pela conversa do cliente.')
+    end
+
+    def contract_draft(message)
+      ContractDraft.new(conversation: conversation!, message: message, user: @user)
+    end
+
+    def close_client
+      labels = ClosedLabel.for_draft(@conversation.reload, key: "#{@conversation.id}:#{SecureRandom.uuid}")
+      status = labels.apply!
+      { status: status, contact_name: ClosedLabel.plain_name(@conversation.contact), reason: 'draft' }.merge(labels.changes)
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] closed label on the document: #{e.class}")
+      nil
+    end
+
+    # The document is already saved or sent: a slow trail never undoes that.
+    def sync!
+      Sync.new(@contact.account).sync_contact!(@contact)
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] trail after a document: #{e.class}")
+    end
+
+    def contact_data
+      @contact.reload.push_event_data
+    end
+
+    def agent
+      @user&.name
+    end
+
+    def ask(action, body)
+      client = @client || Client.new(timeout: TIMEOUTS.fetch(action, Client::READ_TIMEOUT_SECONDS))
+      client.document(body.merge(action: action))
+    end
+  end
+end

@@ -1068,6 +1068,50 @@ const ONE_CLICK_ALL = [
   },
 ];
 
+const DOCUMENTS_IN_CHAT = [
+  {
+    demo: { scene: 'doc-check', focus: '.doc-steps' },
+    icon: 'i-lucide-file-signature',
+    title: 'Contrato, inventário e ordem de serviço sem sair do chat',
+    body: 'Agora tudo é feito aqui, em 4 etapas: conferir, ver o PDF, enviar e acompanhar. O que você salva aparece no hub na hora.',
+    list: [
+      [
+        'i-lucide-id-card',
+        'Contrato: nas opções do documento que o cliente mandou, clique em Fazer contrato',
+      ],
+      [
+        'i-lucide-truck',
+        'Inventário e ordem de serviço: clique neles na trilha do cliente fechado',
+      ],
+    ],
+  },
+  {
+    demo: { scene: 'doc-check', focus: '.doc-check__card' },
+    icon: 'i-lucide-list-checks',
+    title: 'Confira os dados',
+    body: 'O chat já preenche com a conversa e com o documento do cliente. Se algo estiver errado, corrija no próprio campo.',
+    list: [
+      ['i-lucide-circle-check', 'Verde: confirmado'],
+      ['i-lucide-circle-alert', 'Amarelo: confira com o cliente'],
+      ['i-lucide-circle-x', 'Vermelho: precisa preencher para seguir'],
+    ],
+    after: 'Depois você vê o PDF pronto, igual ao que vai para assinar.',
+  },
+  {
+    demo: { scene: 'doc-send', focus: '.doc-send__people' },
+    icon: 'i-lucide-send',
+    title: 'Veja quem recebe e envie',
+    body: 'Confira o nome e o WhatsApp de quem assina e escolha o prazo. O envio só sai no segundo clique, para ninguém mandar sem querer.',
+  },
+  {
+    demo: { scene: 'doc-track', focus: '.doc-track' },
+    icon: 'i-lucide-circle-check',
+    title: 'Acompanhe até chegar',
+    body: 'Cada passo aparece na tela até o link chegar no WhatsApp. Se algo falhar, o chat mostra o motivo e o botão para tentar de novo.',
+    after: 'O hub continua funcionando do mesmo jeito, se você preferir.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1099,6 +1143,7 @@ const RELEASE_STEPS = {
   '2026-12-27c-saida': SIGN_OUT,
   '2026-12-27d-grupo': GROUP_BY_LOGIN,
   '2026-12-27e-menu': ONE_CLICK_ALL,
+  '2026-12-27f-documentos': DOCUMENTS_IN_CHAT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

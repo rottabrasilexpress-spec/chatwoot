@@ -132,11 +132,8 @@
       "LOADING": "Buscando este cliente no hub…"
     },
     "REGISTER": {
-      "BUTTON": "Cadastrar no hub",
-      "TITLE": "Cadastrar este cliente no hub?",
-      "DESCRIPTION": "O hub abre um cadastro novo já com o telefone, os endereços que o cliente confirmou por completo e a data de coleta. Nome e documentos o hub lê dos arquivos do cliente.",
-      "CONFIRM": "Abrir cadastro no hub",
-      "FAILED": "O cadastro não abriu no hub. Tente de novo."
+      "BUTTON": "Fazer contrato",
+      "FAILED": "Há um documento em preenchimento. Conclua ou feche antes de abrir outro."
     },
     "NOTE": {
       "OPEN": "Ver no hub",
@@ -155,51 +152,6 @@
     },
     "CONTRACT": {
       "MENU": "Fazer contrato",
-      "TITLE": "Fazer contrato com este documento?",
-      "DESCRIPTION": "O hub abre no cadastro, lê o documento e preenche o restante com o que está nesta conversa.",
-      "FILLS_LABEL": "O hub vai preencher",
-      "FILL_DOCUMENT": "Dados do documento",
-      "FILL_ADDRESSES": "Origem e destino",
-      "FILL_DATES": "Coleta e descarga",
-      "FILL_ITEMS": "Lista de itens",
-      "FILL_HELPERS": "Ajudantes",
-      "FILL_VALUE": "Valor atual",
-      "SAFE": "Nada é salvo nem enviado para assinatura sem você. Confira no hub os dados amarelos e vermelhos antes de salvar.",
-      "WORKING": "Lendo a conversa e enviando o documento ao hub. Leva alguns segundos.",
-      "LABEL_NOTE": "Ao abrir no hub, o cliente vai para Clientes Fechados e as outras etiquetas saem. Só Caio Atenção continua.",
-      "LABEL_WAITS": "Sem dia certo de coleta na conversa: a etiqueta muda quando o contrato for enviado, com a data do hub.",
-      "PREPARING": "Preparando...",
-      "CONFIRM": "Abrir no hub",
-      "FAILED": "Não foi possível preparar o contrato no hub. Tente de novo.",
-      "PROGRESS_TITLE": "Preparando o contrato",
-      "PROGRESS_MESSAGE": "Lendo a conversa e enviando o documento ao hub. Não feche esta aba.",
-      "STEP_CHAT": "Lendo a conversa e enviando o documento",
-      "STEP_OPEN": "Abrindo o cadastro no hub",
-      "STEP_READ": "Lendo o documento do cliente",
-      "STEP_DATES": "Conferir as datas no chat",
-      "CHECK_LABEL": "Conferência antes do contrato",
-      "CHECK_READING": "A IA está lendo a conversa inteira e conferindo cada dado. Pode levar até 2 minutos.",
-      "CHECK_ELAPSED": "{s} s",
-      "CHECK_FAILED": "Não deu para conferir a conversa agora. O hub abre com o que já está salvo: confira tudo lá.",
-      "CHECK_PARTIAL": "A IA não respondeu: os dados vieram das regras fixas. Confira tudo no hub.",
-      "CHECK_SUMMARY": "{ok} confirmados · {check} para conferir · {missing} faltando",
-      "CHECK_HINT": "Confira os itens amarelos e vermelhos no hub antes de salvar e enviar.",
-      "SKIP_WAIT": "Abrir sem esperar",
-      "STATUS": {
-        "ok": "Confirmado",
-        "check": "Confira",
-        "missing": "Falta"
-      },
-      "ROWS": {
-        "origin_address": "Endereço de coleta",
-        "destination_address": "Endereço de entrega",
-        "collection_date": "Data da coleta",
-        "collection_window": "Janela de coleta",
-        "delivery_date": "Data de entrega",
-        "freight_value": "Valor do frete",
-        "items": "Lista de itens",
-        "services": "Montagem, desmontagem e ajudantes"
-      },
       "NOTES": {
         "client": "O cliente informou no chat.",
         "team": "Anotado pela equipe. Confira com o cliente.",
@@ -217,9 +169,7 @@
         "services_listed": "Confira cada móvel com o cliente.",
         "services_pending": "Há móvel a definir ou pedido ainda não orçado.",
         "services_missing": "O orçamento tem montagem, mas a conversa não diz quais móveis."
-      },
-      "AI_SAYS": "IA: {reason}",
-      "SHOW_ITEMS": "Ver itens"
+      }
     },
     "INVENTORY": {
       "TITLE": "Inventário",
@@ -299,7 +249,7 @@
         "MISSING": "Este número não tem WhatsApp. Confira com o motorista.",
         "UNKNOWN": "Não deu para conferir no WhatsApp agora. Confira o número antes de enviar."
       },
-      "ITEMS_NOTE": "A lista de itens vem do contrato. Você confere tudo no hub antes de enviar pelo ClickSign.",
+      "ITEMS_NOTE": "A lista de itens vem do contrato. Na próxima tela você confere tudo antes de enviar.",
       "CHECKLIST": "Situação do inventário",
       "CHECK_PHONE": "WhatsApp",
       "AND": " e ",
@@ -308,19 +258,14 @@
         "CNH": "Falta a CNH do motorista.",
         "MATCH": "Responda se vai usar o cadastro do motorista.",
         "PHONE": "Falta um WhatsApp válido do motorista.",
-        "OPTIONAL": "Sem {docs}: você pode completar no hub.",
-        "READY": "Tudo certo. O hub abre o inventário preenchido.",
+        "OPTIONAL": "Sem {docs}: dá para completar na próxima tela.",
+        "READY": "Tudo pronto. Na próxima tela você confere o documento e envia.",
         "BLOCKED": "Motorista bloqueado no hub: escolha outro motorista.",
         "CHECKING": "Aguarde: conferindo o número no WhatsApp.",
         "NO_WHATSAPP": "O WhatsApp do motorista não existe. Corrija o número."
       },
-      "CONFIRM": "Abrir inventário no hub",
-      "SENDING": "Abrindo o hub…",
-      "PROGRESS_TITLE": "Preparando o inventário",
-      "PROGRESS_MESSAGE": "Enviando os documentos do motorista ao hub. Não feche esta aba.",
-      "STEP_SEND": "Enviando motorista e documentos",
-      "STEP_OPEN": "Abrindo o inventário do frete",
-      "STEP_CHECK": "Conferir e enviar pelo ClickSign",
+      "CONFIRM": "Continuar",
+      "SENDING": "Salvando o motorista…",
       "ERRORS": {
         "HEIC": "Foto em HEIC (iPhone) não é aceita. Envie como JPG ou PDF.",
         "TYPE": "Envie PDF, JPG, PNG ou WebP.",
@@ -329,7 +274,7 @@
         "IMAGE_UNREADABLE": "Não consegui abrir esta imagem.",
         "READ": "Não foi possível ler o documento.",
         "SLOW": "A leitura demorou demais. Tente de novo.",
-        "SEND": "Não foi possível abrir o inventário no hub. Tente de novo."
+        "SEND": "Não foi possível salvar o motorista. Tente de novo."
       },
       "DISCARD": {
         "TITLE": "Descartar inventário?",
@@ -337,7 +282,6 @@
         "KEEP": "Continuar editando",
         "CONFIRM": "Descartar"
       },
-      "FILL_IN_CHAT": "Preencher pelo chat",
       "DROP_TITLE_TOUCH": "Escolha os documentos do motorista",
       "DROP_TEXT_TOUCH": "CNH, documento do veículo e ANTT. Até {count} fotos ou PDFs de uma vez: a IA reconhece cada um e preenche o espaço certo.",
       "ADD_MORE": "Adicionar outro documento",
@@ -388,9 +332,9 @@
         "SIGNED": "Contrato assinado",
         "SIGNED_AT": "Assinado {day} às {time}",
         "WAITING": "Aguardando assinatura",
-        "NO_ITEMS": "O contrato não tem lista de itens. Preencha a lista no hub antes de enviar.",
+        "NO_ITEMS": "O contrato não tem lista de itens. Preencha a lista na próxima tela.",
         "LOADING": "Buscando os dados do contrato…",
-        "FAILED": "O hub não respondeu com os dados do contrato. Você pode continuar: ele abre com a lista de itens.",
+        "FAILED": "O hub não respondeu com os dados do contrato. Você pode continuar: eles aparecem na próxima tela.",
         "PICKUP": "Coleta",
         "DELIVERY": "Entrega",
         "DAY_TIME": "{day} às {time}",

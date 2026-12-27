@@ -6,7 +6,15 @@ require 'json'
 # body so they never reach access logs.
 module RottaHub
   class Client
-    class Error < StandardError; end
+    # details: what else the hub answered (a code, the review of a document).
+    class Error < StandardError
+      attr_reader :details
+
+      def initialize(message = nil, details: {})
+        super(message)
+        @details = details
+      end
+    end
 
     OPEN_TIMEOUT_SECONDS = 3
     READ_TIMEOUT_SECONDS = 25
@@ -73,6 +81,11 @@ module RottaHub
       post('/api/integrations/chatwoot/drafts', payload)
     end
 
+    # Contract, inventory and service order made from the chat (DocumentDesk).
+    def document(payload)
+      post('/api/integrations/chatwoot/documents', payload)
+    end
+
     # One driver document (CNH, CRLV or ANTT) from the inventory pop-up.
     def read_driver_document(payload)
       post('/api/integrations/chatwoot/driver-documents', payload)
@@ -117,7 +130,9 @@ module RottaHub
 
       response = @connection.run_request(method, "#{self.class.base_url}#{path}", body && JSON.generate(body), headers)
       payload = JSON.parse(response.body.presence || '{}')
-      raise Error, payload['error'].presence || "Hub respondeu HTTP #{response.status}." unless response.success?
+      unless response.success?
+        raise Error.new(payload['error'].presence || "Hub respondeu HTTP #{response.status}.", details: payload.slice('code', 'review'))
+      end
 
       payload
     rescue Faraday::Error, JSON::ParserError => e

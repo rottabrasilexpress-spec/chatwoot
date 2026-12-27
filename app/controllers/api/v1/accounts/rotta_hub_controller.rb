@@ -14,7 +14,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
-  before_action :set_contact, only: [:quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan]
+  before_action :set_contact, only: [:quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan, :documents]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   # Never 502, 503 or 504 with a message: the Easypanel proxy swaps the body for
@@ -24,6 +24,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   end
 
   rescue_from RottaHub::PaymentDesk::Error do |error|
+    render json: { error: error.message }, status: :unprocessable_entity
+  end
+
+  rescue_from RottaHub::DocumentDesk::Error, RottaHub::ContractDraft::Error do |error|
     render json: { error: error.message }, status: :unprocessable_entity
   end
 
@@ -107,6 +111,22 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}" }
   end
 
+  # The three documents, made and sent from the chat (RottaHub::DocumentDesk).
+  # Drawing, reading and sending take some seconds: they run beside the request
+  # and the window asks payment_job for the result.
+  def documents
+    operation = params.require(:op).to_s
+    conversation = params[:conversation_id].present? ? Current.account.conversations.find_by!(display_id: params[:conversation_id]) : nil
+    authorize conversation, :show? if conversation
+    return render json: { error: 'Esta conversa é de outro cliente.' }, status: :unprocessable_entity if conversation && conversation.contact_id != @contact.id
+
+    desk = RottaHub::DocumentDesk.new(@contact, user: Current.user, conversation: conversation)
+    options = document_params
+    return render json: desk.run(operation, options) if RottaHub::DocumentDesk::QUICK.include?(operation)
+
+    start_payment_job('Não foi possível concluir agora. Tente de novo.') { desk.run(operation, options) }
+  end
+
   # "Fazer contrato" on an incoming message with the client's document.
   def contract_drafts
     conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
@@ -125,7 +145,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   def contract_preview
     conversation = Current.account.conversations.find_by!(display_id: params.require(:conversation_id))
     authorize conversation, :show?
-    message = conversation.messages.incoming.find(params.require(:message_id))
+    # Without a document (the client is being registered by hand) there is no message.
+    message = params[:message_id].present? ? conversation.messages.incoming.find(params[:message_id]) : nil
     user = Current.user
     job_id = SecureRandom.uuid
     key = contract_check_key(job_id)
@@ -266,7 +287,8 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
       phone: @contact.phone_number.to_s.gsub(/\D/, ''), freight_id: @freight['id'], driver: driver,
       driver_id: params[:driver_id].to_s.presence, files: files, session: params.require(:session).to_s
     )
-    render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}&tab=inventario" }
+    RottaHub::DocumentDesk.grant!(@contact, 'draft', draft['id'])
+    render json: { url: "#{RottaHub::Client.base_url}/?draft=#{draft['id']}&tab=inventario", draft_id: draft['id'] }
   end
 
   # Inventory pop-up: the driver already linked to this freight in the hub.
@@ -497,6 +519,11 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   private
 
+  def document_params
+    params.permit(:freight_id, :draft_id, :message_id, :document_type, :envelope_id, :seal, :deadline_days, :signing_order,
+                  excluded_files: [], accepted: [], copy_emails: [], values: {}).to_h
+  end
+
   # A Brazilian number without the country code, or nil.
   def national_phone
     digits = params.require(:phone).to_s.gsub(/\D/, '').sub(/\A55(?=\d{10,11}\z)/, '')
@@ -544,8 +571,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
         Redis::Alfred.set(key, { status: 'done', result: yield }.to_json, ex: 10.minutes.to_i)
       rescue StandardError => e
         Rails.logger.warn("[rotta_hub] payment job #{e.class} #{e.message.to_s.first(120)}")
-        message = [RottaHub::PaymentTexts::Error, RottaHub::GroupWelcome::Error, RottaHub::CubageCheck::Error, RottaHub::Client::Error].any? { |type| e.is_a?(type) } ? e.message : failure
-        Redis::Alfred.set(key, { status: 'failed', error: message }.to_json, ex: 10.minutes.to_i)
+        message = [RottaHub::PaymentTexts::Error, RottaHub::GroupWelcome::Error, RottaHub::CubageCheck::Error, RottaHub::Client::Error,
+                   RottaHub::DocumentDesk::Error, RottaHub::ContractDraft::Error].any? { |type| e.is_a?(type) } ? e.message : failure
+        details = e.is_a?(RottaHub::Client::Error) ? e.details : {}
+        Redis::Alfred.set(key, { status: 'failed', error: message }.merge(details).to_json, ex: 10.minutes.to_i)
       end
     end
     render json: { job_id: job_id }, status: :accepted

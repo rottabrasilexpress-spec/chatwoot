@@ -86,6 +86,7 @@ Rails.application.routes.draw do
           post 'rotta_hub/cancel_document', to: 'rotta_hub#cancel_document'
           post 'rotta_hub/download_document', to: 'rotta_hub#download_document'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
+          post 'rotta_hub/contacts/:contact_id/documents', to: 'rotta_hub#documents'
           post 'rotta_hub/contract_drafts', to: 'rotta_hub#contract_drafts'
           post 'rotta_hub/contract_preview', to: 'rotta_hub#contract_preview'
           get 'rotta_hub/contract_preview/:job_id', to: 'rotta_hub#contract_check'

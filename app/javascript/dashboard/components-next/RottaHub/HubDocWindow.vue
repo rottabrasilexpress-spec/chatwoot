@@ -21,6 +21,7 @@ import HubDocCard from './HubDocCard.vue';
 import HubRoute from './HubRoute.vue';
 import InventorySheet from './InventorySheet.vue';
 import { docName } from './hubText';
+import { openDocMaker } from 'dashboard/helper/docMaker';
 import { closeHubDoc, hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { putSigningVideo } from 'dashboard/helper/signingVideo';
 import {
@@ -77,8 +78,8 @@ const title = computed(() => {
   return who ? `${what} de ${who}` : what;
 });
 
-// An inventory not sent yet (or one that has to be redone) is filled from
-// the chat: the driver's documents go in the inventory pop-up.
+// A document not sent yet (or one that has to be redone) is made in the chat,
+// from the check of the data to ClickSign.
 const FILL_IN_CHAT = [
   'missing',
   'refused',
@@ -88,14 +89,21 @@ const FILL_IN_CHAT = [
   'archived',
 ];
 const canFillInChat = computed(
-  () =>
-    Boolean(freight.value.id) &&
-    docKey.value === 'inventory' &&
-    FILL_IN_CHAT.includes(doc.value.state)
+  () => Boolean(freight.value.id) && FILL_IN_CHAT.includes(doc.value.state)
 );
-// A closed client goes straight to the inventory pop-up; the others see this
-// window first, with the button to fill it in the chat.
-const fillsInChat = computed(() => isClosed.value && canFillInChat.value);
+// The inventory of a closed client goes straight to it; the others show this
+// window first, with the button.
+const fillsInChat = computed(
+  () => isClosed.value && canFillInChat.value && docKey.value === 'inventory'
+);
+const MAKE_TEXT = {
+  contract: ['Fazer o contrato', 'Fazer outro contrato'],
+  service_order: ['Fazer a ordem de serviço', 'Fazer outra ordem de serviço'],
+  inventory: ['Fazer o inventário', 'Fazer outro inventário'],
+};
+const makeText = computed(
+  () => MAKE_TEXT[docKey.value][doc.value.state === 'missing' ? 0 : 1]
+);
 
 const DRIVER_DOCS = ['inventory', 'service_order'];
 const showsDriver = computed(
@@ -173,35 +181,68 @@ const sheet = ref(null);
 const sheetContact = computed(() =>
   sheet.value ? liveContact(sheet.value.contactId, sheet.value.contact) : {}
 );
-const openSheet = async () => {
+const BUSY =
+  'Há um documento em preenchimento. Conclua ou feche antes de abrir outro.';
+const openSheet = async request => {
   if (
     inventorySheet.value?.isBusy() &&
-    sheet.value.freightId !== freight.value.id
+    sheet.value.freightId !== request.freightId
   ) {
     inventorySheet.value.restore();
-    useAlert(
-      'Há um inventário em preenchimento. Conclua ou feche antes de abrir outro.'
-    );
+    useAlert(BUSY);
     return;
   }
-  sheet.value = {
-    contactId: contact.value.id,
-    contact: contact.value,
-    freightId: freight.value.id,
-  };
+  sheet.value = request;
   await nextTick();
-  inventorySheet.value?.open(freight.value);
+  const target = readHubTrail(sheetContact.value)?.freights.find(
+    item => item.id === request.freightId
+  );
+  inventorySheet.value?.open(target || { id: request.freightId });
 };
-const openInventory = () => {
+const target = () => ({
+  contactId: contact.value.id,
+  contact: contact.value,
+  conversationId: hubDocWindow.conversationId,
+  freightId: freight.value.id,
+});
+// "Trocar motorista": his papers first, then the document he signs.
+const openDriver = () => {
+  const request = { ...target(), next: docKey.value };
   closeHubDoc();
-  openSheet();
+  openSheet(request);
 };
+const makeDocument = () => {
+  const request = { ...target(), type: docKey.value };
+  closeHubDoc();
+  if (!openDocMaker(request)) useAlert(BUSY);
+};
+const onDriverSaved = ({ freightId, contact: saved }) => {
+  if (saved) store.dispatch('contacts/updateContact', saved);
+  const request = sheet.value;
+  openDocMaker({
+    type: DRIVER_DOCS.includes(request.next) ? request.next : 'inventory',
+    contactId: request.contactId,
+    contact: saved || request.contact,
+    conversationId: request.conversationId,
+    freightId,
+  });
+};
+// Another window (the document being made) asks for the driver's papers.
+watch(
+  () => hubDocWindow.driverSheet,
+  request => {
+    if (!request) return;
+    hubDocWindow.driverSheet = null;
+    openSheet(request);
+  },
+  { immediate: true }
+);
 
 // Another stop picked on the trail inside the window: Inventário goes to its
 // own pop-up here too, the same as from the conversation header.
 const selectDoc = key => {
   hubDocWindow.docKey = key;
-  if (fillsInChat.value) openInventory();
+  if (fillsInChat.value) makeDocument();
   else if (linked.value === null && !linkedLoading.value) loadLinked();
 };
 
@@ -216,6 +257,8 @@ const loadContact = async () => {
 watch(
   () => hubDocWindow.request,
   async request => {
+    // Mounted only for the driver's papers.
+    if (!request) return;
     linked.value = null;
     linkedLoading.value = false;
     calendarMove.value = null;
@@ -223,7 +266,7 @@ watch(
     await loadContact();
     if (request !== hubDocWindow.request) return;
     if (fillsInChat.value) {
-      openInventory();
+      makeDocument();
       return;
     }
     hubDocWindow.open = true;
@@ -327,10 +370,10 @@ const goToHub = () =>
             v-if="canFillInChat"
             type="button"
             class="fin-btn is-main hub-win__fill"
-            @click="openInventory"
+            @click="makeDocument"
           >
-            <span class="i-lucide-file-up size-4" aria-hidden="true" />
-            {{ t('ROTTA_HUB.INVENTORY.FILL_IN_CHAT') }}
+            <span class="i-lucide-file-signature size-4" aria-hidden="true" />
+            {{ makeText }}
           </button>
           <!-- While the client has to sign, the message takes the right side
                and the driver goes below the document. -->
@@ -340,7 +383,7 @@ const goToHub = () =>
             class="hub-win__driver"
             @asking="unlinkAsk = $event"
             @unlinked="onUnlinked"
-            @register="openInventory"
+            @register="openDriver"
           />
           <ClientNoticeCard
             v-else-if="!hasNotice"
@@ -368,7 +411,7 @@ const goToHub = () =>
           class="hub-win__driver"
           @asking="unlinkAsk = $event"
           @unlinked="onUnlinked"
-          @register="openInventory"
+          @register="openDriver"
         />
       </div>
       <DriverGroupCard
@@ -380,7 +423,12 @@ const goToHub = () =>
       />
     </div>
   </RottaWindow>
-  <InventorySheet v-if="sheet" ref="inventorySheet" :contact="sheetContact" />
+  <InventorySheet
+    v-if="sheet"
+    ref="inventorySheet"
+    :contact="sheetContact"
+    @done="onDriverSaved"
+  />
 </template>
 
 <style scoped>

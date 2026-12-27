@@ -10,11 +10,8 @@ import {
 } from 'vue';
 import { useI18n } from 'vue-i18n';
 import RottaHubAPI from 'dashboard/api/rottaHub';
-import {
-  hubDayLabel,
-  readHubTrail,
-  reserveHubWindow,
-} from 'dashboard/helper/rottaHubTrail';
+import { hubReason, waitHubJob } from 'dashboard/helper/hubJob';
+import { hubDayLabel, readHubTrail } from 'dashboard/helper/rottaHubTrail';
 import InventoryContract from './InventoryContract.vue';
 import {
   ACCEPTED_TYPES,
@@ -32,12 +29,14 @@ import {
 } from './inventoryDocs';
 
 // "Inventário" on a closed client (label or contract sent): the agent drops the driver's CNH, vehicle
-// document and ANTT card, each one is read as soon as it lands, and the hub
-// opens the freight's inventory already filled. It only closes through the X,
+// document and ANTT card, each one is read as soon as it lands, and the driver
+// goes to the freight on the hub; the document follows in its own window. It only closes through the X,
 // and asks first when something would be lost.
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
 });
+// The driver is on the freight: the document can be checked and sent.
+const emit = defineEmits(['done']);
 
 // Loaded only when the sheet shows it.
 const DriverGroupCard = defineAsyncComponent(
@@ -867,17 +866,7 @@ const send = async () => {
   if (!canSend.value) return;
   sending.value = true;
   sendError.value = '';
-  const hubWindow = reserveHubWindow();
-  hubWindow.progress?.({
-    title: t('ROTTA_HUB.INVENTORY.PROGRESS_TITLE'),
-    message: t('ROTTA_HUB.INVENTORY.PROGRESS_MESSAGE'),
-    steps: [
-      t('ROTTA_HUB.INVENTORY.STEP_SEND'),
-      t('ROTTA_HUB.INVENTORY.STEP_OPEN'),
-      t('ROTTA_HUB.INVENTORY.STEP_CHECK'),
-    ],
-    step: 0,
-  });
+  const mine = session.value;
   try {
     const { data } = await RottaHubAPI.createInventoryDraft({
       contact_id: props.contact.id,
@@ -890,13 +879,19 @@ const send = async () => {
         type: slot,
       })),
     });
-    hubWindow.go(data.url);
+    const { data: job } = await RottaHubAPI.documents(props.contact.id, {
+      op: 'driver',
+      draft_id: data.draft_id,
+    });
+    const saved = await waitHubJob(job.job_id);
+    if (!alive || session.value !== mine) return;
+    const freightId = freight.value.id;
     shut();
+    emit('done', { freightId, contact: saved.contact });
   } catch (error) {
-    hubWindow.release();
+    if (!alive || session.value !== mine) return;
     sending.value = false;
-    sendError.value =
-      error?.response?.data?.error || t('ROTTA_HUB.INVENTORY.ERRORS.SEND');
+    sendError.value = hubReason(error) || t('ROTTA_HUB.INVENTORY.ERRORS.SEND');
   }
 };
 
@@ -924,7 +919,7 @@ onBeforeUnmount(() => {
   pollers.forEach(clearTimeout);
 });
 
-// Cmd/Ctrl + Enter opens the hub, like the default button of a Mac window.
+// Cmd/Ctrl + Enter goes on, like the default button of a Mac window.
 const onKey = event => {
   if ((event.metaKey || event.ctrlKey) && event.key === 'Enter') {
     event.preventDefault();

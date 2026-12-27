@@ -11,6 +11,7 @@ import PersonBar from '../RottaPerson/PersonBar.vue';
 import PersonChip from '../RottaPerson/PersonChip.vue';
 import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
+import DocDemo from '../RottaDocs/DocDemo.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
 import '../RottaCalendar/calendar.css';
@@ -40,10 +41,11 @@ const progress = computed(() =>
 const move = sample.contact.custom_attributes.rotta_move_profile;
 const driverValue = ref('3.500,00');
 const helpersValue = ref('');
+const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
   if (isPerson.value) return 'Conversas';
-  if (props.scene === 'signing') return 'Contrato';
+  if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
   return props.scene === 'driver'
     ? 'Frete para o motorista'
@@ -116,6 +118,12 @@ defineExpose({ body });
         doc-key="contract"
         :conversation-id="1"
         is-conversation-open
+      />
+      <DocDemo
+        v-else-if="isDocument"
+        :key="scene"
+        :step="scene.slice(4)"
+        :sample="sample.document"
       />
       <DriverGroupCard
         v-else-if="scene === 'group'"

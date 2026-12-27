@@ -1,38 +1,28 @@
 <script setup>
-import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
-import Dialog from 'dashboard/components-next/dialog/Dialog.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
-import RottaHubAPI from 'dashboard/api/rottaHub';
-import { reserveHubWindow } from 'dashboard/helper/rottaHubTrail';
+import { openDocMaker } from 'dashboard/helper/docMaker';
 
-// Opens a new hub registration pre-filled by the server with the phone, the
-// addresses the client fully confirmed and the collection date. The name and
-// documents are left for the hub's document reader.
+// A client without a freight on the hub: the contract window registers the
+// client with what the conversation says and sends the contract.
 const props = defineProps({
   conversationId: { type: [Number, String], required: true },
   size: { type: String, default: 'sm' },
 });
 
 const { t } = useI18n();
-const dialogRef = ref(null);
-const creating = ref(false);
+const store = useStore();
 
-const register = async () => {
-  if (creating.value) return;
-  creating.value = true;
-  const hubWindow = reserveHubWindow();
-  try {
-    const { data } = await RottaHubAPI.createDraft(props.conversationId);
-    hubWindow.go(data.url);
-    dialogRef.value?.close();
-  } catch (error) {
-    hubWindow.release();
-    useAlert(error?.response?.data?.error || t('ROTTA_HUB.REGISTER.FAILED'));
-  } finally {
-    creating.value = false;
-  }
+const register = () => {
+  const chat = store.getters.getConversationById(Number(props.conversationId));
+  const opened = openDocMaker({
+    type: 'contract',
+    contact: chat?.meta?.sender,
+    conversationId: props.conversationId,
+  });
+  if (!opened) useAlert(t('ROTTA_HUB.REGISTER.FAILED'));
 };
 </script>
 
@@ -42,18 +32,8 @@ const register = async () => {
     variant="faded"
     color="blue"
     :size="size"
-    icon="i-lucide-user-plus"
+    icon="i-lucide-file-signature"
     :label="t('ROTTA_HUB.REGISTER.BUTTON')"
-    @click="dialogRef?.open()"
-  />
-  <Dialog
-    ref="dialogRef"
-    :title="t('ROTTA_HUB.REGISTER.TITLE')"
-    :description="t('ROTTA_HUB.REGISTER.DESCRIPTION')"
-    :cancel-button-label="t('ROTTA_HUB.DIALOG.STAY')"
-    :confirm-button-label="t('ROTTA_HUB.REGISTER.CONFIRM')"
-    :is-loading="creating"
-    width="md"
-    @confirm="register"
+    @click="register"
   />
 </template>

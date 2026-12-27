@@ -191,6 +191,12 @@ export const RELEASE_INFO = {
     title: 'Conversas abre todas de uma vez',
     text: 'O item repetido saiu do menu. As etapas continuam embaixo, e a setinha esconde a lista.',
   },
+  '2026-12-27f-documentos': {
+    kind: 'new',
+    icon: 'i-lucide-file-signature',
+    title: 'Documentos feitos no chat',
+    text: 'Contrato, inventário e ordem de serviço: confira, veja o PDF, envie para assinar e acompanhe sem abrir o hub.',
+  },
 };
 
 const DAY = 86400000;
