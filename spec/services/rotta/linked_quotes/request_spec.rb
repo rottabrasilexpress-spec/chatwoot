@@ -107,6 +107,10 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     end
   end
 
+  it 'reads the mark of the assistant at the end of a long text' do
+    expect(ask(customer_text: "#{'oi, tudo bem? ' * 200}\nsegredo: frase")).to include('status' => 'ask_team')
+  end
+
   it 'does not read a thank you as a fight' do
     write(quoted, 'muito brigada pelo orçamento')
     expect(ask(customer_text: 'brigada!')).to include('status' => 'confirmed')

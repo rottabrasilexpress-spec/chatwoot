@@ -13,6 +13,7 @@ class Rotta::LinkedQuotes::Request
   MAX_WRONG = 3
   # Wrong details about one person's move, ever.
   MAX_WRONG_EVER = 6
+  MAX_CUSTOMER_TEXT = 8000
   # Different numbers before it looks like somebody asking who is a client.
   MAX_PHONES = 3
 
@@ -92,7 +93,8 @@ class Rotta::LinkedQuotes::Request
     @texts ||= begin
       seen = Store.links(@contact).filter_map { |item| Time.zone.parse(item['at']) if item['by'] && item['state'] == LL::CONFIRMED }.max
       recent = Refusal.texts(@contact, since: [Refusal::RECENT.ago, seen].compact.max, limit: Refusal::RECENT_TEXTS)
-      [*said('customer_text').lines, *recent.reverse].compact_blank
+      # The end is what matters: the assistant adds there the line "segredo: ...".
+      [*@said['customer_text'].to_s.last(MAX_CUSTOMER_TEXT).lines, *recent.reverse].compact_blank
     end
   end
 
