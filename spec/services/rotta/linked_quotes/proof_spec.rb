@@ -23,6 +23,13 @@ RSpec.describe Rotta::LinkedQuotes::Proof do
     expect(described_class.place('Santo André, Osasco, Campinas')).to be_nil
   end
 
+  it 'never takes a street for the city' do
+    ['Rua X, 412, Santo André/SP', 'Santo André, Rua das Acácias 77', 'Rua X, 412, Santo André - SP, 09000-000'].each do |text|
+      expect(described_class.place(text, own: true).city).to eq('santo andre')
+    end
+    expect(described_class.place('Rua X 412 Santo André', own: true)).to be_nil
+  end
+
   it 'takes one exact day inside the pickup dates' do
     ranges = [[Date.new(2027, 1, 18), Date.new(2027, 1, 20)]]
     expect(described_class.same_day?(described_class.days('19/01'), [], ranges)).to be(true)

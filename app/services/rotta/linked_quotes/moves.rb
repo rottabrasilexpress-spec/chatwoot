@@ -186,7 +186,7 @@ class Rotta::LinkedQuotes::Moves
   def build(origin:, destination:, text:, pickup: nil, freight: nil, profile: {}, price: nil, at: nil, finished: false, closing: false)
     ranges = pickup ? [[pickup.starts_on, pickup.ends_on || pickup.starts_on]] : []
     shown = pickup ? pickup.date_label : text
-    Move.new(origin: city(origin), destination: city(destination), date_text: shown, days: Proof.days(text) + Proof.days(freight.to_h['collection_date']),
+    Move.new(origin: city(origin), destination: city(destination), date_text: day_text(shown), days: Proof.days(text) + Proof.days(freight.to_h['collection_date']),
              ranges: ranges, price: price&.positive? ? price : nil, quoted_at: at, freight: freight, finished: finished, closing: closing, profile: profile)
   end
 
@@ -198,9 +198,17 @@ class Rotta::LinkedQuotes::Moves
     end
   end
 
+  # The same for the day: the field is free text and may hold an address.
+  def day_text(text)
+    words = text.to_s.squish
+    return words if words.length <= 40 && !Proof.plain(words).match?(/\b(?:rua|av|avenida|alameda|travessa|rodovia|estrada|praca|cep|apto|bloco|numero|cpf)\b/)
+
+    words[%r{\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b}].to_s
+  end
+
   # Only the city leaves here, whatever somebody typed in the field.
   def city(text)
-    clean = text.to_s.gsub(/[*_~]/, '').squish
+    clean = text.to_s.gsub(/\([^)]*\)|[*_~]/, ' ').squish
     place = Proof.place(clean, own: true)
     return unless place
 

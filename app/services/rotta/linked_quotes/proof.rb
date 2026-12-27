@@ -1,6 +1,7 @@
 # What proves that somebody knows the move: pure comparisons, no database.
 # When in doubt nothing matches, and the person is only asked again.
 module Rotta::LinkedQuotes::Proof
+  ADDRESS = /\d|\A(?:rua|r|av|avenida|alameda|travessa|tv|rodovia|rod|estrada|praca|condominio|cond|edificio|ed|bloco|apto|apartamento|lote|quadra|cep)\b/
   STATES = {
     'ac' => 'acre', 'al' => 'alagoas', 'ap' => 'amapa', 'am' => 'amazonas', 'ba' => 'bahia', 'ce' => 'ceara', 'df' => 'distrito federal',
     'es' => 'espirito santo', 'go' => 'goias', 'ma' => 'maranhao', 'mt' => 'mato grosso', 'ms' => 'mato grosso do sul', 'mg' => 'minas gerais',
@@ -93,9 +94,11 @@ module Rotta::LinkedQuotes::Proof
 
   # "Santo André - SP", "Campinas, São Paulo", "Centro, Osasco/SP". A list of
   # cities is a guess, not an answer: nil.
-  def place(text, own: false)
+  def place(text, own: false) # rubocop:disable Metrics/CyclomaticComplexity
     parts = text.to_s.first(MAX_TEXT).gsub(/\([^)]*\)/, ' ').split(%r{\s*[,/;|]\s*|\s+[-–]\s+|(?<=\p{L})-(?=[A-Za-z]{2}\z)}).map { |part| plain(part) }
     parts = parts.reject { |part| part.empty? || part == 'brasil' }
+    # A route kept with the whole address: the street never passes for the city.
+    parts = parts.reject { |part| part.match?(ADDRESS) } if own
     return if parts.empty?
 
     state = nil
