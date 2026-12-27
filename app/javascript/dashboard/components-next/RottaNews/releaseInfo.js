@@ -209,6 +209,18 @@ export const RELEASE_INFO = {
     title: 'Alterar o valor total',
     text: 'No Financeiro, a diferença vai só para as parcelas que ainda faltam.',
   },
+  '2026-12-27i-documentos': {
+    kind: 'better',
+    icon: 'i-lucide-shield-check',
+    title: 'Documentos mais seguros',
+    text: 'Escolha o documento do cliente no computador e veja mais avisos antes de enviar.',
+  },
+  '2026-12-27j-valor': {
+    kind: 'better',
+    icon: 'i-lucide-wallet',
+    title: 'Mudar o valor pelo perfil',
+    text: 'Escreva o novo valor no perfil e ele vale também no Financeiro e no hub.',
+  },
 };
 
 const DAY = 86400000;

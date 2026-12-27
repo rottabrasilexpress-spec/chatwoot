@@ -1143,6 +1143,49 @@ const NEW_TOTAL = [
       'O valor muda também no hub. O contrato já assinado continua como está.',
   },
 ];
+const SAFER_DOCUMENTS = [
+  {
+    demo: { scene: 'doc-check', focus: '.doc-check__add' },
+    icon: 'i-lucide-paperclip',
+    title: 'Documento do cliente direto do computador',
+    body: 'O cliente mandou o RG ou a CNH por fora da conversa? Clique em Escolher arquivo, ou arraste a foto ou o PDF até aqui.',
+    list: [
+      [
+        'i-lucide-message-circle',
+        'Pegar da conversa: o que ele mandou no chat',
+      ],
+      ['i-lucide-folder-open', 'Escolher arquivo: o que está no seu aparelho'],
+    ],
+  },
+  {
+    demo: { scene: 'doc-send', focus: '.doc-send__people' },
+    icon: 'i-lucide-shield-check',
+    title: 'O chat confere mais antes de enviar',
+    body: 'Ele avisa quando algo pode dar problema e espera você conferir.',
+    list: [
+      ['i-lucide-map-pin', 'Endereço sem número'],
+      ['i-lucide-id-card', 'CNH que vence antes da coleta ou CPF errado'],
+      ['i-lucide-wallet', 'Motorista recebendo mais do que o cliente paga'],
+    ],
+    after:
+      'Documento vencido: se o valor, o endereço ou a lista mudou, faça um novo. O chat não reenvia o antigo.',
+  },
+];
+const TOTAL_FROM_PROFILE = [
+  {
+    demo: { scene: 'profile', focus: '.rp-tile--freight' },
+    icon: 'i-lucide-wallet',
+    title: 'O valor da mudança também muda pelo perfil',
+    body: 'O cliente incluiu itens depois do contrato? Escreva o novo valor no perfil. O chat pergunta se é para salvar e mostra como ficam as parcelas.',
+    list: [
+      ['i-lucide-check', 'O que já foi pago não muda'],
+      ['i-lucide-split', 'A diferença vai para a coleta e a entrega'],
+      ['i-lucide-file-check', 'O contrato assinado continua como está'],
+    ],
+    after:
+      'Ao salvar, o valor muda no perfil, no Financeiro e no hub ao mesmo tempo.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1177,6 +1220,8 @@ const RELEASE_STEPS = {
   '2026-12-27f-documentos': DOCUMENTS_IN_CHAT,
   '2026-12-27g-resolvi': ONE_CLICK_SOLVED,
   '2026-12-27h-total': NEW_TOTAL,
+  '2026-12-27i-documentos': SAFER_DOCUMENTS,
+  '2026-12-27j-valor': TOTAL_FROM_PROFILE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -521,7 +521,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   def document_params
     params.permit(:freight_id, :draft_id, :message_id, :document_type, :envelope_id, :seal, :deadline_days, :signing_order,
-                  excluded_files: [], accepted: [], copy_emails: [], values: {}).to_h
+                  excluded_files: [], accepted: [], copy_emails: [], file: [:name, :content_type, :data], values: {}).to_h
   end
 
   # A Brazilian number without the country code, or nil.

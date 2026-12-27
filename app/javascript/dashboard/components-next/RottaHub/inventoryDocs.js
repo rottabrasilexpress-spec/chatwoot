@@ -8,6 +8,7 @@ export const DOC_SLOTS = ['cnh', 'crlv', 'rntrc'];
 export const MAX_FILES = 3;
 const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
 const MAX_PDF_BYTES = 2 * 1024 * 1024;
+const MAX_CLIENT_PDF_BYTES = 10 * 1024 * 1024;
 const MAX_IMAGE_SIDE = 2000;
 
 export const SLOT_FIELDS = {
@@ -219,6 +220,21 @@ export const prepareDocument = async file => {
     file: { name: file.name, ...image },
     pages: [],
     text: '',
+  };
+};
+
+// The client's document, chosen on the computer: it goes to the hub's storage,
+// so the PDF needs no rendered pages and may be larger.
+export const prepareClientDocument = async file => {
+  if (!ACCEPTED_TYPES.includes(file.type)) throw new Error('TYPE');
+  if (file.type !== 'application/pdf')
+    return { name: file.name, ...(await prepareImage(file)) };
+  if (file.size > MAX_CLIENT_PDF_BYTES) throw new Error('TOO_BIG');
+  return {
+    name: file.name,
+    content_type: file.type,
+    data: await blobToBase64(file),
+    size: file.size,
   };
 };
 

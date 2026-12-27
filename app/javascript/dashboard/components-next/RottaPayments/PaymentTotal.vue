@@ -7,6 +7,7 @@ import {
   parseMoney,
   splitTotal,
 } from 'dashboard/helper/rottaPayments';
+import PaymentSplit from './PaymentSplit.vue';
 
 // Another total for the move, showing before saving where the difference goes.
 const props = defineProps({
@@ -95,33 +96,7 @@ const submit = () => {
         </template>
         <template v-else>Escreva o novo valor para ver a divisão.</template>
       </p>
-      <ul class="fin-total__parts">
-        <li
-          v-for="stage in view.stages"
-          :key="stage.key"
-          :class="{ 'is-paid': stage.paid }"
-        >
-          <span>
-            <span
-              class="size-3.5"
-              :class="stage.paid ? 'i-lucide-check' : stage.icon"
-              aria-hidden="true"
-            />
-            {{ stage.name }}
-          </span>
-          <span v-if="stage.paid || split.amounts[stage.key] === stage.due">
-            {{ formatBRL(stage.due) }}{{ stage.paid ? ', já pago' : '' }}
-          </span>
-          <span v-else>
-            <s>{{ formatBRL(stage.due) }}</s>
-            <span
-              class="i-lucide-arrow-right size-3.5"
-              aria-label="passa para"
-            />
-            <strong>{{ formatBRL(split.amounts[stage.key]) }}</strong>
-          </span>
-        </li>
-      </ul>
+      <PaymentSplit :view="view" :amounts="split.amounts" />
     </template>
 
     <div class="fin-total__end">
@@ -180,39 +155,6 @@ const submit = () => {
 .fin-total .fin-total__problem {
   font-weight: 600;
   color: var(--f-brick);
-}
-
-.fin-total__parts {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.fin-total__parts li {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 2rem;
-  font-size: 0.8125rem;
-}
-
-.fin-total__parts li + li {
-  border-top: 1px solid var(--f-line);
-}
-
-.fin-total__parts li > span {
-  display: inline-flex;
-  gap: 0.375rem;
-  align-items: center;
-}
-
-.fin-total__parts .is-paid {
-  color: var(--f-sage);
-}
-
-.fin-total__parts s {
-  color: var(--f-ink-3);
 }
 
 .fin-total__end {

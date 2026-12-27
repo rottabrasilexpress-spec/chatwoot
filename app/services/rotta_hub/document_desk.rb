@@ -36,9 +36,10 @@ module RottaHub
 
     # A first draft for "Fazer contrato": the client's document (when there is
     # one) goes to the hub; the values come from the conversation afterwards.
+    # A document the client gave some other way comes from the agent's computer.
     def op_draft(params)
       message = params[:message_id].present? ? conversation!.messages.incoming.find(params[:message_id]) : nil
-      draft_id = contract_draft(message).create
+      draft_id = contract_draft(message, uploaded: params[:file].presence).create
       grant!('draft', draft_id)
       { draft_id: draft_id }
     end
@@ -154,8 +155,8 @@ module RottaHub
       @conversation || raise(Error, 'Abra esta janela pela conversa do cliente.')
     end
 
-    def contract_draft(message)
-      ContractDraft.new(conversation: conversation!, message: message, user: @user)
+    def contract_draft(message, uploaded: nil)
+      ContractDraft.new(conversation: conversation!, message: message, user: @user, uploaded: uploaded)
     end
 
     def close_client

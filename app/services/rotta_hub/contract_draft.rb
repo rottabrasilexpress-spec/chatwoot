@@ -19,7 +19,13 @@ module RottaHub
     MONEY = /R\$[\s\u00a0]*:?[\s\u00a0]*\d{1,3}(?:\.\d{3})*(?:,\d{2})?/
     REFRESH_TTL = 15.minutes.to_i
 
-    Document = Struct.new(:attachment, :name, :content_type, :size, keyword_init: true)
+    Document = Struct.new(:attachment, :bytes, :name, :content_type, :size, keyword_init: true) do
+      def content
+        bytes || attachment.file.download
+      end
+    end
+    # What the first bytes of each accepted file say.
+    SIGNATURES = { 'application/pdf' => '%PDF'.b, 'image/jpeg' => "\xFF\xD8\xFF".b, 'image/png' => "\x89PNG".b, 'image/webp' => 'RIFF'.b }.freeze
 
     def self.documents_for(message)
       message.attachments.filter_map { |attachment| document_for(attachment) }.first(MAX_FILES)
@@ -36,6 +42,18 @@ module RottaHub
       Document.new(attachment: attachment, name: name, content_type: type, size: blob.byte_size)
     end
 
+    # A file chosen on the agent's computer: { name, content_type, data (base64) }.
+    def self.uploaded_document(file)
+      bytes = Base64.strict_decode64(file['data'].to_s)
+      type = SIGNATURES.key(SIGNATURES.values.find { |start| bytes.start_with?(start) })
+      raise Error, 'Este arquivo não é PDF, JPG, PNG nem WebP de até 20 MB.' unless type && bytes.bytesize <= MAX_BYTES
+
+      name = file['name'].to_s.gsub(%r{[\\/\r\n]}, ' ').squish.first(120).presence || 'documento'
+      Document.new(bytes: bytes, name: name, content_type: type, size: bytes.bytesize)
+    rescue ArgumentError
+      raise Error, 'O arquivo não chegou inteiro. Escolha de novo.'
+    end
+
     # WhatsApp sometimes labels a PDF as a generic binary: the extension decides then.
     def self.content_type_for(content_type, name)
       type = content_type.to_s.downcase.split(';').first.to_s.strip
@@ -46,9 +64,10 @@ module RottaHub
       EXTENSION_TYPES[File.extname(name.to_s).delete('.').downcase]
     end
 
-    def initialize(conversation:, message:, user:, client: Client.new, connection: nil)
+    def initialize(conversation:, message:, user:, uploaded: nil, client: Client.new, connection: nil)
       @conversation = conversation
       @message = message
+      @uploaded = uploaded
       @user = user
       @client = client
       @connection = connection || Faraday.new { |faraday| faraday.options.timeout = UPLOAD_TIMEOUT_SECONDS }
@@ -70,6 +89,7 @@ module RottaHub
     # here (it runs beside this) and the document is optional.
     def create
       documents = @message ? self.class.documents_for(@message) : []
+      documents = [self.class.uploaded_document(@uploaded)] if @uploaded
       raise Error, 'Esta mensagem não tem documento em PDF, JPG, PNG ou WebP de até 20 MB.' if @message && documents.empty?
 
       draft = @client.create_draft(payload(documents))
@@ -299,7 +319,7 @@ module RottaHub
       raise Error, 'O hub não preparou o envio do documento.' if uploads.size != documents.size
 
       uploads.zip(documents).each do |upload, document|
-        upload_file!(upload['signed_url'], document.attachment.file.download, document.content_type)
+        upload_file!(upload['signed_url'], document.content, document.content_type)
       end
     end
 

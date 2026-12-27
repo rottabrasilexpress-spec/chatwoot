@@ -85,8 +85,20 @@ const pick = () => {
   if (picking.value) props.maker.loadChatFiles();
 };
 const attach = async file => {
-  await props.maker.attach(file.message_id);
+  await props.maker.attach({ message_id: file.message_id });
   picking.value = false;
+};
+const fileInput = ref(null);
+const dropping = ref(false);
+const canAttach = computed(
+  () => Boolean(review.value) && props.type !== 'service_order'
+);
+const attachChosen = async list => {
+  const [file] = list || [];
+  dropping.value = false;
+  if (!file || !canAttach.value) return;
+  await props.maker.attachFile(file);
+  if (fileInput.value) fileInput.value.value = '';
 };
 const day = value =>
   new Date(value).toLocaleDateString('pt-BR', {
@@ -212,22 +224,56 @@ const day = value =>
       </div>
     </section>
 
-    <section class="doc-check__group">
+    <section
+      class="doc-check__group"
+      :class="{ 'is-dropping': dropping }"
+      @dragover.prevent="dropping = canAttach"
+      @dragleave.self="dropping = false"
+      @drop.prevent="attachChosen($event.dataTransfer?.files)"
+    >
       <header>
         <h3>
           <span class="i-lucide-paperclip size-4" aria-hidden="true" />
           Documentos que vão junto
         </h3>
-        <button
-          v-if="review && type !== 'service_order'"
-          type="button"
-          class="fin-btn is-soft"
-          :aria-expanded="picking"
-          @click="pick"
-        >
-          Pegar da conversa
-        </button>
+        <div v-if="canAttach" class="doc-check__add">
+          <button
+            type="button"
+            class="fin-btn is-soft"
+            :aria-expanded="picking"
+            @click="pick"
+          >
+            Pegar da conversa
+          </button>
+          <button
+            type="button"
+            class="fin-btn is-soft"
+            :disabled="Boolean(working)"
+            @click="fileInput.click()"
+          >
+            Escolher arquivo
+          </button>
+          <input
+            ref="fileInput"
+            class="hidden"
+            type="file"
+            accept="application/pdf,image/jpeg,image/png,image/webp"
+            aria-label="Documento do cliente"
+            @change="attachChosen($event.target.files)"
+          />
+        </div>
       </header>
+      <p
+        v-if="working === 'attach'"
+        class="doc-check__saving"
+        aria-live="polite"
+      >
+        <span
+          class="i-lucide-loader-circle size-4 motion-safe:animate-spin"
+          aria-hidden="true"
+        />
+        Lendo e guardando o documento do cliente…
+      </p>
       <div v-if="picking" class="doc-check__pick">
         <p v-if="!chatFiles">Procurando na conversa…</p>
         <p v-else-if="!chatFiles.length">
@@ -261,9 +307,6 @@ const day = value =>
             </li>
           </ul>
         </template>
-        <p v-if="working === 'attach'" aria-live="polite">
-          Lendo e guardando o documento…
-        </p>
       </div>
       <div class="doc-check__card">
         <p v-if="!files.length && !draftFiles.length" class="doc-check__empty">
@@ -313,6 +356,7 @@ const day = value =>
 
 .doc-check__group > header {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
@@ -322,6 +366,7 @@ const day = value =>
 
 .doc-check__group h3 {
   display: flex;
+  white-space: nowrap;
   gap: 0.5rem;
   align-items: center;
   margin: 0;
@@ -446,6 +491,28 @@ const day = value =>
   margin: 0;
   font-size: 0.8125rem;
   color: var(--f-ink-2);
+}
+
+.doc-check__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  justify-content: flex-end;
+}
+
+.doc-check__saving {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  padding: 0 0.25rem 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
+}
+
+.doc-check__group.is-dropping .doc-check__card {
+  outline: 2px dashed var(--f-accent, currentcolor);
+  outline-offset: -2px;
 }
 
 .doc-check__pick {

@@ -26,15 +26,16 @@ import {
   usePaymentActions,
 } from 'dashboard/composables/usePaymentActions';
 import {
-  STAGE_META,
   closePayments,
   currentPaymentFreight,
   dueText,
   formatBRL,
   hasPayments,
+  parseMoney,
   paymentView,
   paymentWindow,
   shortDay,
+  STAGE_META,
 } from 'dashboard/helper/rottaPayments';
 
 // The client's Financeiro as a second app window over the conversation,
@@ -165,6 +166,15 @@ watch(
     totalForm.value = null;
   }
 );
+// The profile has another value, typed by the team: one click brings it here.
+const profileTotal = computed(() => {
+  const typed = parseMoney(
+    contact.value?.custom_attributes?.rotta_move_profile?.budget_value
+  );
+  const isOther =
+    view.value?.next && typed > 0 && Math.abs(typed - view.value.total) >= 0.01;
+  return isOther ? typed : null;
+});
 const saveTotal = async payload => {
   const saved = await save(
     { op: 'total', ...payload },
@@ -386,6 +396,17 @@ const freightLabel = item =>
                   <span>{{ view.next.name }}. {{ dueText(view.next) }}</span>
                 </p>
               </div>
+              <p v-if="profileTotal && !totalForm" class="fin-hero__profile">
+                <span class="i-lucide-info size-4" aria-hidden="true" />
+                <span>No perfil está {{ formatBRL(profileTotal) }}.</span>
+                <button
+                  type="button"
+                  class="fin-btn is-soft"
+                  @click="editTotal(profileTotal)"
+                >
+                  Usar como novo total
+                </button>
+              </p>
               <PaymentTotal
                 v-if="totalForm && view.next"
                 :key="totalForm.amount"
@@ -850,5 +871,15 @@ const freightLabel = item =>
   .fin-window-leave-to {
     transform: none;
   }
+}
+
+.fin-hero__profile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
 }
 </style>

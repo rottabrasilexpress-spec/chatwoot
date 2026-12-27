@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
@@ -10,6 +10,7 @@ import GalleryView from 'dashboard/components/widgets/conversation/components/Ga
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
+import ProfileTotal from 'dashboard/components-next/RottaPayments/ProfileTotal.vue';
 import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
 import DriverOfferWindow from 'dashboard/components-next/RottaDriverOffer/DriverOfferWindow.vue';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
@@ -286,6 +287,20 @@ const save = async () => {
     sending = null;
     isSaving.value = false;
   }
+};
+
+// "Voltar para R$ 4.000,00": the profile says again what the Financeiro has.
+const restoreAmount = amount => {
+  form.budget_value = amount;
+  markDirty();
+  save();
+};
+
+// The new total is already in the profile: nothing left to save in this field.
+const keepNewTotal = async amount => {
+  form.budget_value = amount;
+  await nextTick();
+  isDirty.value = Object.keys(changedFields()).length > 0;
 };
 
 const fillWithAi = async () => {
@@ -809,6 +824,14 @@ const noteGroups = computed(() => {
           </button>
         </div>
       </div>
+
+      <!-- Valor diferente do Financeiro: pergunta antes de mudar o total -->
+      <ProfileTotal
+        :contact="contact"
+        :amount="String(form.budget_value || '')"
+        @restore="restoreAmount"
+        @saved="keepNewTotal"
+      />
 
       <div v-if="lowPrice" class="rotta-fin rp-lowprice" role="status">
         <span class="i-lucide-triangle-alert size-4" aria-hidden="true" />

@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { docMaker } from 'dashboard/helper/docMaker';
 import { hubReason, waitHubJob } from 'dashboard/helper/hubJob';
+import { prepareClientDocument } from '../RottaHub/inventoryDocs';
 import {
   changedKeys,
   formValues,
@@ -406,13 +407,14 @@ export function useDocMaker({ onContact, onLabels } = {}) {
     const { data } = await call('files').catch(() => ({ data: { files: [] } }));
     if (alive(mine)) chatFiles.value = data.files;
   };
-  const attach = async messageId => {
+  // source: { message_id } or { file }, one chosen on the computer.
+  const attach = async source => {
     if (working.value) return;
     const mine = run;
     working.value = 'attach';
     error.value = '';
     try {
-      const draft = await job('draft', { message_id: messageId });
+      const draft = await job('draft', source);
       const read = await job('read', { draft_id: draft.draft_id }).catch(
         () => ({})
       );
@@ -426,6 +428,19 @@ export function useDocMaker({ onContact, onLabels } = {}) {
       if (alive(mine)) error.value = hubReason(failed);
     } finally {
       if (alive(mine)) working.value = '';
+    }
+  };
+
+  const attachFile = async file => {
+    if (working.value) return;
+    error.value = '';
+    try {
+      await attach({ file: await prepareClientDocument(file) });
+    } catch (failed) {
+      error.value =
+        failed?.message === 'TOO_BIG'
+          ? 'Este PDF passa de 10 MB. Mande uma foto ou um PDF menor.'
+          : 'Este arquivo não abriu. Use PDF, JPG ou PNG.';
     }
   };
 
@@ -464,6 +479,7 @@ export function useDocMaker({ onContact, onLabels } = {}) {
   return {
     accepted,
     attach,
+    attachFile,
     canGoToSend,
     changed,
     chatFiles,

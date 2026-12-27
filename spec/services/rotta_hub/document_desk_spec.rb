@@ -36,6 +36,13 @@ RSpec.describe RottaHub::DocumentDesk do
     expect(client).to have_received(:document).with(hash_including(action: 'send', seal: 's', accepted: ['x'], deadline_days: 5, agent: 'Kelvin'))
   end
 
+  it 'takes the document chosen on the computer, and only a real picture or PDF' do
+    file = { 'name' => 'rg.pdf', 'content_type' => 'text/plain', 'data' => Base64.strict_encode64('%PDF-1.7') }
+    expect(RottaHub::ContractDraft.uploaded_document(file)).to have_attributes(content_type: 'application/pdf', size: 8, content: '%PDF-1.7')
+    expect { RottaHub::ContractDraft.uploaded_document(file.merge('data' => Base64.strict_encode64('MZ'))) }
+      .to raise_error(RottaHub::ContractDraft::Error, /não é PDF/)
+  end
+
   it 'knows only its own operations' do
     expect { desk.run('grant!', {}) }.to raise_error(described_class::Error, /desconhecido/)
   end
