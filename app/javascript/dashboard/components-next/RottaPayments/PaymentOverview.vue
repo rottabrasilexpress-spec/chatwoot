@@ -11,6 +11,7 @@ import {
   groupOverview,
   reviewText,
 } from 'dashboard/helper/rottaPayments';
+import { canceledView } from 'dashboard/helper/moveCancel';
 
 // Every closed client by what it needs: who paid and who has to be charged.
 const props = defineProps({
@@ -69,7 +70,10 @@ const toReceive = computed(() =>
 // The groups add up only the next instalment of each client. Without a word
 // about it, they do not match the total above.
 const inNextInstalments = computed(() =>
-  groups.value.reduce((sum, group) => sum + group.amount, 0)
+  groups.value.reduce(
+    (sum, group) => sum + (group.key === 'refund' ? 0 : group.amount),
+    0
+  )
 );
 const splitNote = computed(() =>
   toReceive.value - inNextInstalments.value >= 0.01
@@ -78,6 +82,10 @@ const splitNote = computed(() =>
 );
 
 const detail = row => {
+  if (row.canceled) {
+    const canceled = canceledView(row.canceled);
+    return canceled ? `${canceled.reason}. ${canceled.money}` : 'Desistiu';
+  }
   if (!row.view) return 'Os pagamentos aparecem depois da assinatura.';
   const { next, review } = row.view;
   if (!next) return `Recebido ${formatBRL(row.view.total)}`;

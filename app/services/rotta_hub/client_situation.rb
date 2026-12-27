@@ -33,6 +33,8 @@ module RottaHub
     REWRITES = [
       [/\ANovo transporte começado/, 'O cliente começou um novo transporte com a empresa'],
       [/\ANovo transporte desfeito/, nil],
+      [/\ACliente desistiu/, nil],
+      [/\AFrete reativado/, 'O cliente voltou atrás e a mudança dele está valendo de novo'],
       [/\ADocumentos arquivados/, 'A equipe está refazendo os documentos; os anteriores não valem mais'],
       [/\AMotorista atualizado/, 'A equipe atualizou o motorista deste transporte (assunto interno)'],
       [/\A(.+) a conferir/, '%s: a equipe ainda vai conferir se o pagamento caiu'],
@@ -47,7 +49,7 @@ module RottaHub
     def text
       return '' if @contact.nil?
 
-      lines = move_lines + freights.flat_map { |freight| freight_lines(freight) } + note_lines
+      lines = canceled_lines + move_lines + freights.flat_map { |freight| freight_lines(freight) } + note_lines
       return '' if lines.empty?
 
       "SITUAÇÃO ATUAL DO CLIENTE NA EMPRESA (dados oficiais, #{day(Time.current)}):\n#{lines.map { |line| "- #{line}" }.join("\n")}\n#{HOW_TO}"
@@ -57,6 +59,17 @@ module RottaHub
     end
 
     private
+
+    # What was decided about the money is the team's to say, not the assistant's.
+    def canceled_lines
+      list = Array(TrailStore.value_for(@contact).to_h['freights']).select { |freight| Cancellation.canceled?(freight) }
+      list.last(MAX_FREIGHTS).map do |freight|
+        data = freight['cancellation'].to_h
+        money = data['amount'].to_f.positive? ? ' Sobre o valor que ele já pagou, não diga o que vai acontecer: a equipe responde.' : ''
+        "A mudança #{freight['code']} foi cancelada#{on(data['at'])} (#{Cancellation.reason(freight)}). O contrato dela não vale mais: " \
+          "não cobre, não peça assinatura e não fale das datas dela.#{money} Se ele quiser voltar atrás ou mudar de novo, receba bem e avise a equipe."
+      end
+    end
 
     # The same person moving again: the older freight below is another move.
     def move_lines

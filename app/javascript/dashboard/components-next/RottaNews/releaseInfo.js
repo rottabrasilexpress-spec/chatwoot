@@ -287,6 +287,12 @@ export const RELEASE_INFO = {
     title: 'O aviso some quando você responde',
     text: 'Precisa de uma pessoa sai sozinho com a resposta e não volta pelo mesmo motivo.',
   },
+  '2026-12-27v-desistiu': {
+    kind: 'new',
+    icon: 'i-lucide-ban',
+    title: 'Cliente desistiu depois de fechar',
+    text: 'Um botão tira o frete das cobranças, cuida do sinal e deixa a mensagem pronta.',
+  },
 };
 
 const DAY = 86400000;

@@ -67,6 +67,9 @@ module RottaHub
         old = old_freights[freight['id']] || (recent?(freight) ? {} : nil)
         next [] unless old
 
+        moved = cancellation_events(freight, old)
+        next moved if moved.any? || Cancellation.canceled?(freight)
+
         payment_events(freight, old) + DOCS.keys.filter_map do |type|
           event = transition(type, old.dig('docs', type).to_h, freight.dig('docs', type).to_h)
           next unless event
@@ -81,6 +84,18 @@ module RottaHub
           }
         end + driver_events(freight, old)
       end
+    end
+
+    # "Cliente desistiu" says it all: its documents canceled on the way do not
+    # get a line each.
+    def cancellation_events(freight, old)
+      now, before = [freight, old].map { |item| Cancellation.canceled?(item) }
+      return [] if now == before
+
+      data = freight['cancellation'].to_h
+      text = now ? ['Cliente desistiu', Cancellation.reason(freight), Cancellation.money(freight)].compact.join(' · ') : 'Frete reativado: a mudança voltou'
+      [{ text: text, meta: { 'kind' => now ? 'move_canceled' : 'move_reactivated', 'doc' => 'move', 'state' => now ? 'canceled' : 'reactivated',
+                             'by' => data['by'], 'freight_id' => freight['id'], 'freight_code' => freight['code'] }.compact }]
     end
 
     # What the card of the timeline shows besides the title: who signed, who is

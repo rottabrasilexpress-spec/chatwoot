@@ -38,6 +38,7 @@ import {
   STAGE_META,
 } from 'dashboard/helper/rottaPayments';
 import { freightProfile } from 'dashboard/helper/rottaHubTrail';
+import { canceledView, openCancelDialog } from 'dashboard/helper/moveCancel';
 
 // The client's Financeiro as a second app window over the conversation,
 // which stays usable underneath.
@@ -62,14 +63,24 @@ const contactById = id => store.getters['contacts/getContact'](id) || null;
 const contact = computed(() => contactById(paymentWindow.contactId) || {});
 const freights = computed(() =>
   (contact.value.custom_attributes?.rotta_hub?.freights || []).filter(
-    hasPayments
+    item => hasPayments(item) || canceledView(item)
   )
 );
 const freight = computed(
   () =>
     freights.value.find(item => item.id === paymentWindow.freightId) ||
-    currentPaymentFreight(freights.value)
+    currentPaymentFreight(freights.value) ||
+    freights.value[0] ||
+    null
 );
+// The client gave up on this freight: nothing to charge, only how it stands.
+const canceled = computed(() => canceledView(freight.value));
+const askCancel = () =>
+  openCancelDialog({
+    contact: contact.value,
+    conversationId: paymentWindow.conversationId,
+    freightId: freight.value.id,
+  });
 const target = computed(() => ({
   contactId: paymentWindow.contactId,
   freightId: freight.value?.id || null,
@@ -230,18 +241,19 @@ const openRow = async row => {
     view: 'client',
     contactId: row.contact.id,
     conversationId: row.conversation_id,
-    freightId: row.view?.freight?.id || null,
+    freightId: row.view?.freight?.id || row.canceled?.id || null,
   });
 };
 
 const firstName = computed(
   () => String(contact.value.name || 'Cliente').split(' ')[0]
 );
-const pillText = computed(() =>
-  isClient.value && view.value
+const pillText = computed(() => {
+  if (isClient.value && canceled.value) return `${firstName.value} desistiu`;
+  return isClient.value && view.value
     ? `${firstName.value}, ${view.value.next ? `falta ${formatBRL(view.value.remaining)}` : 'tudo pago'}`
-    : 'Financeiro'
-);
+    : 'Financeiro';
+});
 const freightLabel = item =>
   item.collection_date
     ? `Coleta ${shortDay(item.collection_date)}`
@@ -329,6 +341,45 @@ const freightLabel = item =>
             :live-contact="contactById"
             @open="openRow"
           />
+          <section v-else-if="canceled" class="fin-gone">
+            <Avatar
+              :name="contact.name"
+              :src="contact.thumbnail"
+              :size="48"
+              rounded-full
+            />
+            <h3>{{ contact.name }} desistiu da mudança</h3>
+            <p>
+              {{ canceled.reason
+              }}{{ canceled.on ? `, em ${canceled.on}` : '' }}. Este frete saiu
+              das cobranças.
+            </p>
+            <strong :class="{ 'is-wait': canceled.toRefund }">
+              {{ canceled.money }}
+            </strong>
+            <button type="button" class="fin-btn is-main" @click="askCancel">
+              {{
+                canceled.toRefund ? 'Anotar a devolução' : 'Ver o cancelamento'
+              }}
+            </button>
+            <div
+              v-if="freights.length > 1"
+              class="fin-segments"
+              role="group"
+              aria-label="Frete"
+            >
+              <button
+                v-for="item in freights"
+                :key="item.id"
+                type="button"
+                :class="{ 'is-on': item.id === freight.id }"
+                :aria-pressed="item.id === freight.id"
+                @click="paymentWindow.freightId = item.id"
+              >
+                {{ freightLabel(item) }}
+              </button>
+            </div>
+          </section>
           <template v-else-if="view">
             <section class="fin-hero">
               <div class="fin-hero__who">
@@ -453,6 +504,16 @@ const freightLabel = item =>
                 />
               </div>
             </div>
+            <p
+              v-if="view.freight.status === 'active'"
+              class="fin-window__leave"
+            >
+              A mudança não vai mais acontecer?
+              <button type="button" class="fin-btn" @click="askCancel">
+                <span class="i-lucide-ban size-4" aria-hidden="true" />
+                Cliente desistiu
+              </button>
+            </p>
           </template>
           <p v-else-if="loadingContact" class="fin-window__empty" role="status">
             Carregando os pagamentos…
@@ -872,6 +933,51 @@ const freightLabel = item =>
   .fin-window-leave-to {
     transform: none;
   }
+}
+
+.fin-window__leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.875rem 0 0.25rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
+}
+
+.fin-gone {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  max-width: 28rem;
+  padding: 2rem 0;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.fin-gone h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.fin-gone p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  color: var(--f-ink-2);
+}
+
+.fin-gone strong {
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.fin-gone strong.is-wait {
+  color: var(--f-amber);
 }
 
 .fin-hero__profile {

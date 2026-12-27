@@ -13,7 +13,7 @@ module RottaHub
     RECENT_CONTRACT_DAYS = 3
     DOC_TYPES = %w[contract service_order inventory].freeze
     DATE_FIELDS = %w[collection_date delivery_date].freeze
-    FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at].freeze
+    FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at cancellation].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
 
     def self.value_for(contact)
@@ -48,11 +48,21 @@ module RottaHub
       @contact.reload
       lock_reopened(previous)
       follow_total(previous)
+      cancellation = Cancellation.new(@contact, previous, @freights)
+      follow_cancellation { cancellation.reactivate! }
       broadcast
       announce(previous) if @notify && previous&.dig('linked')
+      follow_cancellation { cancellation.cancel! }
       close_contracts(previous)
       follow_dates(previous)
       true
+    end
+
+    # The labels never hold back the trail, which is already saved.
+    def follow_cancellation
+      yield
+    rescue StandardError => e
+      Rails.logger.error("[rotta_hub] cancellation contact=#{@contact.id} #{e.class}: #{e.message}")
     end
 
     # A new move deleted on the hub takes the client back to the one before.

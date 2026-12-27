@@ -124,6 +124,7 @@
       "CODE": "Move {code}",
       "ACTIVE": "in progress",
       "FINISHED": "finished",
+      "CANCELED": "the client gave up",
       "NUMBER": "Move {number}"
     },
     "PANEL": {
@@ -142,6 +143,7 @@
       "SEE": "View",
       "SEE_DOC": "View {name}",
       "SEE_PAYMENTS": "View payments",
+      "SEE_CANCELED": "See the cancellation",
       "FREIGHT": "Move {code}",
       "FREIGHT_NUMBER": "Move {number}",
       "NOTIFY": "Tell the client",

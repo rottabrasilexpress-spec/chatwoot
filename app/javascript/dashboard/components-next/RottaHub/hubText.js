@@ -89,11 +89,11 @@ export const freightCollection = (t, freight) =>
     ? `${t('ROTTA_HUB.FREIGHTS.NUMBER', { number: freight.number })}, ${freightDate(t, freight).toLowerCase()}`
     : freightDate(t, freight);
 
+const FREIGHT_STATUS = {
+  finished: 'ROTTA_HUB.FREIGHTS.FINISHED',
+  canceled: 'ROTTA_HUB.FREIGHTS.CANCELED',
+};
 export const freightDetail = (t, freight) =>
   `${t('ROTTA_HUB.FREIGHTS.CODE', {
     code: String(freight?.code || '').toUpperCase(),
-  })}, ${t(
-    freight?.status === 'finished'
-      ? 'ROTTA_HUB.FREIGHTS.FINISHED'
-      : 'ROTTA_HUB.FREIGHTS.ACTIVE'
-  )}`;
+  })}, ${t(FREIGHT_STATUS[freight?.status] || 'ROTTA_HUB.FREIGHTS.ACTIVE')}`;

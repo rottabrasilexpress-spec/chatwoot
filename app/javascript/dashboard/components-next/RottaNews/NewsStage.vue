@@ -14,6 +14,8 @@ import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
 import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
 import MoveAsk from '../RottaMoves/MoveAsk.vue';
 import MoveBar from '../RottaMoves/MoveBar.vue';
+import CancelAsk from '../RottaMoves/CancelAsk.vue';
+import { canceledView, cancelMessage } from 'dashboard/helper/moveCancel';
 import LinkedMoveCard from '../RottaLinked/LinkedMoveCard.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
 import HubActivityNote from '../RottaHub/HubActivityNote.vue';
@@ -55,7 +57,9 @@ const title = computed(() => {
   if (['notes', 'audio', 'reading'].includes(props.scene))
     return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
-  if (props.scene.startsWith('total')) return 'Financeiro';
+  if (props.scene.startsWith('total') || props.scene === 'gone-button')
+    return 'Financeiro';
+  if (props.scene.startsWith('gone')) return 'Cliente desistiu';
   return props.scene === 'driver'
     ? 'Frete para o motorista'
     : 'Perfil do cliente';
@@ -160,6 +164,32 @@ defineExpose({ body });
         :has-signed="scene === 'move-clear'"
         can-go
       />
+      <CancelAsk
+        v-else-if="scene === 'gone-ask' || scene === 'gone-done'"
+        :key="scene"
+        who="Marina"
+        reason="data"
+        money="refund"
+        :refund-day="sample.today"
+        :info="sample.gone.info"
+        :canceled="
+          scene === 'gone-done' ? canceledView(sample.gone.freight) : null
+        "
+        :message="cancelMessage(sample.gone.freight, 'Marina')"
+      />
+      <div v-else-if="scene === 'gone-button'" class="ns__gone">
+        <p class="ns__money">
+          <small>Falta receber</small>
+          <strong>R$ 4.000,00</strong>
+        </p>
+        <p class="fin-window__leave">
+          A mudança não vai mais acontecer?
+          <button type="button" class="fin-btn">
+            <span class="i-lucide-ban size-4" aria-hidden="true" />
+            Cliente desistiu
+          </button>
+        </p>
+      </div>
       <div v-else-if="scene === 'audio'" class="ns__chat">
         <p class="ns__bubble">🎤 Áudio <i /> <time>14:41</time></p>
       </div>
@@ -471,6 +501,35 @@ defineExpose({ body });
   color: var(--f-accent);
   background: var(--f-accent-soft);
   border-radius: 999px;
+}
+
+.ns__gone {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+
+.ns__money {
+  margin: 0;
+}
+
+.ns__money small,
+.ns__money strong {
+  display: block;
+}
+
+.ns__money strong {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.fin-window__leave {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.8125rem;
 }
 
 .ns__chat {

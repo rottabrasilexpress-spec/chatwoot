@@ -102,6 +102,10 @@ module GlobalAiAssistant
 
       def freight_lines(item)
         docs = DOC_NAMES.filter_map { |key, name| doc_line(name, item.dig('docs', key).to_h) }
+        if RottaHub::Cancellation.canceled?(item)
+          why = [RottaHub::Cancellation.reason(item), RottaHub::Cancellation.money(item)].compact.join(', ')
+          return ["Frete #{item['code']}: o cliente desistiu#{day(item.dig('cancellation', 'at'), ' em ')} (#{why}). Não cobrar nem pedir assinatura", *docs]
+        end
         payments = RottaHub::Payments.new(contact, item['id'])
         summary = payments.summary
         parcels = summary['stages'].map do |stage|

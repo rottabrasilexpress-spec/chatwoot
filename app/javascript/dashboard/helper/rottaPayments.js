@@ -78,8 +78,10 @@ export const dayAndTime = value => {
 export const paymentsEntry = (contact, freightId) =>
   contact?.custom_attributes?.[PAYMENTS_ATTRIBUTE]?.freights?.[freightId] || {};
 
-// Payments start with the signed contract, like the rest of the closing.
+// Payments start with the signed contract, like the rest of the closing, and
+// end when the client gives up (helper/moveCancel).
 export const hasPayments = freight =>
+  freight?.status !== 'canceled' &&
   list(freight?.payments?.stages).length > 0 &&
   freight?.docs?.contract?.state === 'signed';
 
@@ -424,15 +426,22 @@ export const closePayments = () => {
 };
 
 const GROUPS = [
+  { key: 'refund', title: 'Falta devolver' },
   { key: 'review', title: 'Conferir' },
   { key: 'late', title: 'Atrasados' },
   { key: 'today', title: 'Vencem hoje' },
   { key: 'waiting', title: 'Próximos' },
   { key: 'none', title: 'Sem contrato assinado' },
   { key: 'paid', title: 'Tudo pago' },
+  { key: 'canceled', title: 'Desistiram' },
 ];
 
-const groupOf = view => {
+const groupOf = (view, canceled) => {
+  if (canceled)
+    return canceled.cancellation?.money === 'refund' &&
+      !canceled.cancellation.refunded_on
+      ? 'refund'
+      : 'canceled';
   if (!view) return 'none';
   if (!view.next) return 'paid';
   if (view.review) return 'review';
@@ -444,11 +453,14 @@ const groupOf = view => {
 // The closed clients grouped by what they need from the team.
 export const groupOverview = (items, now = new Date()) => {
   const rows = list(items).map(item => {
-    const freight = currentPaymentFreight(
-      item.contact?.custom_attributes?.rotta_hub?.freights
-    );
+    const freights = list(item.contact?.custom_attributes?.rotta_hub?.freights);
+    const freight = currentPaymentFreight(freights);
     const view = paymentView(item.contact, freight, now, item.pickup);
-    return { ...item, view, group: groupOf(view) };
+    // Another move of the same client counts before the one given up.
+    const canceled = freights.some(other => other.status !== 'canceled')
+      ? null
+      : freights.find(other => other.status === 'canceled') || null;
+    return { ...item, view, canceled, group: groupOf(view, canceled) };
   });
   const byDue = (left, right) =>
     String(left.view?.next?.dueDay || '9').localeCompare(
@@ -460,7 +472,14 @@ export const groupOverview = (items, now = new Date()) => {
       ...group,
       rows: found,
       amount: cents(
-        found.reduce((sum, row) => sum + (row.view?.next?.remaining || 0), 0)
+        found.reduce(
+          (sum, row) =>
+            sum +
+            (row.group === 'refund'
+              ? Number(row.canceled.cancellation.amount) || 0
+              : row.view?.next?.remaining || 0),
+          0
+        )
       ),
     };
   }).filter(group => group.rows.length);

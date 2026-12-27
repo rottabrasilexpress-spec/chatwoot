@@ -10,7 +10,7 @@ class Rotta::Calendar::FreightDates
   def self.find(contact, pickup)
     return unless pickup
 
-    list = Array(RottaHub::TrailStore.value_for(contact)&.dig('freights'))
+    list = RottaHub::Cancellation.live(RottaHub::TrailStore.value_for(contact)&.dig('freights'))
     ranked = list.filter_map do |freight|
       day = RottaPickup.parse_date(freight['collection_date'])
       distance = day && distance_to(pickup, day)

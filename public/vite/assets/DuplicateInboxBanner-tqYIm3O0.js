@@ -1,0 +1,2 @@
+import{o as a,g as s,y as o,b as e,k as n,t as c}from"./_plugin-vue_export-helper-7qnKhICl.js";import{ck as r}from"./dashboard-BUwgPoaT.js";import{_ as i}from"./globals-B_II9UYi.js";const _={class:"flex items-center gap-2"},d={__name:"DuplicateInboxBanner",props:{content:{type:String,default:""}},setup(t){return(l,p)=>(a(),s(r,{color:"amber"},{default:o(()=>[e("div",_,[n(i,{icon:"i-lucide-info",class:"flex-shrink-0 size-4"}),e("span",null,c(t.content),1)])]),_:1}))}};export{d as _};
+//# sourceMappingURL=DuplicateInboxBanner-tqYIm3O0.js.map

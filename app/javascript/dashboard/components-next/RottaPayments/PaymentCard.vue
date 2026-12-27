@@ -11,6 +11,7 @@ import {
   paymentView,
   reviewText,
 } from 'dashboard/helper/rottaPayments';
+import { canceledView, openCancelDialog } from 'dashboard/helper/moveCancel';
 
 // Financeiro at a glance inside the client's profile. The whole card opens
 // the window with every option.
@@ -26,6 +27,19 @@ const freight = computed(() =>
 const view = computed(() =>
   paymentView(props.contact, freight.value, new Date(), props.schedule)
 );
+
+// Shown only when the client has no other move with payments.
+const gaveUp = computed(() =>
+  (props.contact?.custom_attributes?.rotta_hub?.freights || []).find(
+    canceledView
+  )
+);
+const openCanceled = () =>
+  openCancelDialog({
+    contact: props.contact,
+    conversationId: props.conversationId,
+    freightId: gaveUp.value.id,
+  });
 
 const status = computed(() => {
   const { next, review } = view.value;
@@ -73,6 +87,27 @@ const open = () =>
     <PaymentMeter :view="view" />
     <span class="fin-summary__status" :class="`is-${status.tone}`">
       {{ status.text }}
+    </span>
+  </button>
+  <button
+    v-else-if="gaveUp"
+    type="button"
+    class="rotta-fin fin-summary"
+    aria-label="Ver o cancelamento deste frete"
+    @click="openCanceled"
+  >
+    <span class="fin-summary__top">
+      <span class="fin-summary__tile" aria-hidden="true">
+        <span class="i-lucide-ban size-4" />
+      </span>
+      <span class="fin-summary__name">Cliente desistiu</span>
+      <span class="fin-summary__go i-lucide-chevron-right" aria-hidden="true" />
+    </span>
+    <span
+      class="fin-summary__status"
+      :class="canceledView(gaveUp).toRefund ? 'is-review' : 'is-waiting'"
+    >
+      {{ canceledView(gaveUp).reason }}. {{ canceledView(gaveUp).money }}
     </span>
   </button>
 </template>

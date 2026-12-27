@@ -294,6 +294,17 @@ const moveCard = text => {
       detail: [who, 'Voltou a valer o anterior'].filter(Boolean).join('. '),
     });
   }
+  if (/^Cliente desistiu/i.test(text)) {
+    const [, ...rest] = text.split(' · ');
+    return card('move', 'canceled', 'Cliente desistiu da mudança', {
+      detail: rest.map(upper).join('. '),
+    });
+  }
+  if (/^Frete reativado/i.test(text)) {
+    return card('move', 'happened', 'Frete reativado', {
+      detail: 'A mudança voltou a valer',
+    });
+  }
   if (/^Documentos arquivados/i.test(text)) {
     return card('redo', 'canceled', 'Documentos guardados para refazer', {
       detail: [who, 'Os anteriores não valem mais'].filter(Boolean).join('. '),

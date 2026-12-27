@@ -8,6 +8,7 @@ import { messageTimestamp } from 'shared/helpers/timeHelper';
 import { putSigningVideo } from 'dashboard/helper/signingVideo';
 import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 import { openPayments } from 'dashboard/helper/rottaPayments';
+import { openCancelDialog } from 'dashboard/helper/moveCancel';
 import { noticeStatus } from 'dashboard/helper/hubClientNotice';
 import {
   noteFreight,
@@ -86,9 +87,12 @@ const docKeyOf = item => {
   if (item.subject === 'driver') return 'service_order';
   return HUB_DOC_KEYS.includes(item.subject) ? item.subject : '';
 };
+const isCanceled = item =>
+  item.subject === 'move' && freight.value?.status === 'canceled';
 const seeLabel = item => {
   if (!freightId.value) return '';
   if (item.subject === 'payment') return t('ROTTA_HUB.NOTE.SEE_PAYMENTS');
+  if (isCanceled(item)) return t('ROTTA_HUB.NOTE.SEE_CANCELED');
   const key = docKeyOf(item);
   return key
     ? t('ROTTA_HUB.NOTE.SEE_DOC', {
@@ -101,6 +105,10 @@ const see = item => {
     conversationId: store.getters.getSelectedChat?.id,
     freightId: freightId.value,
   };
+  if (isCanceled(item)) {
+    openCancelDialog({ ...target, contact: contact.value });
+    return;
+  }
   if (item.subject === 'payment') {
     openPayments({ ...target, contactId: contact.value.id });
     return;

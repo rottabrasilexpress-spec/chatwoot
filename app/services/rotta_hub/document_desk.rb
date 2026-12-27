@@ -8,9 +8,9 @@ module RottaHub
 
     TYPES = %w[contract service_order inventory].freeze
     # Answered in the request; the others run beside it (see the controller).
-    QUICK = %w[review progress files move_info copy_emails].freeze
-    JOBS = %w[draft contract read read_file save driver preview verify send new_move undo_move clear].freeze
-    TIMEOUTS = { 'read' => 60, 'read_file' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60 }.freeze
+    QUICK = %w[review progress files move_info copy_emails cancel_info].freeze
+    JOBS = %w[draft contract read read_file save driver preview verify send new_move undo_move clear cancel_move refund_move reactivate_move].freeze
+    TIMEOUTS = { 'read' => 60, 'read_file' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60, 'cancel_move' => 60 }.freeze
     GRANT_TTL = 12.hours.to_i
     RECENT_MESSAGES = 60
 
@@ -129,6 +129,34 @@ module RottaHub
       result = new_move.clear!(trail_freight!(params), types: Array(params[:types]).map(&:to_s) & TYPES, accept_signed: params[:accept_signed] == true)
       sync!
       new_move.note("Documentos arquivados por #{agent} para fazer de novo.") if result['archived'].to_i.positive?
+      result.merge('contact' => contact_data)
+    end
+
+    # "Cliente desistiu" (RottaHub::Cancellation follows when the trail arrives).
+    def op_cancel_info(params)
+      freight = trail_freight!(params)
+      others = Cancellation.live(Payments.freights(@contact)).any? do |item|
+        item['id'] != freight['id'] && item['status'] == 'active' && ClosedLabel::MADE_STATES.include?(item.dig('docs', 'contract', 'state'))
+      end
+      ask('cancel_info', { freight_id: freight['id'] }).merge('another_move' => others)
+    end
+
+    def op_cancel_move(params)
+      body = { freight_id: trail_freight!(params)['id'], reason: params[:reason].to_s, detail: params[:detail].to_s.first(300), money: params[:money].presence,
+               received: params[:received].to_f, archive: params[:archive] != false, agent: agent }
+      follow(ask('cancel_move', body))
+    end
+
+    def op_refund_move(params)
+      follow(ask('refund_move', { freight_id: trail_freight!(params)['id'], day: params[:day].presence, agent: agent }))
+    end
+
+    def op_reactivate_move(params)
+      follow(ask('reactivate_move', { freight_id: trail_freight!(params)['id'], agent: agent }))
+    end
+
+    def follow(result)
+      sync!
       result.merge('contact' => contact_data)
     end
 

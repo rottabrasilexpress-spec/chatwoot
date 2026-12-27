@@ -133,11 +133,12 @@ const canDraw = computed(
     !holding.value.length
 );
 // A concluded move takes no other contract: the client is moving again.
-const isConcluded = computed(
-  () =>
+const isConcluded = computed(() =>
+  ['finished', 'canceled'].includes(
     readHubTrail(contact.value)?.freights.find(
       item => item.id === signedMove.value
-    )?.status === 'finished'
+    )?.status
+  )
 );
 const askMove = () =>
   openMoveDialog({

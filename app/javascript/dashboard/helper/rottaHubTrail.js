@@ -84,10 +84,11 @@ export const hubDoc = (freight, key) =>
 const CONTRACT_CLOSES = ['sending', 'sent', 'viewed', 'partial', 'signed'];
 const NEVER_SENT = ['missing', 'archived'];
 export const hubFreightClosed = freight =>
-  CONTRACT_CLOSES.includes(hubDoc(freight, 'contract').state) ||
-  ['inventory', 'service_order'].some(
-    key => !NEVER_SENT.includes(hubDoc(freight, key).state)
-  );
+  freight?.status !== 'canceled' &&
+  (CONTRACT_CLOSES.includes(hubDoc(freight, 'contract').state) ||
+    ['inventory', 'service_order'].some(
+      key => !NEVER_SENT.includes(hubDoc(freight, key).state)
+    ));
 
 // Something was already made for this move: only then another one can begin.
 export const wasUsed = freight =>
@@ -133,7 +134,8 @@ export const isPreviousMove = (contact, freightId) => {
 export const profileFreights = contact => {
   const move = newMoveOf(contact);
   if (move) return [move.freight];
-  return contact?.custom_attributes?.rotta_hub?.freights || [];
+  const all = contact?.custom_attributes?.rotta_hub?.freights || [];
+  return all.filter(item => item.status !== 'canceled');
 };
 
 export const hubSteps = freight =>

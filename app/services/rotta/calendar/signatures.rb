@@ -19,7 +19,7 @@ class Rotta::Calendar::Signatures
   # not signed. level: 'fresh' is not asked yet; 'expired' has to be sent again.
   # A finished move is over for the client: nobody goes after a signature then.
   def self.of(contact, freight, finished: false, now: Time.current)
-    return [] if finished
+    return [] if finished || RottaHub::Cancellation.canceled?(freight)
 
     DOCS.filter_map do |key|
       doc = freight.to_h.dig('docs', key).to_h

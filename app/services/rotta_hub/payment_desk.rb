@@ -24,6 +24,8 @@ module RottaHub
     end
 
     def run(params)
+      raise Error, 'O cliente desistiu deste frete. Reative o frete antes de mudar pagamentos.' if Cancellation.canceled?(@payments.freight)
+
       case params[:op].to_s
       when 'mark' then mark(stage!(params), paid: params[:paid] == true, paid_at: params[:paid_at].presence)
       when 'received' then received(stage!(params), params[:amount])

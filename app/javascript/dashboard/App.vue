@@ -29,6 +29,7 @@ import { defineAsyncComponent } from 'vue';
 import { routeMapWindow } from 'dashboard/helper/rottaRouteMap';
 import { docMaker } from 'dashboard/helper/docMaker';
 import { moveDialog } from 'dashboard/helper/moveDialog';
+import { cancelDialog } from 'dashboard/helper/moveCancel';
 import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
@@ -75,6 +76,9 @@ export default {
     MoveDialog: defineAsyncComponent(
       () => import('./components-next/RottaMoves/MoveDialog.vue')
     ),
+    CancelDialog: defineAsyncComponent(
+      () => import('./components-next/RottaMoves/CancelDialog.vue')
+    ),
     HubDocWindow: defineAsyncComponent(
       () => import('./components-next/RottaHub/HubDocWindow.vue')
     ),
@@ -107,6 +111,7 @@ export default {
       routeMapWindow,
       docMaker,
       moveDialog,
+      cancelDialog,
       hubDocWindow,
       paymentWindow,
       futureMoveSheet,
@@ -255,6 +260,7 @@ export default {
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
     <DocMaker v-if="currentAccountId && docMaker.open" />
     <MoveDialog v-if="currentAccountId && moveDialog.open" />
+    <CancelDialog v-if="currentAccountId && cancelDialog.open" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
     <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />

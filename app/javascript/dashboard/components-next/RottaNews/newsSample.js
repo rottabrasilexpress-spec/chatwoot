@@ -422,3 +422,29 @@ export const reading = [
   },
   { text: 'Combinado, já vou montar a sua lista.', at: '09:16', ours: true },
 ];
+
+// Who signed, paid the deposit and gave up.
+export const gone = {
+  info: {
+    received: 1000,
+    waiting: ['inventário'],
+    signed: ['contrato'],
+    advice: {
+      data: {
+        money: 'refund',
+        why: 'Pelo contrato, com 7 dias úteis ou mais antes da coleta, o sinal é devolvido. Faltam 18.',
+      },
+    },
+  },
+  freight: {
+    status: 'canceled',
+    cancellation: {
+      at: '2026-12-27T15:00:00Z',
+      by: 'Caio',
+      reason: 'data',
+      money: 'refund',
+      amount: 1000,
+      refunded_on: null,
+    },
+  },
+};

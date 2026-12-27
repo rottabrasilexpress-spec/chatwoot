@@ -1297,6 +1297,33 @@ const TIDY_SCREENS = [
   },
 ];
 
+const GAVE_UP = [
+  {
+    demo: { scene: 'gone-button', focus: '.fin-window__leave .fin-btn' },
+    icon: 'i-lucide-ban',
+    title: 'O cliente fechou e depois desistiu?',
+    body: 'Abra o Financeiro dele e clique em Cliente desistiu, no fim da tela. O mesmo botão está na janela do contrato.',
+  },
+  {
+    demo: { scene: 'gone-ask', focus: '.cancel-ask__money' },
+    icon: 'i-lucide-wallet',
+    title: 'Diga o motivo e o que fazer com o sinal',
+    body: 'Se o cliente já pagou, o chat conta os dias úteis até a coleta e mostra o que o contrato diz. Quem decide é você.',
+    list: [
+      ['i-lucide-calendar-x-2', 'O frete sai das cobranças e do Calendário'],
+      ['i-lucide-link-2-off', 'O documento sem assinatura é cancelado'],
+      ['i-lucide-archive', 'A conversa vai para Arquivados'],
+    ],
+  },
+  {
+    demo: { scene: 'gone-done', focus: '.cancel-ask__message' },
+    icon: 'i-lucide-message-square-text',
+    title: 'A mensagem fica pronta, nada sai sozinho',
+    body: 'Clique em Pôr no campo de mensagem, confira e envie. Quando fizer o Pix, volte aqui e clique em Já devolvi.',
+    after:
+      'Se o cliente voltar atrás, use Reativar frete: tudo volta como estava. Documento cancelado precisa ser enviado de novo.',
+  },
+];
 const LEAVES_WITH_ANSWER = [
   {
     demo: { scene: 'person-done', focus: '.ns__line.is-ours' },
@@ -1441,6 +1468,7 @@ const RELEASE_STEPS = {
   '2026-12-27s-vinculo': SAME_MOVE,
   '2026-12-27t-rolagem': STAYS_WHERE_YOU_READ,
   '2026-12-27u-resposta': LEAVES_WITH_ANSWER,
+  '2026-12-27v-desistiu': GAVE_UP,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

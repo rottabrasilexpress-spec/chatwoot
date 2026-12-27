@@ -28,7 +28,7 @@ module RottaHub
     # The freight whose payments the conversation talks about: contract signed
     # and something still to receive, the active one first.
     def self.current_freight(contact)
-      signed = freights(contact).select { |freight| freight['payments'].is_a?(Hash) && freight.dig('docs', 'contract', 'state') == 'signed' }
+      signed = Cancellation.live(freights(contact)).select { |freight| freight['payments'].is_a?(Hash) && freight.dig('docs', 'contract', 'state') == 'signed' }
       signed.find { |freight| open?(freight) && freight['status'] == 'active' } || signed.find { |freight| open?(freight) } || signed.first
     end
 

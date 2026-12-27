@@ -3,6 +3,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed } from 'vue';
 import { openMoveDialog } from 'dashboard/helper/moveDialog';
+import { canceledView, openCancelDialog } from 'dashboard/helper/moveCancel';
 import {
   hubDayLabel,
   moveNumber,
@@ -35,6 +36,13 @@ const move = computed(() => newMoveOf(props.contact));
 const isWaiting = computed(
   () => move.value?.canUndo && move.value.freight.id === props.freightId
 );
+const canceled = computed(() => canceledView(freight.value));
+const askCancel = () =>
+  openCancelDialog({
+    contact: props.contact,
+    conversationId: props.conversationId,
+    freightId: props.freightId,
+  });
 const ask = choice =>
   openMoveDialog({
     contact: props.contact,
@@ -63,7 +71,18 @@ const ask = choice =>
         {{ name(item) }}
       </button>
     </div>
-    <p v-else>O cliente vai mudar de novo?</p>
+    <p v-else>
+      {{ canceled ? 'O cliente desistiu desta mudança.' : 'O que mudou?' }}
+    </p>
+    <button
+      v-if="canceled || (wasUsed(freight) && freight.status === 'active')"
+      type="button"
+      class="fin-btn is-plain"
+      @click="askCancel"
+    >
+      <span class="i-lucide-ban size-4" aria-hidden="true" />
+      {{ canceled ? 'Ver o cancelamento' : 'Cliente desistiu' }}
+    </button>
     <button
       v-if="isWaiting"
       type="button"

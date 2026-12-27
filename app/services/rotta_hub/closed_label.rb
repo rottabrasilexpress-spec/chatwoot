@@ -50,6 +50,7 @@ module RottaHub
     # there is nothing to do.
     def apply!
       return unless @draft || MADE_STATES.include?(contract['state'])
+      return if Cancellation.canceled?(@freight)
 
       conversation = target_conversation
       return if conversation.nil? || handled?

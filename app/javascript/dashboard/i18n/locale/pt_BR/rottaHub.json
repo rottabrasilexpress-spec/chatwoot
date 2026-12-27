@@ -124,6 +124,7 @@
       "CODE": "Frete {code}",
       "ACTIVE": "em andamento",
       "FINISHED": "finalizado",
+      "CANCELED": "o cliente desistiu",
       "NUMBER": "{number}º transporte"
     },
     "PANEL": {
@@ -142,6 +143,7 @@
       "SEE": "Ver",
       "SEE_DOC": "Ver {name}",
       "SEE_PAYMENTS": "Ver pagamentos",
+      "SEE_CANCELED": "Ver o cancelamento",
       "FREIGHT": "Transporte {code}",
       "FREIGHT_NUMBER": "{number}º transporte",
       "NOTIFY": "Avisar o cliente",

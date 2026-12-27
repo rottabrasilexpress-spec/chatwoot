@@ -230,7 +230,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
         contact: contact.push_event_data.slice(:id, :name, :thumbnail)
                         .merge(custom_attributes: contact.custom_attributes.to_h.slice(RottaHub::TrailStore::KEY, RottaHub::Payments::KEY)) }
     end
-    render json: { items: rows }
+    render json: { items: rows + canceled_rows(rows) }
   end
 
   def update_payment
@@ -521,9 +521,26 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
 
   private
 
+  # Who gave up is no longer in Clientes Fechados, and may still have money to
+  # get back.
+  def canceled_rows(rows)
+    known = rows.map { |row| row[:contact][:id] }
+    contacts = Current.account.contacts.where("custom_attributes->'rotta_hub'->'freights' @> ?::jsonb", [{ status: RottaHub::Cancellation::STATUS }].to_json)
+                      .where.not(id: known).includes(avatar_attachment: :blob).limit(100)
+    scope = Conversations::PermissionFilterService.new(Current.account.conversations.where(contact_id: contacts.map(&:id)), Current.user, Current.account).perform
+    talks = scope.order(last_activity_at: :desc).to_a.uniq(&:contact_id).index_by(&:contact_id)
+    contacts.filter_map do |contact|
+      next unless talks[contact.id]
+
+      { conversation_id: talks[contact.id].display_id, pickup: nil,
+        contact: contact.push_event_data.slice(:id, :name, :thumbnail)
+                        .merge(custom_attributes: contact.custom_attributes.to_h.slice(RottaHub::TrailStore::KEY, RottaHub::Payments::KEY)) }
+    end
+  end
+
   def document_params
     params.permit(:freight_id, :draft_id, :message_id, :document_type, :envelope_id, :seal, :deadline_days, :signing_order,
-                  :since, :new_id, :accept_signed, types: [], excluded_files: [], accepted: [], copy_emails: [], file: [:name, :content_type, :data], values: {}).to_h
+                  :since, :new_id, :accept_signed, :reason, :detail, :money, :received, :archive, :day, types: [], excluded_files: [], accepted: [], copy_emails: [], file: [:name, :content_type, :data], values: {}).to_h
   end
 
   # A Brazilian number without the country code, or nil.
