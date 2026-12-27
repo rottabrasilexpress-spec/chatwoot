@@ -142,19 +142,41 @@ const reactivate = async () => {
   if (await run('reactivate_move', {}, 'Frete reativado.')) closeCancelDialog();
 };
 
+// Archived, the conversation leaves the list and closes on the screen: the
+// message field only exists after it is open again.
+const wait = ms =>
+  new Promise(resolve => {
+    setTimeout(resolve, ms);
+  });
+const isOnScreen = id =>
+  Number(store.getters.getSelectedChat?.id) === Number(id) &&
+  Boolean(document.querySelector('.reply-box'));
+const openConversation = async id => {
+  if (isOnScreen(id)) return true;
+  await router.push(
+    frontendURL(
+      `accounts/${store.getters.getCurrentAccountId}/conversations/${id}`
+    )
+  );
+  const known = () => store.getters.getConversationById?.(Number(id));
+  if (!known()) await store.dispatch('getConversation', id);
+  if (known() && Number(store.getters.getSelectedChat?.id) !== Number(id))
+    await store.dispatch('setActiveChat', { data: known() });
+  for (let tries = 0; tries < 20 && !isOnScreen(id); tries += 1) {
+    // eslint-disable-next-line no-await-in-loop
+    await wait(250);
+  }
+  return isOnScreen(id);
+};
+
 const write = async () => {
   const { conversationId } = cancelDialog;
   if (!conversationId) {
     useAlert('Abra esta janela pela conversa do cliente.');
     return;
   }
-  if (Number(store.getters.getSelectedChat?.id) !== Number(conversationId)) {
-    await router.push(
-      frontendURL(
-        `accounts/${store.getters.getCurrentAccountId}/conversations/${conversationId}`
-      )
-    );
-    useAlert('Abri a conversa. Clique de novo para pôr a mensagem no campo.');
+  if (!(await openConversation(conversationId))) {
+    useAlert('Não consegui abrir a conversa. Abra e clique aqui de novo.');
     return;
   }
   emitter.emit(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, {
