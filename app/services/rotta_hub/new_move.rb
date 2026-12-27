@@ -136,7 +136,7 @@ module RottaHub
           ask('undo_move', freight_id: freight['id'])
         rescue Client::Error => e
           # Already gone from the hub: only the chat's side is missing.
-          raise unless e.details['status'] == 404
+          raise unless e.details['http_status'] == 404
         end
         self.class.restore!(@contact, freight['id'])
       end

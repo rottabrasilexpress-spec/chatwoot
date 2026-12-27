@@ -573,7 +573,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
         Rails.logger.warn("[rotta_hub] payment job #{e.class} #{e.message.to_s.first(120)}")
         message = [RottaHub::PaymentTexts::Error, RottaHub::GroupWelcome::Error, RottaHub::CubageCheck::Error, RottaHub::Client::Error,
                    RottaHub::DocumentDesk::Error, RottaHub::ContractDraft::Error].any? { |type| e.is_a?(type) } ? e.message : failure
-        details = e.is_a?(RottaHub::Client::Error) ? e.details : {}
+        details = e.is_a?(RottaHub::Client::Error) ? e.details.slice('code', 'review') : {}
         Redis::Alfred.set(key, { status: 'failed', error: message }.merge(details).to_json, ex: 10.minutes.to_i)
       end
     end

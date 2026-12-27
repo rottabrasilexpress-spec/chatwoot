@@ -137,7 +137,7 @@ module RottaHub
       response = @connection.run_request(method, "#{self.class.base_url}#{path}", body && JSON.generate(body), headers)
       payload = JSON.parse(response.body.presence || '{}')
       unless response.success?
-        raise Error.new(payload['error'].presence || "Hub respondeu HTTP #{response.status}.", details: payload.slice('code', 'review').merge('status' => response.status))
+        raise Error.new(payload['error'].presence || "Hub respondeu HTTP #{response.status}.", details: payload.slice('code', 'review').merge('http_status' => response.status))
       end
 
       payload
