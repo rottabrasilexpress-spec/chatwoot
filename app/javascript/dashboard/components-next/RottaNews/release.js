@@ -976,6 +976,28 @@ const REFUSALS_AGAIN = [
   },
 ];
 
+const PHONE_APP = [
+  {
+    target: inMenu('[data-testid="rotta-app-trigger"]'),
+    fallback: 'No celular, abra o menu: Instalar o app fica na parte de baixo.',
+    icon: 'i-lucide-smartphone',
+    title: 'O chat agora é um aplicativo',
+    body: 'Toque em Instalar o app para colocar a Rotta na tela do seu celular, Android ou iPhone. O passo a passo aparece na hora.',
+    after:
+      'No computador aparece um código: aponte a câmera do celular para ele.',
+  },
+  {
+    icon: 'i-lucide-bell-ring',
+    title: 'Avisos mesmo com o chat fechado',
+    body: 'Abra a Rotta pelo ícone novo, entre com a sua conta e toque em Ligar avisos.',
+    list: [
+      'Você escolhe: só quando o cliente precisar de uma pessoa, ou todas as mensagens.',
+      'Tocar no aviso abre direto a conversa.',
+      'No iPhone, os avisos só funcionam no app instalado.',
+    ],
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1002,6 +1024,7 @@ const RELEASE_STEPS = {
   '2026-12-26g-rapidez': FASTER_CHAT,
   '2026-12-26h-cores': MORE_COLORS,
   '2026-12-26i-recusas': REFUSALS_AGAIN,
+  '2026-12-27a-app': PHONE_APP,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

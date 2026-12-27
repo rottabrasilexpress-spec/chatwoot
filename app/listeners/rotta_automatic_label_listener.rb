@@ -2,6 +2,7 @@ class RottaAutomaticLabelListener < BaseListener
   def conversation_updated(event)
     conversation = event.data[:conversation]
     fill_closed_route(conversation, event.data[:changed_attributes])
+    notify_person(conversation, event.data[:changed_attributes])
     return unless defined?(ConversationAiBrief) && conversation && ConversationAiBrief.enabled_for?(conversation.account_id)
     return unless ConversationAiBrief.recipient_id
 
@@ -33,9 +34,26 @@ class RottaAutomaticLabelListener < BaseListener
     Rotta::ContractPrecheckJob.schedule(message)
     Rotta::PaymentWatchJob.schedule(message)
     Rotta::DateWatchJob.schedule(message)
+    notify_phones(message)
   end
 
   private
+
+  # The last of the line and on its own: a failure here never stops the rest.
+  def notify_phones(message)
+    Rotta::PhonePush.schedule(message)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::PhonePush] message event error=#{e.class}")
+  end
+
+  def notify_person(conversation, changes)
+    previous, current = changes && (changes['label_list'] || changes[:label_list])
+    return unless conversation && previous.is_a?(Array) && current.is_a?(Array)
+
+    Rotta::PhonePush.schedule_person(conversation, previous, current)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::PhonePush] label event error=#{e.class}")
+  end
 
   # A closed client who sends a new address (street and number, a CEP, or the
   # word "endereço") gets the profile read again a little later, after any

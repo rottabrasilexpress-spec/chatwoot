@@ -7,11 +7,9 @@ FROM scratch AS rotta_customizations
 # official Chatwoot image and otherwise silently ignores the source-tree
 # customizations.
 COPY public/vite /app/public/vite
-COPY public/brand-assets/rottabrasil-logo.png /app/public/brand-assets/rottabrasil-logo.png
-COPY public/brand-assets/rottabrasil-logo-dark.png /app/public/brand-assets/rottabrasil-logo-dark.png
-COPY public/brand-assets/rottabrasil-mark.png /app/public/brand-assets/rottabrasil-mark.png
-COPY public/brand-assets/rottabrasil-mark-transparent.png /app/public/brand-assets/rottabrasil-mark-transparent.png
-COPY public/manifest.json /app/public/manifest.json
+COPY public/brand-assets/rottabrasil-logo.png public/brand-assets/rottabrasil-logo-dark.png public/brand-assets/rottabrasil-mark.png public/brand-assets/rottabrasil-mark-transparent.png /app/public/brand-assets/
+COPY public/manifest.json public/sw.js /app/public/
+COPY public/brand-assets/app /app/public/brand-assets/app
 COPY config/installation_config.yml /app/config/installation_config.yml
 COPY config/schedule.yml /app/config/schedule.yml
 COPY config/sidekiq-uazapi.yml /app/config/sidekiq-uazapi.yml
@@ -103,7 +101,7 @@ COPY app/models/conversation.rb /app/app/models/conversation.rb
 COPY app/presenters /app/app/presenters
 COPY app/models/conversation_following.rb /app/app/models/conversation_following.rb
 COPY app/controllers/api/v1/accounts/conversation_followings_controller.rb /app/app/controllers/api/v1/accounts/conversation_followings_controller.rb
-COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb app/controllers/api/v1/accounts/rotta_news_controller.rb /app/app/controllers/api/v1/accounts/
+COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb app/controllers/api/v1/accounts/rotta_news_controller.rb app/controllers/api/v1/accounts/rotta_push_controller.rb /app/app/controllers/api/v1/accounts/
 COPY app/controllers/api/v1/accounts/bulk_actions_controller.rb /app/app/controllers/api/v1/accounts/bulk_actions_controller.rb
 COPY app/views/api/v1/accounts/conversations/labels/create.json.jbuilder /app/app/views/api/v1/accounts/conversations/labels/create.json.jbuilder
 COPY app/models/contact.rb /app/app/models/contact.rb

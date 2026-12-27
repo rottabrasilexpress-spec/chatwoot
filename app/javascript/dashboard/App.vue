@@ -36,6 +36,7 @@ import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
 import { reportWindow } from 'dashboard/helper/rottaReport';
 import { endReplay, newsWindow } from 'dashboard/helper/rottaNews';
 import { startErrorTrail } from 'dashboard/helper/errorTrail';
+import { phoneApp, startPhoneApp } from 'dashboard/helper/phoneApp';
 import { hasNews } from './components-next/RottaNews/newsConfig';
 
 export default {
@@ -71,6 +72,9 @@ export default {
     ReportWindow: defineAsyncComponent(
       () => import('./components-next/RottaReport/ReportWindow.vue')
     ),
+    PhoneAppWindow: defineAsyncComponent(
+      () => import('./components-next/RottaApp/PhoneAppWindow.vue')
+    ),
     PaymentWindow: defineAsyncComponent(
       () => import('./components-next/RottaPayments/PaymentWindow.vue')
     ),
@@ -96,6 +100,7 @@ export default {
       paymentWindow,
       futureMoveSheet,
       reportWindow,
+      phoneApp,
       newsWindow,
       endReplay,
       router,
@@ -154,6 +159,7 @@ export default {
   mounted() {
     this.initializeColorTheme();
     this.listenToThemeChanges();
+    startPhoneApp(this.router);
     // If user locale is set, use it; otherwise use account locale
     this.setLocale(
       this.uiSettings?.locale || window.chatwootConfig.selectedLocale
@@ -209,7 +215,7 @@ export default {
   <div
     v-if="!authUIFlags.isFetching"
     id="app"
-    class="flex flex-col w-full h-screen min-h-0 bg-n-background"
+    class="rotta-app-root flex flex-col w-full h-screen min-h-0 bg-n-background"
     :dir="isRTL ? 'rtl' : 'ltr'"
   >
     <UpdateBanner
@@ -241,6 +247,7 @@ export default {
     />
     <HubDocWindow v-if="currentAccountId && hubDocWindow.mounted" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
+    <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />
     <RottaNewsTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaNews"
@@ -250,13 +257,31 @@ export default {
     />
   </div>
   <!-- Same look as the placeholder in views/layouts/vueapp.html.erb -->
-  <div v-else class="w-full h-screen bg-n-background">
+  <div v-else class="rotta-app-root w-full h-screen bg-n-background">
     <LoadingState />
   </div>
 </template>
 
 <style lang="scss">
 @import './assets/scss/app';
+
+/* What the screen really shows, without the browser bars, and clear of the
+   notch and of the line at the bottom of the phones without a button. */
+.rotta-app-root {
+  height: 100dvh;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+@media (max-width: 767px) {
+  .rotta-app-root aside {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  #mobile-sidebar-launcher {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+}
 
 .v-popper--theme-tooltip .v-popper__inner {
   background: black !important;

@@ -459,7 +459,7 @@ defineExpose({ focus });
   }
 
   .rw__body:not(.is-flush) {
-    padding: 0.75rem 0.75rem 1.25rem;
+    padding: 0.75rem 0.75rem calc(1.25rem + env(safe-area-inset-bottom));
   }
 }
 

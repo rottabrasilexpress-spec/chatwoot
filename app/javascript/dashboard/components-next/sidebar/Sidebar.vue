@@ -16,6 +16,7 @@ import { useWindowSize, useEventListener } from '@vueuse/core';
 import Button from 'dashboard/components-next/button/Button.vue';
 import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
+import RottaAppButton from './RottaAppButton.vue';
 import RottaCredits from './RottaCredits.vue';
 import RottaNewsButton from './RottaNewsButton.vue';
 import RottaReportButton from './RottaReportButton.vue';
@@ -806,6 +807,10 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
         :class="isEffectivelyCollapsed ? 'items-center px-1' : 'px-2'"
       >
         <RottaNewsButton
+          :is-collapsed="isEffectivelyCollapsed"
+          @opened="closeMobileSidebar"
+        />
+        <RottaAppButton
           :is-collapsed="isEffectivelyCollapsed"
           @opened="closeMobileSidebar"
         />

@@ -161,6 +161,12 @@ export const RELEASE_INFO = {
     title: 'Nenhuma recusa fica para trás',
     text: 'Se a IA estiver fora do ar quando o cliente recusar, o chat tenta de novo sozinho.',
   },
+  '2026-12-27a-app': {
+    kind: 'new',
+    icon: 'i-lucide-smartphone',
+    title: 'O chat virou aplicativo',
+    text: 'Instale no Android ou no iPhone, com ícone próprio, tela cheia e avisos de mensagem.',
+  },
 };
 
 const DAY = 86400000;
