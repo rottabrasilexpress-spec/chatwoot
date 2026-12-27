@@ -34,6 +34,13 @@ describe('personNeeded', () => {
     expect(person.messageId).toBeNull();
   });
 
+  it('says who asked for the quote of a linked move', () => {
+    const reason = 'Veio falar da mudança que a esposa (Ana) cotou';
+    expect(personNeeded(chat({ category: 'vinculo', reason })).why).toBe(
+      reason
+    );
+  });
+
   it('shows only what the client wrote in a WhatsApp reply', () => {
     const excerpt = '> R$ 4.000 --- **Reply:** e com *seguro*?';
     expect(personNeeded(chat({ excerpt })).quote).toBe('e com seguro?');

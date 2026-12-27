@@ -13,7 +13,7 @@ class Rotta::AutomaticLabels::Processor
                      aceite sem_resposta retorno_arquivado audio ia].freeze
   # Reasons a worse one replaces: a client here because of a document who now
   # cancels, moves the date, complains or asks for a person.
-  MILD_REASONS = %w[documento comprovante pagamento contrato].freeze
+  MILD_REASONS = %w[documento comprovante pagamento contrato vinculo].freeze
   WORSE_REASONS = %w[reclamacao remarcacao pediu_atendente].freeze
   # How long a question asked after the quote may wait before Caio is called.
   UNANSWERED_MINUTES = 30
@@ -101,6 +101,21 @@ class Rotta::AutomaticLabels::Processor
     record('caio_closed_voice', 'skipped', nil, outcome.log_metadata)
   rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
     record('caio_closed_voice', 'skipped', nil, 'reason' => 'transcricao_falhou', 'erro' => e.message.first(240))
+  end
+
+  # Another service of the chat calls Caio (Rotta::LinkedQuotes::Notice): the same
+  # label, the same single alert. While he is already waited for, only the reason
+  # changes, and never over a worse one.
+  def call_caio(outcome, key)
+    return unless @conversation && @account && @settings['caio_attention']
+    return apply_caio_outcome(outcome, key) unless person.pending?
+
+    current = person.info
+    same = current.values_at('reason', 'detail') == [outcome.reason, outcome.detail]
+    return if same || WORSE_REASONS.include?(current['category'])
+
+    person.renew!(outcome.to_attributes(@message))
+    record(key, 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_anotado'))
   end
 
   private

@@ -13,6 +13,7 @@ import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PersonBar from 'dashboard/components-next/RottaPerson/PersonBar.vue';
+import LinkedMoveBar from 'dashboard/components-next/RottaLinked/LinkedMoveBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
 
@@ -59,6 +60,7 @@ export default {
     ConversationLabelSuggestion,
     Icon,
     PersonBar,
+    LinkedMoveBar,
     Spinner,
     ResizableEditorWrapper,
     ReferralBubble,
@@ -135,10 +137,15 @@ export default {
         !this.messageSentSinceOpened
       );
     },
-    clientName() {
+    clientContact() {
       const sender = this.currentChat.meta?.sender;
       const contact = this.$store.getters['contacts/getContact']?.(sender?.id);
-      return contact?.name || sender?.name || '';
+      return contact?.id ? contact : sender || {};
+    },
+    clientName() {
+      return (
+        this.clientContact.name || this.currentChat.meta?.sender?.name || ''
+      );
     },
     inboxId() {
       return this.currentChat.inbox_id;
@@ -809,6 +816,7 @@ export default {
           </span>
         </button>
       </Transition>
+      <LinkedMoveBar v-if="currentChat.id" :contact="clientContact" />
       <PersonBar
         v-if="currentChat.id"
         :conversation="currentChat"
