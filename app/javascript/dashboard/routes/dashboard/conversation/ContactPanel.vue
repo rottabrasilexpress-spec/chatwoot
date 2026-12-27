@@ -208,7 +208,7 @@ onMounted(() => {
           :conversation-id="conversationId"
         />
         <RottaFollowUpProfile :conversation-id="conversationId" />
-        <div class="px-2 pb-8 list-group">
+        <div class="px-4 pb-8 list-group">
           <Draggable
             :list="conversationSidebarItems"
             animation="200"

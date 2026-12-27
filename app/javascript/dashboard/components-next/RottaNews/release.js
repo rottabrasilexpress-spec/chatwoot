@@ -1313,6 +1313,8 @@ const NOTES_STAY = [
     icon: 'i-lucide-bell-ring',
     title: 'Os últimos avisos aparecem ao abrir',
     body: 'Contrato assinado, pagamento e cancelamento agora aparecem sempre que você abre a conversa. Antes, o aviso mais novo podia sumir até chegar outra mensagem.',
+    after:
+      'O perfil da mudança também ficou mais arrumado, sem texto cortado nos valores.',
   },
 ];
 

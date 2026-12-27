@@ -49,13 +49,18 @@ export default {
     newInboxURL() {
       return this.accountScopedUrl('settings/inboxes/new');
     },
-    emptyClassName() {
-      if (
+    // The inbox list may not have been asked for yet: with clients on the
+    // screen this is not a new account.
+    isNewAccount() {
+      return (
         !this.inboxesList.length &&
+        !this.allConversations.length &&
         !this.uiFlags.isFetching &&
-        !this.loadingChatList &&
-        this.isAdmin
-      ) {
+        !this.loadingChatList
+      );
+    },
+    emptyClassName() {
+      if (this.isNewAccount && this.isAdmin) {
         return 'h-full overflow-auto w-full';
       }
       return 'flex-1 min-w-0 px-0 flex flex-col items-center justify-center h-full bg-n-surface-1';
@@ -71,10 +76,7 @@ export default {
       :message="loadingIndicatorMessage"
     />
     <!-- No inboxes attached -->
-    <div
-      v-if="!inboxesList.length && !uiFlags.isFetching && !loadingChatList"
-      class="clearfix mx-auto"
-    >
+    <div v-if="isNewAccount" class="clearfix mx-auto">
       <OnboardingView v-if="isAdmin" />
       <EmptyStateMessage v-else :message="$t('CONVERSATION.NO_INBOX_AGENT')" />
     </div>

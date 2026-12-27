@@ -768,10 +768,7 @@ const noteGroups = computed(() => {
             placeholder="R$ 0,00"
             title="Valor fechado com o motorista. Fica só no chat: não vai para o contrato nem para o inventário."
           />
-          <small class="rp-tile__foot">
-            <span class="i-lucide-lock size-3" aria-hidden="true" />
-            Só no chat, nunca no contrato
-          </small>
+          <small class="rp-tile__foot"> Só no chat, nunca no contrato </small>
         </label>
         <div class="rp-tile rp-tile--cube">
           <span class="rp-tile__label">
@@ -781,9 +778,9 @@ const noteGroups = computed(() => {
           <template v-if="cubage">
             <strong class="rp-tile__cube">{{ formatM3(cubage.m3) }}</strong>
             <small class="rp-tile__foot">
-              {{ cubage.vehicle || 'Veículo a definir' }}
-              <span v-if="quoteDate && !cubage.fromCheck">
-                · {{ quote.code }} de {{ quoteDate }}
+              <span>{{ cubage.vehicle || 'Veículo a definir' }}</span>
+              <span v-if="quoteDate && !cubage.fromCheck" :title="quote.code">
+                Orçamento de {{ quoteDate }}
               </span>
             </small>
           </template>
@@ -952,7 +949,7 @@ const noteGroups = computed(() => {
             <input
               v-model="form.collection_window"
               type="text"
-              placeholder="Ex.: entre 27 e 31/12, ou só no dia 29/12"
+              placeholder="Ex.: entre 27 e 31/12"
               autocomplete="off"
             />
           </label>
@@ -1791,6 +1788,7 @@ const noteGroups = computed(() => {
   @apply text-n-slate-11;
   font-size: 0.6875rem;
   font-weight: 600;
+  line-height: 1.125rem;
 }
 
 .rp-tile--freight .rp-tile__label {
@@ -1808,6 +1806,7 @@ const noteGroups = computed(() => {
   background: transparent !important;
   border: 1px solid transparent !important;
   border-radius: 0.5rem !important;
+  outline: none !important;
   box-shadow: none !important;
   font-size: 1.5rem !important;
   font-weight: 700 !important;
@@ -1847,15 +1846,13 @@ const noteGroups = computed(() => {
 }
 
 .rp-tile__foot {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem;
-  overflow: hidden;
+  column-gap: 0.25rem;
   @apply text-n-slate-10;
   font-size: 0.6875rem;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.35;
 }
 
 .rp-lowprice {
@@ -1890,7 +1887,6 @@ const noteGroups = computed(() => {
 
 .rp-tile__note {
   @apply text-n-slate-11;
-  white-space: normal;
 }
 
 .rp-tile__again {
@@ -1972,7 +1968,7 @@ const noteGroups = computed(() => {
 .rp-stop {
   position: relative;
   display: grid;
-  grid-template-columns: 0.75rem 3.6rem minmax(7rem, 0.55fr) minmax(0, 1.45fr) auto;
+  grid-template-columns: 0.75rem 3.6rem minmax(8.5rem, 0.7fr) minmax(0, 1.3fr) auto;
   align-items: center;
   gap: 0.5rem;
 }
@@ -2018,7 +2014,7 @@ const noteGroups = computed(() => {
   width: 100%;
   min-width: 0;
   height: 2.125rem;
-  margin: 0;
+  margin: 0 !important;
   padding: 0.4rem 0.65rem;
   @apply text-n-slate-12 bg-n-alpha-1;
   border: 1px solid transparent;
