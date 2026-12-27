@@ -14,7 +14,14 @@ module RottaHub
     end
 
     def self.signature(conversation)
-      conversation.messages.where(private: false, message_type: %i[incoming outgoing]).maximum(:id).to_s
+      conversation.messages.where(private: false, message_type: %i[incoming outgoing]).maximum(:id).to_s +
+        move_mark(conversation)
+    end
+
+    # The check of the move before says nothing about the new one.
+    def self.move_mark(conversation)
+      move = NewMove.current(conversation.contact)
+      move ? ":#{move['freight_id']}:#{move['since']}" : ''
     end
 
     def self.read(conversation)

@@ -64,7 +64,8 @@ class ConversationAi::ProfileContextBuilder
   def source_messages
     return Array(@messages).sort_by { |message| [message.created_at, message.id] } if @messages
 
-    @conversation.messages
+    # A client moving again: only what was said about the new move.
+    RottaHub::NewMove.scope(@conversation.messages, @conversation.contact)
                 .select(:id, :content, :created_at, :message_type, :sender_type, :private)
                 .where.not(message_type: [:activity, :template])
                 .reorder(created_at: :asc, id: :asc)

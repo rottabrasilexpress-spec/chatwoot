@@ -149,7 +149,8 @@ module RottaHub
           saved = (saved + [[Time.current.to_i, @customer_text]]).last(CUSTOMER_LINES)
           Redis::Alfred.setex(key, saved.to_json, 3.days)
         end
-        saved
+        since = NewMove.since(@conversation.contact).to_i
+        saved.select { |at, _text| at.to_i >= since }
       rescue StandardError
         [[Time.current.to_i, @customer_text]].reject { |line| line.last.blank? }
       end

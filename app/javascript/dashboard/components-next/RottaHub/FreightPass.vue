@@ -8,7 +8,7 @@ import Avatar from 'next/avatar/Avatar.vue';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import { formatMoney } from 'dashboard/helper/driverGroup';
 import { formatBRL } from 'dashboard/helper/rottaPayments';
-import { formatHubPhone } from 'dashboard/helper/rottaHubTrail';
+import { formatHubPhone, freightProfile } from 'dashboard/helper/rottaHubTrail';
 import {
   PICKUP_SUFFIX_KEY,
   splitPickupName,
@@ -44,7 +44,7 @@ const dates = computed(() =>
 const done = computed(() => props.move?.done || {});
 
 const attributes = computed(() => props.contact?.custom_attributes || {});
-const profile = computed(() => attributes.value.rotta_move_profile || {});
+const profile = computed(() => freightProfile(props.contact, props.freight.id));
 const name = computed(
   () =>
     splitPickupName(

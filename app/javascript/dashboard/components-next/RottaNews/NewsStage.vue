@@ -12,6 +12,8 @@ import PersonChip from '../RottaPerson/PersonChip.vue';
 import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
 import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
+import MoveAsk from '../RottaMoves/MoveAsk.vue';
+import MoveBar from '../RottaMoves/MoveBar.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
@@ -48,6 +50,7 @@ const title = computed(() => {
   if (isPerson.value) return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
+  if (props.scene.startsWith('move-')) return 'Transportes de Marina';
   if (props.scene.startsWith('total')) return 'Financeiro';
   return props.scene === 'driver'
     ? 'Frete para o motorista'
@@ -126,6 +129,25 @@ defineExpose({ body });
         :key="scene"
         :step="scene.slice(4)"
         :sample="sample.document"
+      />
+      <MoveBar
+        v-else-if="scene === 'move-bar' || scene === 'move-two'"
+        :key="scene"
+        class="ns__moves"
+        :contact="scene === 'move-bar' ? sample.moves.one : sample.moves.two"
+        :freight-id="scene === 'move-bar' ? 'exemplo-1' : 'exemplo-2'"
+      />
+      <MoveAsk
+        v-else-if="scene === 'move-new' || scene === 'move-clear'"
+        :key="scene"
+        who="Marina"
+        :choice="scene === 'move-new' ? 'new' : 'clear'"
+        :since="sample.today"
+        :info="sample.moves.info"
+        :docs="sample.moves.docs"
+        :picked="sample.moves.picked"
+        :has-signed="scene === 'move-clear'"
+        can-go
       />
       <DriverGroupCard
         v-else-if="scene === 'group'"
@@ -222,6 +244,10 @@ defineExpose({ body });
 
 .ns__bar strong {
   font-weight: 600;
+}
+
+.ns__moves {
+  padding: 0.25rem 1rem;
 }
 
 .ns__lights {

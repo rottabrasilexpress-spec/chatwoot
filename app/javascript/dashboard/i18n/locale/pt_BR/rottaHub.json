@@ -63,7 +63,7 @@
       "TITLE_INVENTORY": "Abrir o inventário no hub?",
       "DESCRIPTION": "O hub abre na aba {tab} deste cliente, no frete com coleta em {day}.",
       "DESCRIPTION_NO_DATE": "O hub abre na aba {tab} deste cliente.",
-      "MISSING": "Este documento ainda não foi gerado para este frete. No hub você gera e envia para assinatura.",
+      "MISSING": "Este documento ainda não foi feito para este transporte.",
       "OPEN": "Abrir no hub",
       "STAY": "Ficar no chat",
       "REMIND": "Reenviar lembrete",
@@ -122,14 +122,16 @@
       "NO_DATE": "Coleta sem data",
       "CODE": "Frete {code}",
       "ACTIVE": "em andamento",
-      "FINISHED": "finalizado"
+      "FINISHED": "finalizado",
+      "NUMBER": "{number}º transporte"
     },
     "PANEL": {
       "SUBTITLE": "Contrato, OS e inventário pelo ClickSign.",
       "OPEN_FREIGHT": "Abrir frete",
       "SYNCED": "Atualizado às {time}",
       "NOT_LINKED": "Este cliente ainda não está no hub.",
-      "LOADING": "Buscando este cliente no hub…"
+      "LOADING": "Buscando este cliente no hub…",
+      "NEW_MOVE": "Novo transporte"
     },
     "REGISTER": {
       "BUTTON": "Fazer contrato",

@@ -1222,6 +1222,42 @@ const SENDING_CONTRACT = [
   },
 ];
 
+const NEW_MOVE = [
+  {
+    demo: { scene: 'move-bar', focus: '.move-bar__new' },
+    icon: 'i-lucide-truck',
+    title: 'O cliente vai mudar de novo?',
+    body: 'Abra o contrato, a ordem de serviço ou o inventário dele e clique em Novo transporte.',
+  },
+  {
+    demo: { scene: 'move-new', focus: '.move-ask__option.is-on' },
+    icon: 'i-lucide-file-plus-2',
+    title: 'Novo transporte: nada é apagado',
+    body: 'O chat e o hub abrem tudo em branco para o novo transporte. O anterior fica guardado, com documentos e pagamentos.',
+    list: [
+      [
+        'i-lucide-calendar-days',
+        'Confira desde que dia a conversa fala do novo transporte',
+      ],
+      ['i-lucide-undo-2', 'Clicou sem querer? Use Desfazer o novo'],
+    ],
+  },
+  {
+    demo: { scene: 'move-clear', focus: '.move-ask__docs' },
+    icon: 'i-lucide-file-x-2',
+    title: 'Só quer refazer os documentos?',
+    body: 'Escolha a segunda opção e marque o que apagar. O transporte continua o mesmo, com valor, datas e pagamentos.',
+    after:
+      'Se o cliente já assinou, ele vai precisar assinar de novo. O chat pede para você confirmar isso antes.',
+  },
+  {
+    demo: { scene: 'move-two', focus: '.move-bar__list' },
+    icon: 'i-lucide-arrow-left-right',
+    title: 'Veja o transporte anterior quando quiser',
+    body: 'Clique no 1º ou no 2º transporte para trocar os documentos que aparecem na tela.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1260,6 +1296,7 @@ const RELEASE_STEPS = {
   '2026-12-27j-valor': TOTAL_FROM_PROFILE,
   '2026-12-27k-confirmar': ASK_BIG_CHANGE,
   '2026-12-27l-fechando': SENDING_CONTRACT,
+  '2026-12-27m-transporte': NEW_MOVE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

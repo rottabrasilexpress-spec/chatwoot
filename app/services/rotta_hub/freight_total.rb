@@ -43,6 +43,9 @@ module RottaHub
 
     # With two moves, the profile talks about the open one.
     def current?
+      move = NewMove.current(@contact)
+      return move['freight_id'] == @freight['id'] if move
+
       open = Payments.freights(@contact).select { |freight| freight['status'] == 'active' }
       open.size == 1 ? open.first['id'] == @freight['id'] : Payments.current_freight(@contact)&.dig('id') == @freight['id']
     end

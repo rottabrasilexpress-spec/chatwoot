@@ -9,6 +9,7 @@ import {
   paymentView,
   splitTotal,
 } from 'dashboard/helper/rottaPayments';
+import { profileFreights } from 'dashboard/helper/rottaHubTrail';
 import { usePaymentActions } from 'dashboard/composables/usePaymentActions';
 import PaymentSplit from './PaymentSplit.vue';
 import { useFarTotal } from './useFarTotal';
@@ -22,7 +23,7 @@ const props = defineProps({
 const emit = defineEmits(['restore', 'saved']);
 
 const freight = computed(() =>
-  currentPaymentFreight(props.contact?.custom_attributes?.rotta_hub?.freights)
+  currentPaymentFreight(profileFreights(props.contact))
 );
 const view = computed(() => paymentView(props.contact, freight.value));
 const target = computed(() => ({

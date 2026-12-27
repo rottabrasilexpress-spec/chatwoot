@@ -68,6 +68,7 @@ class ConversationAi::ProfileService
               end
     messages = context[:messages]
     original_profile = existing_profile
+    @move_id = current_move_id
     original_name = @contact.name
     deterministic = merge_deterministic_evidence({ 'profile' => {}, 'evidence' => {} }, messages)
     extracted, partial = extract_with_fallback(messages, deterministic, original_profile)
@@ -115,8 +116,16 @@ class ConversationAi::ProfileService
     [deterministic, true]
   end
 
+  # "Novo transporte" (RottaHub::NewMove) empties the profile: a reading that
+  # began before it is about the other move.
+  def current_move_id
+    RottaHub::NewMove.current(@contact)&.dig('freight_id')
+  end
+
   def save_profile(extracted, messages, original_profile, original_name)
     @contact.with_lock do
+      next [existing_profile, [], false] if current_move_id != @move_id
+
       profile = existing_profile
       repaired = repair_stored!(profile)
       fields = @route_only ? ROUTE_FIELDS + ADDRESS_FIELDS : PROFILE_FIELDS

@@ -89,6 +89,53 @@ export const hubFreightClosed = freight =>
     key => !NEVER_SENT.includes(hubDoc(freight, key).state)
   );
 
+// Something was already made for this move: only then another one can begin.
+export const wasUsed = freight =>
+  HUB_DOC_KEYS.some(key => !NEVER_SENT.includes(hubDoc(freight, key).state));
+
+// 1 on the client's first move; the hub counts the ones that happened.
+export const moveNumber = freight => freight?.number || 1;
+
+// The move started with "Novo transporte" (RottaHub::NewMove). `waiting`: its
+// contract was not made yet.
+export const newMoveOf = contact => {
+  const id = contact?.custom_attributes?.rotta_moves?.current?.freight_id;
+  const freight =
+    id && readHubTrail(contact)?.freights.find(item => item.id === id);
+  const waiting = !wasUsed(freight);
+  return freight
+    ? {
+        freight,
+        waiting,
+        // Once its contract was filled in, the dates are already of this move.
+        canUndo:
+          waiting && !contact.custom_attributes.rotta_moves.current.calendar,
+      }
+    : null;
+};
+
+// The profile of one freight: a previous move keeps its own copy.
+export const freightProfile = (contact, freightId) => {
+  const attributes = contact?.custom_attributes || {};
+  const { current, past } = attributes.rotta_moves || {};
+  const old =
+    current && current.freight_id !== freightId
+      ? [...(past || [])].reverse().find(item => item.freight_id === freightId)
+      : null;
+  return (old ? old.profile : attributes.rotta_move_profile) || {};
+};
+export const isPreviousMove = (contact, freightId) => {
+  const current = contact?.custom_attributes?.rotta_moves?.current;
+  return Boolean(current && freightId && current.freight_id !== freightId);
+};
+
+// The freights the client's profile talks about: with a new move, only it.
+export const profileFreights = contact => {
+  const move = newMoveOf(contact);
+  if (move) return [move.freight];
+  return contact?.custom_attributes?.rotta_hub?.freights || [];
+};
+
 export const hubSteps = freight =>
   HUB_DOC_KEYS.map(key => ({ key, doc: hubDoc(freight, key) }));
 

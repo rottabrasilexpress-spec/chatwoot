@@ -13,7 +13,7 @@ module RottaHub
     RECENT_CONTRACT_DAYS = 3
     DOC_TYPES = %w[contract service_order inventory].freeze
     DATE_FIELDS = %w[collection_date delivery_date].freeze
-    FREIGHT_FIELDS = %w[id code name status collection_date delivery_date created_at].freeze
+    FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
 
     def self.value_for(contact)
@@ -30,6 +30,7 @@ module RottaHub
 
     # Returns true when the stored trail changed.
     def save!
+      heal_move
       # Most contacts are unchanged on the 10-minute sweep: skip the row lock
       # for them. The locked check below still decides for real.
       return false if same?(self.class.value_for(@contact))
@@ -52,6 +53,13 @@ module RottaHub
       close_contracts(previous)
       follow_dates(previous)
       true
+    end
+
+    # A new move deleted on the hub takes the client back to the one before.
+    def heal_move
+      NewMove.heal!(@contact, @freights)
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] new move heal contact=#{@contact.id} #{e.class}")
     end
 
     def current

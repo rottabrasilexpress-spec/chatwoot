@@ -210,7 +210,7 @@ class Rotta::Calendar::DateWatch
   end
 
   def agenda
-    profile = @conversation.contact&.custom_attributes.to_h['rotta_move_profile'].to_h
+    profile = RottaHub::NewMove.calendar_profile(@conversation.contact)
     day = ->(value) { value && Rotta::Calendar::DateReader.day_text(value) }
     { coleta: day.call(@pickup.starts_on), coleta_ate: day.call(@pickup.ends_on), dia_da_coleta: pickup_moment, entrega: day.call(delivery_on),
       dia_da_entrega: delivery_moment, rota: [profile['origin'], profile['destination']].compact_blank.join(' -> ').first(160) }
@@ -446,6 +446,8 @@ class Rotta::Calendar::DateWatch
   end
 
   def doubt(event, source, team)
+    # The client is arranging another move: a day may be about that one.
+    return 'conferir' if RottaHub::NewMove.waiting?(@conversation.contact)
     return 'conferir' if event[:confidence] < MIN_CONFIDENCE || (event[:kind] == 'delivery' && maybe_delivered?(source))
     return 'intervalo' if event[:kind] == 'delivery' && event[:until]
     return 'incerto' if [source, team].compact.any? { |item| item[:from] == 'equipe' && fold_words(item[:text]).match?(HEDGED) }

@@ -32,7 +32,7 @@ module RottaHub
     def text
       return '' if @contact.nil?
 
-      lines = freights.flat_map { |freight| freight_lines(freight) } + note_lines
+      lines = move_lines + freights.flat_map { |freight| freight_lines(freight) } + note_lines
       return '' if lines.empty?
 
       "SITUAÇÃO ATUAL DO CLIENTE NA EMPRESA (dados oficiais, #{day(Time.current)}):\n#{lines.map { |line| "- #{line}" }.join("\n")}\n#{HOW_TO}"
@@ -42,6 +42,16 @@ module RottaHub
     end
 
     private
+
+    # The same person moving again: the older freight below is another move.
+    def move_lines
+      move = NewMove.current(@contact)
+      freight = move && freights.find { |item| item['id'] == move['freight_id'] }
+      return [] unless freight
+
+      ["O cliente está fazendo o #{freight['number'] || 2}º transporte com a empresa (código #{freight['code']}). O anterior é outra mudança: " \
+       'não misture endereço, itens, valor, data nem documento de um com o outro.']
+    end
 
     # A freight made twice leaves an old contract without signature behind: once
     # one is signed, the unsigned ones created before it say nothing.
@@ -102,7 +112,7 @@ module RottaHub
 
     # The notes the team sees in the conversation, oldest first.
     def note_lines
-      notes = @conversation.messages.where(message_type: :activity).where('messages.created_at > ?', NOTES_WINDOW.ago)
+      notes = NewMove.scope(@conversation.messages, @contact).where(message_type: :activity).where('messages.created_at > ?', NOTES_WINDOW.ago)
                            .where('content LIKE ?', "#{NOTE_PREFIX}%").reorder(created_at: :desc, id: :desc).limit(MAX_NOTES).to_a.reverse
       notes.map { |note| "Recado de #{day(note.created_at, time: true)}: #{note.content.delete_prefix(NOTE_PREFIX).squish.sub(/ · frete \h+\z/, '').truncate(160)}" }
     end

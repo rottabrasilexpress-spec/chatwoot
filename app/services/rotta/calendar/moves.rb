@@ -96,6 +96,8 @@ class Rotta::Calendar::Moves
   end
 
   def profile_of(contact)
+    return RottaHub::NewMove.calendar_profile(contact) if RottaHub::NewMove.current(contact)
+
     PROFILE_KEYS.map { |key| contact.custom_attributes.to_h[key] }.find { |value| value.is_a?(Hash) } || {}
   end
 

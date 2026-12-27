@@ -18,9 +18,11 @@ import {
   hubSteps,
   hubTimeLabel,
   hubTone,
+  wasUsed,
 } from 'dashboard/helper/rottaHubTrail';
 import { useRottaHubTrail } from 'dashboard/composables/useRottaHubTrail';
 import { CLOSED_PICKUP_LABEL } from 'dashboard/helper/rottaPickup';
+import { openMoveDialog } from 'dashboard/helper/moveDialog';
 import { openHubDoc } from 'dashboard/helper/hubDocWindow';
 
 // Contact side panel: the same route drawn vertically, with each document's
@@ -74,6 +76,12 @@ const openDoc = docKey =>
     freightId: freight.value?.id,
     docKey,
     closed: closed.value,
+  });
+const askMove = () =>
+  openMoveDialog({
+    contact: props.contact,
+    conversationId: props.conversationId,
+    freightId: freight.value.id,
   });
 const openFreight = () => {
   const pending = steps.value.find(step => step.doc.state !== 'signed');
@@ -211,6 +219,17 @@ const openFreight = () => {
           </button>
         </li>
       </ol>
+
+      <div v-if="wasUsed(freight)" class="px-4 pb-3">
+        <button
+          type="button"
+          class="flex h-9 w-full items-center justify-center gap-2 rounded-full bg-n-alpha-2 text-xs font-semibold text-n-slate-12 transition-colors hover:bg-n-alpha-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-n-brand"
+          @click="askMove"
+        >
+          <span class="i-lucide-truck size-4" aria-hidden="true" />
+          {{ t('ROTTA_HUB.PANEL.NEW_MOVE') }}
+        </button>
+      </div>
 
       <footer
         v-if="syncedAt"

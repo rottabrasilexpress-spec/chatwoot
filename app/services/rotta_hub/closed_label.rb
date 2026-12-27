@@ -22,9 +22,9 @@ module RottaHub
     # The agent opened the contract from the chat. The hub has no dates yet:
     # the pickup already scheduled counts, then an exact day of the profile.
     # Without one the label waits for the contract to be sent, with its date.
-    def self.for_draft(conversation, key:)
+    def self.for_draft(conversation, key:, freight_id: nil)
       profile = conversation.contact.custom_attributes.to_h['rotta_move_profile'].to_h
-      new(conversation.contact, nil, conversation: conversation, draft: { key: key, day: exact_day(profile['move_date']) })
+      new(conversation.contact, nil, conversation: conversation, draft: { key: key, freight_id: freight_id, day: exact_day(profile['move_date']) })
     end
 
     # "09/01" or "dia 09/01/2027"; a month, a range or "a combinar" is no day.
@@ -65,6 +65,7 @@ module RottaHub
         reason || 'applied'
       end
 
+      NewMove.calendar_moved!(conversation) if pickup && new_move? && NewMove.current(@contact)['calendar'].nil?
       pickup&.broadcast_schedule_change
       announce(conversation) if outcome == 'applied' && !@draft
       warn_missing_date(conversation) if outcome == MISSING_DATE && !@draft
@@ -120,7 +121,8 @@ module RottaHub
     # opened, do not.
     def save_pickup(conversation)
       current = conversation.rotta_pickup || RottaPickup.from_name(conversation)
-      if current && (current.ends_on || current.starts_on) >= RottaPickup.today && !guessed?(conversation, current)
+      moving = new_move? && NewMove.waiting?(@contact)
+      if current && !moving && (current.ends_on || current.starts_on) >= RottaPickup.today && !guessed?(conversation, current)
         return current if current.persisted?
 
         return RottaPickup.save_for!(conversation, starts_on: current.starts_on.iso8601, ends_on: current.ends_on&.iso8601,
@@ -133,6 +135,12 @@ module RottaHub
       @guessed_day = move_day.iso8601 if @draft
       RottaPickup.save_for!(conversation, starts_on: move_day.iso8601, ends_on: nil, delivery_on: delivery_on&.iso8601,
                                          origin: { source: 'contract' })
+    end
+
+    # The contract being made is the client's new move, not the one before.
+    def new_move?
+      move = NewMove.current(@contact)
+      move.present? && (@draft ? @draft[:freight_id].to_s : @freight['id']) == move['freight_id']
     end
 
     def guessed?(conversation, pickup)

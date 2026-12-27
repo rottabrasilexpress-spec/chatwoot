@@ -93,8 +93,10 @@ module RottaHub
     end
 
     def images
+      since = NewMove.since(@contact)
       Attachment.joins(:message)
                 .where(messages: { conversation_id: @conversation.id, message_type: Message.message_types[:incoming] })
+                .where(since ? ['messages.created_at >= ?', since] : nil)
                 .where(file_type: :image)
                 .order(created_at: :desc).limit(MAX_SCAN).to_a
     end

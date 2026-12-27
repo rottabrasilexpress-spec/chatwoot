@@ -23,6 +23,7 @@ import {
   TEAM,
   whatsappParts,
 } from 'dashboard/helper/driverGroup';
+import { freightProfile, isPreviousMove } from 'dashboard/helper/rottaHubTrail';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
 import { profileUpdate } from 'dashboard/helper/rottaProfileDraft';
 import extensionZip from 'dashboard/assets/rotta-wa/rotta-controller-whatsapp.zip?url';
@@ -31,6 +32,8 @@ import extensionZip from 'dashboard/assets/rotta-wa/rotta-controller-whatsapp.zi
 // own WhatsApp Web by the "Rotta Controller WhatsApp" extension.
 const props = defineProps({
   contact: { type: Object, default: () => ({}) },
+  // The freight it is about: a previous move keeps its own route and value.
+  freightId: { type: String, default: '' },
   driverPhone: { type: String, default: '' },
   driverName: { type: String, default: '' },
   startOpen: { type: Boolean, default: true },
@@ -43,6 +46,8 @@ const open = ref(props.startOpen);
 const guideRef = ref(null);
 const profile = computed(
   () =>
+    (isPreviousMove(props.contact, props.freightId) &&
+      freightProfile(props.contact, props.freightId)) ||
     props.contact?.custom_attributes?.rotta_move_profile ||
     props.contact?.custom_attributes?.rottaMoveProfile ||
     {}
@@ -72,6 +77,7 @@ watch(
 const saveDriverValue = async amount => {
   const contactId = props.contact?.id;
   if (!contactId || !amount) return;
+  if (isPreviousMove(props.contact, props.freightId)) return;
   const formatted = formatMoney(amount);
   if (formatMoney(profile.value.driver_value) === formatted) return;
   valueSaved.value = 'saving';

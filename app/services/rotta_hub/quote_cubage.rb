@@ -14,10 +14,19 @@ module RottaHub
       phone = @contact.phone_number.to_s.gsub(/\D/, '')
       return { 'found' => false, 'reason' => 'no_phone' } if phone.length < 10
 
-      Rails.cache.fetch("rotta:quote_cubage:#{phone}", expires_in: CACHE_TTL, skip_nil: true) { fetch(phone) }
+      quote = Rails.cache.fetch("rotta:quote_cubage:#{phone}", expires_in: CACHE_TTL, skip_nil: true) { fetch(phone) }
+      previous_move?(quote) ? { 'found' => false, 'reason' => 'previous_move' } : quote
     end
 
     private
+
+    # A quote made before the client's new move is about the other one.
+    def previous_move?(quote)
+      since = quote && NewMove.since(@contact)
+      since.present? && quote['updated_at'].present? && Time.zone.parse(quote['updated_at'].to_s) < since
+    rescue ArgumentError
+      false
+    end
 
     def fetch(phone)
       response = HTTParty.post(URL, headers: RottaFollowUp::AdminClient.headers, body: { phone: phone }.to_json, timeout: 12)

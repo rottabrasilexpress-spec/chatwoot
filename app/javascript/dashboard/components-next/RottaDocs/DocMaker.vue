@@ -8,6 +8,7 @@ import { LARGE_WINDOW } from 'dashboard/composables/useFloatingWindow';
 import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import { clientFirstName } from 'dashboard/helper/hubClientNotice';
 import { closeDocMaker, docMaker } from 'dashboard/helper/docMaker';
+import { openMoveDialog } from 'dashboard/helper/moveDialog';
 import { openDriverSheet, openHubDoc } from 'dashboard/helper/hubDocWindow';
 import {
   hubDocUrl,
@@ -31,6 +32,7 @@ const contact = computed(() => {
   return saved?.id ? saved : docMaker.contact || {};
 });
 const maker = useDocMaker({
+  contact,
   onContact: data => store.dispatch('contacts/updateContact', data),
   onLabels: labels => {
     if (labels.status !== 'sem_data')
@@ -53,6 +55,7 @@ const {
   pendingNotices,
   progress,
   reading,
+  signedMove,
   slow,
   step,
   working,
@@ -101,7 +104,7 @@ const WORKING = {
   send: 'Enviando…',
 };
 const checkText = computed(() => {
-  if (loading.value || loadError.value) return '';
+  if (loading.value || loadError.value || signedMove.value) return '';
   if (reading.value === 'reading') return 'Lendo o documento do cliente';
   if (checking.value) return 'Esperando a conferência da conversa';
   if (holding.value.length)
@@ -115,11 +118,32 @@ const canDraw = computed(
   () =>
     !loading.value &&
     !loadError.value &&
+    !signedMove.value &&
     !working.value &&
     !checking.value &&
     reading.value !== 'reading' &&
     !holding.value.length
 );
+// A concluded move takes no other contract: the client is moving again.
+const isConcluded = computed(
+  () =>
+    readHubTrail(contact.value)?.freights.find(
+      item => item.id === signedMove.value
+    )?.status === 'finished'
+);
+const askMove = () =>
+  openMoveDialog({
+    contact: contact.value,
+    contactId: docMaker.contactId,
+    conversationId: docMaker.conversationId,
+    freightId: signedMove.value,
+    choice: 'new',
+    messageId: docMaker.messageId,
+  });
+const keepMove = () => {
+  docMaker.sameMove = true;
+  maker.start();
+};
 const goToProblem = async () => {
   const field = bodyRef.value?.querySelector('.doc-field.is-stop');
   field?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -241,6 +265,24 @@ const finished = computed(
           <p>{{ loadError }}</p>
           <button type="button" class="fin-btn is-main" @click="maker.start()">
             Tentar de novo
+          </button>
+        </div>
+        <div v-else-if="signedMove" class="doc-maker__state">
+          <span class="i-lucide-truck size-6" aria-hidden="true" />
+          <p>
+            <strong>O contrato deste cliente já foi assinado.</strong>
+            Ele vai fazer outro transporte?
+          </p>
+          <button type="button" class="fin-btn is-main" @click="askMove">
+            Sim, é um novo transporte
+          </button>
+          <button
+            v-if="!isConcluded"
+            type="button"
+            class="fin-btn"
+            @click="keepMove"
+          >
+            Não, é outro contrato do mesmo
           </button>
         </div>
         <template v-else>

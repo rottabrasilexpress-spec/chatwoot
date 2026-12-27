@@ -28,6 +28,7 @@ import {
   takeProfileDraft,
 } from 'dashboard/composables/useProfileDrafts';
 import { splitPickupName } from 'dashboard/helper/rottaPickup';
+import { profileFreights } from 'dashboard/helper/rottaHubTrail';
 import {
   currentPaymentFreight,
   paymentView,
@@ -86,7 +87,7 @@ const isClosed = computed(() =>
 const signedTotal = computed(() => {
   const view = paymentView(
     props.contact,
-    currentPaymentFreight(props.contact?.custom_attributes?.rotta_hub?.freights)
+    currentPaymentFreight(profileFreights(props.contact))
   );
   if (!view || (!view.next && !isClosed.value)) return null;
   return view.stages.reduce((sum, stage) => sum + stage.amount, 0) || null;

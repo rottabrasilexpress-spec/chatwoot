@@ -8,8 +8,8 @@ module RottaHub
 
     TYPES = %w[contract service_order inventory].freeze
     # Answered in the request; the others run beside it (see the controller).
-    QUICK = %w[review progress files].freeze
-    JOBS = %w[draft contract read save driver preview verify send].freeze
+    QUICK = %w[review progress files move_info].freeze
+    JOBS = %w[draft contract read save driver preview verify send new_move undo_move clear].freeze
     TIMEOUTS = { 'read' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60 }.freeze
     GRANT_TTL = 12.hours.to_i
     RECENT_MESSAGES = 60
@@ -46,7 +46,7 @@ module RottaHub
 
     def op_contract(params)
       values = contract_draft(nil).values
-      ask('contract', { draft_id: draft!(params), freight_id: freight(params), chat: values }.compact)
+      ask('contract', { draft_id: draft!(params), freight_id: freight(params) || NewMove.waiting_freight_id(@contact), chat: values }.compact)
     end
 
     def op_read(params)
@@ -60,7 +60,7 @@ module RottaHub
       saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: params[:values].to_h, agent: agent }.compact)
       grant!('freight', saved['freight_id'])
       sync!
-      saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client : nil, 'contact' => contact_data)
+      saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client(saved['freight_id']) : nil, 'contact' => contact_data)
     end
 
     def op_driver(params)
@@ -92,6 +92,43 @@ module RottaHub
 
       sync!
       state.merge('contact' => contact_data)
+    end
+
+    # "Novo transporte" and "Apagar e refazer" (RottaHub::NewMove).
+    def op_move_info(params)
+      new_move.info(trail_freight!(params))
+    end
+
+    def op_new_move(params)
+      id, began = new_move.start!(trail_freight!(params), since: params[:since], new_id: params[:new_id].to_s)
+      grant!('freight', id)
+      sync!
+      began && new_move.note("Novo transporte começado por #{agent}. O anterior continua guardado.")
+      Rotta::NewMoveProfileJob.perform_later(@conversation.id) if @conversation
+      { freight_id: id, contact: contact_data }
+    end
+
+    def op_undo_move(params)
+      new_move.undo!(trail_freight!(params))
+      sync!
+      new_move.note("Novo transporte desfeito por #{agent}.")
+      { contact: contact_data }
+    end
+
+    def op_clear(params)
+      result = new_move.clear!(trail_freight!(params), types: Array(params[:types]).map(&:to_s) & TYPES, accept_signed: params[:accept_signed] == true)
+      sync!
+      new_move.note("Documentos arquivados por #{agent} para fazer de novo.") if result['archived'].to_i.positive?
+      result.merge('contact' => contact_data)
+    end
+
+    def new_move
+      @new_move ||= NewMove.new(@contact, conversation: @conversation, user: @user, client: @client)
+    end
+
+    def trail_freight!(params)
+      id = freight!(params)
+      Payments.freights(@contact).find { |item| item['id'] == id } || raise(Error, 'Atualize a conversa e tente de novo.')
     end
 
     # The documents the client sent in this conversation, newest first.
@@ -159,8 +196,8 @@ module RottaHub
       ContractDraft.new(conversation: conversation!, message: message, user: @user, uploaded: uploaded)
     end
 
-    def close_client
-      labels = ClosedLabel.for_draft(@conversation.reload, key: "#{@conversation.id}:#{SecureRandom.uuid}")
+    def close_client(freight_id)
+      labels = ClosedLabel.for_draft(@conversation.reload, key: "#{@conversation.id}:#{SecureRandom.uuid}", freight_id: freight_id)
       status = labels.apply!
       { status: status, contact_name: ClosedLabel.plain_name(@conversation.contact), reason: 'draft' }.merge(labels.changes)
     rescue StandardError => e

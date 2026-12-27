@@ -20,6 +20,7 @@ import FreightPass from './FreightPass.vue';
 import HubDocCard from './HubDocCard.vue';
 import HubRoute from './HubRoute.vue';
 import InventorySheet from './InventorySheet.vue';
+import MoveBar from 'dashboard/components-next/RottaMoves/MoveBar.vue';
 import { docName } from './hubText';
 import { openDocMaker } from 'dashboard/helper/docMaker';
 import { closeHubDoc, hubDocWindow } from 'dashboard/helper/hubDocWindow';
@@ -246,6 +247,15 @@ const selectDoc = key => {
   else if (linked.value === null && !linkedLoading.value) loadLinked();
 };
 
+// Another move of the same client, in the same document.
+const selectFreight = id => {
+  if (id === hubDocWindow.freightId) return;
+  hubDocWindow.freightId = id;
+  linked.value = null;
+  linkedLoading.value = false;
+  loadLinked();
+};
+
 const loadContact = async () => {
   if (trail.value) return;
   try {
@@ -354,6 +364,12 @@ const goToHub = () =>
     </template>
 
     <div class="hub-win">
+      <MoveBar
+        :contact="contact"
+        :freight-id="freight.id || ''"
+        :conversation-id="hubDocWindow.conversationId"
+        @select="selectFreight"
+      />
       <FreightPass
         :contact="contact"
         :freight="freight"
@@ -417,6 +433,7 @@ const goToHub = () =>
       <DriverGroupCard
         v-if="showsDriver && linkedDriver && !unlinkAsk"
         :contact="contact"
+        :freight-id="freight.id || ''"
         :driver-phone="driverPhone"
         :driver-name="linkedDriver.name || ''"
         :start-open="false"

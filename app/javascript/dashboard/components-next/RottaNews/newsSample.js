@@ -233,6 +233,43 @@ export const groupContact = {
 };
 
 // The contract being made in the chat.
+// A client whose first move is done and who is moving again.
+const doneDoc = { state: 'signed', signers: [] };
+const firstMove = {
+  id: 'exemplo-1',
+  code: 'exemplo1',
+  status: 'active',
+  collection_date: '2026-06-10',
+  docs: { contract: doneDoc, service_order: doneDoc, inventory: doneDoc },
+};
+const missingDoc = { state: 'missing', signers: [] };
+const secondMove = {
+  id: 'exemplo-2',
+  code: 'exemplo2',
+  number: 2,
+  status: 'active',
+  docs: {
+    contract: missingDoc,
+    service_order: missingDoc,
+    inventory: missingDoc,
+  },
+};
+const mover = freights => ({
+  name: 'Marina Exemplo',
+  custom_attributes: { rotta_hub: { linked: true, freights } },
+});
+export const moves = {
+  one: mover([firstMove]),
+  two: mover([secondMove, firstMove]),
+  info: { number: 1, since: today },
+  docs: [
+    { key: 'contract', name: 'Contrato' },
+    { key: 'service_order', name: 'Ordem de serviço' },
+    { key: 'inventory', name: 'Inventário' },
+  ].map(item => ({ ...item, text: 'Tudo assinado', doc: doneDoc })),
+  picked: new Set(['contract', 'service_order', 'inventory']),
+};
+
 export const document = {
   form: {
     name: 'MARINA EXEMPLO DA SILVA',

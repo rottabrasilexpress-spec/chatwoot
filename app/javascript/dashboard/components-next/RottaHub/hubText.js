@@ -71,12 +71,18 @@ export const signerText = (t, signer) => {
   return t('ROTTA_HUB.SIGNER.WAITING');
 };
 
-export const freightCollection = (t, freight) =>
+const freightDate = (t, freight) =>
   freight?.collection_date
     ? t('ROTTA_HUB.FREIGHTS.COLLECTION', {
         day: hubDayLabel(freight.collection_date),
       })
     : t('ROTTA_HUB.FREIGHTS.NO_DATE');
+
+// "2º transporte, coleta 10/03" from the second move on.
+export const freightCollection = (t, freight) =>
+  freight?.number > 1
+    ? `${t('ROTTA_HUB.FREIGHTS.NUMBER', { number: freight.number })}, ${freightDate(t, freight).toLowerCase()}`
+    : freightDate(t, freight);
 
 export const freightDetail = (t, freight) =>
   `${t('ROTTA_HUB.FREIGHTS.CODE', {

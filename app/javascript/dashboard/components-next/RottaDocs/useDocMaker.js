@@ -1,6 +1,11 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { docMaker } from 'dashboard/helper/docMaker';
+import {
+  hubDoc,
+  newMoveOf,
+  readHubTrail,
+} from 'dashboard/helper/rottaHubTrail';
 import { hubReason, waitHubJob } from 'dashboard/helper/hubJob';
 import { prepareClientDocument } from '../RottaHub/inventoryDocs';
 import {
@@ -35,7 +40,7 @@ const CHECKED = {
 
 // Everything the window does: read, save, draw, send and follow. Each opening
 // gets its own run; an answer of a previous one is dropped.
-export function useDocMaker({ onContact, onLabels } = {}) {
+export function useDocMaker({ onContact, onLabels, contact } = {}) {
   const step = ref('check');
   const loading = ref(true);
   const loadError = ref('');
@@ -65,6 +70,8 @@ export function useDocMaker({ onContact, onLabels } = {}) {
   const options = reactive({ days: 3, emails: '', order: 'customer_first' });
   const progress = ref(null);
   const slow = ref(false);
+  // The freight whose contract is already signed, when another one is asked for.
+  const signedMove = ref('');
   let draftId = '';
   let skipCheck = null;
   let clock = null;
@@ -212,6 +219,25 @@ export function useDocMaker({ onContact, onLabels } = {}) {
     if (draftFiles.value.length) readDocument(mine);
   };
 
+  // "Fazer contrato" for a client whose contract is signed: another move or the
+  // same one? Without asking, the new contract would write over the old freight.
+  const freightInHand = () => {
+    const move = newMoveOf(contact?.value);
+    if (docMaker.freightId) return docMaker.freightId;
+    if (move?.waiting) return move.freight.id;
+    const all = readHubTrail(contact?.value)?.freights || [];
+    const inHand =
+      all.find(item => item.status === 'active') ||
+      all.find(item => hubDoc(item, 'contract').state === 'signed');
+    return inHand?.id || '';
+  };
+  const isSigned = id => {
+    const freight = readHubTrail(contact?.value)?.freights.find(
+      item => item.id === id
+    );
+    return hubDoc(freight, 'contract').state === 'signed';
+  };
+
   const start = async () => {
     run += 1;
     const mine = run;
@@ -223,6 +249,7 @@ export function useDocMaker({ onContact, onLabels } = {}) {
     loadError.value = '';
     error.value = '';
     working.value = '';
+    signedMove.value = '';
     [stored, record, checks].forEach(item => {
       item.value = {};
     });
@@ -244,10 +271,19 @@ export function useDocMaker({ onContact, onLabels } = {}) {
     accepted.clear();
     Object.keys(form).forEach(key => delete form[key]);
     Object.assign(options, { days: 3, emails: '', order: 'customer_first' });
+    const inHand = docMaker.type === 'contract' ? freightInHand() : '';
+    if (inHand && !docMaker.sameMove && isSigned(inHand)) {
+      signedMove.value = inHand;
+      loading.value = false;
+      return;
+    }
     try {
+      const move = newMoveOf(contact?.value);
+      const isNewMove = move?.waiting && move.freight.id === inHand;
+      if (isNewMove) docMaker.freightId = inHand;
       const fromChat =
         docMaker.type === 'contract' &&
-        (docMaker.messageId || !docMaker.freightId);
+        (docMaker.messageId || !docMaker.freightId || isNewMove);
       await (fromChat ? startContract(mine) : loadReview(mine));
     } catch (failed) {
       if (alive(mine)) loadError.value = hubReason(failed);
@@ -513,6 +549,7 @@ export function useDocMaker({ onContact, onLabels } = {}) {
     seconds,
     send,
     several,
+    signedMove,
     skip: () => skipCheck?.(null),
     slow,
     start,

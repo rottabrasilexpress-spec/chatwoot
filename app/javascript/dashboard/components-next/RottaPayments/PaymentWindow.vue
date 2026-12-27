@@ -37,6 +37,7 @@ import {
   shortDay,
   STAGE_META,
 } from 'dashboard/helper/rottaPayments';
+import { freightProfile } from 'dashboard/helper/rottaHubTrail';
 
 // The client's Financeiro as a second app window over the conversation,
 // which stays usable underneath.
@@ -169,7 +170,7 @@ watch(
 // The profile has another value, typed by the team: one click brings it here.
 const profileTotal = computed(() => {
   const typed = parseMoney(
-    contact.value?.custom_attributes?.rotta_move_profile?.budget_value
+    freightProfile(contact.value, freight.value?.id).budget_value
   );
   const isOther =
     view.value?.next && typed > 0 && Math.abs(typed - view.value.total) >= 0.01;
@@ -445,7 +446,7 @@ const freightLabel = item =>
                   :error="financeError"
                   :busy="busy"
                   :driver-value="
-                    contact.custom_attributes?.rotta_move_profile?.driver_value
+                    freightProfile(contact, freight?.id).driver_value
                   "
                   @save="save"
                   @retry="load"

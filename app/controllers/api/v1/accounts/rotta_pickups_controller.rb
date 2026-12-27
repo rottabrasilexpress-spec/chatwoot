@@ -140,7 +140,7 @@ class Api::V1::Accounts::RottaPickupsController < Api::V1::Accounts::BaseControl
   def card(pickup, today)
     conversation = pickup.conversation
     contact = conversation.contact
-    profile = contact.custom_attributes&.[]('rotta_move_profile') || contact.custom_attributes&.[]('rottaMoveProfile')
+    profile = RottaHub::NewMove.calendar_profile(contact).presence || contact.custom_attributes&.[]('rottaMoveProfile')
     route = profile.is_a?(Hash) ? profile.slice('origin', 'destination').transform_values { |value| value.is_a?(String) ? value.strip.presence : nil } : {}
     date_fields(pickup).merge(id: conversation.display_id, name: contact.name, phone: contact.phone_number, route: route,
                              date_label: pickup.date_label, days_until: (pickup.starts_on - today).to_i,

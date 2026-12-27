@@ -122,14 +122,16 @@
       "NO_DATE": "No collection date",
       "CODE": "Move {code}",
       "ACTIVE": "in progress",
-      "FINISHED": "finished"
+      "FINISHED": "finished",
+      "NUMBER": "Move {number}"
     },
     "PANEL": {
       "SUBTITLE": "Contract, work order and inventory through ClickSign.",
       "OPEN_FREIGHT": "Open move",
       "SYNCED": "Updated at {time}",
       "NOT_LINKED": "This customer is not in the hub yet.",
-      "LOADING": "Looking for this customer in the hub…"
+      "LOADING": "Looking for this customer in the hub…",
+      "NEW_MOVE": "New move"
     },
     "REGISTER": {
       "BUTTON": "Make contract",

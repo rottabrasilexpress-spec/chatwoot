@@ -1587,6 +1587,7 @@ defineExpose({ open, restore, isBusy });
             <div class="inv-whatsapp-group mt-5">
               <DriverGroupCard
                 :contact="contact"
+                :freight-id="freight?.id || ''"
                 :driver-phone="groupDriverPhone"
                 :driver-name="groupDriverName"
                 :start-open="false"

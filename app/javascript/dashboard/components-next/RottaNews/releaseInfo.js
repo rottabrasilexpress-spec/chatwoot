@@ -233,6 +233,12 @@ export const RELEASE_INFO = {
     title: 'Dados do contrato chamam o Caio',
     text: 'Quem manda o endereço ou o documento que pedimos para o contrato entra em Caio Atenção.',
   },
+  '2026-12-27m-transporte': {
+    kind: 'new',
+    icon: 'i-lucide-truck',
+    title: 'Cliente que vai mudar de novo',
+    text: 'O botão Novo transporte abre documentos em branco e guarda os do transporte anterior.',
+  },
 };
 
 const DAY = 86400000;

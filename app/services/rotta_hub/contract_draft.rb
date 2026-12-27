@@ -114,7 +114,7 @@ module RottaHub
       kept = result.is_a?(Hash) ? Array(result[:kept_fields]) : []
       evidence = evidence.except(*%w[origin destination].select { |side| kept.include?("#{side}_address") })
       @audit = result.is_a?(Hash) ? result[:audit].to_h : {}
-      pickup = @conversation.rotta_pickup
+      pickup = NewMove.pickup(@conversation)
       fields = [
         address_check('origin', move, evidence),
         address_check('destination', move, evidence),
@@ -240,7 +240,7 @@ module RottaHub
 
     # The last quote the team sent says "MONTAGEM/DESMONTAGEM: ✅ Incluso".
     def quoted_assembly?
-      quote = @conversation.messages.outgoing.where('content ILIKE ?', '%MONTAGEM/DESMONTAGEM%').order(created_at: :desc).first
+      quote = NewMove.scope(@conversation.messages, @conversation.contact).outgoing.where('content ILIKE ?', '%MONTAGEM/DESMONTAGEM%').order(created_at: :desc).first
       quote.present? && quote.content.to_s.match?(%r{MONTAGEM/DESMONTAGEM:\**\s*✅})
     rescue StandardError
       false
@@ -279,7 +279,7 @@ module RottaHub
 
     def payload(documents)
       move = profile
-      pickup = @conversation.rotta_pickup
+      pickup = NewMove.pickup(@conversation)
       {
         kind: 'contract',
         phone: @conversation.contact.phone_number.to_s.gsub(/\D/, ''),

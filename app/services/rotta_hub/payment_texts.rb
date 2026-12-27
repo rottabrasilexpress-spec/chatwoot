@@ -225,7 +225,7 @@ module RottaHub
     end
 
     def facts(item)
-      move = @contact.custom_attributes.to_h['rotta_move_profile'].to_h
+      move = NewMove.profile_for(@contact, freight['id'])
       { cliente: first_name, hoje: Time.current.in_time_zone('America/Sao_Paulo').strftime('%d/%m/%Y'),
         coleta_em: br_date(dates_ahead['collection_date']), entrega_em: br_date(dates_ahead['delivery_date']),
         coleta_ja_feita: done['pickup'] && 'sim', entrega_ja_feita: done['delivery'] && 'sim',

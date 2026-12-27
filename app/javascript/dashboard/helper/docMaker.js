@@ -16,6 +16,8 @@ export const docMaker = reactive({
   freightId: '',
   // The client's document a contract starts from ("Fazer contrato").
   messageId: null,
+  // The person said it is still the move whose contract is signed.
+  sameMove: false,
   // Changes on every opening, even of the same document.
   request: 0,
 });
@@ -51,6 +53,7 @@ export const openDocMaker = ({
     conversationId,
     freightId: freightId || '',
     messageId,
+    sameMove: false,
     request: docMaker.request + 1,
   });
   return true;
