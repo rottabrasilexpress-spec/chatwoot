@@ -1,7 +1,27 @@
 # What proves that somebody knows the move: pure comparisons, no database.
 # When in doubt nothing matches, and the person is only asked again.
 module Rotta::LinkedQuotes::Proof
-  ADDRESS = /\d|\A(?:rua|r|av|avenida|alameda|travessa|tv|rodovia|rod|estrada|praca|condominio|cond|edificio|ed|bloco|apto|apartamento|lote|quadra|cep)\b/
+  # Never a city, and what only is one next to its state ("Vila Velha/ES").
+  ADDRESS = /
+    \d|\b(?:s\ n|sem\ numero)\b|
+    \A(?:rua|r|av|avenida|alameda|al|travessa|tv|trav|rodovia|rod|estrada|estr|praca|pca|largo|lgo|beco|viela|ladeira|servidao|quadra|lote|cep|
+    condominio|cond|edificio|ed|predio|residencial|res|conjunto|loteamento|bloco|apto|ap|apartamento|andar|sala|loja|galpao|fundos|frente|bairro|
+    setor|zona|proximo|perto|ao\ lado|em\ frente|esquina)\b
+  /x
+  PERHAPS = /\A(?:vila|jardim|jd|parque|pq|casa|centro|fazenda|sitio|chacara|nucleo|cidade)\b/
+  NEARBY = /\ (?:perto|proximo|ao\ lado|em\ frente|atras|esquina|fundos|no\ bairro|na\ rua)\b.*/
+  # Taken for a city without the state beside it.
+  BIG_CITIES = [
+    'sao paulo', 'rio de janeiro', 'brasilia', 'salvador', 'fortaleza', 'belo horizonte', 'manaus', 'curitiba', 'recife', 'goiania', 'belem',
+    'porto alegre', 'sao luis', 'maceio', 'campo grande', 'teresina', 'joao pessoa', 'natal', 'aracaju', 'cuiaba', 'porto velho', 'macapa',
+    'florianopolis', 'boa vista', 'rio branco', 'vitoria', 'palmas', 'guarulhos', 'campinas', 'sao goncalo', 'duque de caxias', 'nova iguacu',
+    'sao bernardo do campo', 'santo andre', 'osasco', 'sao jose dos campos', 'ribeirao preto', 'uberlandia', 'sorocaba', 'contagem', 'niteroi',
+    'feira de santana', 'joinville', 'juiz de fora', 'londrina', 'aparecida de goiania', 'ananindeua', 'caxias do sul', 'vila velha', 'serra',
+    'maringa', 'santos', 'diadema', 'jundiai', 'piracicaba', 'bauru', 'maua', 'sao caetano do sul', 'mogi das cruzes', 'carapicuiba', 'barueri',
+    'cotia', 'taubate', 'praia grande', 'sao vicente', 'guaruja', 'franca', 'limeira', 'blumenau', 'balneario camboriu', 'itajai', 'chapeco',
+    'criciuma', 'sao jose', 'cascavel', 'ponta grossa', 'foz do iguacu', 'pelotas', 'canoas', 'santa maria', 'gravatai', 'anapolis', 'betim',
+    'montes claros', 'uberaba', 'petropolis', 'volta redonda', 'cariacica', 'olinda', 'jaboatao dos guararapes', 'caruaru', 'camacari'
+  ].freeze
   STATES = {
     'ac' => 'acre', 'al' => 'alagoas', 'ap' => 'amapa', 'am' => 'amazonas', 'ba' => 'bahia', 'ce' => 'ceara', 'df' => 'distrito federal',
     'es' => 'espirito santo', 'go' => 'goias', 'ma' => 'maranhao', 'mt' => 'mato grosso', 'ms' => 'mato grosso do sul', 'mg' => 'minas gerais',
@@ -104,20 +124,47 @@ module Rotta::LinkedQuotes::Proof
 
   # "Santo André - SP", "Campinas, São Paulo", "Centro, Osasco/SP". A list of
   # cities is a guess, not an answer: nil.
-  def place(text, own: false) # rubocop:disable Metrics/CyclomaticComplexity
+  def place(text, own: false)
     parts = text.to_s.first(MAX_TEXT).gsub(/\([^)]*\)/, ' ').split(%r{\s*[,/;|]\s*|\s+[-–]\s+|(?<=\p{L})-(?=[A-Za-z]{2}\z)}).map { |part| plain(part) }
     parts = parts.reject { |part| part.empty? || part == 'brasil' }
-    # A route kept with the whole address: the street never passes for the city.
-    parts = parts.reject { |part| part.match?(ADDRESS) } if own
+    return own_place(parts) if own
     return if parts.empty?
 
     state = nil
-    while parts.size > 1 && state_code(parts.last)
-      state = state_code(parts.pop)
-    end
-    return if parts.size > 1 && !own
+    state = state_code(parts.pop) while parts.size > 1 && state_code(parts.last)
+    found(parts.first, state) if parts.one?
+  end
 
-    city, glued = split_state(parts.last)
+  # A route the company kept, maybe with the whole address: the street and the
+  # neighborhood never pass for the city. In doubt there is no city, and a
+  # person looks.
+  def own_place(parts)
+    parts = parts.map { |part| part.sub(NEARBY, '') }.reject { |part| part.match?(ADDRESS) && !state_code(part) }
+    index = parts.each_index.to_a.reverse.find { |at| at.positive? && state_code(parts[at]) && !state_code(parts[at - 1]) }
+    index ||= parts.each_index.to_a.reverse.find { |at| at.positive? && state_code(parts[at]) }
+    return beside_state(parts[index - 1], parts[index]) if index
+
+    glued = parts.reverse.find { |part| split_state(part).last }
+    return found(glued) if glued
+
+    parts = parts.uniq
+    known = parts.select { |part| BIG_CITIES.include?(full_city(part)) }
+    return found(known.first) if known.one?
+
+    parts = parts.reject { |part| part.match?(PERHAPS) } if parts.many?
+    found(parts.first) if parts.one?
+  end
+
+  # "São Paulo" is a state and a city: "Osasco, São Paulo", "Vila Mariana, São
+  # Paulo". Which of the two is only known for some.
+  def beside_state(part, state)
+    return found(part, state_code(state)) if BIG_CITIES.exclude?(state) || BIG_CITIES.include?(full_city(part))
+
+    found(state) if part.match?(PERHAPS)
+  end
+
+  def found(part, state = nil)
+    city, glued = split_state(part)
     city = full_city(city)
     Place.new(city, state || glued) if city.length >= 3
   end

@@ -76,8 +76,9 @@ class Rotta::LinkedQuotes::Store
     end
 
     # A request of the assistant, kept for the limits. The same one again is not
-    # counted twice. Returns the tries of the last day.
-    def try!(contact, key:, phone:, wrong: false, missing: false)
+    # counted twice. Returns the tries of the last day. `about`: whose move the
+    # wrong detail was, for the limit that has no end.
+    def try!(contact, key:, phone:, wrong: false, missing: false, about: nil)
       list = nil
       change(contact) do |value|
         list = value['tries'].select { |item| Time.zone.parse(item['at']) > TRIES_FOR.ago }
@@ -85,10 +86,15 @@ class Rotta::LinkedQuotes::Store
         item = { 'key' => key, 'phone' => phone, 'at' => now, 'wrong' => wrong || old&.dig('wrong') || false, 'missing' => missing }
         next false if old && old.slice('wrong', 'missing') == item.slice('wrong', 'missing')
 
+        value['wrong'][about.to_s] = value['wrong'][about.to_s].to_i + 1 if about && wrong && !old&.dig('wrong')
         list = (list - [old] + [item]).last(MAX_TRIES)
         value['tries'] = list
       end
       list
+    end
+
+    def wrong_total(contact, about)
+      value_for(contact)['wrong'].to_h[about.to_s].to_i
     end
 
     # True for the first request that calls Caio about this, whoever arrives
@@ -150,7 +156,7 @@ class Rotta::LinkedQuotes::Store
     def opened(contact)
       value = value_for(contact).deep_dup
       %w[links undone tries].each { |list| value[list] = Array(value[list]) }
-      value['warned'] = value['warned'].to_h
+      %w[warned wrong].each { |field| value[field] = value[field].to_h }
       value
     end
 

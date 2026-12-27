@@ -52,6 +52,27 @@ RSpec.describe 'Rotta linked quotes API', type: :request do
     expect(jose.reload.custom_attributes.dig('rotta_linked_quotes', 'links')).to be_nil
   end
 
+  describe 'what the assistant reads before every answer' do
+    let(:gaps) { "/api/v1/accounts/#{account.id}/rotta_hub/closing_gaps" }
+
+    before { Rotta::LinkedQuotes::Store.link!(came: jose, quoted: ana, state: 'confirmed', force: true, relation: 'esposa') }
+
+    def read
+      get gaps, params: { phone: '5511900007001@s.whatsapp.net' }, headers: { api_access_token: agent.access_token.token }
+      response.parsed_body
+    end
+
+    it 'tells about the linked move' do
+      expect(read['text']).to include('MESMA MUDANÇA (conferido)', 'Ana (esposa)')
+    end
+
+    it 'answers as before when it fails' do
+      allow(Rotta::LinkedQuotes::Moves).to receive(:new).and_raise(StandardError)
+      expect(read).to include('linked' => '', 'gaps' => [])
+      expect(response).to have_http_status(:success)
+    end
+  end
+
   it 'does not link a client to itself' do
     post "#{endpoint}/link", params: { contact_id: ana.id, other_contact_id: ana.id }, headers: agent.create_new_auth_token, as: :json
     expect(response).to have_http_status(:unprocessable_entity)

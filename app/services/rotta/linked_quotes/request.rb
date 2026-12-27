@@ -11,6 +11,8 @@ class Rotta::LinkedQuotes::Request
   Proof = LL::Proof
   # Guesses of the route or the day, in 24 hours, before a person takes over.
   MAX_WRONG = 3
+  # Wrong details about one person's move, ever.
+  MAX_WRONG_EVER = 6
   # Different numbers before it looks like somebody asking who is a client.
   MAX_PHONES = 3
 
@@ -32,9 +34,9 @@ class Rotta::LinkedQuotes::Request
     'ask_team' => 'Não conte nada e não confirme nada. Diga que vai conferir com a equipe e que já retornam, e siga ajudando no que não depende disso.'
   }.freeze
 
-  # What is missing, in one word, for who reads the answer by program. It says
-  # nothing about the client.
-  ASK = { 'needs_name' => 'name', 'needs_detail' => 'route_or_date', 'several' => 'route_or_date' }.freeze
+  # What to ask, in one word, for who reads the answer by program. It depends only
+  # on what the person already said, never on what is right (see #detail_to_ask).
+  ASK = { 'needs_name' => 'name', 'not_found' => 'number', 'not_found_again' => 'nothing' }.freeze
 
   Answer = Struct.new(:status, :guidance, :ask, :again, :person, :quote, keyword_init: true) do
     def as_json(*)
@@ -73,6 +75,10 @@ class Rotta::LinkedQuotes::Request
 
   def strange?(names)
     Refusal.strange?(texts.join(' '), names: names)
+  end
+
+  def wrong_ever(quoted)
+    Store.wrong_total(@contact.reload, quoted.id)
   end
 
   def linked_names
@@ -147,7 +153,7 @@ class Rotta::LinkedQuotes::Request
     return ask_team('desfeito', quoted) if Store.undone?(@contact, quoted.id)
     return ask_team('negou', quoted) if Refusal.after_link?(@contact, quoted, Store.link(@contact, quoted.id))
     return ask_team('sigilo_de_quem_cotou', quoted) if Refusal.kept_secret?(quoted, names: [LL.display_name(@contact)])
-    return ask_team('muitos_chutes', quoted) if tries.count { |item| item['wrong'] } >= MAX_WRONG
+    return ask_team('muitos_chutes', quoted) if tries.count { |item| item['wrong'] } >= MAX_WRONG || wrong_ever(quoted) >= MAX_WRONG_EVER
 
     decide(quoted, moves, key)
   end
@@ -232,7 +238,7 @@ class Rotta::LinkedQuotes::Request
 
   # Asked again once, without saying what is wrong; then a person looks.
   def wrong_day(quoted, matched, key)
-    tries = try(key, wrong: 'data')
+    tries = try(key, wrong: 'data', about: quoted.id)
     return ask_team('data_errada', quoted, matched.first, doubt: matched.one?) if tries.count { |item| item['wrong'] == 'data' } > 1
 
     answer('needs_detail')
@@ -240,7 +246,7 @@ class Rotta::LinkedQuotes::Request
 
   def wrong_guess(quoted, moves, key)
     against = detail? && moves.open.all? { |move| compare(move) == :other || Proof.same_day?(days, move.days, move.ranges) == false }
-    tries = try(key, wrong: true) if against
+    tries = try(key, wrong: true, about: quoted.id) if against
     return ask_team('muitos_chutes', quoted) if tries && tries.count { |item| item['wrong'] } > MAX_WRONG
 
     answer('needs_detail')
@@ -335,8 +341,13 @@ class Rotta::LinkedQuotes::Request
     @notice ||= LL::Notice.new(@conversation, relation: relation, name: said('name').first(60), source_id: said('source_message_id'))
   end
 
+  def detail_to_ask
+    origin && destination && days.empty? ? 'date' : 'route'
+  end
+
   def answer(status, guidance: status, person: nil, quote: nil)
-    Answer.new(status: status, guidance: GUIDANCE.fetch(guidance), ask: ASK[guidance], again: (true if guidance == 'not_found_again'),
+    Answer.new(status: status, guidance: GUIDANCE.fetch(guidance), ask: %w[needs_detail several].include?(guidance) ? detail_to_ask : ASK[guidance],
+               again: (true if guidance == 'not_found_again'),
                person: person && { 'first_name' => LL.first_name(person) }, quote: quote)
   end
 end

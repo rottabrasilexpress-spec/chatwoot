@@ -404,8 +404,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     response.headers['Cache-Control'] = 'no-store'
     gaps = RottaHub::ClosingGaps.new(conversation).call
     situation = RottaHub::ClientSituation.new(conversation).text
+    # Another person already asked for the quote of this move. '' when it fails.
+    linked = Rotta::LinkedQuotes::Context.new(conversation).text
     # The assistant reads `text` before every answer.
-    render json: gaps.merge('situation' => situation, 'text' => [situation, gaps['text']].compact_blank.join("\n\n"))
+    render json: gaps.merge('situation' => situation, 'linked' => linked, 'text' => [situation, linked, gaps['text']].compact_blank.join("\n\n"))
   end
 
   # O atendente viu o alerta da trava e enviou mesmo assim: fica uma linha na conversa.

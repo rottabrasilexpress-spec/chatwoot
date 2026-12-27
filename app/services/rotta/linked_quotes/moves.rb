@@ -11,6 +11,9 @@ class Rotta::LinkedQuotes::Moves
   QUOTE_IS_RECENT = 90.days
   VALID_FOR = 7.days
   ROUTE_LINE = /^[^\p{L}\n]*(ORIGEM|DESTINO|COLETA|CLIENTE)\s*:\s*\*?\s*(.+)$/
+  CALENDAR = /\A(?:\d{1,2}|20\d{2}|\d{1,2}o|#{Proof::MONTHS.join('|')}|#{Proof::MONTHS.map { |month| month.first(3) }.join('|')}|
+              segunda|terca|quarta|quinta|sexta|sabado|domingo|feira|dias?|de|do|da|a|e|ou|ate|entre|comeco|inicio|meio|final|fim|mes|semana|
+              quinzena|primeira|hoje|amanha|proxim[ao]|que|vem)\z/x
   NO_LABEL = %w[caio-atencao arquivado arquivados].freeze
 
   Move = Struct.new(:origin, :destination, :date_text, :days, :ranges, :price, :quoted_at, :freight, :finished, :closing, :profile, keyword_init: true) do
@@ -149,7 +152,7 @@ class Rotta::LinkedQuotes::Moves
     last = newest_quote
     lines = last ? lines_of(last) : {}
     text = profile['move_date'].presence || lines['COLETA']
-    move = build(origin: profile['origin'].presence || lines['ORIGEM'], destination: profile['destination'].presence || lines['DESTINO'],
+    move = build(origin: placed(profile['origin'], lines['ORIGEM']), destination: placed(profile['destination'], lines['DESTINO']),
                  text: text, pickup: pickup, freight: freight, profile: profile,
                  price: last ? last['value'].to_f : money(profile['budget_value']), at: last && time(last['at']),
                  finished: !again && stages.include?(LL::FINISHED_STAGE), closing: !again && stages.intersect?(LL::CLOSED_STAGES))
@@ -213,12 +216,17 @@ class Rotta::LinkedQuotes::Moves
     end
   end
 
-  # The same for the day: the field is free text and may hold an address.
+  # The same for the day: the field is free text and may hold an address. Only
+  # words of the calendar pass.
   def day_text(text)
     words = text.to_s.squish
-    return words if words.length <= 40 && !Proof.plain(words).match?(/\b(?:rua|av|avenida|alameda|travessa|rodovia|estrada|praca|cep|apto|bloco|numero|cpf)\b/)
+    return words if words.length <= 60 && Proof.plain(words).split.all? { |word| word.match?(CALENDAR) }
 
     words[%r{\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b}].to_s
+  end
+
+  def placed(*texts)
+    texts.find { |text| Proof.place(text, own: true) }
   end
 
   # Only the city leaves here, whatever somebody typed in the field.
@@ -227,8 +235,9 @@ class Rotta::LinkedQuotes::Moves
     place = Proof.place(clean, own: true)
     return unless place
 
-    parts = clean.split(%r{\s*[,/;|]\s*|\s+[-–]\s+}).compact_blank
-    name = parts.reverse.find { |part| Proof.place(part, own: true)&.city == place.city } || place.city.split.map(&:capitalize).join(' ')
+    # As it was typed, accents and all, only when it is the city and nothing else.
+    parts = clean.split(%r{\s*[,/;|]\s*|\s+[-–]\s+|-(?=[A-Za-z]{2}\z)}).compact_blank
+    name = parts.reverse.find { |part| Proof.plain(part) == place.city } || place.city.split.map(&:capitalize).join(' ')
     state = place.state&.upcase
     state && !name.match?(/\b#{state}\z/) ? "#{name}/#{state}" : name
   end

@@ -52,7 +52,7 @@ RSpec.describe Rotta::LinkedQuotes::Request do
   end
 
   it 'never confirms a right route with a wrong day' do
-    expect(ask(details: route.merge('date' => '25/01'))).to include('status' => 'needs_detail', 'ask' => 'route_or_date')
+    expect(ask(details: route.merge('date' => '25/01'))).to include('status' => 'needs_detail', 'ask' => 'route')
     expect(state(jose, ana)).to be_nil
 
     expect(ask(details: route.merge('date' => '26/01'))).to include('status' => 'ask_team')
@@ -65,6 +65,16 @@ RSpec.describe Rotta::LinkedQuotes::Request do
 
     travel 25.hours
     expect(ask).to include('status' => 'confirmed')
+  end
+
+  it 'stops for good after six wrong details about the same person' do
+    6.times do |index|
+      travel 25.hours if index.positive? && (index % 2).zero?
+      ask(details: { 'date' => "#{index + 1}/02" })
+    end
+    travel 25.hours
+
+    expect(ask).to include('status' => 'ask_team')
   end
 
   it 'hands over to the team when somebody asks for secrecy' do
@@ -117,7 +127,7 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     expect(speaker.reload.label_list).to be_empty
     write(speaker, 'É esse mesmo')
 
-    expect(ask(phone: '11 90000-4444').keys).to match_array(%w[status guidance again])
+    expect(ask(phone: '11 90000-4444').keys).to match_array(%w[status guidance ask again])
     expect(speaker.reload.label_list).to include('caio-atencao')
     expect(state(jose, ana)).to eq('doubt')
   end

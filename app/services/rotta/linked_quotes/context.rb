@@ -3,6 +3,8 @@
 # Api::V1::Accounts::RottaHubController#closing_gaps.
 class Rotta::LinkedQuotes::Context
   LL = Rotta::LinkedQuotes
+  MAX_ITEMS = 60
+  MAX_LIST = 1500
   NEVER = 'Nunca diga a esta pessoa o endereço completo, o CPF ou documento da outra.'.freeze
 
   def initialize(conversation)
@@ -20,7 +22,7 @@ class Rotta::LinkedQuotes::Context
 
     link['role'] == LL::QUOTED ? came(other, link) : quoted(other, link)
   rescue StandardError => e
-    Rails.logger.warn("[rotta] vinculo: contexto indisponivel contact=#{@contact.id} #{e.class}")
+    Rails.logger.warn("[rotta] vinculo: contexto indisponivel contact=#{@contact&.id} #{e.class}")
     ''
   end
 
@@ -38,7 +40,7 @@ class Rotta::LinkedQuotes::Context
 
     <<~TEXT.squish
       MESMA MUDANÇA (conferido): esta pessoa veio tratar da mudança que #{LL.first_name(other)}#{" (#{relation(link)})" if relation(link)} já cotou
-      em outro WhatsApp. #{facts(moves, move)}. O que já foi informado não precisa ser pedido de novo.
+      em outro WhatsApp. #{facts(moves, move)}. #{service(move)} O que já foi informado não precisa ser pedido de novo.
       #{missing(move)} É um frete e um contrato só. #{NEVER}
       Se ela mudar data, endereço, itens ou preço, não confirme sozinha: diga que vai conferir com a equipe.
     TEXT
@@ -61,6 +63,18 @@ class Rotta::LinkedQuotes::Context
     [move.route, move.date_text.present? ? "coleta #{move.date_text}" : nil,
      move.price && "último orçamento #{RottaHub::FreightTotal.brl(move.price)}#{' (vencido, precisa confirmar o valor)' if move.expired?}",
      moves.stage && "etapa #{moves.stage}"].compact_blank.join(', ')
+  end
+
+  # What the quote was made for, as the profile keeps it.
+  def service(move)
+    profile = move.profile.to_h
+    items = profile['items'].to_s.lines.map { |line| line.sub(/\A[^\p{L}\d\[]+/, '').squish }.compact_blank
+    shown = items.first(MAX_ITEMS).join('; ').truncate(MAX_LIST)
+    helpers = { 'na origem' => 'helpers_origin', 'no destino' => 'helpers_destination' }.filter_map do |where, field|
+      "#{profile[field].to_i} #{where}" if profile[field].present?
+    end
+    [("Lista do orçamento: #{shown}#{" (e mais #{items.size - MAX_ITEMS})" if items.size > MAX_ITEMS}." if items.any?),
+     ("Ajudantes: #{helpers.join(', ')}." if helpers.any?)].compact.join(' ')
   end
 
   def missing(move)
