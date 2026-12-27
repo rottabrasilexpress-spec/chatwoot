@@ -74,7 +74,7 @@ class Rotta::LinkedQuotes::Request
   end
 
   def strange?(names)
-    Refusal.strange?(texts.join(' '), names: names)
+    Refusal.strange?(texts.join("\n"), names: names)
   end
 
   def wrong_ever(quoted)

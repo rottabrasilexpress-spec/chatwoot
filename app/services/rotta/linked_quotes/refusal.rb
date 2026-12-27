@@ -25,9 +25,33 @@ class Rotta::LinkedQuotes::Refusal
     \b(?:estamos|estou|to|tamo|tamos|esta|ta)\ (?:meio\ |muito\ )?brigad[oa]s?\b(?!\ (?:pel[oa]|por)\b) |
     \bbrig(?:uei|ou|amos|aram|ad[oa]s?)\ com\ (?:o\ |a\ )?(?:ele|ela|meu|minha)\b | \b(?:a\ gente|nos)\ brig(?:ou|amos)\b(?!\ (?:pel[oa]|por|com)\b) |
     \b(?:a\ gente|nos)\ (?:ja\ )?termin(?:ou|amos)\b(?!\ (?:de|[dn]?[ao]s?|tudo|um\w*)\b) | \btermin\w+\ (?:o\ |nosso\ )?(?:namoro|casamento|noivado|relacionamento)\b |
-    \bentre\ (?:nos|a\ gente)\b(?!\ e\b) | \bnao\ deix\w+\ (?:ele|ela|meu\ \w+|minha\ \w+)\ (?:saber|ver|descobrir|ficar\ sabendo)\b |
+    \bnao\ deix\w+\ (?:ele|ela|meu\ \w+|minha\ \w+)\ (?:saber|ver|descobrir|ficar\ sabendo)\b |
     \b(?:ele|ela)\ nao\ sabe\ que\ (?:eu\ )?(?:to|tou|estou|chamei|falei|vim|escrevi|procurei)\b |
     \b(?:pra|para)\ onde\ (?:ele|ela)\ (?:vai(?!\ (?:ficar|caber|entrar|passar|n[oa]|em|junto)\b)|foi|ta\ indo|esta\ indo|se\ mud)\w* | \bonde\ (?:ele|ela)\ (?:mora|vai\ morar|esta\ morando|ta\ morando)\b
+  /x
+  # The other person, however is called.
+  OTHER = /(?:ele|ela|(?:[oa]\ )?(?:meu|minha)\ (?:marido|espos[oa]|mulher|namorad[oa]|noiv[oa]|companheir[oa]|ex|pai|mae|filh[oa]|irma[o]?|sogr[oa]|soci[oa]))/
+  # Read one sentence at a time. The word "segredo" above has to stay: the
+  # assistant sends it when it notices what no list would.
+  PRIVATE = /
+    \b(?:nao|evit\w+|melhor\ nao|nem)\ (?:(?:mencion|coment|fal|cont|cit|revel)(?:a|e|ar|em)|diz|dizer|diga|digam)\ (?:\w+\ ){0,4}(?:pra|para|pro|com)\ (?:[oa]\ )?#{OTHER}\b |
+    \b(?:que|sem)\ #{OTHER}\ (?:saiba|descubra|desconfie|veja\ isso|fique\ sabendo)\b |
+    \b#{OTHER}\ nao\ (?:pode|deve|podia)\ (?:nem\ )?(?:saber|sonhar|desconfiar|descobrir|ficar\ sabendo)\b |
+    \b#{OTHER}\ (?:nem|nao)\ (?:sabe|imagina|desconfia|sonha|faz\ ideia)\ (?:de\ nada|disso|(?:de\ )?que\ (?:eu\ )?(?:ja\ )?(?:to|tou|estou|\w+ei|vim|pedi|escrevi))\b |
+    \bconfidencial\w*\b | \bem\ off\b | \b(?:mant\w+|fic\w+|deix\w+|fal\w+|convers\w+|isso|assunto|e)\ (?:\w+\ )?em\ particular\b |
+    \b(?:fic\w+|so|isso\ e|isso|assunto)\ (?:\w+\ )?entre\ (?:nos|a\ gente)\b | \bentre\ (?:nos|a\ gente)\z
+  /x
+  CONFLICT = /
+    \b#{OTHER}\ nao\ quer\ (?:mais\ )?(?:que\ eu\ (?:saiba|veja|descubra|fique\ sabendo)|me\ ver|falar\ comigo|conversar\ comigo|saber\ de\ mim)\b |
+    \b#{OTHER}\ nao\ (?:fala|conversa)\ (?:mais\ )?comigo\b | \b#{OTHER}\ (?:ja\ )?me\ (?:bloque|larg|abandon|process|trai)\w+ |
+    \bnao\ (?:estamos|tamos|tamo|moramos|vivemos|somos|estou|to|tou|moro|vivo)\ mais\ (?:juntos|casad[oa]s?|namorando|com\ #{OTHER})\b |
+    \bnao\ estamos\ (?:mais\ )?(?:nos\ )?falando\b |
+    \b(?:larg|abandon)(?:uei|ou|ei)\ (?:d?ele|d?ela|d[oa]\ (?:meu|minha)|#{OTHER})\b |
+    \bprocess(?:ando|ei|ar)\ #{OTHER}\b | \bprocesso\ contra\ #{OTHER}\b | \b#{OTHER}\ (?:fugiu|sumiu|saiu\ de\ casa)\b |
+    \b(?:saber|descobrir)\ (?:qual\ (?:e\ )?)?(?:o\ )?(?:novo\ )?endereco\ (?:novo\ )?d(?:ele|ela)\b | \b(?:novo\ endereco|endereco\ novo)\ d(?:ele|ela)\b |
+    \b#{OTHER}\ me\ deixou(?:\z|\ (?:faz|ha|ontem|por|sozinh[oa]|e\ foi)\b) |
+    \A(?:(?:a\ gente|nos|eu\ e\ #{OTHER}|e|e\ que|mas|olha|oi|ja)\ )*(?:termin|larg)(?:amos|ou)(?:\z|\ (?:faz|ha|ontem|mes|semana|ano)\b) |
+    \bterminei\ com\ #{OTHER}\b
   /x
   OFFICIAL = /
     \b(?:sou|somos|falo|falamos|aqui\ e|aqui\ quem\ fala\ e)\ (?:o\ |a\ |um\ |uma\ )?
@@ -59,25 +83,41 @@ class Rotta::LinkedQuotes::Refusal
     # `names`: of the other person, who is often called by the name.
     def strange?(text, names: [])
       plain = simple(text, names)
-      plain.match?(SECRECY) || plain.match?(STRANGE) || (plain.match?(OFFICIAL) && !plain.match?(OWN_MOVE))
+      secret?(text, names: names) || plain.match?(STRANGE) || (plain.match?(OFFICIAL) && !plain.match?(OWN_MOVE))
     end
 
     def secret?(text, names: [])
-      simple(text, names).match?(SECRECY)
+      return true if simple(text, names).match?(SECRECY)
+
+      sentences(text).any? do |part|
+        plain = simple(part, names)
+        plain.match?(PRIVATE) || plain.match?(CONFLICT)
+      end
     end
 
     # Sentence by sentence: "não conheço" alone is about the person.
     def denies?(text, names: [])
-      text.to_s.split(/[.,;!?\n]+/).any? { |part| simple(part, names).match?(DENIAL) }
+      sentences(text).any? { |part| simple(part, names).match?(DENIAL) }
+    end
+
+    def sentences(text)
+      text.to_s.split(/[.,;!?\n]+/)
     end
 
     # As it is typed on the phone, with the name of the other person as "ela".
     def simple(text, names)
       plain = LL.plain(text).gsub(/\b(?:n|nn|num(?=\ (?:cont|fal|diz|dig|avis|coment|pass|mostr|deix|quero)))\b/, 'nao').gsub(/\bnd\b/, 'nada')
+                .gsub(/\bq\b/, 'que').gsub(/\bp\b/, 'para').gsub(/\bngm\b/, 'ninguem')
       called = names.flat_map { |name| LL::Proof.called(name) }.uniq
-      return plain if called.empty?
+      short, long = called.partition { |word| word.length < 3 }
+      # "Zé", "Lu": so short that only count after "o", "pra", "com"...
+      if short.any?
+        plain = plain.gsub(/\b(pr[oa]|para|com|d[aoe]|[ao]) #{Regexp.union(short)}\b/, '\1 ela').gsub(/\bpr[ao] ela\b/, 'para ela')
+                     .gsub(/\b[ao] ela\b/, 'ela').gsub(/\bd[aoe] ela\b/, 'dela')
+      end
+      return plain if long.empty?
 
-      any = Regexp.union(called)
+      any = Regexp.union(long)
       plain.gsub(/\bd[aoe]\ #{any}\b/, 'dela').gsub(/\b(?:[ao]\ )?#{any}\b/, 'ela')
     end
 

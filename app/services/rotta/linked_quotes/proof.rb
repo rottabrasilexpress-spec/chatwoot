@@ -106,8 +106,9 @@ module Rotta::LinkedQuotes::Proof
 
   # How somebody with this name is called.
   def called(name)
-    words = name_words(name).select { |word| word.length >= 3 && !word.match?(/\d/) }
-    words.first(COMPOUND.include?(words.first) && words.size > 2 ? 2 : 1)
+    words = name_words(name).select { |word| word.length >= 2 && !word.match?(/\d/) }
+    first = words.first(COMPOUND.include?(words.first) && words.size > 2 ? 2 : 1)
+    first + Array(NICKNAMES[words.first]) + NICKNAMES.select { |_, full| full.include?(words.first) }.keys
   end
 
   def same_word?(said, known)

@@ -86,6 +86,18 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     expect(ask(customer_text: 'n conta pra Ana que chamei')).to include('status' => 'ask_team')
   end
 
+  ['não quero q ela saiba', 'não menciona meu contato pra ela', 'ela me bloqueou', 'não estamos mais juntos', 'terminamos'].each do |text|
+    it "leaves it to the team after \"#{text}\"" do
+      expect(ask(customer_text: text)).to include('status' => 'ask_team')
+    end
+  end
+
+  ['terminamos de encaixotar', 'a Ana deixou eu resolver', 'entre nós dois são 20 caixas'].each do |text|
+    it "goes on after \"#{text}\"" do
+      expect(ask(customer_text: text)).to include('status' => 'confirmed')
+    end
+  end
+
   it 'does not read a thank you as a fight' do
     write(quoted, 'muito brigada pelo orçamento')
     expect(ask(customer_text: 'brigada!')).to include('status' => 'confirmed')
