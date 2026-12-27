@@ -98,10 +98,11 @@ describe('docFields', () => {
   });
 
   it('follows the steps of ClickSign', () => {
-    expect(stepIndex({ job: 'queued', step: 'queued' })).toBe(0);
+    expect(stepIndex({ job: 'queued', step: 'queued' })).toBe(1);
+    expect(stepIndex({ job: 'preparing' })).toBe(0);
     expect(stepIndex({ job: 'processing', step: 'enviando_documento' })).toBe(
-      2
+      3
     );
-    expect(stepIndex({ job: 'completed' })).toBe(6);
+    expect(stepIndex({ job: 'completed' })).toBe(7);
   });
 });

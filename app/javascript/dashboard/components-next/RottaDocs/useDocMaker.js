@@ -474,6 +474,12 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     const mine = run;
     error.value = '';
     working.value = 'send';
+    // The road opens at the click: the hub draws the document once more before
+    // the first step, and that takes some seconds.
+    progress.value = { job: 'preparing' };
+    reached.value = [Date.now()];
+    slow.value = false;
+    step.value = 'track';
     try {
       const sent = await job('send', {
         seal: preview.value.seal,
@@ -489,12 +495,12 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
         deadline_at: sent.deadline_at,
         job: 'queued',
       };
-      reached.value = [Date.now()];
-      slow.value = false;
-      step.value = 'track';
       follow(mine, sent.envelope_id);
     } catch (failed) {
-      if (alive(mine)) show(failed);
+      if (!alive(mine)) return;
+      progress.value = null;
+      step.value = 'send';
+      show(failed);
     } finally {
       if (alive(mine)) working.value = '';
     }

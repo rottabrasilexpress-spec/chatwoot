@@ -80,8 +80,9 @@ const goBack = index => {
   if (index < position.value && position.value < 3 && !working.value)
     step.value = STEPS[index];
 };
-watch(step, () => {
-  error.value = step.value === 'send' ? '' : error.value;
+watch(step, (now, before) => {
+  // Coming back from a send that failed, the reason has to stay.
+  if (now === 'send' && before === 'pdf') error.value = '';
   nextTick(() => bodyRef.value?.scrollTo({ top: 0 }));
 });
 watch(

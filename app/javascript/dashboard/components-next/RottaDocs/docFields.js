@@ -381,6 +381,11 @@ export const holdsBack = (type, form) =>
 // ClickSign's steps as the agent reads them, in the order they happen.
 export const SEND_STEPS = [
   {
+    key: 'preparando',
+    label: 'Conferindo tudo pela última vez',
+    done: 'Tudo conferido',
+  },
+  {
     key: 'salvando_pdf_original',
     label: 'Guardando o PDF',
     done: 'PDF guardado',
@@ -415,9 +420,11 @@ export const SEND_STEPS = [
 export const stepIndex = progress => {
   if (!progress) return 0;
   if (progress.job === 'completed') return SEND_STEPS.length;
+  if (progress.job === 'preparing') return 0;
+  // In the queue, or on a step this list does not show: the first of the hub.
   return Math.max(
     SEND_STEPS.findIndex(step => step.key === progress.step),
-    0
+    1
   );
 };
 

@@ -96,7 +96,7 @@ const STOPS = [
     key: 'clicksign',
     name: 'ClickSign',
     icon: 'i-lucide-pen-line',
-    at: 0.24,
+    at: 0.3,
   },
   {
     key: 'whatsapp',
@@ -152,7 +152,7 @@ const driver = computed(() =>
           A ClickSign não respondeu na primeira vez. Tentando de novo, sem
           mandar em dobro.
         </p>
-        <p v-else>Leva uns 10 segundos. Pode fechar que o envio continua.</p>
+        <p v-else>Leva uns 15 segundos. Pode fechar que o envio continua.</p>
       </header>
 
       <div
