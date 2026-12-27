@@ -34,6 +34,13 @@ class Rotta::LinkedQuotes::Refusal
   # Read one sentence at a time. The word "segredo" above has to stay: the
   # assistant sends it when it notices what no list would.
   PRIVATE = /
+    \b#{OTHER}\ (?:nem|nao)\ (?:ta|esta)\ sabendo\ (?:de\ nada|disso|(?:de\ )?que\ (?:eu\ )?(?:vou|to|tou|estou|vamos))\b |
+    \b(?:sair|saindo|saio|mudar|mudando|ir\ embora|indo\ embora)\ (?:(?:de|da)\ casa\ )?(?:escondid[oa]|as\ escondidas|fugid[oa])\b |
+    \bsem\ (?:que\ )?#{OTHER}\ (?:perceb|not|sab|descobr|desconfi|ver\b|veja)\w* |
+    \bnao\ (?:e\ (?:pra|para)\ |pode(?:m)?\ |quero\ que\ (?:voces?\ |vcs?\ )?)?
+      (?:(?:inform|pass|repass|fornec|divulg|compartilh|mand|revel)(?:a|e|o|ar|er|em|am)|dar|deem|de|da)\ (?:\w+\ ){0,2}
+      (?:informac\w+|endereco|dados?|telefone|numero|contato|nada|isso)\ (?:\w+\ ){0,2}(?:a|para|pra|com|pro)\ (?:terceiros|ninguem|outr[ao]s?\ pessoas?|qualquer\ pessoa)\b |
+    \b(?:voces?|vcs?)\ nao\ sab\w+\ de\ nada\b | \bbloque(?:ia|iem|ie|iar|ar|em|a)\ #{OTHER}\b |
     \b#{OTHER}\ (?:nem|nao)\ (?:sabe|pode\ saber|ta\ sabendo|esta\ sabendo)\ (?:nada\ )?(?:d[aeo]|d?ess[ae]|d?est[ae]|que\ (?:vou|vamos))\ ?(?:ess[ae]\ |est[ae]\ |minha\ )?(?:mudanca|orcamento|cotacao|me\ mudar|mudar|sair)\b |
     \b(?:diz|diga|digam|fala|fale|falem|finge|fingem|finja|finjam)\ que\ (?:voces?\ |vcs?\ )?nao\ (?:me\ )?(?:conhece|sabe|viu|viram|falou|falei|falaram|cotei|existo)\w*\b |
     \b(?:so|somente|apenas)\ (?:pode\ )?(?:fal[ae]|falar|falem|mand[ae]|trat[ae]|tratar|pass[ae])m?\ (?:comigo|para\ mim|pra\ mim)(?:\z|\ e\ (?:com\ )?(?:mais\ )?ninguem\b) |
@@ -47,6 +54,9 @@ class Rotta::LinkedQuotes::Refusal
     \b(?:fic\w+|so|isso\ e|isso|assunto)\ (?:\w+\ )?entre\ (?:nos|a\ gente)\b | \bentre\ (?:nos|a\ gente)\z
   /x
   CONFLICT = /
+    \b#{OTHER}\ (?:ja\ |sempre\ )?me\ (?:agrid|agred|ameac|persegu|bat(?:e|ia)\b|machuc|espanc)\w* |
+    \bviolencia\ (?:domestica|em\ casa|contra)\b | \b(?:situacao|caso|vitima|sofr\w+|relacao)\ (?:de\ |uma\ )?(?:violencia|agressao)\b |
+    \bnao\ quero\ (?:mais\ )?(?:nenhum\ |ter\ )?contato\ (?:nenhum\ )?com\ #{OTHER}\b | \brelac\w+\ abusiv[oa]\b |
     \b(?:ordem|medida)\ (?:de\ )?(?:restricao|afastamento|protetiva)\b | \bmaria\ da\ penha\b | \bboletim\ de\ ocorrencia\b |
     \b#{OTHER}\ (?:ja\ )?me\ (?:denunci|ameac|agredi|persegu|bateu|expuls)\w* | \b(?:denunciei|ameacei|agredi)\ #{OTHER}\b |
     \b#{OTHER}\ (?:ja\ )?me\ (?:bot|coloc|mand|poe|pos)\w*\ (?:pra|para)\ fora\b | \b(?:sou|aqui\ e|e)\ [oa]\ ex\ ?(?:dela|dele|marido|mulher)?\z |

@@ -99,7 +99,8 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     end
   end
 
-  ['meu marido não sabe dessa mudança', 'se ele ligar diz que não me conhece', 'só fala comigo, com mais ninguém'].each do |text|
+  ['meu marido não sabe dessa mudança', 'se ele ligar diz que não me conhece', 'só fala comigo, com mais ninguém',
+   'ele me agride', 'é uma situação de violência', 'não informem meu endereço a terceiros'].each do |text|
     it "keeps the quote of who wrote \"#{text}\"" do
       write(quoted, text)
       expect(ask).to include('status' => 'ask_team')
