@@ -49,14 +49,17 @@ export const docSummary = (t, key, doc) =>
 export const roleName = (t, role) =>
   t(`ROTTA_HUB.ROLES.${role === 'driver' ? 'DRIVER' : 'CUSTOMER'}`);
 
-export const signerTone = status => {
+// Nobody is being waited for once the send is canceled or out of time.
+const isOver = doc => ['canceled', 'expired'].includes(doc?.state);
+
+export const signerTone = (status, doc) => {
   if (status === 'signed') return 'signed';
   if (status === 'refused') return 'alert';
-  if (status === 'missing') return 'idle';
+  if (status === 'missing' || isOver(doc)) return 'idle';
   return 'waiting';
 };
 
-export const signerText = (t, signer) => {
+export const signerText = (t, signer, doc) => {
   if (signer.status === 'signed') {
     return signer.signed_at
       ? t('ROTTA_HUB.SIGNER.SIGNED', {
@@ -65,9 +68,11 @@ export const signerText = (t, signer) => {
         })
       : t('ROTTA_HUB.SIGNER.SIGNED_NO_DATE');
   }
-  if (signer.status === 'viewed') return t('ROTTA_HUB.SIGNER.VIEWED');
+  if (signer.status === 'viewed' && !isOver(doc))
+    return t('ROTTA_HUB.SIGNER.VIEWED');
   if (signer.status === 'refused') return t('ROTTA_HUB.SIGNER.REFUSED');
   if (signer.status === 'missing') return t('ROTTA_HUB.SIGNER.MISSING');
+  if (isOver(doc)) return t('ROTTA_HUB.SIGNER.NOT_SIGNED');
   return t('ROTTA_HUB.SIGNER.WAITING');
 };
 

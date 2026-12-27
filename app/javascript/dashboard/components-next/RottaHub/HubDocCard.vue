@@ -253,8 +253,11 @@ const SIGNER_ICON = { driver: 'i-lucide-truck', customer: 'i-lucide-user' };
             {{ formatHubPhone(signer.phone) }}
           </small>
         </span>
-        <span class="hub-doc__pill" :class="`is-${signerTone(signer.status)}`">
-          {{ signerText(t, signer) }}
+        <span
+          class="hub-doc__pill"
+          :class="`is-${signerTone(signer.status, doc)}`"
+        >
+          {{ signerText(t, signer, doc) }}
         </span>
       </li>
     </ul>

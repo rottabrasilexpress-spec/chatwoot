@@ -37,6 +37,7 @@
       "VIEWED": "Opened the link",
       "REFUSED": "Refused",
       "WAITING": "Waiting",
+      "NOT_SIGNED": "Did not sign",
       "MISSING": "Not sent"
     },
     "META": {
