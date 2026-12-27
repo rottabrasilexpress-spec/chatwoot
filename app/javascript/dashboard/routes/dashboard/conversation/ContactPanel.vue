@@ -21,6 +21,7 @@ import HubTrailPanel from 'dashboard/components-next/RottaHub/HubTrailPanel.vue'
 import RottaFollowUpProfile from './contact/RottaFollowUpProfile.vue';
 import FutureMoveCard from 'dashboard/components-next/RottaFuture/FutureMoveCard.vue';
 import RottaCaioAttentionCard from './contact/RottaCaioAttentionCard.vue';
+import LinkedMoveCard from 'dashboard/components-next/RottaLinked/LinkedMoveCard.vue';
 import ContactNotes from './contact/ContactNotes.vue';
 import ConversationInfo from './ConversationInfo.vue';
 import CustomAttributes from './customAttributes/CustomAttributes.vue';
@@ -194,6 +195,7 @@ onMounted(() => {
             conversationAdditionalAttributes
           "
         />
+        <LinkedMoveCard :contact="contact" />
         <DriverOfferButton :contact="contact" @open="driverOpen = Date.now()" />
         <HubTrailPanel :contact="contact" :conversation-id="conversationId" />
       </div>

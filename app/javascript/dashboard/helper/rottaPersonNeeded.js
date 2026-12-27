@@ -51,7 +51,9 @@ export const personNeeded = conversation => {
   const info = conversation.additional_attributes?.[PERSON_KEY] || {};
   if (info.answered) return null;
   const why =
-    SHORT[info.category] || (info.category === 'ia' && info.reason) || '';
+    SHORT[info.category] ||
+    (['ia', 'vinculo'].includes(info.category) && info.reason) ||
+    '';
   return {
     why,
     quote: quoteOf(info.excerpt),
