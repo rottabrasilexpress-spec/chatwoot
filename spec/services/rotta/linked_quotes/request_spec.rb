@@ -87,13 +87,14 @@ RSpec.describe Rotta::LinkedQuotes::Request do
   end
 
   ['não quero q ela saiba', 'não menciona meu contato pra ela', 'ela me bloqueou', 'não estamos mais juntos', 'terminamos', 'tenho uma ordem de restrição',
-   'ela me denunciou', 'sou o ex'].each do |text|
+   'ela me denunciou', 'sou o ex', 'ela trocou de número e não me passou'].each do |text|
     it "leaves it to the team after \"#{text}\"" do
       expect(ask(customer_text: text)).to include('status' => 'ask_team')
     end
   end
 
-  ['terminamos de encaixotar', 'a Ana deixou eu resolver', 'entre nós dois são 20 caixas'].each do |text|
+  ['terminamos de encaixotar', 'a Ana deixou eu resolver', 'entre nós dois são 20 caixas',
+   'ela trocou de número, o novo é esse que mandei'].each do |text|
     it "goes on after \"#{text}\"" do
       expect(ask(customer_text: text)).to include('status' => 'confirmed')
     end

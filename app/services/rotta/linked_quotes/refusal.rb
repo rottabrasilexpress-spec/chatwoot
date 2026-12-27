@@ -54,6 +54,8 @@ class Rotta::LinkedQuotes::Refusal
     \b(?:fic\w+|so|isso\ e|isso|assunto)\ (?:\w+\ )?entre\ (?:nos|a\ gente)\b | \bentre\ (?:nos|a\ gente)\z
   /x
   CONFLICT = /
+    \b#{OTHER}\ (?:ja\ )?(?:trocou|mudou)\ (?:de\ |o\ )?(?:numero|celular|telefone|chip|whats\w*|zap)\ (?:e\ |mas\ )?(?:nem|nao)\ me\ (?:pass|avis|deu|cont|fal|mand|diss)\w* |
+    \A(?:e\ |mas\ )?(?:nem|nao)\ (?:quis\ )?me\ (?:pass|deu|dar|mand)\w*\ o\ (?:novo\z|novo\ (?:numero|celular|telefone)\b|(?:numero|celular|telefone)\ novo\b) |
     \b#{OTHER}\ (?:ja\ |sempre\ )?me\ (?:agrid|agred|ameac|persegu|bat(?:e|ia)\b|machuc|espanc)\w* |
     \bviolencia\ (?:domestica|em\ casa|contra)\b | \b(?:situacao|caso|vitima|sofr\w+|relacao)\ (?:de\ |uma\ )?(?:violencia|agressao)\b |
     \bnao\ quero\ (?:mais\ )?(?:nenhum\ |ter\ )?contato\ (?:nenhum\ )?com\ #{OTHER}\b | \brelac\w+\ abusiv[oa]\b |
@@ -63,7 +65,7 @@ class Rotta::LinkedQuotes::Refusal
     \bjustica\ (?:me\ )?mandou\ (?:eu\ )?(?:sair|me\ afastar|ficar\ longe)\b |
     \b(?:fugindo|fugi|com\ medo|tenho\ medo)\ (?:d#{OTHER}|d[oa]\ (?:meu|minha)|de\ #{OTHER})\b |
     \b#{OTHER}\ nao\ quer\ (?:mais\ )?(?:que\ eu\ (?:saiba|veja|descubra|fique\ sabendo)|me\ ver|falar\ comigo|conversar\ comigo|saber\ de\ mim)\b |
-    \b#{OTHER}\ nao\ (?:fala|conversa)\ (?:mais\ )?comigo\b | \b#{OTHER}\ (?:ja\ )?me\ (?:bloque|larg|abandon|process|trai)\w+ |
+    \b#{OTHER}\ nao\ (?:fala|conversa)\ (?:mais\ )?comigo\b | \b#{OTHER}\ (?:ja\ |so\ |ate\ |simplesmente\ )*me\ (?:bloque|larg|abandon|process|trai)\w+ |
     \bnao\ (?:estamos|tamos|tamo|moramos|vivemos|somos|estou|to|tou|moro|vivo)\ mais\ (?:juntos|casad[oa]s?|namorando|com\ #{OTHER})\b |
     \bnao\ estamos\ (?:mais\ )?(?:nos\ )?falando\b |
     \b(?:larg|abandon)(?:uei|ou|ei)\ (?:d?ele|d?ela|d[oa]\ (?:meu|minha)|#{OTHER})\b |
