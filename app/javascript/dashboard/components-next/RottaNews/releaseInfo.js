@@ -155,6 +155,12 @@ export const RELEASE_INFO = {
     title: 'Qualquer cor e menos recusas esquecidas',
     text: 'Dezenas de tons por parte do chat, aviso em uma linha e arquivamento mais esperto.',
   },
+  '2026-12-26i-recusas': {
+    kind: 'fix',
+    icon: 'i-lucide-archive',
+    title: 'Nenhuma recusa fica para trás',
+    text: 'Se a IA estiver fora do ar quando o cliente recusar, o chat tenta de novo sozinho.',
+  },
 };
 
 const DAY = 86400000;

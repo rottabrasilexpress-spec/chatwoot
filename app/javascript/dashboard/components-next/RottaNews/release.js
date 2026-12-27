@@ -964,6 +964,18 @@ const MORE_COLORS = [
   },
 ];
 
+const REFUSALS_AGAIN = [
+  {
+    target: inMenu('a[href$="/archived/conversations"]'),
+    fallback: 'No celular, abra o menu e toque em Arquivados.',
+    icon: 'i-lucide-archive',
+    title: 'Nenhuma recusa fica para trás',
+    body: 'Quando um cliente recusa, a IA lê a conversa antes de arquivar. Se ela estiver fora do ar na hora, o chat agora tenta de novo a cada 10 minutos, por até 6 horas.',
+    after:
+      'Você não precisa fazer nada. “Vendi tudo” e “meu irmão vai levar” também passaram a ser lidos.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -989,6 +1001,7 @@ const RELEASE_STEPS = {
   '2026-12-26f-pessoa': PERSON_NOTICE,
   '2026-12-26g-rapidez': FASTER_CHAT,
   '2026-12-26h-cores': MORE_COLORS,
+  '2026-12-26i-recusas': REFUSALS_AGAIN,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

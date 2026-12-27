@@ -44,7 +44,7 @@ class Rotta::AutomaticLabels::RejectionRules
     \bn(?:ao|aum|n|em|enhum\w*|unca)\b|\bja\b|\boutr[ao]s?\b|\b(?:empresa|transportadora|prestador|parente|conhecid[oa]|amig[oa])\b|
     \b(?:fech|contrat|confirm|acert|combin|agend|escolh|opt|conseg|consig|resolv|arrum|encontr|ach(?:ei|amos)|desist|cancel|encerr|
          dispens|desconsider|decid|repens|suspend|agradec|imprevist|particular)\w*|
-    \bmud(?:ei|amos|ou)\b|\b(?:infelizmente|sorte|mesmo\ assim|deix\w*|somente|apenas|era\ so|so\ (?:um|o)\ orcamento|sem\ interesse|
+    \bmud(?:ei|amos|ou)\b|\bvend(?:i|eu|emos|er)\b|\b(?:vou|vai|vamos|vao)\ levar\ (?:tudo|pra\ mim|para\ mim|no|na|em|eu|por|de)\b|\b(?:infelizmente|sorte|mesmo\ assim|deix\w*|somente|apenas|era\ so|so\ (?:um|o)\ orcamento|sem\ interesse|
     parar?\ de|proxima|ficar\ aqui|por\ conta|consegui)\b
   /x
 

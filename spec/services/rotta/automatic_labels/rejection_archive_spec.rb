@@ -60,6 +60,18 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
     expect(log(message).metadata).to include('reason' => 'ia_nao_confirmou')
   end
 
+  it 'reads the refusal again later when the AI is down, and gives up after hours' do
+    allow(classifier).to receive(:rejection_decision).and_raise(Rotta::AutomaticLabels::HumanNeedClassifier::Error, 'fora do ar')
+    message = incoming('Já fechei com outra empresa')
+
+    expect { run(message) }.to have_enqueued_job(Rotta::RejectionArchiveJob).with(message.id)
+    expect(log(message)).to be_nil
+
+    message.update!(created_at: 7.hours.ago)
+    run(message)
+    expect(log(message).metadata).to include('reason' => 'ia_indisponivel')
+  end
+
   it 'keeps the conversation when the AI is not sure enough' do
     decide(confidence: 0.7)
     message = incoming('Não preciso mais, obrigado')

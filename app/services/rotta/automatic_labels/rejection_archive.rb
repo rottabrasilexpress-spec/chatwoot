@@ -37,6 +37,10 @@ class Rotta::AutomaticLabels::RejectionArchive
   # every AUDIO_RETRY until the message is AUDIO_WAIT old.
   AUDIO_RETRY = 30.seconds
   AUDIO_WAIT = 3.minutes
+  # The AI (or the transcription) was down: the refusal is read again every
+  # AI_RETRY until the message is AI_RETRY_FOR old, then the failure is logged.
+  AI_RETRY = 10.minutes
+  AI_RETRY_FOR = 6.hours
   AUDIO_NOTE = '[Áudio do cliente, transcrito]'.freeze
   BLOCKING_LABELS = %w[clientes-fechados finalizados emitir-contrato].freeze
   ARCHIVED_LABELS = %w[arquivado arquivados].freeze
@@ -135,7 +139,7 @@ class Rotta::AutomaticLabels::RejectionArchive
 
     decide(gate.kind, self.class.burst_for(@message), { 'bloqueio' => gate.pattern }.compact)
   rescue Classifier::Error => e
-    skip('ia_indisponivel', 'erro' => e.message.first(240))
+    try_again_or_skip('ia_indisponivel', 'erro' => e.message.first(240))
   end
 
   def self.human?(message)
@@ -170,6 +174,14 @@ class Rotta::AutomaticLabels::RejectionArchive
   # Runs again WAIT after the message and logs nothing, so that run decides.
   def look_later(wait)
     Rotta::RejectionArchiveJob.set(wait_until: @message.created_at + wait).perform_later(@message.id)
+    nil
+  end
+
+  # Logs nothing while it can still try: a log would close the message for good.
+  def try_again_or_skip(reason, metadata)
+    return skip(reason, metadata) if @message.created_at < AI_RETRY_FOR.ago
+
+    Rotta::RejectionArchiveJob.set(wait: AI_RETRY).perform_later(@message.id)
     nil
   end
 
@@ -209,7 +221,9 @@ class Rotta::AutomaticLabels::RejectionArchive
 
     gate = Gate.call(spoken)
     decide(gate.kind, "#{AUDIO_NOTE} #{spoken}", metadata.merge('bloqueio' => gate.pattern).compact)
-  rescue Rotta::OpenRouterTranscriber::Error, ActiveStorage::FileNotFoundError => e
+  rescue Rotta::OpenRouterTranscriber::Error => e
+    try_again_or_skip('transcricao_falhou', 'midia' => 'audio', 'erro' => e.message.first(240))
+  rescue ActiveStorage::FileNotFoundError => e
     skip('transcricao_falhou', 'midia' => 'audio', 'erro' => e.message.first(240))
   end
 
