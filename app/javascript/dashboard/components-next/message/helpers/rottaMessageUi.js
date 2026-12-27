@@ -366,7 +366,7 @@ export const unfoldQuotedReplies = messages =>
   messages.map((message, index) => {
     if (message?.contentAttributes?.inReplyTo) return message;
     const parsed = parseQuotedReply(message?.content);
-    if (!parsed || /reagiu a uma mensagem/i.test(parsed.reply)) return message;
+    if (!parsed) return message;
     const original = findQuotedMessage(messages, index, parsed.quote);
     const cached = unfoldedCache.get(message);
     if (

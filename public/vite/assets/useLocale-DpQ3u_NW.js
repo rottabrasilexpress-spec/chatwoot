@@ -1,0 +1,2 @@
+import{c as t}from"./_plugin-vue_export-helper-D53eYtq7.js";import{b as s}from"./globalConfig-C6HiZ6Zg.js";function p(){const{locale:e}=s();return{resolvedLocale:t(()=>{if(!e.value)return"en";const o=e.value.replace(/_/g,"-");if(Intl.NumberFormat.supportedLocalesOf([o]).length>0)return o;const r=o.split("-")[0];return Intl.NumberFormat.supportedLocalesOf([r]).length>0?r:"en"}),locale:e}}export{p as u};
+//# sourceMappingURL=useLocale-DpQ3u_NW.js.map

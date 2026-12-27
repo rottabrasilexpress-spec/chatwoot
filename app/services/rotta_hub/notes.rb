@@ -77,10 +77,35 @@ module RottaHub
             meta: {
               'kind' => event[:kind], 'doc' => type, 'state' => freight.dig('docs', type, 'state'),
               'freight_id' => freight['id'], 'freight_code' => freight['code']
-            }
+            }.merge(document_facts(freight.dig('docs', type)))
           }
-        end
+        end + driver_events(freight, old)
       end
+    end
+
+    # What the card of the timeline shows besides the title: who signed, who is
+    # missing and until when. Never a phone.
+    def document_facts(doc)
+      {
+        'envelope_id' => doc['envelope_id'], 'deadline_at' => doc['deadline_at'],
+        'signers' => Array(doc['signers']).map { |signer| signer.slice('role', 'status', 'signed_at') }.presence
+      }.compact
+    end
+
+    # The service order went to another number: another driver, or the right
+    # contact of the same one. The chat only knows the number.
+    def driver_events(freight, old)
+      before, now = [old, freight].map { |item| driver_key(item) }
+      return [] if before.blank? || now.blank? || before == now
+
+      [{ text: 'Motorista atualizado: a ordem de serviço foi para outro número',
+         meta: { 'kind' => 'driver_changed', 'doc' => 'driver', 'state' => 'driver',
+                 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }]
+    end
+
+    def driver_key(freight)
+      signer = Array(freight.dig('docs', 'service_order', 'signers')).find { |item| item['role'] == 'driver' }
+      signer.to_h['phone'].to_s.gsub(/\D/, '').last(8)
     end
 
     # "Sinal pago · R$ 1.100,00 · comprovante lido pela IA". Freights stored
@@ -95,7 +120,8 @@ module RottaHub
 
         { text: payment_text(freight, stage),
           meta: { 'kind' => stage['paid'] ? 'payment_paid' : 'payment_reopened', 'doc' => 'payment', 'stage' => stage['key'],
-                  'state' => stage['paid'] ? 'paid' : 'reopened', 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }
+                  'state' => stage['paid'] ? 'paid' : 'reopened', 'amount' => stage['amount'],
+                  'freight_id' => freight['id'], 'freight_code' => freight['code'] } }
       end
     end
 
@@ -106,7 +132,8 @@ module RottaHub
       return [] unless before.positive? && now.positive? && (before - now).abs >= 0.01
 
       [{ text: "Valor do frete mudou: de #{brl(before)} para #{brl(now)}",
-         meta: { 'kind' => 'payment_total', 'doc' => 'payment', 'state' => 'total', 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }]
+         meta: { 'kind' => 'payment_total', 'doc' => 'payment', 'state' => 'total', 'from' => before, 'amount' => now,
+                 'freight_id' => freight['id'], 'freight_code' => freight['code'] } }]
     end
 
     PAYMENT_NAMES = { 'sinal' => 'Sinal pago', 'coleta' => 'Parcela da coleta paga', 'entrega' => 'Parcela da entrega paga' }.freeze
@@ -117,7 +144,7 @@ module RottaHub
       return "#{Payments::NAMES[stage['key']]} voltou para pendente" unless stage['paid']
 
       source = Payments.value_for(@contact)&.dig('freights', freight['id'], 'stages', stage['key'], 'source').to_h
-      how = PAYMENT_SOURCES[source['kind']] || (source['by'] ? "marcado por #{source['by']}" : 'marcado no hub')
+      how = PAYMENT_SOURCES[source['kind']] || (source['by'] ? "marcado por #{source['by']}" : 'marcado pela equipe')
       "#{PAYMENT_NAMES[stage['key']]} · #{brl(stage['amount'])} · #{how}"
     end
 
@@ -179,8 +206,8 @@ module RottaHub
              when 'refused'
                refused_by = signer_roles(new_doc, 'refused').map { |role| ROLES[role] }.first
                "#{label(type)} #{gendered(type, 'recusado')}#{" pelo #{refused_by}" if refused_by}"
-             when 'canceled' then "#{label(type)} #{gendered(type, 'cancelado')} no hub"
-             else "Falha ao enviar #{gendered(type, 'o')} #{label(type).downcase} pelo ClickSign"
+             when 'canceled' then "#{label(type)} #{gendered(type, 'cancelado')}"
+             else "Falha ao enviar #{gendered(type, 'o')} #{label(type).downcase}"
              end
       { kind: state, text: text }
     end

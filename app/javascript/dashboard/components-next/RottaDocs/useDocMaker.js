@@ -15,11 +15,13 @@ import {
   stepIndex,
   valuesToSave,
 } from './docFields';
+import { draftPapers } from './docPapers';
 
 export const STEPS = ['check', 'pdf', 'send', 'track'];
 const CHECK_POLL_MS = 2000;
 const CHECK_LIMIT_MS = 300000;
-const PROGRESS_POLL_MS = 1500;
+const PROGRESS_POLL_MS = 900;
+const MAX_READS = 6;
 // The server delivers in up to three tries; after this the trail tells.
 const PROGRESS_LIMIT_MS = 180000;
 
@@ -67,7 +69,12 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   const pdf = ref(null);
   const identity = ref({ state: '' });
   const accepted = reactive(new Set());
-  const options = reactive({ days: 3, emails: '', order: 'customer_first' });
+  const options = reactive({ days: 3, emails: [], order: 'simultaneous' });
+  // The team's copy e-mails: saved in the hub, and others already used.
+  const emails = reactive({ saved: [], known: [], saving: false });
+  const readDraft = ref(null);
+  // When each step of the send was reached, for the live route.
+  const reached = ref([]);
   const progress = ref(null);
   const slow = ref(false);
   // The freight whose contract is already signed, when another one is asked for.
@@ -121,12 +128,67 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     learned.delete(key);
     form[key] = stored.value[key];
   };
+  // A paper read here keeps its reading when the review comes again.
+  const keepReadings = files =>
+    (files || []).map(file => {
+      const before = review.value?.files?.find(item => item.id === file.id);
+      return file.reading?.status === 'new' && before?.reading
+        ? { ...file, reading: before.reading }
+        : file;
+    });
+  const useEmails = data => {
+    const first = !emails.saved.length && !options.emails.length;
+    emails.saved = data.copy_emails || [];
+    emails.known = data.known_emails || [];
+    if (first) options.emails = [...emails.saved];
+  };
   const useReview = data => {
-    review.value = data;
+    useEmails(data);
+    review.value = { ...data, files: keepReadings(data.files) };
     record.value = data.form;
     stored.value = formValues(docMaker.type, data.form);
     fill(data.form);
     options.days = options.days || data.deadline_days;
+  };
+
+  // Each paper is read once; the hub keeps the reading for the next time.
+  const setReading = (id, found) => {
+    if (!review.value) return;
+    review.value = {
+      ...review.value,
+      files: review.value.files.map(file =>
+        file.id === id ? { ...file, reading: found } : file
+      ),
+    };
+  };
+  const readPaper = async (id, mine = run) => {
+    const file = review.value?.files.find(item => item.id === id);
+    if (!file || file.reading?.status === 'reading') return;
+    const empty = { kind: file.reading?.kind || '', fields: [], notes: [] };
+    setReading(id, { ...empty, status: 'reading' });
+    try {
+      const data = await job('read_file', { file_id: id });
+      if (alive(mine)) setReading(id, data.reading);
+    } catch (failed) {
+      if (!alive(mine)) return;
+      setReading(id, {
+        ...empty,
+        status: 'failed',
+        notes: ['Não deu para ler agora. Confira os dados pela imagem.'],
+      });
+    }
+  };
+  const readPapers = async mine => {
+    const waiting = (review.value?.files || [])
+      .filter(file => file.reading?.status === 'new')
+      .slice(0, MAX_READS);
+    const next = async () => {
+      const file = waiting.shift();
+      if (!file || !alive(mine)) return;
+      await readPaper(file.id, mine);
+      await next();
+    };
+    await Promise.all([next(), next()]);
   };
 
   const loadReview = async mine => {
@@ -134,7 +196,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     if (!alive(mine)) return;
     useReview(data.review);
     options.days = data.review.deadline_days || 3;
-    options.emails = (data.review.copy_emails || []).join(', ');
+    readPapers(mine);
   };
 
   // The AI reads the whole conversation; often it already did when the
@@ -183,6 +245,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     try {
       const data = await job('read', { draft_id: draftId });
       if (!alive(mine)) return;
+      readDraft.value = data;
       fileNames.value = data.fileNames || [];
       readNotes.value = data.notes || [];
       ['name', 'document', 'birthDate'].forEach(key => {
@@ -253,10 +316,10 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     [stored, record, checks].forEach(item => {
       item.value = {};
     });
-    [excluded, readNotes, fileNames, draftFiles].forEach(item => {
+    [excluded, readNotes, fileNames, draftFiles, reached].forEach(item => {
       item.value = [];
     });
-    [known, review, preview, pdf, progress].forEach(item => {
+    [known, review, preview, pdf, progress, readDraft].forEach(item => {
       item.value = null;
     });
     checking.value = false;
@@ -270,7 +333,8 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     learned.clear();
     accepted.clear();
     Object.keys(form).forEach(key => delete form[key]);
-    Object.assign(options, { days: 3, emails: '', order: 'customer_first' });
+    Object.assign(options, { days: 3, emails: [], order: 'simultaneous' });
+    Object.assign(emails, { saved: [], known: [], saving: false });
     const inHand = docMaker.type === 'contract' ? freightInHand() : '';
     if (inHand && !docMaker.sameMove && isSigned(inHand)) {
       signedMove.value = inHand;
@@ -345,9 +409,10 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     try {
       const result = await job('verify');
       if (!alive(mine)) return;
-      identity.value = result.mismatch
-        ? { state: 'differs', ...result }
-        : { state: 'ok' };
+      const nothing = !result.rows?.length;
+      let state = result.mismatch ? 'differs' : 'ok';
+      if (nothing) state = 'failed';
+      identity.value = { ...result, state };
     } catch (failed) {
       if (alive(mine)) identity.value = { state: 'failed' };
     }
@@ -370,8 +435,6 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       useReview(data.review);
       accepted.clear();
       options.days = options.days || data.review.deadline_days || 3;
-      if (!options.emails)
-        options.emails = (data.review.copy_emails || []).join(', ');
       step.value = 'pdf';
       verify(mine);
     } catch (failed) {
@@ -388,7 +451,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       try {
         const { data } = await call('progress', { envelope_id: envelopeId });
         if (!alive(mine)) return;
-        progress.value = data;
+        progress.value = { ...progress.value, ...data };
         if (data.contact) onContact?.(data.contact);
         if (data.error || data.job === 'completed') {
           docMaker.busy = false;
@@ -411,25 +474,33 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     const mine = run;
     error.value = '';
     working.value = 'send';
+    // The road opens at the click: the hub draws the document once more before
+    // the first step, and that takes some seconds.
+    progress.value = { job: 'preparing' };
+    reached.value = [Date.now()];
+    slow.value = false;
+    step.value = 'track';
     try {
       const sent = await job('send', {
         seal: preview.value.seal,
         accepted: [...accepted],
         deadline_days: options.days,
-        copy_emails: options.emails
-          .split(/[\s,;]+/)
-          .map(item => item.trim())
-          .filter(Boolean),
+        copy_emails: options.emails,
         signing_order:
           docMaker.type === 'inventory' ? options.order : undefined,
       });
       if (!alive(mine)) return;
-      progress.value = { envelope_id: sent.envelope_id, job: 'queued' };
-      slow.value = false;
-      step.value = 'track';
+      progress.value = {
+        envelope_id: sent.envelope_id,
+        deadline_at: sent.deadline_at,
+        job: 'queued',
+      };
       follow(mine, sent.envelope_id);
     } catch (failed) {
-      if (alive(mine)) show(failed);
+      if (!alive(mine)) return;
+      progress.value = null;
+      step.value = 'send';
+      show(failed);
     } finally {
       if (alive(mine)) working.value = '';
     }
@@ -496,14 +567,52 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       (!['differs', 'failed'].includes(identity.value.state) ||
         accepted.has('identity'))
   );
+  // The value of the paper goes to the form, in the way the field is written.
+  const useRead = (key, value) =>
+    edit(key, formValues(docMaker.type, { [key]: value })[key] ?? value);
   const useIdentity = () => {
-    const driver = docMaker.type === 'service_order';
-    const { correctedName, correctedDocument } = identity.value;
-    if (correctedName) edit(driver ? 'driverName' : 'name', correctedName);
-    if (correctedDocument)
-      edit(driver ? 'driverDocument' : 'document', correctedDocument);
+    (identity.value.rows || [])
+      .filter(row => !row.same)
+      .forEach(row => useRead(row.key, row.read));
     step.value = 'check';
   };
+
+  const saveEmails = async list => {
+    if (emails.saving) return false;
+    emails.saving = true;
+    try {
+      const { data } = await call('copy_emails', { emails: list });
+      emails.known = [...new Set([...emails.known, ...emails.saved])];
+      emails.saved = data.copy_emails;
+      return true;
+    } catch (failed) {
+      return false;
+    } finally {
+      emails.saving = false;
+    }
+  };
+
+  const papers = computed(() =>
+    draftFiles.value.length
+      ? [
+          ...draftPapers(
+            draftFiles.value,
+            reading.value,
+            readNotes.value,
+            readDraft.value
+          ),
+          ...(review.value?.files || []),
+        ]
+      : review.value?.files || []
+  );
+  const stepDone = computed(() => stepIndex(progress.value));
+  watch(stepDone, value => {
+    const now = Date.now();
+    reached.value = Array.from(
+      { length: value + 1 },
+      (_, index) => reached.value[index] || now
+    );
+  });
 
   watch(() => docMaker.request, start, { immediate: true });
   onBeforeUnmount(() => {
@@ -525,6 +634,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     draftFiles,
     draw,
     edit,
+    emails,
     error,
     excluded,
     form,
@@ -538,13 +648,17 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     loading,
     notices,
     options,
+    papers,
     pdf,
     pendingNotices,
     preview,
     progress,
+    reached,
     readNotes,
+    readPaper,
     reading,
     review,
+    saveEmails,
     saveNow,
     seconds,
     send,
@@ -554,12 +668,13 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     slow,
     start,
     step,
-    stepDone: computed(() => stepIndex(progress.value)),
+    stepDone,
     stored,
     toggleFile,
     touched,
     undo,
     useIdentity,
+    useRead,
     working,
   };
 }

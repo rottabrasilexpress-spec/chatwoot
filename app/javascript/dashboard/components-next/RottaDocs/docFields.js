@@ -380,20 +380,51 @@ export const holdsBack = (type, form) =>
 
 // ClickSign's steps as the agent reads them, in the order they happen.
 export const SEND_STEPS = [
-  { key: 'salvando_pdf_original', label: 'Guardando o PDF no hub' },
-  { key: 'criando_envelope', label: 'Abrindo o envio na ClickSign' },
-  { key: 'enviando_documento', label: 'Mandando o documento' },
-  { key: 'cadastrando_signatarios', label: 'Colocando quem assina' },
-  { key: 'configurando_requisitos', label: 'Marcando onde assinar' },
-  { key: 'ativando_envelope', label: 'Mandando o link pelo WhatsApp' },
+  {
+    key: 'preparando',
+    label: 'Conferindo tudo pela última vez',
+    done: 'Tudo conferido',
+  },
+  {
+    key: 'salvando_pdf_original',
+    label: 'Guardando o PDF',
+    done: 'PDF guardado',
+  },
+  {
+    key: 'criando_envelope',
+    label: 'Abrindo o envio na ClickSign',
+    done: 'Envio aberto na ClickSign',
+  },
+  {
+    key: 'enviando_documento',
+    label: 'Mandando o documento',
+    done: 'Documento na ClickSign',
+  },
+  {
+    key: 'cadastrando_signatarios',
+    label: 'Colocando quem assina',
+    done: 'Quem assina está certo',
+  },
+  {
+    key: 'configurando_requisitos',
+    label: 'Marcando onde assinar',
+    done: 'Lugar da assinatura marcado',
+  },
+  {
+    key: 'ativando_envelope',
+    label: 'Mandando o link pelo WhatsApp',
+    done: 'Link enviado pelo WhatsApp',
+  },
 ];
 
 export const stepIndex = progress => {
   if (!progress) return 0;
   if (progress.job === 'completed') return SEND_STEPS.length;
+  if (progress.job === 'preparing') return 0;
+  // In the queue, or on a step this list does not show: the first of the hub.
   return Math.max(
     SEND_STEPS.findIndex(step => step.key === progress.step),
-    0
+    1
   );
 };
 

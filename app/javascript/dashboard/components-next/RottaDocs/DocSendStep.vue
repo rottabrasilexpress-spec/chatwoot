@@ -3,6 +3,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed } from 'vue';
 import { formatWhatsapp } from '../RottaHub/inventoryDocs';
+import DocCopyEmails from './DocCopyEmails.vue';
 import { deadlineDay } from './docFields';
 
 // Step 3: who gets it, on which number, and until when.
@@ -14,9 +15,9 @@ const emit = defineEmits(['fix']);
 const { options, review } = props.maker;
 const DAYS = [2, 3, 5, 7, 15];
 const ORDERS = [
-  { value: 'customer_first', label: 'Cliente primeiro' },
-  { value: 'driver_first', label: 'Motorista primeiro' },
   { value: 'simultaneous', label: 'Os dois juntos' },
+  { value: 'customer_first', label: 'Cliente antes' },
+  { value: 'driver_first', label: 'Motorista antes' },
 ];
 const ROLE = { customer: 'Cliente', driver: 'Motorista' };
 const signers = computed(() => {
@@ -107,19 +108,8 @@ const turnText = index => {
     </section>
 
     <section>
-      <h3>
-        <label for="doc-send-copy">Cópia por e-mail quando assinar</label>
-      </h3>
-      <input
-        id="doc-send-copy"
-        v-model="options.emails"
-        class="fin-input"
-        type="text"
-        inputmode="email"
-        autocomplete="off"
-        placeholder="Sem cópia"
-      />
-      <p>Até 4 e-mails, separados por vírgula.</p>
+      <h3>Cópia por e-mail quando assinar</h3>
+      <DocCopyEmails :maker="maker" />
     </section>
   </div>
 </template>
@@ -138,13 +128,7 @@ const turnText = index => {
   font-weight: 650;
 }
 
-.doc-send h3 label {
-  margin: 0;
-  font: inherit;
-  color: inherit;
-}
-
-.doc-send p {
+.doc-send section > p {
   margin: 0.5rem 0 0;
   font-size: 0.8125rem;
   color: var(--f-ink-2);

@@ -1101,7 +1101,7 @@ const DOCUMENTS_IN_CHAT = [
     demo: { scene: 'doc-send', focus: '.doc-send__people' },
     icon: 'i-lucide-send',
     title: 'Veja quem recebe e envie',
-    body: 'Confira o nome e o WhatsApp de quem assina e escolha o prazo. O envio só sai no segundo clique, para ninguém mandar sem querer.',
+    body: 'Confira o nome e o WhatsApp de quem assina e escolha o prazo. Depois é só clicar em Enviar para assinatura.',
   },
   {
     demo: { scene: 'doc-track', focus: '.doc-track' },
@@ -1145,7 +1145,7 @@ const NEW_TOTAL = [
 ];
 const SAFER_DOCUMENTS = [
   {
-    demo: { scene: 'doc-check', focus: '.doc-check__add' },
+    demo: { scene: 'doc-check', focus: '.paper-new' },
     icon: 'i-lucide-paperclip',
     title: 'Documento do cliente direto do computador',
     body: 'O cliente mandou o RG ou a CNH por fora da conversa? Clique em Escolher arquivo, ou arraste a foto ou o PDF até aqui.',
@@ -1258,6 +1258,55 @@ const NEW_MOVE = [
   },
 ];
 
+const BETTER_DOCUMENTS = [
+  {
+    demo: { scene: 'doc-check', focus: '.paper' },
+    icon: 'i-lucide-scan-text',
+    title: 'Veja o documento e o que foi lido nele',
+    body: 'Cada documento aparece com a foto e os dados lidos ao lado. Clique na foto para ver em tamanho grande.',
+    list: [
+      ['i-lucide-circle-check', 'Verde: igual ao cadastro'],
+      ['i-lucide-circle-alert', 'Amarelo: diferente. Clique em Usar este'],
+    ],
+  },
+  {
+    demo: { scene: 'doc-who', focus: '.person' },
+    icon: 'i-lucide-user-check',
+    title: 'O nome de quem assina é conferido sozinho',
+    body: 'Ao ver o PDF, o chat compara o nome e o CPF com o documento. No PDF aparece o lugar exato onde cada pessoa vai assinar.',
+  },
+  {
+    demo: { scene: 'doc-send', focus: '.copies' },
+    icon: 'i-lucide-mail',
+    title: 'E-mails de cópia ficam guardados',
+    body: 'Escreva o e-mail uma vez e ele fica pronto para os próximos envios. No inventário, o cliente e o motorista já recebem juntos.',
+    after: 'Agora um clique em Enviar para assinatura já envia.',
+  },
+  {
+    demo: { scene: 'doc-track', focus: '.doc-track__road' },
+    icon: 'i-lucide-route',
+    title: 'Acompanhe o envio ao vivo',
+    body: 'O caminho mostra cada passo até o WhatsApp e quem já assinou. A mensagem para o cliente aparece pronta na mesma tela.',
+  },
+  {
+    demo: { scene: 'notes', focus: '.ns__notes' },
+    icon: 'i-lucide-bell',
+    title: 'Avisos diferentes para cada assunto',
+    body: 'Na conversa, dinheiro tem uma moeda, contrato tem uma folha e data tem um calendário. Fica fácil saber o que aconteceu.',
+  },
+];
+
+const TIDY_SCREENS = [
+  {
+    demo: { scene: 'doc-track', focus: '.road' },
+    icon: 'i-lucide-route',
+    title: 'O envio aparece na hora do clique',
+    body: 'Clicou em Enviar para assinatura, o caminho já abre e mostra o que está acontecendo. Se algo impedir o envio, a tela volta e diz o motivo.',
+    after:
+      'Na conversa, fotos e vídeos com legenda ficaram do tamanho certo, sem faixa vazia ao lado.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1297,6 +1346,8 @@ const RELEASE_STEPS = {
   '2026-12-27k-confirmar': ASK_BIG_CHANGE,
   '2026-12-27l-fechando': SENDING_CONTRACT,
   '2026-12-27m-transporte': NEW_MOVE,
+  '2026-12-27n-documentos': BETTER_DOCUMENTS,
+  '2026-12-27o-visual': TIDY_SCREENS,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

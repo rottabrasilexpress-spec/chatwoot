@@ -37,13 +37,16 @@ describe('quoted WhatsApp replies', () => {
     );
   });
 
-  it('leaves reactions and plain messages alone', () => {
+  it('shows a reaction under the quote and leaves plain messages alone', () => {
     const reaction = {
       id: 4,
       content:
         '> Lucas\n> 📷 Foto\n\n---\n\n**Reply:**\n🙏 Reagiu a uma mensagem',
     };
     const plain = { id: 5, content: 'Bom dia' };
-    expect(unfoldQuotedReplies([reaction, plain])).toEqual([reaction, plain]);
+    const [shown, same] = unfoldQuotedReplies([reaction, plain]);
+    expect(shown.content).toBe('🙏 Reagiu a uma mensagem');
+    expect(shown.contentAttributes.rottaQuote.content).toBe('📷 Foto');
+    expect(same).toBe(plain);
   });
 });

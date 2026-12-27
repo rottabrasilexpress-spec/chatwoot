@@ -1,16 +1,22 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
+import { frontendURL } from 'dashboard/helper/URLHelper';
 import { useAlert } from 'dashboard/composables';
 import { LARGE_WINDOW } from 'dashboard/composables/useFloatingWindow';
 import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import { clientFirstName } from 'dashboard/helper/hubClientNotice';
 import { closeDocMaker, docMaker } from 'dashboard/helper/docMaker';
+import { putSigningVideo } from 'dashboard/helper/signingVideo';
+import { emitter } from 'shared/helpers/mitt';
+import { BUS_EVENTS } from 'shared/constants/busEvents';
 import { openMoveDialog } from 'dashboard/helper/moveDialog';
 import { openDriverSheet, openHubDoc } from 'dashboard/helper/hubDocWindow';
 import {
+  hubDoc,
   hubDocUrl,
   openHub,
   readHubTrail,
@@ -27,6 +33,7 @@ import { STEPS, useDocMaker } from './useDocMaker';
 // A contract, an inventory or a service order from start to end in the chat:
 // check, see the PDF, send to ClickSign, follow. The hub keeps everything.
 const store = useStore();
+const router = useRouter();
 const contact = computed(() => {
   const saved = store.getters['contacts/getContact'](docMaker.contactId);
   return saved?.id ? saved : docMaker.contact || {};
@@ -73,8 +80,9 @@ const goBack = index => {
   if (index < position.value && position.value < 3 && !working.value)
     step.value = STEPS[index];
 };
-watch(step, () => {
-  error.value = step.value === 'send' ? '' : error.value;
+watch(step, (now, before) => {
+  // Coming back from a send that failed, the reason has to stay.
+  if (now === 'send' && before === 'pdf') error.value = '';
   nextTick(() => bodyRef.value?.scrollTo({ top: 0 }));
 });
 watch(
@@ -152,28 +160,16 @@ const goToProblem = async () => {
     ?.focus({ preventScroll: true });
 };
 
-// It reaches people's WhatsApp: the first click only arms the button.
-const ARMED_MS = 6000;
-const GUARD_MS = 400;
-const armed = ref(false);
-let armedAt = 0;
-let timer = null;
-const disarm = () => {
-  clearTimeout(timer);
-  armed.value = false;
-};
+// One click sends. The button stays still for a moment when this step opens:
+// a double click on the one before must not send anything.
+const GUARD_MS = 700;
+let sendOpenedAt = 0;
+watch(step, value => {
+  if (value === 'send') sendOpenedAt = Date.now();
+});
 const send = () => {
-  if (!armed.value) {
-    armed.value = true;
-    armedAt = Date.now();
-    timer = setTimeout(disarm, ARMED_MS);
-    return;
-  }
-  if (Date.now() - armedAt < GUARD_MS) return;
-  disarm();
-  maker.send();
+  if (Date.now() - sendOpenedAt >= GUARD_MS) maker.send();
 };
-onBeforeUnmount(disarm);
 
 // The driver's papers are read in their own pop-up; this window comes back
 // with him filled in.
@@ -220,6 +216,58 @@ const openCurrent = () => {
 const trail = computed(() => readHubTrail(contact.value));
 const goToHub = () =>
   openHub(hubDocUrl(trail.value?.hubUrl, docMaker.freightId, docMaker.type));
+// What the last step shows of this move: the document as it is signed, and the
+// route for the message.
+const sentDoc = computed(() => {
+  const freight = trail.value?.freights.find(
+    item => item.id === docMaker.freightId
+  );
+  return hubDoc(freight, docMaker.type);
+});
+const cityOf = address => {
+  const text = String(address || '').replace(/,?\s*\d{5}-?\d{3}\s*$/, '');
+  const [, city] = text.match(/([^,]+?)\s*[-/]\s*[A-Z]{2}\s*$/) || [];
+  return city?.split(' - ').pop().trim() || '';
+};
+const move = computed(() => ({
+  from: cityOf(maker.form.originAddress),
+  to: cityOf(maker.form.destinationAddress),
+  driver: maker.form.driverName,
+}));
+const isConversationOpen = computed(
+  () =>
+    Boolean(docMaker.conversationId) &&
+    Number(store.getters.getSelectedChat?.id) ===
+      Number(docMaker.conversationId)
+);
+const openConversation = () =>
+  router.push(
+    frontendURL(
+      `accounts/${store.getters.getCurrentAccountId}/conversations/${docMaker.conversationId}`
+    )
+  );
+// Both go to the message field: sending is always the agent's click.
+const insertNotice = text =>
+  emitter.emit(BUS_EVENTS.INSERT_CONVERSATION_AI_BRIEF_DRAFT, {
+    conversationId: docMaker.conversationId,
+    text,
+    onInserted: () => {
+      useAlert('Mensagem no campo de texto. Confira e envie.');
+      docMaker.minimized = true;
+    },
+  });
+const isPuttingVideo = ref(false);
+const insertVideo = async caption => {
+  if (isPuttingVideo.value) return;
+  isPuttingVideo.value = true;
+  const { ok, notice } = await putSigningVideo({
+    conversationId: docMaker.conversationId,
+    ...(caption && { caption }),
+  });
+  isPuttingVideo.value = false;
+  useAlert(notice);
+  if (ok) docMaker.minimized = true;
+};
 const finished = computed(
   () => progress.value?.job === 'completed' || slow.value
 );
@@ -298,6 +346,7 @@ const finished = computed(
           />
           <DocPdfStep
             v-else-if="step === 'pdf'"
+            :type="docMaker.type"
             :maker="maker"
             @current="openCurrent"
           />
@@ -306,7 +355,19 @@ const finished = computed(
             :maker="maker"
             @fix="fixSigner"
           />
-          <DocTrackStep v-else :type="docMaker.type" :maker="maker" />
+          <DocTrackStep
+            v-else
+            :type="docMaker.type"
+            :maker="maker"
+            :contact="contact"
+            :doc="sentDoc"
+            :move="move"
+            :conversation-id="docMaker.conversationId"
+            :is-conversation-open="isConversationOpen"
+            @insert="insertNotice"
+            @insert-video="insertVideo"
+            @open-conversation="openConversation"
+          />
         </template>
       </div>
 
@@ -396,11 +457,9 @@ const finished = computed(
           <p />
           <button
             type="button"
-            class="fin-btn"
-            :class="armed ? 'is-good' : 'is-main'"
+            class="fin-btn is-main"
             :disabled="Boolean(working)"
             @click="send"
-            @blur="disarm"
           >
             <span
               class="size-4"
@@ -412,12 +471,7 @@ const finished = computed(
               aria-hidden="true"
             />
             <span aria-live="polite">
-              {{
-                WORKING[working] ||
-                (armed
-                  ? 'Clique de novo para enviar'
-                  : 'Enviar para assinatura')
-              }}
+              {{ WORKING[working] || 'Enviar para assinatura' }}
             </span>
           </button>
         </template>
@@ -436,10 +490,10 @@ const finished = computed(
             <button
               v-if="finished"
               type="button"
-              class="fin-btn is-main"
+              class="fin-btn"
               @click="openCurrent"
             >
-              Acompanhar e avisar
+              Abrir na trilha
             </button>
           </template>
         </template>

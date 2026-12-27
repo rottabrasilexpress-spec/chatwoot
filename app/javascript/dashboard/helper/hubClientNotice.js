@@ -99,10 +99,16 @@ const deadline = doc => {
 const closing =
   'Assim que assinar, me avise por aqui, por favor. E, se tiver qualquer dúvida, é só me chamar.';
 
+// " de Curitiba para Cuiabá", when both cities are known and different.
+const routeOf = move =>
+  move?.from && move?.to && move.from !== move.to
+    ? ` de ${move.from} para ${move.to}`
+    : '';
+
 const TEXTS = {
-  contract: ({ name, doc }) => [
+  contract: ({ name, doc, move }) => [
     greeting(name),
-    '📄 *O contrato da sua mudança foi enviado para assinatura digital.*',
+    `📄 *O contrato da sua mudança${routeOf(move)} foi enviado para assinatura digital.*`,
     whereItArrives(customerOf(doc)),
     howToSign('Confira os dados do contrato'),
     ['É bem rápido e você assina pelo próprio celular.', deadline(doc)]
@@ -110,12 +116,14 @@ const TEXTS = {
       .join(' '),
     closing,
   ],
-  inventory: ({ name, doc }) => [
+  inventory: ({ name, doc, move }) => [
     greeting(name),
-    '📋 *O inventário da sua mudança foi enviado para assinatura digital.*',
+    `📋 *O inventário da sua mudança${routeOf(move)} foi enviado para assinatura digital.*`,
     'É um documento importante, guarde com você. Nele estão:',
     [
-      '• Os dados do motorista e o WhatsApp dele, caso precise falar com ele',
+      move?.driver
+        ? `• Os dados do motorista, *${clientFirstName(move.driver)}*, e o WhatsApp dele, caso precise falar com ele`
+        : '• Os dados do motorista e o WhatsApp dele, caso precise falar com ele',
       '• O veículo que fará o transporte, com a placa',
       '• A lista dos itens da sua mudança',
       '• Os endereços e a data da coleta',
@@ -132,12 +140,28 @@ const TEXTS = {
   ],
 };
 
-export const clientNotice = (docKey, { name, doc }) =>
+export const clientNotice = (docKey, { name, doc, move }) =>
   TEXTS[docKey]
-    ? TEXTS[docKey]({ name, doc: doc || {} })
+    ? TEXTS[docKey]({ name, doc: doc || {}, move })
         .filter(Boolean)
         .join('\n\n')
     : '';
+
+// The driver signs the inventory and the service order. He is not the client:
+// short, and only about his part.
+const DRIVER_DOC = {
+  inventory: 'o inventário da mudança',
+  service_order: 'a ordem de serviço da mudança',
+};
+export const driverNotice = (docKey, { name, doc, move }) =>
+  [
+    greeting(name, 'Oi'),
+    `Enviei ${DRIVER_DOC[docKey]}${routeOf(move)} para você assinar pelo celular.`,
+    'O link chega aqui no WhatsApp, em uma conversa da *ClickSign*. É só abrir, conferir os dados e tocar em *Assinar*.',
+    deadline(doc || {}),
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
 // The second message, for who got the document and has not signed it yet. Each
 // moment has its own words:

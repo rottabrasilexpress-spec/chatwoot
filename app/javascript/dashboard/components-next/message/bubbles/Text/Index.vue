@@ -122,6 +122,11 @@ const isMediaOnly = computed(
     !isTemplateWithEmail.value
 );
 
+// A photo or video with a caption: the text is as wide as the picture.
+const isMediaCaption = computed(
+  () => hasMedia.value && !isMediaOnly.value && !hasOtherAttachments.value
+);
+
 // The time can share the last line only when the text ends the bubble.
 const inlineMeta = computed(
   () =>
@@ -166,7 +171,10 @@ const handleSeeOriginal = () => {
     :inline-meta="inlineMeta"
     :data-bubble-name="bubbleName"
   >
-    <div class="flex flex-col gap-1.5">
+    <div
+      class="flex flex-col gap-1.5"
+      :class="{ 'rotta-media-caption': isMediaCaption }"
+    >
       <AttachmentChips
         v-if="hasMedia"
         only="media"
@@ -251,6 +259,13 @@ p:last-child {
 /* WhatsApp: a photo's bubble is as wide as the photo; the caption wraps. */
 .rotta-bubble--media {
   max-width: calc(330px + 0.5rem);
+}
+
+/* The picture sets the width: no empty strip beside a tall one. */
+.rotta-media-caption {
+  width: min-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 /* WhatsApp: a link preview sets the bubble's width; the text wraps under it. */

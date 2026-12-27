@@ -815,7 +815,10 @@ provideMessageContext({
       },
     ]"
   >
-    <div v-if="variant === MESSAGE_VARIANTS.ACTIVITY">
+    <div
+      v-if="variant === MESSAGE_VARIANTS.ACTIVITY"
+      class="min-w-0 max-w-full"
+    >
       <ActivityBubble :content="content" />
     </div>
     <div

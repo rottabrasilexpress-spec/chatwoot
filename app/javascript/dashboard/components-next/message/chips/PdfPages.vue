@@ -7,7 +7,11 @@ import { loadPdfjs } from 'dashboard/helper/pdfViewer';
 // The pages of a PDF as pictures, for phones and tablets that do not show a
 // PDF inside a page. Drawn one after the other, the first one as soon as it
 // is ready.
-const props = defineProps({ blob: { type: Blob, required: true } });
+const props = defineProps({
+  blob: { type: Blob, required: true },
+  // Places to point at: { page, x, y, width, height, label }, in fractions.
+  marks: { type: Array, default: () => [] },
+});
 
 const MAX_PAGES = 30;
 const MAX_WIDTH = 1600;
@@ -62,6 +66,17 @@ onMounted(async () => {
   }
 });
 
+const goTo = number =>
+  canvases.value[number - 1]?.scrollIntoView({
+    block: 'center',
+    behavior: 'smooth',
+  });
+const goToMark = index =>
+  root.value
+    ?.querySelector(`[data-mark="${index}"]`)
+    ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+defineExpose({ goTo, goToMark });
+
 onBeforeUnmount(() => {
   closed = true;
   pdf?.destroy();
@@ -79,15 +94,33 @@ onBeforeUnmount(() => {
         <Icon icon="i-lucide-loader-circle" class="size-7 animate-spin" />
         {{ t('ROTTA_MESSAGE.DOCUMENT.LOADING') }}
       </p>
-      <canvas
+      <div
         v-for="number in Math.min(total, MAX_PAGES)"
         v-show="number <= drawn"
         :key="number"
-        ref="canvases"
-        role="img"
         class="rotta-pdf-pages__page"
-        :aria-label="t('ROTTA_MESSAGE.DOCUMENT.PAGE', { number, total })"
-      />
+      >
+        <canvas
+          ref="canvases"
+          role="img"
+          :aria-label="t('ROTTA_MESSAGE.DOCUMENT.PAGE', { number, total })"
+        />
+        <template v-for="(mark, index) in marks" :key="index">
+          <span
+            v-if="mark.page === number"
+            class="rotta-pdf-pages__mark"
+            :data-mark="index"
+            :style="{
+              left: `${mark.x * 100}%`,
+              top: `${mark.y * 100}%`,
+              width: `${mark.width * 100}%`,
+              height: `${mark.height * 100}%`,
+            }"
+          >
+            {{ mark.label }}
+          </span>
+        </template>
+      </div>
       <p v-if="drawn === MAX_PAGES && total > MAX_PAGES">
         {{
           t('ROTTA_MESSAGE.DOCUMENT.MORE_PAGES', { shown: MAX_PAGES, total })
@@ -113,11 +146,34 @@ onBeforeUnmount(() => {
 }
 
 .rotta-pdf-pages__page {
+  position: relative;
   flex: 0 0 auto;
   max-width: 100%;
   background: #fff;
   border-radius: 6px;
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.18);
+}
+
+.rotta-pdf-pages__page canvas {
+  display: block;
+  max-width: 100%;
+  border-radius: inherit;
+}
+
+.rotta-pdf-pages__mark {
+  position: absolute;
+  display: grid;
+  overflow: hidden;
+  container-type: size;
+  font-size: clamp(0.4375rem, 1.5cqw, 0.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: #1f5f47;
+  text-align: center;
+  background: rgb(53 134 95 / 0.14);
+  border: 1.5px dashed rgb(53 134 95 / 0.75);
+  border-radius: 0.375rem;
+  place-items: center;
 }
 
 .rotta-pdf-pages__status {

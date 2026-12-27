@@ -24,6 +24,8 @@ const props = defineProps({
   isConversationOpen: { type: Boolean, default: false },
   // The calendar already has this move as delivered.
   delivered: { type: Boolean, default: false },
+  // { from, to, driver }: makes the first message about this move.
+  move: { type: Object, default: null },
 });
 const emit = defineEmits(['insert', 'insertVideo', 'openConversation']);
 
@@ -33,9 +35,9 @@ const status = computed(() =>
 // After the first day the client already had the first message.
 const isReminder = computed(() => isReminderTime(props.doc));
 const text = computed(() => {
-  const { contact, doc, docKey, delivered } = props;
+  const { contact, doc, docKey, delivered, move } = props;
   const write = isReminder.value ? signingReminder : clientNotice;
-  return write(docKey, { name: contact?.name, doc, delivered });
+  return write(docKey, { name: contact?.name, doc, delivered, move });
 });
 // The video is about the contract. The bubble shows the two together, as they
 // arrive on WhatsApp.

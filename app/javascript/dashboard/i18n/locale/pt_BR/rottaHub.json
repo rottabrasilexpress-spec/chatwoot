@@ -138,7 +138,11 @@
       "FAILED": "Há um documento em preenchimento. Conclua ou feche antes de abrir outro."
     },
     "NOTE": {
-      "OPEN": "Ver no hub",
+      "SEE": "Ver",
+      "SEE_DOC": "Ver {name}",
+      "SEE_PAYMENTS": "Ver pagamentos",
+      "FREIGHT": "Transporte {code}",
+      "FREIGHT_NUMBER": "{number}º transporte",
       "NOTIFY": "Avisar o cliente",
       "VIDEO": "Vídeo de como assinar"
     },

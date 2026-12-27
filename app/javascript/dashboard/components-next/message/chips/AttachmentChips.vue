@@ -194,7 +194,8 @@ const closeGallery = () => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3px;
-  width: min(330px, 100%);
+  width: 330px;
+  max-width: 100%;
   overflow: hidden;
   border-radius: 10px;
 }

@@ -15,6 +15,7 @@ import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
 import MoveAsk from '../RottaMoves/MoveAsk.vue';
 import MoveBar from '../RottaMoves/MoveBar.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
+import HubActivityNote from '../RottaHub/HubActivityNote.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
 import '../RottaCalendar/calendar.css';
@@ -50,6 +51,7 @@ const title = computed(() => {
   if (isPerson.value) return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
+  if (props.scene === 'notes') return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
   if (props.scene.startsWith('total')) return 'Financeiro';
   return props.scene === 'driver'
@@ -130,6 +132,13 @@ defineExpose({ body });
         :step="scene.slice(4)"
         :sample="sample.document"
       />
+      <div v-else-if="scene === 'notes'" class="ns__notes">
+        <HubActivityNote
+          v-for="note in sample.notes"
+          :key="note.content"
+          v-bind="note"
+        />
+      </div>
       <MoveBar
         v-else-if="scene === 'move-bar' || scene === 'move-two'"
         :key="scene"
@@ -244,6 +253,14 @@ defineExpose({ body });
 
 .ns__bar strong {
   font-weight: 600;
+}
+
+.ns__notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+  padding: 0.5rem 1rem;
+  justify-items: center;
 }
 
 .ns__moves {

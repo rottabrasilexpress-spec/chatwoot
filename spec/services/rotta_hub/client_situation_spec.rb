@@ -28,6 +28,38 @@ RSpec.describe RottaHub::ClientSituation do
     expect(text).not_to include('Inventário:', 'adicionou kelvin', 'Hub Rotta')
   end
 
+  it 'tells what happened last first, in words without the names of the tools' do
+    trail(contract: { 'state' => 'canceled' })
+    ['Hub Rotta · Contrato cancelado no hub', 'Hub Rotta · Documentos arquivados por Ana para fazer de novo.',
+     'Calendário · Coleta agora em 12/01/2027 (antes 10/01/2027) · a IA leu na conversa, do cliente: “pode ser dia 12”']
+      .each_with_index do |content, index|
+      create(:message, account: account, conversation: conversation, message_type: :activity, content: content, created_at: (3 - index).hours.ago)
+    end
+
+    lines = described_class.new(conversation.reload).text.lines.grep(/Aconteceu/)
+
+    expect(lines[0]).to include('Coleta agora em 12/01/2027 (antes 10/01/2027)')
+    expect(lines[1]).to include('A equipe está refazendo os documentos')
+    expect(lines[2]).to include('Contrato cancelado')
+    expect(lines.join).not_to match(/hub|arquivad|Ana|IA leu/i)
+  end
+
+  it 'says that a payment waits for the team and never who the driver is' do
+    trail(contract: { 'state' => 'signed' })
+    hub = contact.custom_attributes['rotta_hub'].deep_dup
+    hub['freights'][0]['docs']['service_order'] = { 'state' => 'sent', 'signers' => [{ 'role' => 'driver', 'phone' => '11999990000' }] }
+    review = { 'reason' => 'cliente_disse', 'message_id' => 1 }
+    contact.update!(custom_attributes: { 'rotta_hub' => hub, 'rotta_payments' => {
+                      'freights' => { 'f1' => { 'stages' => { 'coleta' => { 'received' => 200, 'review' => review } } } }
+                    } })
+
+    text = described_class.new(conversation.reload).text
+
+    expect(text).to include('em aberto, já entraram R$ 200,00; há um pagamento que a equipe ainda vai conferir', 'Valor total: R$ 3.300,00')
+    expect(text).to include('Motorista: já definido pela equipe')
+    expect(text).not_to include('11999990000')
+  end
+
   it 'says who still has to sign' do
     trail(contract: { 'state' => 'signed', 'done_at' => '2026-12-20T12:00:00Z' },
           inventory: { 'state' => 'partial', 'signers' => [{ 'role' => 'driver', 'status' => 'signed' }, { 'role' => 'customer', 'status' => 'pending' }] })

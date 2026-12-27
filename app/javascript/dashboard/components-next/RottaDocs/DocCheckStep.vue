@@ -1,9 +1,10 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DocField from './DocField.vue';
+import DocPapers from './DocPapers.vue';
 import { brDay, countItems, groupsFor, problemOf } from './docFields';
 
 // Step 1: every value the document will carry, ready to be corrected, and
@@ -17,23 +18,17 @@ const emit = defineEmits(['driver']);
 const { t } = useI18n();
 const {
   changed,
-  chatFiles,
   checkFailed,
   checking,
   checks,
-  draftFiles,
-  excluded,
   form,
   isNew,
   known,
-  readNotes,
   reading,
-  review,
   seconds,
   several,
   stored,
   touched,
-  working,
 } = props.maker;
 
 const groups = computed(() =>
@@ -72,70 +67,15 @@ const checkNote = row => {
 const isRead = key =>
   reading.value === 'reading' &&
   ['name', 'document', 'birthDate'].includes(key);
-
-const files = computed(() => review.value?.files || []);
-const WHO = { customer: 'Cliente', driver: 'Motorista' };
-const fileNote = file =>
-  excluded.value.includes(file.id)
-    ? `${WHO[file.who]}, fica fora deste documento`
-    : WHO[file.who];
-const picking = ref(false);
-const pick = () => {
-  picking.value = !picking.value;
-  if (picking.value) props.maker.loadChatFiles();
-};
-const attach = async file => {
-  await props.maker.attach({ message_id: file.message_id });
-  picking.value = false;
-};
-const fileInput = ref(null);
-const dropping = ref(false);
-const canAttach = computed(
-  () => Boolean(review.value) && props.type !== 'service_order'
-);
-const attachChosen = async list => {
-  const [file] = list || [];
-  dropping.value = false;
-  if (!file || !canAttach.value) return;
-  await props.maker.attachFile(file);
-  if (fileInput.value) fileInput.value.value = '';
-};
-const day = value =>
-  new Date(value).toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-  });
 </script>
 
 <template>
   <div class="doc-check">
     <div
-      v-if="checking || checkFailed || reading"
+      v-if="checking || checkFailed || Object.keys(checks).length"
       class="doc-check__reading"
       aria-live="polite"
     >
-      <p v-if="reading" :class="`is-${reading}`">
-        <span
-          class="size-4"
-          :class="
-            reading === 'reading'
-              ? 'i-lucide-loader-circle motion-safe:animate-spin'
-              : reading === 'done'
-                ? 'i-lucide-circle-check'
-                : 'i-lucide-circle-alert'
-          "
-          aria-hidden="true"
-        />
-        <span>
-          {{
-            reading === 'reading'
-              ? 'Lendo o documento do cliente'
-              : reading === 'done'
-                ? 'Documento do cliente lido'
-                : 'O documento do cliente não deu para ler'
-          }}
-        </span>
-      </p>
       <p
         :class="checking ? 'is-reading' : checkFailed ? 'is-failed' : 'is-done'"
       >
@@ -168,10 +108,6 @@ const day = value =>
           Seguir sem esperar
         </button>
       </p>
-      <p v-for="note in readNotes" :key="note" class="is-failed">
-        <span class="i-lucide-circle-alert size-4" aria-hidden="true" />
-        <span>{{ note }}</span>
-      </p>
     </div>
 
     <p v-if="several > 1" class="doc-check__alert" role="alert">
@@ -182,6 +118,8 @@ const day = value =>
         Seguindo, um frete novo é criado.
       </span>
     </p>
+
+    <DocPapers :type="type" :maker="maker" @driver="emit('driver')" />
 
     <section v-for="group in groups" :key="group.key" class="doc-check__group">
       <header>
@@ -221,124 +159,6 @@ const day = value =>
           @change="maker.edit(field.key, $event)"
           @undo="maker.undo(field.key)"
         />
-      </div>
-    </section>
-
-    <section
-      class="doc-check__group"
-      :class="{ 'is-dropping': dropping }"
-      @dragover.prevent="dropping = canAttach"
-      @dragleave.self="dropping = false"
-      @drop.prevent="attachChosen($event.dataTransfer?.files)"
-    >
-      <header>
-        <h3>
-          <span class="i-lucide-paperclip size-4" aria-hidden="true" />
-          Documentos que vão junto
-        </h3>
-        <div v-if="canAttach" class="doc-check__add">
-          <button
-            type="button"
-            class="fin-btn is-soft"
-            :aria-expanded="picking"
-            @click="pick"
-          >
-            Pegar da conversa
-          </button>
-          <button
-            type="button"
-            class="fin-btn is-soft"
-            :disabled="Boolean(working)"
-            @click="fileInput.click()"
-          >
-            Escolher arquivo
-          </button>
-          <input
-            ref="fileInput"
-            class="hidden"
-            type="file"
-            accept="application/pdf,image/jpeg,image/png,image/webp"
-            aria-label="Documento do cliente"
-            @change="attachChosen($event.target.files)"
-          />
-        </div>
-      </header>
-      <p
-        v-if="working === 'attach'"
-        class="doc-check__saving"
-        aria-live="polite"
-      >
-        <span
-          class="i-lucide-loader-circle size-4 motion-safe:animate-spin"
-          aria-hidden="true"
-        />
-        Lendo e guardando o documento do cliente…
-      </p>
-      <div v-if="picking" class="doc-check__pick">
-        <p v-if="!chatFiles">Procurando na conversa…</p>
-        <p v-else-if="!chatFiles.length">
-          O cliente ainda não mandou foto nem PDF nesta conversa.
-        </p>
-        <template v-else>
-          <p>Escolha o documento do cliente. Ele fica guardado no hub.</p>
-          <ul>
-            <li
-              v-for="file in chatFiles"
-              :key="`${file.message_id}-${file.name}`"
-            >
-              <button
-                type="button"
-                :disabled="Boolean(working)"
-                @click="attach(file)"
-              >
-                <img
-                  v-if="file.thumb"
-                  :src="file.thumb"
-                  alt=""
-                  loading="lazy"
-                />
-                <span
-                  v-else
-                  class="i-lucide-file-text size-6"
-                  aria-hidden="true"
-                />
-                <small>{{ day(file.at) }}</small>
-              </button>
-            </li>
-          </ul>
-        </template>
-      </div>
-      <div class="doc-check__card">
-        <p v-if="!files.length && !draftFiles.length" class="doc-check__empty">
-          Nenhum documento anexado.
-        </p>
-        <p v-for="file in draftFiles" :key="file.name" class="doc-check__file">
-          <span class="i-lucide-id-card size-5" aria-hidden="true" />
-          <span>
-            <strong>Documento que o cliente mandou</strong>
-            <small>Vai para o hub e entra no fim do contrato</small>
-          </span>
-        </p>
-        <label v-for="file in files" :key="file.id" class="doc-check__file">
-          <span class="i-lucide-id-card size-5" aria-hidden="true" />
-          <span>
-            <strong>{{ file.name }}</strong>
-            <small> {{ fileNote(file) }}</small>
-          </span>
-          <a
-            v-if="file.url"
-            :href="file.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Ver</a
-          >
-          <input
-            type="checkbox"
-            :checked="!excluded.includes(file.id)"
-            :aria-label="`Anexar ${file.name}`"
-            @change="maker.toggleFile(file.id)"
-          />
-        </label>
       </div>
     </section>
   </div>
@@ -438,125 +258,5 @@ const day = value =>
   color: var(--f-amber);
   background: var(--f-amber-soft);
   border-radius: 1rem;
-}
-
-.doc-check__file {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.625rem 0.875rem;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--f-ink-2);
-}
-
-.doc-check__file + .doc-check__file {
-  box-shadow: inset 0 1px 0 var(--f-line);
-}
-
-.doc-check__file > span:nth-child(2) {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.doc-check__file strong {
-  display: block;
-  overflow: hidden;
-  font-weight: 600;
-  color: var(--f-ink);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.doc-check__file small {
-  font-size: 0.75rem;
-}
-
-.doc-check__file a {
-  padding: 0.375rem;
-  font-weight: 600;
-  color: var(--f-accent);
-}
-
-.doc-check__file input {
-  flex: 0 0 auto;
-  width: 1.125rem !important;
-  height: 1.125rem !important;
-  margin: 0 !important;
-  accent-color: #35865f;
-}
-
-.doc-check__empty {
-  padding: 0.75rem 0.875rem;
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--f-ink-2);
-}
-
-.doc-check__add {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  justify-content: flex-end;
-}
-
-.doc-check__saving {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  margin: 0;
-  padding: 0 0.25rem 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--f-ink-2);
-}
-
-.doc-check__group.is-dropping .doc-check__card {
-  outline: 2px dashed var(--f-accent, currentcolor);
-  outline-offset: -2px;
-}
-
-.doc-check__pick {
-  padding: 0.75rem 0.875rem;
-  margin-bottom: 0.5rem;
-  background: var(--f-field);
-  border-radius: 1rem;
-}
-
-.doc-check__pick p {
-  margin: 0;
-  font-size: 0.8125rem;
-  color: var(--f-ink-2);
-}
-
-.doc-check__pick ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0.625rem 0 0;
-  list-style: none;
-}
-
-.doc-check__pick li button {
-  display: grid;
-  gap: 0.25rem;
-  width: 100%;
-  padding: 0.375rem;
-  place-items: center;
-  color: var(--f-ink-2);
-  background: var(--f-card);
-  border: 0;
-  border-radius: 0.75rem;
-}
-
-.doc-check__pick img {
-  width: 100%;
-  height: 4rem;
-  object-fit: cover;
-  border-radius: 0.5rem;
-}
-
-.doc-check__pick li button > span {
-  height: 4rem;
 }
 </style>
