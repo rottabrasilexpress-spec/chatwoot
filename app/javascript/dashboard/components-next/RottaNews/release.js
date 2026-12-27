@@ -1028,6 +1028,18 @@ const SIGNING_VIDEO = [
   },
 ];
 
+const SIGN_OUT = [
+  {
+    target: inMenu('[data-testid="rotta-app-trigger"]'),
+    fallback: 'No celular, abra o menu: Avisos do app fica na parte de baixo.',
+    icon: 'i-lucide-bell-off',
+    title: 'Saiu da conta, os avisos param',
+    body: 'Quando você sai da sua conta, aquele celular ou computador deixa de mostrar as mensagens dos clientes.',
+    after:
+      'Entrou de novo com a sua conta? Os avisos voltam sozinhos. Outra pessoa no mesmo aparelho não recebe os seus.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1056,6 +1068,7 @@ const RELEASE_STEPS = {
   '2026-12-26i-recusas': REFUSALS_AGAIN,
   '2026-12-27a-app': PHONE_APP,
   '2026-12-27b-video': SIGNING_VIDEO,
+  '2026-12-27c-saida': SIGN_OUT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

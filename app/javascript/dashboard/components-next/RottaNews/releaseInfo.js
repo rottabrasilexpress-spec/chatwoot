@@ -173,6 +173,12 @@ export const RELEASE_INFO = {
     title: 'Vídeo que ensina a assinar o contrato',
     text: 'Um clique põe a mensagem e o vídeo no campo, logo depois de enviar o contrato.',
   },
+  '2026-12-27c-saida': {
+    kind: 'fix',
+    icon: 'i-lucide-bell-off',
+    title: 'Saiu da conta, os avisos param',
+    text: 'O celular de quem sai da conta deixa de mostrar mensagens de clientes. Quem volta recebe de novo.',
+  },
 };
 
 const DAY = 86400000;

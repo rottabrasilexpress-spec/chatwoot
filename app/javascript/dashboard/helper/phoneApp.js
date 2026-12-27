@@ -1,5 +1,6 @@
 import { reactive } from 'vue';
 import NotificationSubscriptions from 'dashboard/api/notificationSubscription';
+import { noticeOwner, saveNoticeOwner } from './deviceNotices';
 import { getPushSubscriptionPayload } from './pushHelper';
 
 // The chat installed as an app on the phone or the computer: which device this
@@ -87,7 +88,7 @@ const subscribe = async () => {
 };
 
 // It must start from a tap: iPhone refuses the question otherwise.
-export const turnOnNotices = async () => {
+export const turnOnNotices = async userId => {
   if (!canNotify()) return readNotices();
   const permission = await Notification.requestPermission();
   if (permission === 'granted') {
@@ -95,13 +96,36 @@ export const turnOnNotices = async () => {
     await NotificationSubscriptions.create(
       getPushSubscriptionPayload(subscription)
     );
+    saveNoticeOwner(userId);
   }
   return readNotices();
+};
+
+// Every time the chat opens. Whoever had the notices on keeps them, also after
+// signing out and in again; somebody else on the same device never gets them.
+export const keepNotices = async userId => {
+  if (!userId || !canNotify() || Notification.permission !== 'granted')
+    return false;
+  const owner = noticeOwner();
+  const current = await currentSubscription();
+  const isOwner = owner === String(userId);
+  if (current && owner && !isOwner) {
+    await current.unsubscribe();
+    return false;
+  }
+  if (!current && !isOwner) return false;
+  await NotificationSubscriptions.create(
+    getPushSubscriptionPayload(current || (await subscribe()))
+  );
+  saveNoticeOwner(userId);
+  await readNotices();
+  return true;
 };
 
 export const turnOffNotices = async () => {
   const subscription = await currentSubscription();
   await subscription?.unsubscribe();
+  saveNoticeOwner(null);
   return readNotices();
 };
 

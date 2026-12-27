@@ -1,5 +1,6 @@
 import { createApp } from 'vue';
 import { createI18n } from 'vue-i18n';
+import Cookies from 'js-cookie';
 
 import { prepareDashboardI18n } from 'dashboard/i18n/localeLoader';
 import * as Sentry from '@sentry/vue';
@@ -10,6 +11,7 @@ import {
 import App from '../v3/App.vue';
 import router, { initalizeRouter } from '../v3/views/index';
 import store from '../v3/store';
+import { silenceDevice } from 'dashboard/helper/deviceNotices';
 import FluentIcon from 'shared/components/FluentIcon/DashboardIcon.vue';
 // import { emitter } from '../shared/helpers/mitt';
 
@@ -61,6 +63,8 @@ if (window.errorLoggingConfig) {
 initializeChatwootEvents();
 initializeAnalyticsEvents();
 initalizeRouter();
+// Signed out: this device no longer shows the clients' messages.
+if (!Cookies.get('cw_d_session_info')) silenceDevice().catch(() => {});
 
 window.onload = async () => {
   await prepareDashboardI18n(

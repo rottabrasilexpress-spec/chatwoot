@@ -38,6 +38,7 @@ export const RELEASES = [
   '2026-12-26i-recusas',
   '2026-12-27a-app',
   '2026-12-27b-video',
+  '2026-12-27c-saida',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

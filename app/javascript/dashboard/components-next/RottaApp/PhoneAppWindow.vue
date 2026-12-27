@@ -4,6 +4,7 @@
 import { computed, onMounted, ref } from 'vue';
 import QRCode from 'qrcode';
 import RottaPushAPI from 'dashboard/api/rottaPush';
+import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
   closePhoneApp,
@@ -71,6 +72,7 @@ const STEPS = {
 };
 
 const { uiSettings, updateUISettings } = useUISettings();
+const currentUser = useMapGetter('getCurrentUser');
 const device = deviceOf(window.navigator);
 const inside = isInstalled();
 const isStuck = isInsideAnotherApp(window.navigator.userAgent);
@@ -116,7 +118,7 @@ const run = async (name, action) => {
 };
 const turnOn = () =>
   run('on', async () => {
-    const state = await turnOnNotices();
+    const state = await turnOnNotices(currentUser.value?.id);
     if (state !== 'off') return null;
     return {
       tone: 'bad',
