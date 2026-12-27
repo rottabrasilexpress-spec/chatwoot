@@ -207,6 +207,20 @@ defineExpose({ body });
         :today="sample.today"
         open
       />
+      <div v-else-if="scene === 'person-done'" class="ns__chat">
+        <div class="ns__card">
+          <span class="ns__avatar">CE</span>
+          <div>
+            <strong>{{ sample.inNeed.name }}</strong>
+            <p>{{ sample.inNeed.reply }}</p>
+          </div>
+        </div>
+        <p class="ns__line">{{ sample.inNeed.last }} <time>14:40</time></p>
+        <p class="ns__line is-ours">
+          {{ sample.inNeed.reply }} <time>14:42</time>
+        </p>
+        <div class="ns__field">Digite uma mensagem</div>
+      </div>
       <div v-else-if="isPerson" class="ns__chat">
         <div class="ns__card">
           <span class="ns__avatar">CE</span>
@@ -217,10 +231,7 @@ defineExpose({ body });
           </div>
         </div>
         <PersonBar
-          :key="scene"
-          :conversation="
-            scene === 'person' ? sample.inNeed.chat : sample.inNeed.answered
-          "
+          :conversation="sample.inNeed.chat"
           :name="sample.inNeed.name"
         />
         <div class="ns__field">Digite uma mensagem</div>

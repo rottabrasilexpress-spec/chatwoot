@@ -200,7 +200,7 @@ export const profileDemo = {
   },
 };
 
-// "Precisa de uma pessoa": who waits, and the same client when the chat asks.
+// "Precisa de uma pessoa": who waits, and what the team answers.
 const need = {
   category: 'duvida_comercial',
   excerpt: 'O seguro já está incluso nesse valor?',
@@ -217,7 +217,7 @@ export const inNeed = {
   name: 'Carla Exemplo',
   last: need.excerpt,
   chat: chatOf(need),
-  answered: chatOf({ ...need, asked: 2 }),
+  reply: 'Está sim! O seguro já vem no valor.',
 };
 
 // The driver's WhatsApp group, with the value already agreed.

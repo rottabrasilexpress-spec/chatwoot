@@ -1,5 +1,5 @@
-# A person of the team wrote to a client who is waiting for one: does it settle
-# the reason? See Rotta::PersonNeeded.
+# A person of the team wrote to a client who is waiting for one: the notice
+# leaves. See Rotta::PersonNeeded.
 class Rotta::PersonAnswerJob < ApplicationJob
   queue_as :low
 

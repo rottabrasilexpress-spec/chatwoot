@@ -1,4 +1,9 @@
-import { firstNameOf, personNeeded, personPhase } from '../rottaPersonNeeded';
+import {
+  firstNameOf,
+  isHold,
+  personNeeded,
+  waitingPerson,
+} from '../rottaPersonNeeded';
 
 const NOW = Date.parse('2026-12-26T15:00:00Z');
 const info = {
@@ -18,8 +23,15 @@ const sent = (id, secondsAgo, extra = {}) => ({
   content_attributes: { uazapi_track_source: 'chatwoot-human' },
   ...extra,
 });
-const phase = (extra, messages) =>
-  personPhase(personNeeded(chat(extra)), messages, NOW);
+const waits = (messages, extra = {}) =>
+  !!waitingPerson(
+    {
+      ...chat(extra),
+      messages,
+      meta: { sender: { name: 'Nagila Exemplo' } },
+    },
+    NOW
+  );
 
 describe('personNeeded', () => {
   it('needs the label and nobody having answered', () => {
@@ -52,25 +64,31 @@ describe('personNeeded', () => {
   });
 });
 
-describe('personPhase', () => {
-  it('checks what the team has just written', () => {
-    expect(phase({}, [sent(8, 10)])).toBe('checking');
-    expect(phase({}, [sent(8, 90)])).toBe('waiting');
+describe('waitingPerson', () => {
+  const said = (content, extra = {}) => sent(8, 5, { content, ...extra });
+
+  it('leaves as soon as the team answers, without asking anybody', () => {
+    expect(waits([])).toBe(true);
+    expect(waits([said('Vou pedir para o motorista contar certinho')])).toBe(
+      false
+    );
+    expect(waits([said('', { attachments: [{ id: 1 }] })])).toBe(false);
   });
 
-  it('ignores Isabela, notes and failed messages', () => {
+  it('stays with only a greeting or "um momento"', () => {
+    expect(waits([said('Nagila, bom dia')])).toBe(true);
+    expect(waits([said('Oi! Só um momento, já verifico')])).toBe(true);
+    expect(isHold('> Oi --- **Reply:** só um minuto')).toBe(true);
+    expect(isHold('Bom dia, o valor é R$ 4.000')).toBe(false);
+  });
+
+  it('ignores Isabela, notes, failed and older messages', () => {
+    const text = 'O seguro já vem no valor';
     const api = { content_attributes: { uazapi_track_source: 'n8n' } };
-    expect(phase({}, [sent(8, 10, api)])).toBe('waiting');
-    expect(phase({}, [sent(8, 10, { private: true })])).toBe('waiting');
-    expect(phase({}, [sent(8, 10, { status: 'failed' })])).toBe('waiting');
-  });
-
-  it('asks until somebody says it is not solved, and again for a new message', () => {
-    expect(phase({ asked: 8 }, [sent(8, 30)])).toBe('asking');
-    expect(phase({ asked: 8, not_yet: 8 }, [sent(8, 30)])).toBe('waiting');
-    expect(phase({ asked: 9, not_yet: 8 }, [])).toBe('asking');
-    expect(phase({ asked: 8 }, [sent(9, 10)])).toBe('checking');
-    const again = { id: 10, message_type: 0, created_at: NOW / 1000 };
-    expect(phase({ asked: 8 }, [sent(8, 30), again])).toBe('waiting');
+    expect(waits([said(text, api)])).toBe(true);
+    expect(waits([said(text, { private: true })])).toBe(true);
+    expect(waits([said(text, { status: 'failed' })])).toBe(true);
+    expect(waits([said(text, { id: 4 })])).toBe(true);
+    expect(waits([sent(8, 90, { content: text })])).toBe(true);
   });
 });

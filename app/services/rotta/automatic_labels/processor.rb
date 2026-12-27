@@ -15,6 +15,8 @@ class Rotta::AutomaticLabels::Processor
   # cancels, moves the date, complains or asks for a person.
   MILD_REASONS = %w[documento comprovante pagamento contrato vinculo].freeze
   WORSE_REASONS = %w[reclamacao remarcacao pediu_atendente].freeze
+  # What the client has just sent. The other keys already waited for an answer.
+  READ_AGAIN = %w[caio_attention caio_audio caio_closed_voice].freeze
   # How long a question asked after the quote may wait before Caio is called.
   UNANSWERED_MINUTES = 30
   # The assistant may answer an audio in several messages: wait for all of them.
@@ -213,7 +215,12 @@ class Rotta::AutomaticLabels::Processor
     @conversation.with_lock do
       @conversation.reload
       next record(key, 'no_op', nil, 'reason' => 'already_applied') if person.pending?
-      # Still in Caio Atenção, but the team had settled the reason before.
+      # Still in Caio Atenção, but the team had settled the reason before: only
+      # something new, that nobody answers, brings the notice back.
+      if caio_label_present? && READ_AGAIN.include?(key)
+        person.look_again(@message, outcome.to_attributes(@message))
+        next record(key, 'no_op', nil, outcome.log_metadata.merge('reason' => 'confere_se_e_novo'))
+      end
       if caio_label_present?
         person.renew!(outcome.to_attributes(@message))
         next record(key, 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_novo'))
@@ -253,7 +260,9 @@ class Rotta::AutomaticLabels::Processor
   # The client waits for a person and somebody wrote: Rotta::PersonNeeded reads
   # it once WhatsApp tells who wrote (the team and the assistant share a user).
   def schedule_person_answer
-    Rotta::PersonAnswerJob.set(wait: Rotta::PersonNeeded::CHECK_DELAY).perform_later(@conversation.id) if person.pending?
+    return unless person.pending?
+
+    Rotta::PersonNeeded::CHECK_DELAYS.each { |wait| Rotta::PersonAnswerJob.set(wait: wait).perform_later(@conversation.id) }
   end
 
   def schedule_closed_voice

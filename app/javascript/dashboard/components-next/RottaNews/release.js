@@ -885,19 +885,9 @@ const PERSON_NOTICE = [
     demo: { scene: 'person', focus: '.person-bar' },
     icon: 'i-lucide-message-circle',
     title: 'O mesmo aviso dentro da conversa',
-    body: 'Ele fica acima do campo de mensagem. Responda o que o cliente pediu e o aviso sai sozinho em cerca de um minuto.',
+    body: 'Ele fica acima do campo de mensagem. Responda o cliente e o aviso sai sozinho, na hora.',
     after:
       'Resposta da Isabela não conta, e “só um momento” também não: o cliente continua esperando.',
-  },
-  {
-    demo: { scene: 'person-ask', focus: '.person-bar__actions' },
-    icon: 'i-lucide-circle-help',
-    title: 'Quando o chat fica na dúvida, ele pergunta',
-    body: 'Leia a última mensagem e responda:',
-    list: [
-      ['i-lucide-check', 'Sim, resolvido: tira o aviso para toda a equipe'],
-      ['i-lucide-bell', 'Ainda não: o aviso continua'],
-    ],
   },
   {
     demo: { scene: 'person', focus: '.person-bar__actions' },
@@ -1117,7 +1107,7 @@ const ONE_CLICK_SOLVED = [
     demo: { scene: 'person', focus: '.person-bar__actions .is-main' },
     icon: 'i-lucide-check',
     title: 'Já resolvi agora some com um clique',
-    body: 'Antes o botão abria um menu, e o aviso ficava na tela. Agora ele sai na hora, para toda a equipe, até enquanto o chat confere a última resposta.',
+    body: 'Antes o botão abria um menu, e o aviso ficava na tela. Agora ele sai na hora, para toda a equipe.',
     after: 'Clicou sem querer? O botão Desfazer fica ali por 8 segundos.',
   },
   {
@@ -1307,6 +1297,24 @@ const TIDY_SCREENS = [
   },
 ];
 
+const LEAVES_WITH_ANSWER = [
+  {
+    demo: { scene: 'person-done', focus: '.ns__line.is-ours' },
+    icon: 'i-lucide-message-circle-reply',
+    title: 'Respondeu, o aviso some sozinho',
+    body: 'O aviso Precisa de uma pessoa sai na hora em que você responde o cliente. Ele não pergunta mais se ficou resolvido.',
+    after:
+      'Só “bom dia” ou “um momento” não tira: o cliente ainda está esperando.',
+  },
+  {
+    demo: { scene: 'person', focus: '.person-bar' },
+    icon: 'i-lucide-bell',
+    title: 'Ele não volta pelo mesmo motivo',
+    body: 'Enquanto você conversa com o cliente, o aviso fica fora. Ele só volta se o cliente pedir algo novo e ficar cerca de 10 minutos sem resposta.',
+    after:
+      'O botão Já resolvi continua ali, para quando você resolver por telefone.',
+  },
+];
 const STAYS_WHERE_YOU_READ = [
   {
     demo: { scene: 'reading', focus: '.ns__read' },
@@ -1432,6 +1440,7 @@ const RELEASE_STEPS = {
   '2026-12-27r-audio': FASTER_AUDIO,
   '2026-12-27s-vinculo': SAME_MOVE,
   '2026-12-27t-rolagem': STAYS_WHERE_YOU_READ,
+  '2026-12-27u-resposta': LEAVES_WITH_ANSWER,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -17,39 +17,54 @@ RSpec.describe Rotta::PersonNeeded do
                      content_attributes: { 'uazapi_track_source' => source })
   end
 
-  def verdict(settled, confidence = 0.9)
-    allow(classifier).to receive(:answered_decision).and_return(
-      Rotta::AutomaticLabels::HumanNeedClassifier::AnsweredDecision.new(settled: settled, confidence: confidence, reason: 'x')
+  def client_writes(text)
+    create(:message, conversation: conversation, account: account, message_type: :incoming, content: text)
+  end
+
+  def needs_somebody(needed)
+    allow(classifier).to receive(:returned_decision).and_return(
+      Rotta::AutomaticLabels::HumanNeedClassifier::ReturnedDecision.new(needed: needed, reason: 'x')
     )
   end
 
-  it 'closes the notice and keeps the label once the team answers' do
-    message = team_writes('O seguro cobre roubo e furto')
-    verdict(true)
+  it 'leaves with the answer of the team, without the AI, and keeps the label' do
+    message = team_writes('Estou verificando com o motorista, vou pedir para ele contar certinho')
 
     expect(person.check).to eq(:answered)
-    expect(person.info['answered']).to include('message_id' => message.id, 'how' => 'ia')
+    expect(person.info['answered']).to include('message_id' => message.id, 'how' => 'resposta')
     expect(conversation.reload.label_list).to include('caio-atencao')
   end
 
-  it 'asks when it is not sure, and only once for each message' do
-    message = team_writes('Tudo certo por aqui')
-    verdict(true, 0.4)
+  it 'reads what the client wrote after the answer once the team had time to answer' do
+    team_writes('Pode ser dia 10')
+    travel 1.minute
+    message = client_writes('E o contrato?')
 
-    expect(person.check).to eq(:asked)
-    expect(person.info['asked']).to eq(message.id)
-    expect(described_class.new(conversation, classifier: classifier).check).to eq(:already_asked)
+    expect { person.check }.to have_enqueued_job(Rotta::PersonReturnJob).with(conversation.id, message.id, nil)
   end
 
-  it 'keeps what a person closed, even when the AI was still reading' do
-    team_writes('Vou ver com o motorista')
-    allow(classifier).to receive(:answered_decision) do
-      described_class.new(Conversation.find(conversation.id)).resolve!(create(:user, account: account, name: 'Caio'))
-      Rotta::AutomaticLabels::HumanNeedClassifier::AnsweredDecision.new(settled: false, confidence: 0.9, reason: 'x')
-    end
+  it 'comes back for something new and not for a thank you' do
+    team_writes('Pode ser dia 10')
+    person.check
+    travel 1.minute
+    thanks = client_writes('Ok, obrigado')
+    needs_somebody(false)
+    expect(person.came_back!(thanks.id)).to eq(:quiet)
+    expect(person).to be_answered
 
-    expect(person.check).to eq(:nothing)
-    expect(person.info['answered']).to include('how' => 'pessoa', 'by' => 'Caio')
+    question = client_writes('E o contrato?')
+    needs_somebody(true)
+    expect(person.came_back!(question.id)).to eq(:returned)
+    expect(person.info).to include('category' => 'sem_resposta', 'message_id' => question.id)
+  end
+
+  it 'does not come back for what was there before somebody closed it' do
+    message = client_writes('Segue o documento')
+    travel 1.minute
+    person.resolve!(create(:user, account: account))
+
+    expect(person.came_back!(message.id)).to eq(:answered)
+    expect(person).to be_answered
   end
 
   it 'takes back only what a person closed' do
@@ -58,7 +73,6 @@ RSpec.describe Rotta::PersonNeeded do
     expect(person).to be_pending
 
     team_writes('O seguro cobre roubo e furto')
-    verdict(true)
     person.check
     person.reopen!
     expect(person).to be_answered

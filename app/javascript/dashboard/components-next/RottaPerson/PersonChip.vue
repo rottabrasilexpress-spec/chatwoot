@@ -1,14 +1,14 @@
 <script setup>
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { personNeeded } from 'dashboard/helper/rottaPersonNeeded';
+import { waitingPerson } from 'dashboard/helper/rottaPersonNeeded';
 import './person.css';
 
 // On the card of the conversation list, while nobody answered the client.
 const props = defineProps({
   conversation: { type: Object, required: true },
 });
-const person = computed(() => personNeeded(props.conversation));
+const person = computed(() => waitingPerson(props.conversation));
 </script>
 
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->

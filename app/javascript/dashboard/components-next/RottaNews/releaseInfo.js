@@ -281,6 +281,12 @@ export const RELEASE_INFO = {
     title: 'A conversa não desce mais sozinha',
     text: 'Role para cima à vontade: a tela fica onde você está lendo, mesmo carregando.',
   },
+  '2026-12-27u-resposta': {
+    kind: 'better',
+    icon: 'i-lucide-message-circle-reply',
+    title: 'O aviso some quando você responde',
+    text: 'Precisa de uma pessoa sai sozinho com a resposta e não volta pelo mesmo motivo.',
+  },
 };
 
 const DAY = 86400000;

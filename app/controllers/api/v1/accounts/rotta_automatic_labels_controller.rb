@@ -18,7 +18,6 @@ class Api::V1::Accounts::RottaAutomaticLabelsController < Api::V1::Accounts::Bas
     done = case params[:decision]
            when 'resolved' then person.resolve!(current_user)
            when 'reopen' then person.reopen!
-           when 'not_yet' then person.not_yet!(params[:message_id])
            end
     return render json: { error: 'Este cliente já saiu do aviso.' }, status: :unprocessable_entity unless done
 

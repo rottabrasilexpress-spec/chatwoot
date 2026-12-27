@@ -1,10 +1,10 @@
 # Every 10 minutes: the clients in Caio Atenção the team already answered and
-# whose notice is still on. It covers an AI that was down, a job that was lost
+# whose notice is still on. It covers a job that was lost
 # and whoever was in the label before the notice existed.
 class Rotta::PersonAnswerSweepJob < ApplicationJob
   queue_as :scheduled_jobs
 
-  # Each one costs a question to the AI: the rest waits for the next round.
+  # Each one may cost a question to the AI: the rest waits for the next round.
   CHECKS = 12
 
   def perform
@@ -15,7 +15,7 @@ class Rotta::PersonAnswerSweepJob < ApplicationJob
     account.conversations.where('conversations.cached_label_list ~* ?', 'caio.{0,3}aten').find_each do |conversation|
       break if checks >= CHECKS
 
-      checks += 1 if %i[answered asked later].include?(check(conversation))
+      checks += 1 if check(conversation) == :answered
     end
   end
 

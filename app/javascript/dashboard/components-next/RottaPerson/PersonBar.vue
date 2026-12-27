@@ -14,74 +14,37 @@ import types from 'dashboard/store/mutation-types';
 import {
   PERSON_KEY,
   firstNameOf,
-  personNeeded,
-  personPhase,
+  waitingPerson,
 } from 'dashboard/helper/rottaPersonNeeded';
 import './person.css';
 
-// Above the message field: the client who waits for a person of the team, and
-// the question when the server is not sure the last message settled it.
+// Above the message field: the client who waits for a person of the team. It
+// leaves by itself with the answer; "Já resolvi" is for what was solved elsewhere.
 const props = defineProps({
   conversation: { type: Object, required: true },
   name: { type: String, default: '' },
 });
 
-const TICK_MS = 5000;
 // How long a click made by mistake can be taken back.
 const UNDO_MS = 8000;
 const store = useStore();
-const now = ref(Date.now());
 const busy = ref(false);
 const menuOpen = ref(false);
 const menu = ref(null);
-let clock = null;
 // The conversation whose notice was closed here a moment ago.
 const closed = ref(null);
 let undoClock = null;
 
-const person = computed(() => personNeeded(props.conversation));
+const person = computed(() => waitingPerson(props.conversation));
 const first = computed(() => firstNameOf(props.name));
 const isClosed = computed(() => closed.value?.id === props.conversation.id);
-const phase = computed(() =>
-  person.value && !isClosed.value
-    ? personPhase(person.value, props.conversation.messages, now.value)
-    : ''
-);
 const title = computed(
   () => `${first.value || 'Este cliente'} precisa de uma pessoa`
 );
-const text = computed(() => {
-  if (phase.value === 'checking')
-    return 'Conferindo se a resposta da equipe resolve isso.';
-  if (phase.value === 'asking')
-    return `A última mensagem respondeu o que ${first.value || 'o cliente'} pediu?`;
-  return person.value?.quote
+const text = computed(() =>
+  person.value?.quote
     ? `“${person.value.quote}”`
-    : 'O aviso fica até alguém da equipe responder.';
-});
-
-const stopClock = () => {
-  clearInterval(clock);
-  clock = null;
-};
-watch(
-  phase,
-  value => {
-    stopClock();
-    now.value = Date.now();
-    if (value !== 'checking') return;
-    clock = setInterval(() => {
-      now.value = Date.now();
-    }, TICK_MS);
-  },
-  { immediate: true }
-);
-// A message that arrives after a quiet hour must be measured against now.
-watch(
-  () => props.conversation.messages?.length,
-  () => {
-    now.value = Date.now();
-  }
+    : 'O aviso sai sozinho quando alguém da equipe responder.'
 );
 watch(
   () => props.conversation.id,
@@ -94,7 +57,6 @@ const forget = () => {
   closed.value = null;
 };
 onBeforeUnmount(() => {
-  stopClock();
   clearTimeout(undoClock);
 });
 onClickOutside(menu, () => {
@@ -113,7 +75,7 @@ const keep = (id, info) => {
   });
 };
 
-const decide = async (decision, messageId) => {
+const decide = async decision => {
   if (busy.value) return false;
   const { id } = props.conversation;
   busy.value = true;
@@ -122,7 +84,6 @@ const decide = async (decision, messageId) => {
     const { data } = await RottaAutomaticLabelsAPI.personNeeded({
       conversation_id: id,
       decision,
-      message_id: messageId,
     });
     keep(id, data.info);
     return true;
@@ -220,44 +181,21 @@ const showMessage = async () => {
     v-else-if="person"
     class="rotta-person person-bar"
     :aria-label="title"
-    :data-phase="phase"
+    data-phase="waiting"
   >
     <Icon icon="i-lucide-bell" class="person-bar__bell" aria-hidden="true" />
     <p class="person-bar__text" aria-live="polite">
       <b class="person-bar__title">{{ title }}</b>
-      <span
-        v-if="person.why && phase === 'waiting'"
-        class="person-bar__why"
-        :title="person.why"
-      >
+      <span v-if="person.why" class="person-bar__why" :title="person.why">
         {{ person.why }}
       </span>
       <span class="person-bar__sub" :title="person.quote || text">
         {{ text }}
       </span>
     </p>
-    <div v-if="phase === 'asking'" class="person-bar__actions">
+    <div class="person-bar__actions">
       <button
-        type="button"
-        class="person-btn is-main"
-        :disabled="busy"
-        @click="resolve"
-      >
-        <Icon icon="i-lucide-check" class="size-4" aria-hidden="true" />
-        Sim, resolvido
-      </button>
-      <button
-        type="button"
-        class="person-btn"
-        :disabled="busy"
-        @click="decide('not_yet', person.asked)"
-      >
-        Ainda não
-      </button>
-    </div>
-    <div v-else class="person-bar__actions">
-      <button
-        v-if="phase === 'waiting' && person.messageId"
+        v-if="person.messageId"
         type="button"
         class="person-btn"
         @click="showMessage"
@@ -368,16 +306,15 @@ const showMessage = async () => {
   color: rgb(var(--slate-11));
 }
 
-/* A narrow conversation keeps what matters: the reason while it waits, the
-   question while it asks. The rest is on the title of the text. */
+/* A narrow conversation keeps what matters: the reason. The rest is on the
+   title of the text. */
 @container (max-width: 47rem) {
   .person-bar__why {
     flex-shrink: 1;
     max-width: none;
   }
 
-  .person-bar__why + .person-bar__sub,
-  [data-phase='asking'] .person-bar__title {
+  .person-bar__why + .person-bar__sub {
     display: none;
   }
 }

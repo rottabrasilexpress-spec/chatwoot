@@ -1,12 +1,13 @@
 import { hasCaioLabel } from 'dashboard/helper/rottaArchiveRecovery';
 
-// "Precisa de uma pessoa": a client in Caio Atenção whose reason nobody of the
-// team answered yet. The server keeps it in
-// additional_attributes.rotta_caio_attention (Rotta::PersonNeeded) and decides
-// when it ends; opening or reading the conversation changes nothing.
+// "Precisa de uma pessoa": a client in Caio Atenção whom nobody of the team
+// answered yet. The server keeps it in
+// additional_attributes.rotta_caio_attention (Rotta::PersonNeeded) and ends it
+// with the first real answer; opening or reading the conversation changes nothing.
 export const PERSON_KEY = 'rotta_caio_attention';
-// How long the server takes to read what the team has just written.
-export const CHECKING_MS = 60000;
+// The screen hides the notice as soon as the answer leaves; past this, only what
+// the server saved counts.
+export const JUST_ANSWERED_MS = 60000;
 
 const SHORT = {
   quer_fechar: 'Quer fechar',
@@ -59,8 +60,6 @@ export const personNeeded = conversation => {
     quote: quoteOf(info.excerpt),
     messageId: Number(info.message_id) || null,
     since: Date.parse(info.applied_at) || 0,
-    asked: Number(info.asked) || 0,
-    notYet: Number(info.not_yet) || 0,
   };
 };
 
@@ -73,35 +72,49 @@ const byTeam = message => {
   return from.uazapi_from_me === true && !from.uazapi_was_sent_by_api;
 };
 
-const lastReply = (person, messages) =>
-  [...(messages || [])]
-    .reverse()
-    .find(
-      message =>
-        message.message_type === 1 &&
-        !message.private &&
-        message.status !== 'failed' &&
-        typeof message.id === 'number' &&
-        byTeam(message)
-    );
+// "Oi, bom dia! Só um momento, já verifico": nothing was answered yet. The same
+// rule as HOLD in Rotta::PersonNeeded.
+const HOLD =
+  /^(?:(?:oi+|ola|opa|bom dia|boa (?:tarde|noite)|tudo bem|ok|certo|entendi|perfeito|combinado|obrigad[oa]|por favor|(?:so |me da |so me da )?(?:um|1) (?:momento|momentinho|minuto|minutinho|instante|segundo)(?: por favor)?|aguarde|aguarda|(?:ja|vou) (?:te |lhe )?(?:respondo|retorno|verifico|verificar|conferir|ver|confirmar|falo|chamo|retornar)(?: (?:aqui|isso|certinho|pra voce|para voce|ja|agora))*) ?)+$/;
+const SHORT_TEXT = 90;
+const plainOf = text =>
+  String(text || '')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
 
-const clientWroteAfter = (messages, id) =>
+export const isHold = (text, name = '') => {
+  const [first] = plainOf(name).split(' ');
+  const plain = plainOf(quoteOf(text))
+    .split(' ')
+    .filter(word => word !== first)
+    .join(' ');
+  return !plain || (plain.length <= SHORT_TEXT && HOLD.test(plain));
+};
+
+// Somebody of the team has just answered: the notice leaves the screen before the
+// server says so.
+export const justAnswered = (person, messages, name, now = Date.now()) =>
   (messages || []).some(
-    message => message.message_type === 0 && message.id > id
+    message =>
+      message.message_type === 1 &&
+      !message.private &&
+      message.status !== 'failed' &&
+      typeof message.id === 'number' &&
+      message.id > (person.messageId || 0) &&
+      message.created_at * 1000 >= person.since - 1000 &&
+      now - message.created_at * 1000 < JUST_ANSWERED_MS &&
+      byTeam(message) &&
+      (message.attachments?.length > 0 || !isHold(message.content, name))
   );
 
-// waiting: nobody answered. checking: somebody has just written. asking: the
-// server read it and is not sure, so whoever is here says.
-export const personPhase = (person, messages, now = Date.now()) => {
-  const reply = lastReply(person, messages);
-  const wroteAt = reply ? reply.created_at * 1000 : 0;
-  const fresh =
-    reply &&
-    reply.id > Math.max(person.asked, person.messageId || 0) &&
-    wroteAt >= person.since - 1000 &&
-    now - wroteAt < CHECKING_MS;
-  if (fresh) return 'checking';
-  // The client wrote again: "a última mensagem" is not the team's anymore.
-  if (clientWroteAfter(messages, person.asked)) return 'waiting';
-  return person.asked > person.notYet ? 'asking' : 'waiting';
+// What the card of the list and the conversation show.
+export const waitingPerson = (conversation, now = Date.now()) => {
+  const person = personNeeded(conversation);
+  const name = conversation?.meta?.sender?.name;
+  return person && !justAnswered(person, conversation.messages, name, now)
+    ? person
+    : null;
 };
