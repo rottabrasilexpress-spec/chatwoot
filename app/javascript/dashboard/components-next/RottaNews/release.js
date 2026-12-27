@@ -1339,6 +1339,14 @@ const FASTER_AUDIO = [
     title: 'Áudios chegam mais rápido',
     body: 'Áudio, foto e documento do cliente não ficam mais presos numa fila. Enquanto o arquivo carrega, um círculo gira ao lado do nome. Logo depois aparece o botão de ouvir.',
   },
+  {
+    demo: { scene: 'notes', focus: '.ns__notes' },
+    icon: 'i-lucide-receipt-text',
+    title: 'O comprovante marca o pagamento sozinho',
+    body: 'O cliente mandou o PDF ou a foto do Pix, mesmo sem escrever nada? O chat lê, confere o valor e quem recebeu, e marca a parcela. Funciona também com a Isabela em OFF.',
+    after:
+      'Se algo não bater, a parcela fica como A conferir e você decide no Financeiro.',
+  },
 ];
 
 const SAVE_FIRST = [

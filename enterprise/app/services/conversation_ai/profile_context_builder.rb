@@ -53,11 +53,13 @@ class ConversationAi::ProfileContextBuilder
     end
   end
 
+  # Transcribed on the screen, or on its own by the calendar and the payments.
+  SPOKEN = "COALESCE(NULLIF(meta->>'transcribed_text', ''), NULLIF(meta->>'rotta_transcript', ''))".freeze
+
   def saved_transcripts
     voice_messages = @conversation.messages.where(content: [nil, '']).select(:id)
     Attachment.where(message_id: voice_messages, file_type: :audio)
-              .where("meta->>'transcribed_text' IS NOT NULL").order(:id)
-              .pluck(:message_id, Arel.sql("meta->>'transcribed_text'")).group_by(&:first)
+              .where("#{SPOKEN} IS NOT NULL").order(:id).pluck(:message_id, Arel.sql(SPOKEN)).group_by(&:first)
               .transform_values { |parts| "[Áudio transcrito] #{parts.map(&:last).join(' ')}" }
   end
 

@@ -167,7 +167,12 @@ class RottaUazapiMessageMediaSyncJob < ApplicationJob
     # Preserve real captions. These tokens are transport placeholders, not text.
     message.update_columns(content: nil) if message.content.to_s.match?(MEDIA_PLACEHOLDER)
     # Notify only after the file's after-commit upload is complete.
-    ActiveRecord.after_all_transactions_commit { message.reload.send_update_event }
+    ActiveRecord.after_all_transactions_commit do
+      message.reload.send_update_event
+      # The message was created without its file, so a receipt sent alone looked
+      # like nothing to read. It does not depend on the assistant being on.
+      Rotta::PaymentWatchJob.schedule(message)
+    end
   end
 
   def attachment_file_type(content_type, provider_type)

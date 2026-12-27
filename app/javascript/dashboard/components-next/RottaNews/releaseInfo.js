@@ -266,8 +266,8 @@ export const RELEASE_INFO = {
   '2026-12-27r-audio': {
     kind: 'better',
     icon: 'i-lucide-mic',
-    title: 'Áudios chegam mais rápido',
-    text: 'Áudio, foto e documento do cliente não ficam mais presos numa fila.',
+    title: 'Áudio rápido e comprovante lido sozinho',
+    text: 'Os arquivos do cliente chegam sem fila, e o comprovante marca a parcela mesmo sem texto.',
   },
   '2026-12-27s-vinculo': {
     kind: 'new',

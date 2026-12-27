@@ -18,6 +18,10 @@ module RottaHub
     MIN_CONFIDENCE = 0.85
     # A photo is only read as a receipt when payment was being discussed.
     TALK_WINDOW = 3.days
+    # Or around the day an open parcel is due, when nobody says a word.
+    DUE_WINDOW = 2.days
+    # New voice notes listened to in one pass.
+    NEW_AUDIOS = 4
     SAME_PAYMENT_WINDOW = 5.days
     AUDIO_WAIT = 1.hour
     SETTLED_AFTER = 12.hours
@@ -74,13 +78,14 @@ module RottaHub
       content = message.content.to_s.strip
       return content if content.present? && !content.match?(PLACEHOLDER)
 
-      message.attachments.filter_map { |attachment| attachment.meta.to_h['transcribed_text'].presence }.join(' ').strip
+      Rotta::Calendar::AudioText.of(message)
     end
 
     def read_conversation
       @facts = []
       @last_talk_at = nil
       after_charge = false
+      listen!
       messages.each do |message|
         text = text_of(message)
         if message.outgoing?
@@ -100,30 +105,57 @@ module RottaHub
       @facts.sort_by! { |fact| [fact[:id], fact[:kind] == 'receipt' ? 0 : 1] }
     end
 
+    # "Fiz o Pix agora" is often said, not written. What cannot be heard now is
+    # tried again on the next pass (see scanned_until).
+    def listen!
+      waiting = messages.select { |message| message.id > @entry['scanned_id'].to_i && Rotta::Calendar::AudioText.pending?(message) }
+      Rotta::Calendar::AudioText.listen(waiting.last(NEW_AUDIOS)) if waiting.any?
+    end
+
     def relevant
       @relevant ||= []
     end
 
     def add_receipts(message, text)
-      return unless @last_talk_at && message.created_at - @last_talk_at <= TALK_WINDOW
-
+      expected = payment_expected?(message)
       message.attachments.each do |attachment|
+        # A bank sends the receipt as a PDF: it is always looked at.
+        next unless expected || pdf?(attachment)
+
         reading = reading_of(attachment, text)
         next if reading.nil? || reading['kind'] == 'outro' || reading['kind'] == 'cobranca'
 
-        @facts << { kind: 'receipt', reading: reading, id: message.id, at: message.created_at }
+        @facts << { kind: 'receipt', reading: reading, id: message.id, at: message.created_at, unasked: !expected }
       end
+    end
+
+    def payment_expected?(message)
+      return true if @last_talk_at && message.created_at - @last_talk_at <= TALK_WINDOW
+
+      day = message.created_at.in_time_zone('America/Sao_Paulo').to_date
+      due_days.any? { |due| (day - due).abs <= DUE_WINDOW.in_days }
+    end
+
+    def due_days
+      @due_days ||= @payments.stages.filter_map { |stage| PaymentRules.parse_time(stage['due_date'])&.to_date unless stage['paid'] }
+    end
+
+    def pdf?(attachment)
+      attachment.file.attached? && ContractDraft.content_type_for(attachment.file.blob.content_type, attachment.file.blob.filename.to_s) == 'application/pdf'
     end
 
     # Each file is read once; the reading stays in the client's record.
     def reading_of(attachment, caption)
       saved = @entry.dig('read', attachment.id.to_s)
       return saved if saved
-      return if @files_left <= 0 || !%w[image file].include?(attachment.file_type.to_s) || !attachment.file.attached?
+      return if !%w[image file].include?(attachment.file_type.to_s) || !attachment.file.attached?
 
       blob = attachment.file.blob
       type = ContractDraft.content_type_for(blob.content_type, blob.filename.to_s)
       return if type.nil? || blob.byte_size > PaymentReader::MAX_BYTES || caption.to_s.include?('[sticker]')
+
+      # More files than one pass reads: the job comes back for the others.
+      return (@unread = true) && nil if @files_left <= 0
 
       @files_left -= 1
       reading = @reader.receipt(bytes: blob.download, content_type: type, name: blob.filename.to_s, caption: caption)
@@ -169,9 +201,8 @@ module RottaHub
 
     # A voice note still being transcribed is read on the next pass.
     def scanned_until(fresh)
-      waiting = fresh.find do |message|
-        message.created_at > AUDIO_WAIT.ago && text_of(message).blank? && message.attachments.any? { |item| item.file_type.to_s == 'audio' }
-      end
+      waiting = fresh.find { |message| message.created_at > AUDIO_WAIT.ago && Rotta::Calendar::AudioText.pending?(message) }
+      @unread = true if waiting
       last = waiting ? fresh.take_while { |message| message.id < waiting.id }.last : fresh.last
       [last&.id.to_i, @entry['scanned_id'].to_i].max
     end
@@ -247,6 +278,8 @@ module RottaHub
       reading = fact[:reading]
       problem = PaymentRules.receipt_problem(reading, since: @signed_at)
       return if %w[nao_comprovante data_antiga].include?(problem)
+      # A PDF nobody was waiting for, paid to somebody else: not our business.
+      return if problem && fact[:unasked]
       return if repeated?(reading)
 
       return ask_review(first_open, fact, problem, amount: reading['amount'], payee: problem == 'outro_recebedor' ? reading['payee_name'] : nil) if problem
