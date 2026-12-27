@@ -245,6 +245,12 @@ export const RELEASE_INFO = {
     title: 'Contrato e inventário fáceis de conferir',
     text: 'Os dados lidos aparecem ao lado de cada documento, o envio é ao vivo e cada aviso da conversa tem a sua cara.',
   },
+  '2026-12-27o-visual': {
+    kind: 'fix',
+    icon: 'i-lucide-sparkles',
+    title: 'Telas de documentos mais caprichadas',
+    text: 'O envio aparece na hora do clique e fotos com legenda ficam do tamanho certo na conversa.',
+  },
 };
 
 const DAY = 86400000;

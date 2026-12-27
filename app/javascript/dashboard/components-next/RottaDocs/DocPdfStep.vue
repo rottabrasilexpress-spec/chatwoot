@@ -172,6 +172,7 @@ const download = () => {
   color: var(--f-ink);
   text-align: left;
   overflow-wrap: anywhere;
+  border-radius: 0;
   background: none;
   border: 0;
 }

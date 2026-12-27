@@ -470,7 +470,7 @@ const hide = () => {
 
 .paper dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
   gap: 0.375rem 0.5rem;
   margin: 0;
 }
@@ -492,13 +492,23 @@ const hide = () => {
 
 .paper dd {
   display: flex;
-  flex-wrap: wrap;
   gap: 0.25rem;
   align-items: center;
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 550;
   line-height: 1.35;
+}
+
+.paper dd > span:last-child:not(:first-child) {
+  flex: 0 0 auto;
+}
+
+/* The button always sits under the value it replaces. */
+.paper dl .is-differs dd,
+.paper dl .is-empty dd {
+  display: grid;
+  justify-items: start;
 }
 
 .paper dd > span:first-child {

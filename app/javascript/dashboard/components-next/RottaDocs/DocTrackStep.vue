@@ -87,22 +87,29 @@ const allSigned = computed(
 // 0 to 1 along the road: the last stretch is the signature.
 const along = computed(() => {
   if (allSigned.value) return 1;
-  if (done.value) return 0.72;
-  return (Math.max(stepDone.value, 0) / SEND_STEPS.length) * 0.72;
+  if (done.value) return 2 / 3;
+  // ClickSign has it from the fourth step on, and WhatsApp when all is sent.
+  const step = Math.max(stepDone.value, 0);
+  if (step <= 3) return step / 9;
+  return 1 / 3 + (step - 3) / (SEND_STEPS.length - 3) / 3;
 });
+// The paper waits between two stops, never over one of them.
+const paperAt = computed(
+  () => Math.min(Math.floor(along.value * 3 + 0.001), 2) / 3 + 1 / 6
+);
 const STOPS = [
   { key: 'rotta', name: 'Rotta', icon: 'i-lucide-file-text', at: 0 },
   {
     key: 'clicksign',
     name: 'ClickSign',
     icon: 'i-lucide-pen-line',
-    at: 0.3,
+    at: 1 / 3,
   },
   {
     key: 'whatsapp',
     name: 'WhatsApp',
     icon: 'i-ri-whatsapp-fill',
-    at: 0.72,
+    at: 2 / 3,
   },
   { key: 'signed', name: 'Assinado', icon: 'i-lucide-signature', at: 1 },
 ];
@@ -158,7 +165,7 @@ const driver = computed(() =>
       <div
         class="road"
         :class="{ 'is-stopped': failed }"
-        :style="{ '--along': along }"
+        :style="{ '--along': along, '--paper': paperAt }"
         aria-hidden="true"
       >
         <span class="road__line"><span /></span>
@@ -371,7 +378,7 @@ const driver = computed(() =>
 .road__paper {
   position: absolute;
   top: 0.6875rem;
-  left: calc(var(--from) + (100% - var(--from) * 2) * var(--along) + 1.5rem);
+  left: calc(var(--from) + (100% - var(--from) * 2) * var(--paper));
   display: grid;
   width: 1.5rem;
   height: 1.5rem;
@@ -383,6 +390,7 @@ const driver = computed(() =>
   );
   border-radius: 999px;
   box-shadow: 0 2px 5px rgb(60 30 15 / 0.3);
+  transform: translateX(-50%);
   transition: left 700ms cubic-bezier(0.77, 0, 0.175, 1);
   place-items: center;
 }

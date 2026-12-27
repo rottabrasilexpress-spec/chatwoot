@@ -1296,6 +1296,17 @@ const BETTER_DOCUMENTS = [
   },
 ];
 
+const TIDY_SCREENS = [
+  {
+    demo: { scene: 'doc-track', focus: '.road' },
+    icon: 'i-lucide-route',
+    title: 'O envio aparece na hora do clique',
+    body: 'Clicou em Enviar para assinatura, o caminho já abre e mostra o que está acontecendo. Se algo impedir o envio, a tela volta e diz o motivo.',
+    after:
+      'Na conversa, fotos e vídeos com legenda ficaram do tamanho certo, sem faixa vazia ao lado.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1336,6 +1347,7 @@ const RELEASE_STEPS = {
   '2026-12-27l-fechando': SENDING_CONTRACT,
   '2026-12-27m-transporte': NEW_MOVE,
   '2026-12-27n-documentos': BETTER_DOCUMENTS,
+  '2026-12-27o-visual': TIDY_SCREENS,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
