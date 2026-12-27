@@ -185,6 +185,12 @@ export const RELEASE_INFO = {
     title: 'Grupo do motorista mais certo',
     text: 'O WhatsApp do motorista já vem junto e o grupo sai no nome de quem está no chat.',
   },
+  '2026-12-27e-menu': {
+    kind: 'better',
+    icon: 'i-lucide-messages-square',
+    title: 'Conversas abre todas de uma vez',
+    text: 'O item repetido saiu do menu. As etapas continuam embaixo, e a setinha esconde a lista.',
+  },
 };
 
 const DAY = 86400000;

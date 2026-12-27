@@ -19,6 +19,7 @@ const props = defineProps({
   children: { type: Array, default: undefined },
   getterKeys: { type: Object, default: () => ({}) },
   alertCount: { type: Number, default: 0 },
+  badgeCount: { type: [Number, String], default: 0 },
 });
 
 const {
@@ -125,6 +126,9 @@ const visibleChildren = computed(() => {
   });
 });
 
+// A group with a page of its own: its name opens the page, the arrow folds.
+const hasOwnPage = computed(() => Boolean(props.to) && hasChildren.value);
+
 const accessibleItems = computed(() => {
   if (!hasChildren.value) return [];
 
@@ -198,8 +202,14 @@ const hasActiveChild = computed(() => {
   return activeChild.value !== undefined;
 });
 
+const isCurrent = computed(
+  () => hasActiveChild.value || (hasOwnPage.value && isActive.value)
+);
+
 const handleCollapsedClick = () => {
-  if (hasChildren.value && hasAccessibleChildren.value) {
+  if (hasOwnPage.value) {
+    router.push(props.to);
+  } else if (hasChildren.value && hasAccessibleChildren.value) {
     const firstItem = accessibleItems.value[0];
     router.push(firstItem.to);
   }
@@ -217,10 +227,15 @@ const toggleTrigger = () => {
   }
   setExpandedItem(props.name);
 };
+// The link takes the person there; the stages stay open below it.
+const onHeader = () => {
+  if (!hasOwnPage.value) toggleTrigger();
+  else if (!isExpanded.value) setExpandedItem(props.name);
+};
 
 onMounted(async () => {
   await nextTick();
-  if (hasActiveChild.value) {
+  if (isCurrent.value) {
     setExpandedItem(props.name);
   }
   window.addEventListener('blur', handleWindowBlur);
@@ -233,9 +248,9 @@ onUnmounted(() => {
 });
 
 watch(
-  hasActiveChild,
-  hasNewActiveChild => {
-    if (hasNewActiveChild && !isExpanded.value) {
+  isCurrent,
+  isNowCurrent => {
+    if (isNowCurrent && !isExpanded.value) {
       setExpandedItem(props.name);
     }
   },
@@ -293,19 +308,40 @@ watch(
     </template>
     <!-- Expanded State -->
     <template v-else>
-      <SidebarGroupHeader
-        :icon
-        :name
-        :label
-        :to
-        :getter-keys="getterKeys"
-        :alert-count="alertCount"
-        :is-active="isActive"
-        :has-active-child="hasActiveChild"
-        :expandable="hasChildren"
-        :is-expanded="isExpanded"
-        @toggle="toggleTrigger"
-      />
+      <div class="relative min-w-0">
+        <SidebarGroupHeader
+          :icon
+          :name
+          :label
+          :to
+          :getter-keys="getterKeys"
+          :alert-count="alertCount"
+          :badge-count="badgeCount"
+          :is-active="isActive"
+          :has-active-child="hasActiveChild"
+          :expandable="hasChildren"
+          :is-expanded="isExpanded"
+          @toggle="onHeader"
+        />
+        <button
+          v-if="hasOwnPage"
+          type="button"
+          class="rotta-nav-fold"
+          :class="{ 'is-on-active': isActive && !hasActiveChild }"
+          :aria-expanded="isExpanded"
+          :aria-label="
+            isExpanded ? `Recolher ${label}` : `Mostrar etapas de ${label}`
+          "
+          :title="isExpanded ? 'Recolher' : 'Mostrar etapas'"
+          @click.stop="setExpandedItem(name)"
+        >
+          <span
+            class="i-lucide-chevron-down size-3.5 transition-transform duration-150 motion-reduce:transition-none"
+            :class="{ 'rotate-180': isExpanded }"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
       <ul
         v-if="hasChildren"
         v-show="isExpanded || hasActiveChild"
@@ -341,3 +377,37 @@ watch(
     </template>
   </Policy>
 </template>
+
+<style scoped>
+.rotta-nav-fold {
+  position: absolute;
+  inset-block: 0.1875rem;
+  inset-inline-end: 0.1875rem;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  @apply text-n-slate-11;
+  transition: background-color 120ms ease;
+}
+
+.rotta-nav-fold:hover {
+  @apply bg-n-alpha-2;
+}
+
+.rotta-nav-fold.is-on-active {
+  color: #fff;
+}
+
+.rotta-nav-fold.is-on-active:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+.rotta-nav-fold:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 1px;
+}
+</style>

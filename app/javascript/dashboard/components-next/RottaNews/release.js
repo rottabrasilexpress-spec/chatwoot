@@ -1056,6 +1056,18 @@ const GROUP_BY_LOGIN = [
   },
 ];
 
+const ONE_CLICK_ALL = [
+  {
+    target: inMenu('.rotta-nav-header[title="Conversas"]'),
+    fallback: 'No celular, abra o menu: Conversas é o primeiro item.',
+    icon: 'i-lucide-messages-square',
+    title: 'Conversas já abre todas',
+    body: 'Clique em Conversas para ver todas as conversas. O item Todas as conversas saiu do menu, porque era repetido.',
+    after:
+      'As etapas continuam embaixo. A setinha ao lado esconde e mostra a lista.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1086,6 +1098,7 @@ const RELEASE_STEPS = {
   '2026-12-27b-video': SIGNING_VIDEO,
   '2026-12-27c-saida': SIGN_OUT,
   '2026-12-27d-grupo': GROUP_BY_LOGIN,
+  '2026-12-27e-menu': ONE_CLICK_ALL,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

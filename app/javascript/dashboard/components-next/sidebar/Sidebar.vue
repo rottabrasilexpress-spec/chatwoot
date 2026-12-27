@@ -393,6 +393,10 @@ const allMenuItems = computed(() => {
       name: 'Conversation',
       label: 'Conversas',
       icon: h(WhatsAppAppIcon),
+      // The header itself is "all conversations"; the arrow folds the stages.
+      to: accountScopedRoute('home'),
+      activeOn: ['inbox_conversation'],
+      badgeCount: allUnreadCount.value,
       children: [
         {
           name: 'FollowingClients',
@@ -401,16 +405,6 @@ const allMenuItems = computed(() => {
           color: '#30a8c4',
           to: accountScopedRoute('conversation_following_clients'),
           activeOn: ['conversation_following_clients'],
-        },
-        {
-          name: 'All',
-          label: 'Todas as conversas',
-          description: 'Todas as conversas da caixa de entrada',
-          icon: 'i-ph-chats-circle-fill',
-          color: '#3a82f6',
-          badgeCount: allUnreadCount.value,
-          activeOn: ['inbox_conversation'],
-          to: accountScopedRoute('home'),
         },
         {
           name: 'Archived',

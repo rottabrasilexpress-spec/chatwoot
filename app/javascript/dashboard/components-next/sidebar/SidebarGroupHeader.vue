@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useMapGetter } from 'dashboard/composables/store.js';
 import Icon from 'next/icon/Icon.vue';
+import SidebarUnreadBadge from './SidebarUnreadBadge.vue';
 
 const props = defineProps({
   to: { type: [Object, String], default: '' },
@@ -13,6 +14,7 @@ const props = defineProps({
   hasActiveChild: { type: Boolean, default: false },
   getterKeys: { type: Object, default: () => ({}) },
   alertCount: { type: Number, default: 0 },
+  badgeCount: { type: [Number, String], default: 0 },
 });
 
 const emit = defineEmits(['toggle']);
@@ -35,6 +37,7 @@ const count = computed(() =>
     :aria-expanded="expandable ? isExpanded : undefined"
     :aria-current="isActive && !hasActiveChild ? 'page' : undefined"
     :class="{
+      'has-fold': to && expandable,
       'is-active': isActive && !hasActiveChild,
       'text-n-slate-12 font-semibold': hasActiveChild,
       'text-n-slate-11 hover:bg-n-alpha-2 hover:text-n-slate-12':
@@ -74,9 +77,10 @@ const count = computed(() =>
       >
         {{ count }}
       </span>
+      <SidebarUnreadBadge v-else-if="badgeCount" :count="badgeCount" />
     </div>
     <span
-      v-if="expandable"
+      v-if="expandable && !to"
       class="i-lucide-chevron-down size-3.5 text-n-slate-10 transition-transform duration-150"
       :class="{ 'rotate-180': isExpanded }"
       aria-hidden="true"
@@ -89,6 +93,32 @@ const count = computed(() =>
   transition:
     background-color 120ms ease,
     color 120ms ease;
+}
+
+/* Room for the arrow, which is a button of its own (SidebarGroup) */
+.rotta-nav-header.has-fold {
+  padding-inline-end: 2.125rem;
+}
+
+.rotta-nav-header.has-fold :deep([data-test-id='sidebar-unread-badge']) {
+  min-width: 1.5rem;
+  padding: 0 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08);
+}
+
+.dark .rotta-nav-header.has-fold :deep([data-test-id='sidebar-unread-badge']) {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+.rotta-nav-header.is-active :deep([data-test-id='sidebar-unread-badge']) {
+  color: #fff !important;
+  background: rgb(255 255 255 / 0.24) !important;
+  box-shadow: none;
 }
 
 /* Item principal aberto igual aos itens de baixo: pílula terracota */
