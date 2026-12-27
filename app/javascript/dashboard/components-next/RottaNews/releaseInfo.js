@@ -275,6 +275,12 @@ export const RELEASE_INFO = {
     title: 'Uma pessoa cotou, outra veio fechar',
     text: 'O chat liga as duas conversas da mesma mudança e mostra quanto já foi cotado.',
   },
+  '2026-12-27t-rolagem': {
+    kind: 'fix',
+    icon: 'i-lucide-mouse',
+    title: 'A conversa não desce mais sozinha',
+    text: 'Role para cima à vontade: a tela fica onde você está lendo, mesmo carregando.',
+  },
 };
 
 const DAY = 86400000;

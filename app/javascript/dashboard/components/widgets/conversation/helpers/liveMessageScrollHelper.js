@@ -30,6 +30,27 @@ export const getLiveMessageAction = ({
   };
 };
 
+// Older messages enter above the ones on screen. Called just before they are
+// drawn; the function it returns, called right after, puts what the person is
+// reading back in the same spot. The spot is read at that instant, never
+// before the request: the person keeps scrolling while the server answers.
+export const holdReadingPlace = (panel, messages) => {
+  const first = panel?.querySelector?.('[id^="message"]');
+  if (!first || !messages?.some(({ id }) => first.id === `message${id}`)) {
+    return () => {};
+  }
+  const { id } = first;
+  const topOf = element => element.getBoundingClientRect().top;
+  const before = topOf(first);
+  return () => {
+    const same = document.getElementById(id);
+    if (!same) return;
+    const moved = topOf(same) - before;
+    // Most browsers already kept the place: touching it would stop the wheel.
+    if (Math.abs(moved) >= 1) panel.scrollTop += moved;
+  };
+};
+
 // The end of the conversation can change height after the scroll: a link card
 // that loads, the reply box that grows with a quote. Tells when the panel or
 // its last days of messages do. Returns the function that stops watching.

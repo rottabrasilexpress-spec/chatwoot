@@ -1,5 +1,6 @@
 import {
   getLiveMessageAction,
+  holdReadingPlace,
   isNearBottom,
   watchMessagePanelSize,
 } from '../liveMessageScrollHelper';
@@ -105,5 +106,38 @@ describe('watchMessagePanelSize', () => {
 
     stop();
     expect(sizes.targets.size).toBe(0);
+  });
+});
+
+describe('holdReadingPlace', () => {
+  const setup = () => {
+    document.body.innerHTML = '<ul><li id="message30"></li></ul>';
+    const panel = document.querySelector('ul');
+    panel.scrollTop = 120;
+    const place = { top: -50 };
+    panel.firstChild.getBoundingClientRect = () => place;
+    return { panel, place };
+  };
+
+  it('keeps what is being read in the same spot', () => {
+    const { panel, place } = setup();
+    const putBack = holdReadingPlace(panel, [{ id: 10 }, { id: 30 }]);
+    place.top = 750;
+    putBack();
+    expect(panel.scrollTop).toBe(920);
+  });
+
+  it('does not touch the scroll when the browser kept the place', () => {
+    const { panel } = setup();
+    holdReadingPlace(panel, [{ id: 30 }])();
+    expect(panel.scrollTop).toBe(120);
+  });
+
+  it('ignores messages of the conversation that was just closed', () => {
+    const { panel, place } = setup();
+    const putBack = holdReadingPlace(panel, [{ id: 99 }]);
+    place.top = 750;
+    putBack();
+    expect(panel.scrollTop).toBe(120);
   });
 });

@@ -1307,6 +1307,21 @@ const TIDY_SCREENS = [
   },
 ];
 
+const STAYS_WHERE_YOU_READ = [
+  {
+    demo: { scene: 'reading', focus: '.ns__read' },
+    icon: 'i-lucide-mouse',
+    title: 'A conversa não desce mais sozinha',
+    body: 'Role para cima para ler as mensagens antigas, com o mouse ou com o dedo. A tela fica parada onde você está lendo, mesmo que chegue mensagem nova.',
+  },
+  {
+    demo: { scene: 'reading', focus: '.ns__down' },
+    icon: 'i-lucide-chevron-down',
+    title: 'Para voltar ao fim, clique na setinha',
+    body: 'O número verde mostra quantas mensagens chegaram enquanto você lia. Quando você envia uma mensagem, a tela volta ao fim sozinha.',
+  },
+];
+
 const SAME_MOVE = [
   {
     demo: { scene: 'linked', focus: '.linked__person' },
@@ -1416,6 +1431,7 @@ const RELEASE_STEPS = {
   '2026-12-27q-salvar': SAVE_FIRST,
   '2026-12-27r-audio': FASTER_AUDIO,
   '2026-12-27s-vinculo': SAME_MOVE,
+  '2026-12-27t-rolagem': STAYS_WHERE_YOU_READ,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

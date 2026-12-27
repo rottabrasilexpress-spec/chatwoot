@@ -45,12 +45,18 @@ import { LOCAL_STORAGE_KEYS } from 'dashboard/constants/localStorage';
 import { INBOX_TYPES } from 'dashboard/helper/inbox';
 import {
   getLiveMessageAction,
+  holdReadingPlace,
   isNearBottom as isMessagePanelNearBottom,
   watchMessagePanelSize,
 } from './helpers/liveMessageScrollHelper';
 
 // Time a jump to a quoted message takes to leave the end of the conversation.
 const JUMP_MS = 1000;
+// Time a turn of the wheel, or a flick, takes to leave the end.
+const LEAVING_MS = 300;
+// Who went up only a little is reading too: just the very end counts as back.
+const BACK_AT_END = 4;
+const UP_KEYS = ['PageUp', 'ArrowUp', 'Home'];
 
 export default {
   components: {
@@ -97,7 +103,6 @@ export default {
   data() {
     return {
       isLoadingPrevious: true,
-      heightBeforeLoad: null,
       conversationPanel: null,
       hasUserScrolled: false,
       isProgrammaticScroll: false,
@@ -110,6 +115,9 @@ export default {
       scrollFrameId: null,
       historyLoadPromise: null,
       jumpedAt: 0,
+      // Last time the person asked to go up, and where the finger was.
+      leftAt: 0,
+      touchY: null,
       // Where the code last put the panel. Still there means nobody scrolled.
       placedAt: null,
       // The person clicked something in the messages of this conversation.
@@ -320,6 +328,7 @@ export default {
       this.hasNewMessages = false;
       this.newMessagesCount = 0;
       this.hasUserScrolled = false;
+      this.leftAt = 0;
       this.touched = false;
       this.resetReplyEditorHeight();
       this.$nextTick(() => {
@@ -414,8 +423,15 @@ export default {
     removeBusListeners() {
       emitter.off(BUS_EVENTS.SCROLL_TO_MESSAGE, this.onScrollToMessage);
     },
-    onScrollToMessage({ messageId = '' } = {}) {
+    onScrollToMessage({ messageId = '', sentHere = false } = {}) {
+      // A label, a read receipt or a new message never pulls down who is
+      // reading above. What the person sends from here does.
+      if (!messageId && !sentHere && this.hasUserScrolled) return;
       this.$nextTick(() => {
+        if (sentHere) {
+          this.scrollToLatest();
+          return;
+        }
         const messageElement = document.getElementById('message' + messageId);
         if (messageElement) {
           this.isProgrammaticScroll = true;
@@ -430,9 +446,21 @@ export default {
     },
     addScrollListener() {
       this.conversationPanel = this.$el.querySelector('.conversation-panel');
-      this.setScrollParams();
+      const passive = { passive: true };
       this.conversationPanel.addEventListener('scroll', this.handleScroll);
       this.conversationPanel.addEventListener('pointerdown', this.markTouched);
+      this.conversationPanel.addEventListener('keydown', this.onKey);
+      this.conversationPanel.addEventListener('wheel', this.onWheel, passive);
+      this.conversationPanel.addEventListener(
+        'touchstart',
+        this.onTouchStart,
+        passive
+      );
+      this.conversationPanel.addEventListener(
+        'touchmove',
+        this.onTouchMove,
+        passive
+      );
       this.$nextTick(() => this.scrollToLatestOnOpen());
       this.isLoadingPrevious = false;
     },
@@ -441,6 +469,16 @@ export default {
       this.conversationPanel?.removeEventListener(
         'pointerdown',
         this.markTouched
+      );
+      this.conversationPanel?.removeEventListener('keydown', this.onKey);
+      this.conversationPanel?.removeEventListener('wheel', this.onWheel);
+      this.conversationPanel?.removeEventListener(
+        'touchstart',
+        this.onTouchStart
+      );
+      this.conversationPanel?.removeEventListener(
+        'touchmove',
+        this.onTouchMove
       );
       if (this.scrollFrameId !== null) {
         (window.cancelAnimationFrame || window.clearTimeout)(
@@ -452,11 +490,47 @@ export default {
     markTouched() {
       this.touched = true;
     },
+    // The person asked to go up: from here on nothing brings the end back, not
+    // even while the first pixels are still close to it.
+    leaveEnd() {
+      const { scrollHeight, clientHeight } = this.conversationPanel;
+      if (scrollHeight <= clientHeight) return;
+      this.leftAt = Date.now();
+      this.hasUserScrolled = true;
+    },
+    onWheel({ deltaY, ctrlKey }) {
+      if (deltaY < 0 && !ctrlKey) this.leaveEnd();
+    },
+    onKey({ key }) {
+      if (UP_KEYS.includes(key)) this.leaveEnd();
+    },
+    onTouchStart({ touches }) {
+      this.touchY = touches[0]?.clientY ?? null;
+    },
+    onTouchMove({ touches }) {
+      const y = touches[0]?.clientY;
+      if (this.touchY !== null && y > this.touchY) this.leaveEnd();
+      this.touchY = y ?? null;
+    },
     isNearBottom(threshold = 96) {
       return isMessagePanelNearBottom(this.conversationPanel, threshold);
     },
     handleLiveMessageBatch(newLength, oldLength) {
       if (!this.conversationPanel || !this.currentChat?.id) {
+        return;
+      }
+
+      if (this.isLoadingPrevious) {
+        const putBack = holdReadingPlace(
+          this.conversationPanel,
+          this.currentChat.messages
+        );
+        this.$nextTick(() => {
+          putBack();
+          if (!this.hasUserScrolled) {
+            this.placedAt = this.conversationPanel?.scrollTop;
+          }
+        });
         return;
       }
 
@@ -491,6 +565,7 @@ export default {
       this.newMessagesCount = 0;
       this.isAwayFromBottom = false;
       this.hasUserScrolled = false;
+      this.leftAt = 0;
       this.$nextTick(() => {
         this.isProgrammaticScroll = false;
       });
@@ -542,11 +617,6 @@ export default {
         relevantMessages
       );
     },
-    setScrollParams() {
-      this.heightBeforeLoad = this.conversationPanel.scrollHeight;
-      this.scrollTopBeforeLoad = this.conversationPanel.scrollTop;
-    },
-
     /* eslint-disable no-await-in-loop */
     async loadAllPreviousMessages() {
       if (
@@ -577,7 +647,6 @@ export default {
 
             previousFirstMessageId = firstMessageId;
             const messageCountBefore = this.currentChat.messages.length;
-            this.setScrollParams();
             hasMoreMessages = await this.$store.dispatch(
               'fetchPreviousMessages',
               {
@@ -588,17 +657,6 @@ export default {
             await new Promise(resolve => {
               this.$nextTick(resolve);
             });
-
-            if (this.conversationPanel) {
-              const heightDifference =
-                this.conversationPanel.scrollHeight - this.heightBeforeLoad;
-              this.conversationPanel.scrollTop =
-                this.scrollTopBeforeLoad + heightDifference;
-              if (isMessagePanelNearBottom(this.conversationPanel)) {
-                this.placedAt = this.conversationPanel.scrollTop;
-              }
-              this.setScrollParams();
-            }
 
             // The agent may have left the conversation while it loaded.
             if (
@@ -640,18 +698,12 @@ export default {
         shouldLoadMoreMessages &&
         this.currentChat.messages?.[0]?.id
       ) {
-        this.setScrollParams();
         this.isLoadingPrevious = true;
         try {
           await this.$store.dispatch('fetchPreviousMessages', {
             conversationId: this.currentChat.id,
             before: this.currentChat.messages[0].id,
           });
-          const heightDifference =
-            this.conversationPanel.scrollHeight - this.heightBeforeLoad;
-          this.conversationPanel.scrollTop =
-            this.scrollTopBeforeLoad + heightDifference;
-          this.setScrollParams();
         } catch (error) {
           // Ignore Error
         } finally {
@@ -670,7 +722,14 @@ export default {
         this.scrollFrameId = null;
         const scrollTop = this.pendingScrollTop;
 
-        if (this.isProgrammaticScroll || this.isNearBottom()) {
+        const isLeaving = Date.now() - this.leftAt < LEAVING_MS;
+        const isAtEnd = this.isNearBottom(
+          this.hasUserScrolled ? BACK_AT_END : undefined
+        );
+
+        if (isLeaving) {
+          this.isProgrammaticScroll = false;
+        } else if (this.isProgrammaticScroll || isAtEnd) {
           this.isProgrammaticScroll = false;
           this.hasUserScrolled = false;
         } else if (scrollTop !== this.placedAt) {

@@ -52,7 +52,8 @@ const title = computed(() => {
   if (isPerson.value) return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
-  if (['notes', 'audio'].includes(props.scene)) return 'Conversa com Marina';
+  if (['notes', 'audio', 'reading'].includes(props.scene))
+    return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
   if (props.scene.startsWith('total')) return 'Financeiro';
   return props.scene === 'driver'
@@ -161,6 +162,19 @@ defineExpose({ body });
       />
       <div v-else-if="scene === 'audio'" class="ns__chat">
         <p class="ns__bubble">🎤 Áudio <i /> <time>14:41</time></p>
+      </div>
+      <div v-else-if="scene === 'reading'" class="ns__chat ns__read">
+        <p
+          v-for="line in sample.reading"
+          :key="line.text"
+          class="ns__line"
+          :class="{ 'is-ours': line.ours }"
+        >
+          {{ line.text }} <time>{{ line.at }}</time>
+        </p>
+        <span class="ns__down">
+          <i class="i-lucide-chevron-down" /><b>2</b>
+        </span>
       </div>
       <LinkedMoveCard
         v-else-if="scene.startsWith('linked')"
@@ -283,6 +297,66 @@ defineExpose({ body });
   font-size: 0.9375rem;
   background: rgb(var(--slate-12) / 0.06);
   border-radius: 0.875rem 0.875rem 0.875rem 0.25rem;
+}
+
+.ns__chat.ns__read {
+  position: relative;
+  display: grid;
+  gap: 0.5rem;
+  padding: 1rem 1rem 4.25rem;
+}
+
+.ns__line {
+  max-width: 78%;
+  padding: 0.5rem 0.75rem;
+  margin: 0;
+  font-size: 0.9375rem;
+  background: rgb(var(--slate-12) / 0.06);
+  border-radius: 0.875rem;
+  justify-self: start;
+}
+
+.ns__line.is-ours {
+  background: color-mix(in srgb, var(--f-accent) 18%, transparent);
+  justify-self: end;
+}
+
+.ns__line time {
+  margin-left: 0.375rem;
+  font-size: 0.75rem;
+  opacity: 0.65;
+}
+
+.ns__down {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  display: grid;
+  place-items: center;
+  width: 2.625rem;
+  height: 2.625rem;
+  background: var(--f-card);
+  border-radius: 999px;
+  box-shadow: 0 4px 14px -4px rgb(11 20 26 / 0.4);
+}
+
+.ns__down i {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Same green counter as the real button. */
+.ns__down b {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.2rem;
+  min-width: 1.25rem;
+  font-size: 0.6875rem;
+  line-height: 1.25rem;
+  color: #fff;
+  text-align: center;
+  background: #25a35a;
+  border-radius: 999px;
 }
 
 .ns__bubble i {

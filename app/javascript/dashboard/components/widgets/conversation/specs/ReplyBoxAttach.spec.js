@@ -8,6 +8,7 @@ const pdf = (sentAt, name = 'Orcamento-Rotta-Marina-22-12.pdf') =>
 const field = () => {
   const box = {
     currentChat: { id: 5 },
+    message: '',
     isPrivate: false,
     isEditorDisabled: false,
     showFileUpload: true,

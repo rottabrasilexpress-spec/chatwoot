@@ -407,3 +407,18 @@ const wife = {
 export const linkedContact = { ...contact, id: 9003 };
 export const linked = [wife];
 export const linkedDoubt = [{ ...wife, state: 'doubt', why: 'nome' }];
+
+// Who went up to read, with two new messages waiting below.
+export const reading = [
+  { text: 'Bom dia! Queria um orçamento de mudança.', at: '09:12' },
+  {
+    text: 'Bom dia, Marina! De qual cidade para qual?',
+    at: '09:13',
+    ours: true,
+  },
+  {
+    text: 'De Campinas para Recife, apartamento de dois quartos.',
+    at: '09:15',
+  },
+  { text: 'Combinado, já vou montar a sua lista.', at: '09:16', ours: true },
+];

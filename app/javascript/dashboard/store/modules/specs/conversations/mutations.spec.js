@@ -198,7 +198,25 @@ describe('#mutations', () => {
           timestamp: 1602256198,
         },
       ]);
-      expect(emitter.emit).toHaveBeenCalledWith('SCROLL_TO_MESSAGE');
+      expect(emitter.emit).toHaveBeenCalledWith('SCROLL_TO_MESSAGE', {
+        sentHere: false,
+      });
+    });
+
+    it('tells the message sent from this screen apart', () => {
+      const state = {
+        allConversations: [{ id: 1, messages: [] }],
+        selectedChatId: 1,
+      };
+      mutations[types.ADD_MESSAGE](state, {
+        conversation_id: 1,
+        content: 'Oi',
+        status: 'progress',
+        created_at: 1602256198,
+      });
+      expect(emitter.emit).toHaveBeenLastCalledWith('SCROLL_TO_MESSAGE', {
+        sentHere: true,
+      });
     });
 
     it('update message if it exist in the store', () => {

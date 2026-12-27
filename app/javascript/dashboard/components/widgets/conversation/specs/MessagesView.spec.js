@@ -170,6 +170,74 @@ describe('MessagesView', () => {
     });
   });
 
+  describe('when the person goes up to read', () => {
+    const reader = state => ({
+      conversationPanel: {
+        scrollHeight: 3000,
+        scrollTop: 2600,
+        clientHeight: 400,
+      },
+      hasUserScrolled: false,
+      isLoadingPrevious: false,
+      jumpedAt: 0,
+      leftAt: 0,
+      touchY: null,
+      scrollFrameId: null,
+      $route: { query: {} },
+      $nextTick: callback => callback(),
+      ...MessagesView.methods,
+      fetchPreviousMessages: vi.fn(),
+      scrollToBottom: vi.fn(),
+      ...state,
+    });
+
+    it('knows it from the first turn of the wheel or move of the finger', () => {
+      const wheel = reader();
+      wheel.onWheel({ deltaY: -40 });
+      expect(wheel.hasUserScrolled).toBe(true);
+
+      const finger = reader();
+      finger.onTouchStart({ touches: [{ clientY: 200 }] });
+      finger.onTouchMove({ touches: [{ clientY: 230 }] });
+      expect(finger.hasUserScrolled).toBe(true);
+
+      const down = reader();
+      down.onWheel({ deltaY: 40 });
+      expect(down.hasUserScrolled).toBe(false);
+    });
+
+    it('does not pull down on a label, a receipt or a new message', () => {
+      const context = reader({ hasUserScrolled: true });
+      context.onScrollToMessage();
+      context.onScrollToMessage({ sentHere: false });
+      expect(context.scrollToBottom).not.toHaveBeenCalled();
+      expect(context.conversationPanel.scrollTop).toBe(2600);
+    });
+
+    it('goes to the end when the person sends a message', () => {
+      const context = reader({ hasUserScrolled: true });
+      context.conversationPanel.scrollTop = 500;
+      context.onScrollToMessage({ sentHere: true });
+      expect(context.conversationPanel.scrollTop).toBe(3000);
+      expect(context.hasUserScrolled).toBe(false);
+    });
+
+    it('stays up a few pixels from the end, and is back at the end', () => {
+      const frames = [];
+      vi.stubGlobal('requestAnimationFrame', run => frames.push(run));
+      const context = reader({ hasUserScrolled: true });
+      const scrollTo = top => {
+        context.conversationPanel.scrollTop = top;
+        context.handleScroll({ target: context.conversationPanel });
+        frames.pop()();
+        return context.hasUserScrolled;
+      };
+      expect(scrollTo(2540)).toBe(true);
+      expect(scrollTo(2600)).toBe(false);
+      vi.unstubAllGlobals();
+    });
+  });
+
   it('positions the message panel at its actual scroll end', () => {
     const panel = { scrollHeight: 2400, scrollTop: 300 };
     const context = {

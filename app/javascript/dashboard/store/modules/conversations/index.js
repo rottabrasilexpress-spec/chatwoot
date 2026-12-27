@@ -284,7 +284,9 @@ export const mutations = {
       chat.unread_count =
         message.conversation?.unread_count ?? chat.unread_count ?? 0;
       if (selectedChatId === conversationId) {
-        emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE);
+        emitter.emit(BUS_EVENTS.SCROLL_TO_MESSAGE, {
+          sentHere: message.status === MESSAGE_STATUS.PROGRESS,
+        });
       }
     }
   },
