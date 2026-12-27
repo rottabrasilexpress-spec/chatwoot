@@ -1,6 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue';
 import DocCheckStep from './DocCheckStep.vue';
+import DocPeopleCheck from './DocPeopleCheck.vue';
 import DocSendStep from './DocSendStep.vue';
 import DocSteps from './DocSteps.vue';
 import DocTrackStep from './DocTrackStep.vue';
@@ -14,10 +15,18 @@ const props = defineProps({
 });
 
 const CONTRACT = { type: 'contract' };
+const SENT = {
+  ...CONTRACT,
+  contact: props.sample.contact,
+  move: props.sample.move,
+  conversationId: 1,
+  isConversationOpen: true,
+};
 const STEP = {
   check: { view: DocCheckStep, position: 0, props: CONTRACT },
+  who: { view: DocPeopleCheck, position: 1, props: CONTRACT },
   send: { view: DocSendStep, position: 2 },
-  track: { view: DocTrackStep, position: 3, props: CONTRACT },
+  track: { view: DocTrackStep, position: 3, props: SENT },
 };
 const current = computed(() => STEP[props.step]);
 const form = formValues('contract', props.sample.form);
@@ -27,13 +36,21 @@ const maker = {
   checkFailed: ref(false),
   checking: ref(false),
   checks: ref(props.sample.checks),
-  draftFiles: ref([{ name: 'documento' }]),
+  draftFiles: ref([]),
+  emails: reactive(props.sample.emails),
+  identity: ref(props.sample.identity),
   excluded: ref([]),
   form: reactive(form),
   isNew: ref(true),
   known: ref(null),
-  options: reactive({ days: 3, emails: '', order: 'customer_first' }),
+  options: reactive({
+    days: 3,
+    emails: [...props.sample.emails.saved],
+    order: 'simultaneous',
+  }),
+  papers: ref(props.sample.papers),
   progress: ref({ job: 'completed' }),
+  reached: ref(Array.from({ length: 7 }, () => Date.now())),
   readNotes: ref([]),
   reading: ref('done'),
   review: ref(props.sample.review),

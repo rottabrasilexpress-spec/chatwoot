@@ -52,6 +52,7 @@ module RottaHub
       return report(freight, dry_run: true) if dry_run
 
       save!
+      note_reviews!
       mark_paid!
       report(freight, dry_run: false)
     end
@@ -416,7 +417,10 @@ module RottaHub
       # The parcel was marked or taken off while the messages were being read.
       locked = locked_now?(stage, item)
       review = locked ? nil : item[:review]
-      log_review(entry, item, review) if review && review['message_id'] != stage.dig('review', 'message_id')
+      if review && review['message_id'] != stage.dig('review', 'message_id')
+        log_review(entry, item, review)
+        (@new_reviews ||= []) << [item, review]
+      end
       stage['review'] = review
       log_promise(entry, item) if item[:promise] && item[:promise]['message_id'] != stage.dig('promise', 'message_id')
       stage['promise'] = item[:promise]
@@ -440,6 +444,21 @@ module RottaHub
     def log_review(entry, item, review)
       Payments.log(entry, stage: item[:key], kind: 'conferir', by: AGENT, reason: review['reason'], amount: review['amount'],
                           message_id: review['message_id'], quote: review['quote'], payee: review['payee'])
+    end
+
+    # "Sinal a conferir": the line of the timeline, once for each message.
+    def note_reviews!
+      Array(@new_reviews).each do |item, review|
+        amount = review['amount'].to_f.positive? ? format(' (R$ %.2f)', review['amount']).tr('.', ',').gsub(/(\d)(?=(\d{3})+,)/, '\\1.') : ''
+        @conversation.messages.create!(
+          account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :activity,
+          content: "Hub Rotta · #{Payments::NAMES[item[:key]]} a conferir#{amount}",
+          content_attributes: { rotta_hub: { 'kind' => 'payment_review', 'doc' => 'payment', 'state' => 'review', 'stage' => item[:key],
+                                             'amount' => review['amount'], 'reason' => review['reason'], 'freight_id' => @payments.freight_id }.compact }
+        )
+      rescue ActiveRecord::ActiveRecordError => e
+        Rails.logger.warn("[rotta_hub] review note conversation=#{@conversation.display_id}: #{e.class}")
+      end
     end
 
     def log_promise(entry, item)

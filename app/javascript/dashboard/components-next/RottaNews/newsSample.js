@@ -291,6 +291,39 @@ export const document = {
     destinationAddress: { status: 'check', note: 'team' },
     collectionDate: { status: 'ok', note: 'scheduled' },
   },
+  contact: { name: 'Marina Exemplo', phone_number: '+5511900000000' },
+  move: { from: 'Curitiba', to: 'Cuiabá' },
+  emails: {
+    saved: ['contratos@exemplo.com.br'],
+    known: ['equipe@exemplo.com.br'],
+    saving: false,
+  },
+  identity: {
+    state: 'ok',
+    rows: ['name', 'document'].map(key => ({
+      who: 'customer',
+      key,
+      read: 'x',
+      same: true,
+    })),
+  },
+  papers: [
+    {
+      id: 'cnh',
+      who: 'customer',
+      name: 'CNH',
+      url: '',
+      reading: {
+        status: 'read',
+        kind: 'cnh',
+        notes: [],
+        fields: [
+          { key: 'name', label: 'Nome', value: 'MARINA EXEMPLO DA SILVA' },
+          { key: 'birthDate', label: 'Nascimento', value: '1988-03-14' },
+        ],
+      },
+    },
+  ],
   review: {
     files: [],
     signers: [
@@ -302,6 +335,37 @@ export const document = {
     ],
   },
 };
+
+// What the conversation shows, one of each subject.
+export const notes = [
+  {
+    content: 'Hub Rotta · Contrato assinado pelo cliente',
+    attributes: {
+      rottaHub: {
+        kind: 'document',
+        doc: 'contract',
+        state: 'signed',
+        freightId: 'exemplo-1',
+      },
+    },
+  },
+  {
+    content: 'Hub Rotta · Sinal pago · R$ 1.100,00 · comprovante lido pela IA',
+    attributes: {
+      rottaHub: {
+        kind: 'payment',
+        doc: 'payment',
+        state: 'paid',
+        amount: 1100,
+        freightId: 'exemplo-1',
+      },
+    },
+  },
+  {
+    content: 'Calendário · Coleta agora em 12/01/2027 (antes 10/01/2027)',
+    attributes: {},
+  },
+];
 
 // The deposit is paid and the total of the move goes up.
 const parcel = (key, name, icon, percent, due, paid = false) => ({

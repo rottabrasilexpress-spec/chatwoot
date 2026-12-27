@@ -138,7 +138,11 @@
       "FAILED": "Another document is being filled in. Finish or close it first."
     },
     "NOTE": {
-      "OPEN": "View in the hub",
+      "SEE": "View",
+      "SEE_DOC": "View {name}",
+      "SEE_PAYMENTS": "View payments",
+      "FREIGHT": "Move {code}",
+      "FREIGHT_NUMBER": "Move {number}",
       "NOTIFY": "Tell the client",
       "VIDEO": "How-to-sign video"
     },

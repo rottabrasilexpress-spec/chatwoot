@@ -8,9 +8,9 @@ module RottaHub
 
     TYPES = %w[contract service_order inventory].freeze
     # Answered in the request; the others run beside it (see the controller).
-    QUICK = %w[review progress files move_info].freeze
-    JOBS = %w[draft contract read save driver preview verify send new_move undo_move clear].freeze
-    TIMEOUTS = { 'read' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60 }.freeze
+    QUICK = %w[review progress files move_info copy_emails].freeze
+    JOBS = %w[draft contract read read_file save driver preview verify send new_move undo_move clear].freeze
+    TIMEOUTS = { 'read' => 60, 'read_file' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60 }.freeze
     GRANT_TTL = 12.hours.to_i
     RECENT_MESSAGES = 60
 
@@ -51,6 +51,16 @@ module RottaHub
 
     def op_read(params)
       ask('read', { draft_id: draft!(params) })
+    end
+
+    # One paper already on the freight; the hub keeps what was read.
+    def op_read_file(params)
+      ask('read_file', { freight_id: freight!(params), file_id: params[:file_id].to_s })
+    end
+
+    # The team's e-mails that get a copy of every signed document.
+    def op_copy_emails(params)
+      ask('copy_emails', { emails: Array(params[:emails]).map(&:to_s).first(4) })
     end
 
     # Saves on the hub what the agent changed. A client saved from a contract

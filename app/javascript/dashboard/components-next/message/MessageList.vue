@@ -412,6 +412,47 @@ const blockTextDrag = event => {
   margin-bottom: 2px;
 }
 
+/* The company's cards in a row are one list: a single box, thin lines. */
+.rotta-message-list
+  :deep(
+    .rotta-message-bubble-container:is(
+        :has(.tl-notes),
+        :has(+ .rotta-message-bubble-container .tl-notes)
+      )
+  ) {
+  margin-bottom: 0.5rem;
+}
+
+.rotta-message-list
+  :deep(
+    .rotta-message-bubble-container:has(.tl-notes):has(
+        + .rotta-message-bubble-container .tl-notes
+      )
+  ) {
+  margin-bottom: 1px;
+}
+
+.rotta-message-list
+  :deep(
+    .rotta-message-bubble-container:has(.tl-notes):has(
+        + .rotta-message-bubble-container .tl-notes
+      )
+      .tl-note:last-child
+  ) {
+  border-end-start-radius: 0.25rem;
+  border-end-end-radius: 0.25rem;
+}
+
+.rotta-message-list
+  :deep(
+    .rotta-message-bubble-container:has(.tl-notes)
+      + .rotta-message-bubble-container
+      .tl-note:first-child
+  ) {
+  border-start-start-radius: 0.25rem;
+  border-start-end-radius: 0.25rem;
+}
+
 /* A reaction hangs below the bubble edge: keep room for it. */
 .rotta-message-list
   :deep(.rotta-message-bubble-container:has(.rotta-reaction-pill)) {

@@ -380,12 +380,36 @@ export const holdsBack = (type, form) =>
 
 // ClickSign's steps as the agent reads them, in the order they happen.
 export const SEND_STEPS = [
-  { key: 'salvando_pdf_original', label: 'Guardando o PDF no hub' },
-  { key: 'criando_envelope', label: 'Abrindo o envio na ClickSign' },
-  { key: 'enviando_documento', label: 'Mandando o documento' },
-  { key: 'cadastrando_signatarios', label: 'Colocando quem assina' },
-  { key: 'configurando_requisitos', label: 'Marcando onde assinar' },
-  { key: 'ativando_envelope', label: 'Mandando o link pelo WhatsApp' },
+  {
+    key: 'salvando_pdf_original',
+    label: 'Guardando o PDF',
+    done: 'PDF guardado',
+  },
+  {
+    key: 'criando_envelope',
+    label: 'Abrindo o envio na ClickSign',
+    done: 'Envio aberto na ClickSign',
+  },
+  {
+    key: 'enviando_documento',
+    label: 'Mandando o documento',
+    done: 'Documento na ClickSign',
+  },
+  {
+    key: 'cadastrando_signatarios',
+    label: 'Colocando quem assina',
+    done: 'Quem assina está certo',
+  },
+  {
+    key: 'configurando_requisitos',
+    label: 'Marcando onde assinar',
+    done: 'Lugar da assinatura marcado',
+  },
+  {
+    key: 'ativando_envelope',
+    label: 'Mandando o link pelo WhatsApp',
+    done: 'Link enviado pelo WhatsApp',
+  },
 ];
 
 export const stepIndex = progress => {

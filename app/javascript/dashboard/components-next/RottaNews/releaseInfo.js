@@ -239,6 +239,12 @@ export const RELEASE_INFO = {
     title: 'Cliente que vai mudar de novo',
     text: 'O botão Novo transporte abre documentos em branco e guarda os do transporte anterior.',
   },
+  '2026-12-27n-documentos': {
+    kind: 'better',
+    icon: 'i-lucide-file-signature',
+    title: 'Contrato e inventário fáceis de conferir',
+    text: 'Os dados lidos aparecem ao lado de cada documento, o envio é ao vivo e cada aviso da conversa tem a sua cara.',
+  },
 };
 
 const DAY = 86400000;

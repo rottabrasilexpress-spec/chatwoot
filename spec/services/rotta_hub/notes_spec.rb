@@ -28,8 +28,19 @@ RSpec.describe RottaHub::Notes do
     events = described_class.new(contact, trail({ 'state' => 'sent', 'envelope_id' => 'inv-1' }),
                                  trail({ 'state' => 'canceled', 'envelope_id' => 'inv-1' })).create!
 
-    expect(events.first[:text]).to eq('Inventário cancelado no hub')
+    expect(events.first[:text]).to eq('Inventário cancelado')
     expect(events.first[:meta]).to include('state' => 'canceled', 'doc' => 'inventory')
+  end
+
+  it 'keeps who is missing and until when for the card of the timeline, without phones' do
+    signers = [{ 'role' => 'customer', 'status' => 'signed', 'signed_at' => '2026-12-20T12:00:00Z', 'phone' => '11988880000' },
+               { 'role' => 'driver', 'status' => 'waiting', 'phone' => '11999990000' }]
+    events = described_class.new(contact, trail({ 'state' => 'sent', 'envelope_id' => 'inv-1' }),
+                                 trail({ 'state' => 'partial', 'envelope_id' => 'inv-1', 'deadline_at' => '2026-12-25T12:00:00Z',
+                                         'signers' => signers })).create!
+
+    expect(events.first[:meta]).to include('envelope_id' => 'inv-1', 'deadline_at' => '2026-12-25T12:00:00Z')
+    expect(events.first[:meta]['signers']).to eq(signers.map { |signer| signer.except('phone') })
   end
 
   it 'does not repeat the send when the same envelope goes from sent to viewed' do

@@ -1,0 +1,2 @@
+import{o as a,g as t,W as n,$ as c}from"./_plugin-vue_export-helper-D53eYtq7.js";const l={__name:"Flag",props:{country:{type:String,required:!0},squared:{type:Boolean,default:!1}},setup(r){const s=r,o=()=>{const e=["fi",`fi-${s.country.toLowerCase()}`,"flex-shrink-0"];return s.squared&&e.push("fis"),c("span",{class:e})};return(e,p)=>(a(),t(n(o)))}};export{l as _};
+//# sourceMappingURL=Flag-BxB3mSvs.js.map
