@@ -26,6 +26,7 @@ import {
 import {
   keepProfileDraft,
   takeProfileDraft,
+  setProfileEditing,
 } from 'dashboard/composables/useProfileDrafts';
 import { splitPickupName } from 'dashboard/helper/rottaPickup';
 import { profileFreights } from 'dashboard/helper/rottaHubTrail';
@@ -202,7 +203,9 @@ const normalisedProfile = () => ({
 
 // The profile on screen: the client it belongs to and how it was before the
 // person typed, to know which fields they changed.
-let loaded = { contactId: null, name: '', profile: {} };
+let loaded = { contactId: null, moveId: '', name: '', profile: {} };
+const currentMove = () =>
+  props.contact?.custom_attributes?.rotta_moves?.current?.freight_id || '';
 let sending = null;
 const changedFields = () =>
   changedProfileFields(loaded.profile, normalisedProfile());
@@ -231,6 +234,15 @@ const keepUnsaved = () => {
 const loadProfile = () => {
   const contactId = props.contact?.id || null;
   const sameContact = loaded.contactId === contactId;
+  const moveId = currentMove();
+  // Another transport of the same client began (or was undone): what was typed
+  // belongs to the one before and must not land on this one.
+  if (sameContact && isDirty.value && loaded.moveId !== moveId) {
+    isDirty.value = false;
+    useAlert(
+      'Este cliente mudou de transporte. O que não foi salvo era do anterior e ficou de fora.'
+    );
+  }
   // Same client with unsaved edits: what the person typed stays and the other
   // fields follow what the AI or the WhatsApp group has just written.
   const draft =
@@ -244,7 +256,12 @@ const loadProfile = () => {
     helpers_origin: clampHelpers(profile.helpers_origin),
     helpers_destination: clampHelpers(profile.helpers_destination),
   });
-  loaded = { contactId, name: contactName(), profile: normalisedProfile() };
+  loaded = {
+    contactId,
+    moveId,
+    name: contactName(),
+    profile: normalisedProfile(),
+  };
   if (draft) Object.assign(form, draft);
   isDirty.value = Boolean(draft && Object.keys(changedFields()).length);
 };
@@ -253,7 +270,18 @@ watch(() => [props.contact?.id, savedProfile.value], loadProfile, {
   immediate: true,
   deep: true,
 });
-onBeforeUnmount(keepUnsaved);
+watch(
+  [isDirty, () => props.contact?.id],
+  ([dirty, id], [, before] = []) => {
+    if (before && before !== id) setProfileEditing(before, false);
+    setProfileEditing(id, dirty);
+  },
+  { immediate: true }
+);
+onBeforeUnmount(() => {
+  keepUnsaved();
+  setProfileEditing(props.contact?.id, false);
+});
 
 const save = async () => {
   if (!props.contact?.id || isSaving.value || !isDirty.value) return;

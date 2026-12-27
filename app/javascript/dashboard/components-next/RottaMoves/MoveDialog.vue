@@ -5,6 +5,7 @@ import { computed, nextTick, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useStore } from 'vuex';
 import { useAlert } from 'dashboard/composables';
+import { hasUnsavedProfile } from 'dashboard/composables/useProfileDrafts';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import { closeDocMaker, openDocMaker } from 'dashboard/helper/docMaker';
 import { closeHubDoc } from 'dashboard/helper/hubDocWindow';
@@ -138,6 +139,12 @@ const run = async () => {
   if (!canGo.value) return;
   const { contactId, conversationId, freightId, messageId } = moveDialog;
   const done = choice.value;
+  // The profile starts over with the transport: typed values would be lost.
+  if (done !== 'clear' && hasUnsavedProfile(contactId)) {
+    error.value =
+      'O Perfil da mudança tem algo digitado que ainda não foi salvo. Salve ou descarte lá e clique aqui de novo.';
+    return;
+  }
   busy.value = true;
   error.value = '';
   try {

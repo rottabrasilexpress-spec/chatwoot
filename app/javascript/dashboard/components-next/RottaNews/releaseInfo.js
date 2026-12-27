@@ -257,6 +257,12 @@ export const RELEASE_INFO = {
     title: 'Os últimos avisos não somem mais',
     text: 'Contrato assinado, pagamento e cancelamento aparecem sempre que a conversa é aberta.',
   },
+  '2026-12-27q-salvar': {
+    kind: 'fix',
+    icon: 'i-lucide-save',
+    title: 'Novo transporte começa do zero',
+    text: 'O que ficou sem salvar no perfil não passa mais para o transporte novo do cliente.',
+  },
 };
 
 const DAY = 86400000;

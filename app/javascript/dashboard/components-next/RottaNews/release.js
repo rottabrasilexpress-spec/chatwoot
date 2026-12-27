@@ -1307,6 +1307,17 @@ const TIDY_SCREENS = [
   },
 ];
 
+const SAVE_FIRST = [
+  {
+    demo: { scene: 'move-bar', focus: '.move-bar__new' },
+    icon: 'i-lucide-truck',
+    title: 'Salve o perfil antes do novo transporte',
+    body: 'Se houver algo digitado e não salvo no Perfil da mudança, o chat pede para salvar antes. Assim nada do transporte anterior passa para o novo.',
+    after:
+      'No Follow-up, os telefones estão mais fáceis de ler e os avisos dizem o que aconteceu.',
+  },
+];
+
 const NOTES_STAY = [
   {
     demo: { scene: 'notes', focus: '.ns__notes' },
@@ -1360,6 +1371,7 @@ const RELEASE_STEPS = {
   '2026-12-27n-documentos': BETTER_DOCUMENTS,
   '2026-12-27o-visual': TIDY_SCREENS,
   '2026-12-27p-avisos': NOTES_STAY,
+  '2026-12-27q-salvar': SAVE_FIRST,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

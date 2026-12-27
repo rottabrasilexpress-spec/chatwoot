@@ -52,6 +52,7 @@ export const RELEASES = [
   '2026-12-27n-documentos',
   '2026-12-27o-visual',
   '2026-12-27p-avisos',
+  '2026-12-27q-salvar',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

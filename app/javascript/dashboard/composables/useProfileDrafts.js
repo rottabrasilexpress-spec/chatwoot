@@ -7,6 +7,8 @@ import { computed, reactive } from 'vue';
 export const ASK_DELAY_MS = 300;
 
 const drafts = reactive({});
+// Clients whose profile is open with something typed and not saved.
+const editing = reactive(new Set());
 const timers = new Map();
 
 export const keepProfileDraft = ({ contactId, name = '', changed }) => {
@@ -30,6 +32,15 @@ export const takeProfileDraft = contactId => {
   delete drafts[contactId];
   return draft;
 };
+
+export const setProfileEditing = (contactId, on) => {
+  if (!contactId) return;
+  if (on) editing.add(contactId);
+  else editing.delete(contactId);
+};
+
+export const hasUnsavedProfile = contactId =>
+  editing.has(contactId) || Boolean(drafts[contactId]);
 
 export const pendingProfileDraft = computed(
   () => Object.values(drafts).find(draft => draft.ask) || null

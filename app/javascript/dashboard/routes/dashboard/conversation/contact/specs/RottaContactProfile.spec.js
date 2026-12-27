@@ -4,6 +4,7 @@ import RottaContactProfile from '../RottaContactProfile.vue';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import {
+  hasUnsavedProfile,
   pendingProfileDraft,
   takeProfileDraft,
 } from 'dashboard/composables/useProfileDrafts';
@@ -143,6 +144,28 @@ describe('RottaContactProfile edits', () => {
     vi.advanceTimersByTime(1000);
     // Typed back to what it was: nothing to ask.
     expect(pendingProfileDraft.value).toBeNull();
+  });
+
+  it('never carries what was typed into another transport of the client', async () => {
+    const withMove = (id, profile) => {
+      const client = typedContact(1, profile);
+      client.custom_attributes.rotta_moves = { current: { freight_id: id } };
+      return client;
+    };
+    const wrapper = mount(RottaContactProfile, {
+      props: { contact: withMove('a', {}), conversationId: 10 },
+    });
+    await originInput(wrapper).setValue('Santos - SP');
+    expect(hasUnsavedProfile(1)).toBe(true);
+
+    await wrapper.setProps({ contact: withMove('b', { origin: '' }) });
+    await flushPromises();
+
+    expect(originInput(wrapper).element.value).toBe('');
+    expect(hasUnsavedProfile(1)).toBe(false);
+    wrapper.unmount();
+    vi.advanceTimersByTime(1000);
+    expect(pendingProfileDraft.value).toBe(null);
   });
 
   it('asks when the save fails after the person left', async () => {
