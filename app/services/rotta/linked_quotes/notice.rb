@@ -93,11 +93,18 @@ class Rotta::LinkedQuotes::Notice
     return unless Rotta::LinkedQuotes::Store.warn_once!(@conversation.contact, "#{other&.id || 'ninguem'}:#{kind}") || waiting_for_this?
 
     outcome = Rotta::AutomaticLabels::CaioDecision::Outcome.new(
-      apply: true, category: CATEGORY, reason: reason, detail: detail, source: 'regra', confidence: 1.0, excerpt: from.content.to_s.squish.first(240)
+      apply: true, category: CATEGORY, reason: reason, detail: detail, source: 'regra', confidence: 1.0, excerpt: words_of(from)
     )
     Rotta::AutomaticLabels::Processor.new(from).call_caio(outcome, LOG_KEY)
   rescue StandardError => e
     Rails.logger.error("[rotta] vinculo: aviso ao Caio conversation=#{@conversation.display_id} #{e.class} #{e.message.first(160)}")
+  end
+
+  # What the client answered. A file, or an answer to one, brings the raw payload
+  # of WhatsApp instead of words: nothing is better than code on the screen.
+  def words_of(message)
+    text = message.content.to_s.split('**Reply:**').last.to_s.squish
+    text.first(240) unless text.match?(/\A[>\s]*[{\[]|mmg\.whatsapp\.net/)
   end
 
   # Still waiting because of this: only the words of the reason change.
