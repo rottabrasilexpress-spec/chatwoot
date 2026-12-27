@@ -5,7 +5,7 @@ class Rotta::LinkedQuotes::Store
   LL = Rotta::LinkedQuotes
   MAX_UNDONE = 10
   MAX_TRIES = 20
-  TRIES_FOR = 7.days
+  TRIES_FOR = 24.hours
 
   class << self
     def value_for(contact)
@@ -76,7 +76,7 @@ class Rotta::LinkedQuotes::Store
     end
 
     # A request of the assistant, kept for the limits. The same one again is not
-    # counted twice. Returns the tries of the last days.
+    # counted twice. Returns the tries of the last day.
     def try!(contact, key:, phone:, wrong: false, missing: false)
       list = nil
       change(contact) do |value|

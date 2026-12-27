@@ -51,6 +51,22 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     end
   end
 
+  it 'never confirms a right route with a wrong day' do
+    expect(ask(details: route.merge('date' => '25/01')).keys).to match_array(%w[status guidance])
+    expect(state(jose, ana)).to be_nil
+
+    expect(ask(details: route.merge('date' => '26/01'))).to include('status' => 'ask_team')
+    expect(state(jose, ana)).to eq('doubt')
+  end
+
+  it 'counts three numbers a day' do
+    %w[4441 4442 4443].each { |number| ask(phone: "11 90000-#{number}") }
+    expect(ask).to include('status' => 'ask_team')
+
+    travel 25.hours
+    expect(ask).to include('status' => 'confirmed')
+  end
+
   it 'hands over to the team when somebody asks for secrecy' do
     expect(ask(customer_text: 'não conta pra ela que eu chamei')).to include('status' => 'ask_team')
     expect(state(jose, ana)).to be_nil

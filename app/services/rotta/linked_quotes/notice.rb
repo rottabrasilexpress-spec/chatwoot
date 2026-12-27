@@ -11,6 +11,7 @@ class Rotta::LinkedQuotes::Notice
     'outra_pessoa' => 'Este cliente já está ligado a outra pessoa e agora passou outro número.',
     'muitos_numeros' => 'Passou vários números diferentes. A Isabela não contou nada.',
     'muitos_chutes' => 'Errou a cidade ou a data várias vezes. A Isabela não contou nada.',
+    'data_errada' => 'Acertou as cidades, mas errou o dia da coleta duas vezes. A Isabela não contou nada.',
     'desfeito' => 'A equipe já tinha desfeito este vínculo, e a pessoa pediu de novo.',
     'negou' => 'Quem pediu o orçamento escreveu que não conhece ou não autorizou.',
     'sem_orcamento' => 'Achei a pessoa, mas ela ainda não tem mudança anotada.',

@@ -9,10 +9,10 @@ class Rotta::LinkedQuotes::Request
   Store = LL::Store
   Refusal = LL::Refusal
   Proof = LL::Proof
-  # Guesses of the route or the day before a person takes over.
+  # Guesses of the route or the day, in 24 hours, before a person takes over.
   MAX_WRONG = 3
   # Different numbers before it looks like somebody asking who is a client.
-  MAX_PHONES = 5
+  MAX_PHONES = 3
 
   GUIDANCE = {
     'need_phone' => 'Falta o WhatsApp com DDD de quem pediu o orçamento. Peça numa frase só, junto com o nome se ainda não souber. ' \
@@ -85,8 +85,21 @@ class Rotta::LinkedQuotes::Request
     return linked_before || answer('need_phone') if key.nil?
     return answer('need_phone', guidance: 'own_phone') if key == Proof.phone_key(@contact.phone_number)
 
-    found = people.by_phone(key).reject { |contact| contact.id == @contact.id }
+    found = narrowed(people.by_phone(key).reject { |contact| contact.id == @contact.id })
+    return answer('need_phone') if found.many? && !found.all? { |contact| same_person?(contact, found.first) }
+
     linked_before(found) || check(found, key)
+  end
+
+  # A landline and a mobile may share the last eight digits: the exact number
+  # wins, along with the same person saved twice.
+  def narrowed(found)
+    exact = found.find { |contact| Proof.same_phone?(said('phone'), contact.phone_number) }
+    exact ? found.select { |contact| same_person?(contact, exact) } : found
+  end
+
+  def same_person?(one, other)
+    one.id == other.id || Proof.name?(LL.display_name(one), [LL.display_name(other)])
   end
 
   def people
@@ -139,13 +152,14 @@ class Rotta::LinkedQuotes::Request
     return ask_team('sem_orcamento', quoted) if moves.all.empty?
 
     matched = matching(moves.open)
-    proven = named && matched.one?
+    proven = named && matched.one? && !day_against?(matched)
     return ask_team('finalizada', quoted) if moves.open.empty?
     return ask_team('contrato', quoted, matched.first, doubt: proven) if moves.open.all?(&:contract?) || (proven && matched.first.contract?)
     return answer('needs_detail', guidance: 'needs_name') if Proof.name_words(said('name')).empty?
     return ask_team('nome', quoted, matched.first, doubt: matched.one?) unless named
 
     return confirm(quoted, moves, matched.first) if proven
+    return wrong_day(quoted, matched, key) if day_against?(matched)
     return answer('several') if matched.many? || (moves.open.many? && !detail?)
     return ask_team('finalizada', quoted) if matching(moves.all).any?
 
@@ -190,12 +204,25 @@ class Rotta::LinkedQuotes::Request
     Proof.same_day?(days, move.days, move.ranges) == true
   end
 
+  # A right route with a wrong day proves nothing.
+  def day_against?(moves)
+    moves.any? && moves.all? { |move| Proof.same_day?(days, move.days, move.ranges) == false }
+  end
+
   # :route when both cities match, :other when one of them is different.
   def compare(move)
     results = [origin, destination].zip(move.places).map { |said, known| Proof.compare_places(said, known) }
     return :other if results.include?(:other)
 
     :route if results.none?(&:nil?) && results.count(:typo) <= 1
+  end
+
+  # Asked again once, without saying what is wrong; then a person looks.
+  def wrong_day(quoted, matched, key)
+    tries = try(key, wrong: 'data')
+    return ask_team('data_errada', quoted, matched.first, doubt: matched.one?) if tries.count { |item| item['wrong'] == 'data' } > 1
+
+    answer('needs_detail')
   end
 
   def wrong_guess(quoted, moves, key)

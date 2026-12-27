@@ -42,6 +42,13 @@ module Rotta::LinkedQuotes::Proof
 
   # "(11) 90000-1101", "+55 011 9...", a wa.me link. Area code + eight digits,
   # as RottaHub::PhoneKey; nil when a digit is missing or there are two numbers.
+  # The same mobile, digit by digit. Eight digits alone may be a landline of
+  # somebody else.
+  def same_phone?(said, known)
+    one, other = [said, known].map { |text| text.to_s.split('@').first.to_s.gsub(/\D/, '').sub(/\A55(?=\d{10,11}\z)/, '').sub(/\A0+/, '') }
+    one.length == 11 && one == other
+  end
+
   def phone_key(text)
     digits = text.to_s.first(MAX_TEXT).split('@').first.to_s.gsub(/\D/, '')
     digits = digits[2..] if digits.length >= 12 && digits.start_with?('55')

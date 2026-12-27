@@ -6,6 +6,7 @@ export const LINKED_KEY = 'rotta_linked_quotes';
 const WHY = {
   nome: 'O nome que a pessoa disse não bate com o cadastro.',
   numero: 'O número informado é outro. O nome e a mudança batem.',
+  data_errada: 'Acertou as cidades, mas errou o dia da coleta duas vezes.',
   contrato: 'O contrato desta mudança já está em andamento.',
   negou: 'Quem pediu o orçamento escreveu que não conhece ou não autorizou.',
 };

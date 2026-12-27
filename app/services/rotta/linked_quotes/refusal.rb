@@ -20,6 +20,8 @@ class Rotta::LinkedQuotes::Refusal
     \bsegredo\b | \bsigilo\b | \bescondid[oa]\ d(?:ele|ela|[oae]|meu|minha)\b | \b(?:e|sera|vai\ ser)\ (?:uma\ )?surpresa\b |
     \bex\ ?(?:marido|mulher|espos[oa]|namorad[oa]|companheir[oa]|noiv[oa])\b | \b(?:minha|meu|da\ minha|do\ meu)\ ex\b |
     \b(?:estamos|estou|to|tamo|tamos|somos|sou)\ (?:nos\ |me\ |em\ processo\ de\ )?(?:separa|divorci)\w* | \bmedida\ protetiva\b |
+    \b(?:se|me)\ separ(?:ou|ei|aram|ando)\b | \bnos\ (?:nos\ )?separamos\b(?!\ (?:[ao]s?|um\w*|tudo|algum\w*|cada)\b) |
+    \bdivorci(?:o|ei|ou|amos|aram|ad[oa]s?)\b | \bbrig(?:uei|ou|amos|aram|ad[oa]s?)\b |
     \b(?:pra|para)\ onde\ (?:ele|ela)\ (?:vai|foi|ta\ indo|esta\ indo|se\ mud)\w* | \bonde\ (?:ele|ela)\ (?:mora|vai\ morar|esta\ morando|ta\ morando)\b
   /x
   STRANGE = /

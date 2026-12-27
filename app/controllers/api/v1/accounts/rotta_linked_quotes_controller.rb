@@ -49,6 +49,9 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
 
   private
 
+  def no_store
+    response.headers['Cache-Control'] = 'no-store'
+  end
 
   def set_contact
     @contact = Current.account.contacts.find(params.require(:contact_id))
