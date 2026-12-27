@@ -30,6 +30,11 @@ class RottaLinkedMovesAPI extends ApiClient {
     });
   }
 
+  // Takes off the mark of who asked for secrecy.
+  allow(contactId) {
+    return axios.post(`${this.url}/allow`, { contact_id: contactId });
+  }
+
   undo(contactId, otherId) {
     return axios.post(`${this.url}/undo`, {
       contact_id: contactId,

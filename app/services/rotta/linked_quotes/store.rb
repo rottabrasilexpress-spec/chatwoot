@@ -30,12 +30,55 @@ class Rotta::LinkedQuotes::Store
       Array(value_for(contact)['undone']).any? { |item| item['contact_id'] == other_id }
     end
 
+    # Asked for secrecy: nothing about this client is told until the team says so.
+    # It has no end, and never keeps what was written.
+    def private?(contact)
+      value_for(contact)['private'].present?
+    end
+
+    # When the team last took the mark off: what was written before is settled.
+    def private_off_at(contact)
+      at = value_for(contact).dig('private_off', 'at')
+      Time.zone.parse(at) if at
+    end
+
+    # The links that were working wait for the team. Returns the other people of
+    # them, empty when there is nothing new to say. The mark goes first: a link
+    # made at the same time sees it under the lock.
+    def private!(contact, source: nil)
+      marked = change(contact) do |value|
+        next false if value['private'].present? || (source.present? && value.dig('private_off', 'source') == source)
+
+        value['private'] = { 'at' => now, 'source' => source.presence }.compact
+      end
+      contact.reload
+      return [] unless private?(contact)
+
+      ids = links(contact).select { |item| item['state'] == LL::CONFIRMED }.pluck('contact_id')
+      others = Contact.where(account_id: contact.account_id, id: ids).to_a.select { |other| contest!(contact, other, LL::RESERVED) }
+      broadcast(contact) if marked
+      others
+    end
+
+    def private_off!(contact, by:)
+      changed = change(contact) do |value|
+        old = value.delete('private')
+        next false if old.blank?
+
+        value['private_off'] = { 'at' => now, 'by' => by, 'source' => old['source'] }.compact
+      end
+      broadcast(contact) if changed
+    end
+
     # `came` is talking about the move `quoted` asked the price of. Returns
     # :created, :confirmed (it was a doubt) or :kept. A doubt never weakens a
-    # confirmed link, and only a person (`force`) brings back what one undid.
+    # confirmed link, only a person (`force`) brings back what one undid, and
+    # nobody links who asked for secrecy.
     def link!(came:, quoted:, state:, force: false, **details)
       result = :kept
       changed = write(came, quoted) do |mine, theirs|
+        next false if mine['private'].present? || theirs['private'].present?
+
         old = mine['links'].find { |item| item['contact_id'] == quoted.id }
         next false if old && old['state'] == LL::CONFIRMED
         next false if !force && (mine['undone'].any? { |item| item['contact_id'] == quoted.id } || old&.dig('why') == 'negou')

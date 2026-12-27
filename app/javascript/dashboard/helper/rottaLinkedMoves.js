@@ -8,6 +8,9 @@ const WHY = {
   numero: 'O número informado é outro. O nome e a mudança batem.',
   data_errada: 'Acertou as cidades, mas errou o dia da coleta duas vezes.',
   contrato: 'O contrato desta mudança já está em andamento.',
+  // On both sides, so it does not say which of the two asked for secrecy.
+  reservado:
+    'Abra as duas conversas antes de confirmar. Não conte nada a nenhuma das duas pessoas.',
   negou: 'Quem pediu o orçamento escreveu que não conhece ou não autorizou.',
 };
 
@@ -33,6 +36,12 @@ const brl = value =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
     .format(value)
     .replace(/\s/g, ' ');
+
+// Who asked for secrecy: since when, or null.
+export const privateMark = contact => {
+  const mark = contact?.custom_attributes?.[LINKED_KEY]?.private;
+  return mark?.at ? { at: mark.at, day: shortDay(mark.at) } : null;
+};
 
 // What the other person did. The kinship is of whoever asked for the quote.
 export const roleText = link => {

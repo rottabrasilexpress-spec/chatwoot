@@ -18,6 +18,7 @@ class Rotta::LinkedQuotes::Context
     link = links.find { |item| item['state'] == LL::CONFIRMED } || links.first
     other = link && Contact.find_by(account_id: @contact.account_id, id: link['contact_id'])
     return '' if other.nil?
+    return waiting if [@contact, other].any? { |contact| LL::Store.private?(contact) }
     return waiting if link['state'] != LL::CONFIRMED || LL::Refusal.after_link?(@contact, other, link)
 
     link['role'] == LL::QUOTED ? came(other, link) : quoted(other, link)

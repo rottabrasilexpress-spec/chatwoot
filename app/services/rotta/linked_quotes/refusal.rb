@@ -150,7 +150,8 @@ class Rotta::LinkedQuotes::Refusal
 
     # Whoever asked for the quote never wants it told: said at any time.
     def kept_secret?(quoted, names: [])
-      texts(quoted, since: 1.year.ago).any? { |text| secret?(text, names: names) }
+      since = [1.year.ago, LL::Store.private_off_at(quoted)].compact.max
+      texts(quoted, since: since).any? { |text| secret?(text, names: names) }
     end
 
     # Said by the other person after the link. The link then waits for the team.
@@ -160,7 +161,9 @@ class Rotta::LinkedQuotes::Refusal
 
       since = Time.zone.parse(link['at'].to_s) || Time.current
       names = [LL.display_name(contact)]
-      return false if texts(other, since: since).none? { |text| denies?(text, names: names) || secret?(text, names: names) }
+      settled = [since, LL::Store.private_off_at(other)].compact.max
+      return false if texts(other, since: since).none? { |text| denies?(text, names: names) } &&
+                      texts(other, since: settled).none? { |text| secret?(text, names: names) }
 
       LL::Store.contest!(contact, other, 'negou')
       true

@@ -52,6 +52,35 @@ RSpec.describe 'Rotta linked quotes API', type: :request do
     expect(jose.reload.custom_attributes.dig('rotta_linked_quotes', 'links')).to be_nil
   end
 
+  describe 'when who asked for the quote wants secrecy' do
+    let(:bot) { { api_access_token: agent.access_token.token } }
+    let(:mark) { { from_phone: '5511900001101@s.whatsapp.net', customer_text: 'texto', source_message_id: 'A1' } }
+
+    it 'refuses who has no credential' do
+      post "#{endpoint}/private", params: mark, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'keeps it from everybody until the team takes the mark off' do
+      2.times { post "#{endpoint}/private", params: mark, headers: bot, as: :json }
+      expect(response.parsed_body).to eq('status' => 'ok')
+
+      post endpoint, params: said, headers: bot, as: :json
+      expect(response.parsed_body['status']).to eq('ask_team')
+
+      post "#{endpoint}/allow", params: { contact_id: ana.id }, headers: agent.create_new_auth_token, as: :json
+      post endpoint, params: said, headers: bot, as: :json
+      expect(response.parsed_body['status']).to eq('confirmed')
+    end
+
+    it 'puts an old link in doubt on both sides' do
+      Rotta::LinkedQuotes::Store.link!(came: jose, quoted: ana, state: 'confirmed', force: true)
+      post "#{endpoint}/private", params: mark, headers: bot, as: :json
+      states = [ana, jose].map { |contact| Rotta::LinkedQuotes::Store.links(contact.reload).first['state'] }
+      expect(states).to eq(%w[doubt doubt])
+    end
+  end
+
   describe 'what the assistant reads before every answer' do
     let(:gaps) { "/api/v1/accounts/#{account.id}/rotta_hub/closing_gaps" }
 

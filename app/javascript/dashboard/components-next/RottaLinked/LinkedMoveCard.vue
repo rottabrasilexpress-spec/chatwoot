@@ -15,6 +15,7 @@ import {
   firstName,
   isDoubt,
   noteOf,
+  privateMark,
   roleText,
 } from 'dashboard/helper/rottaLinkedMoves';
 
@@ -30,8 +31,19 @@ const { links, status, load, show } = useLinkedMoves(() => props.contact);
 const busy = ref(false);
 const isLinking = ref(false);
 const opener = ref(null);
+// The mark that was just taken off, until the contact arrives without it.
+const allowed = ref('');
+const mark = computed(() => {
+  const found = privateMark(props.contact);
+  return found && allowed.value !== `${props.contact.id}:${found.at}`
+    ? found
+    : null;
+});
 const isEmpty = computed(
-  () => !links.value.length && !['loading', 'error'].includes(status.value)
+  () =>
+    !mark.value &&
+    !links.value.length &&
+    !['loading', 'error'].includes(status.value)
 );
 
 watch(
@@ -77,6 +89,14 @@ const undo = link =>
     id => RottaLinkedMovesAPI.undo(id, link.contact_id),
     'Vínculo desfeito. Nada foi apagado.'
   );
+const allow = async () => {
+  const key = `${props.contact.id}:${mark.value.at}`;
+  const saved = await save(
+    id => RottaLinkedMovesAPI.allow(id),
+    'Marca de sigilo tirada.'
+  );
+  if (saved) allowed.value = key;
+};
 const closeForm = async () => {
   isLinking.value = false;
   await nextTick();
@@ -103,6 +123,25 @@ const linkByHand = async ({ person, quotedId, relation }) => {
       <span class="i-lucide-users-round linked__icon" aria-hidden="true" />
       <h3>Mesma mudança</h3>
     </header>
+
+    <div v-if="mark" class="linked__private">
+      <p>
+        <span class="i-lucide-lock size-3.5" aria-hidden="true" />
+        <strong>Pediu sigilo</strong>
+        <span v-if="mark.day">em {{ mark.day }}</span>
+      </p>
+      <p class="linked__note">
+        Não conte nada desta mudança a outra pessoa, nem que houve este pedido.
+        A Isabela também não conta.
+      </p>
+      <SureButton
+        class="linked__undo"
+        label="Tirar a marca"
+        sure="Liberar para outra pessoa?"
+        :disabled="busy"
+        @confirm="allow"
+      />
+    </div>
 
     <p v-if="status === 'error'" class="linked__note" role="alert">
       Não consegui carregar.
@@ -140,7 +179,7 @@ const linkByHand = async ({ person, quotedId, relation }) => {
       <p class="linked__note">{{ noteOf(link, firstName(link.name)) }}</p>
       <div class="linked__actions">
         <button
-          v-if="isDoubt(link)"
+          v-if="isDoubt(link) && !mark"
           type="button"
           class="fin-btn is-main"
           :disabled="busy"
@@ -177,7 +216,7 @@ const linkByHand = async ({ person, quotedId, relation }) => {
       @close="closeForm"
     />
     <button
-      v-else
+      v-else-if="!mark"
       ref="opener"
       type="button"
       class="fin-btn is-plain linked__add"
@@ -228,6 +267,39 @@ const linkByHand = async ({ person, quotedId, relation }) => {
   width: 1rem;
   height: 1rem;
   color: var(--f-accent);
+}
+
+.linked__private {
+  display: grid;
+  gap: 0.375rem;
+  justify-items: start;
+  padding: 0.75rem;
+  background: var(--f-amber-soft);
+  border-radius: 0.625rem;
+}
+
+.linked__private p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--f-ink);
+}
+
+.linked__private strong {
+  font-weight: 600;
+}
+
+.linked__private .linked__note {
+  color: var(--f-ink);
+}
+
+/* The text of the button lines up with the text above it. */
+.linked__private .linked__undo {
+  margin-block: 0.125rem -0.25rem;
+  margin-inline-start: -0.55rem;
 }
 
 .linked__person {

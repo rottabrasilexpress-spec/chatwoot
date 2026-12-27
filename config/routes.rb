@@ -74,6 +74,8 @@ Rails.application.routes.draw do
           get 'rotta_news/readers', to: 'rotta_news#readers'
           get 'rotta/linked_quotes', to: 'rotta_linked_quotes#index'
           post 'rotta/linked_quotes', to: 'rotta_linked_quotes#create'
+          post 'rotta/linked_quotes/private', to: 'rotta_linked_quotes#reserve'
+          post 'rotta/linked_quotes/allow', to: 'rotta_linked_quotes#allow'
           get 'rotta/linked_quotes/search', to: 'rotta_linked_quotes#search'
           post 'rotta/linked_quotes/link', to: 'rotta_linked_quotes#link'
           post 'rotta/linked_quotes/undo', to: 'rotta_linked_quotes#undo'

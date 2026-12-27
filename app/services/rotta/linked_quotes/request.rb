@@ -103,7 +103,10 @@ class Rotta::LinkedQuotes::Request
     return linked_before || answer('need_phone') if key.nil?
     return answer('need_phone', guidance: 'own_phone') if key == Proof.phone_key(@contact.phone_number)
 
-    found = narrowed(people.by_phone(key).reject { |contact| contact.id == @contact.id })
+    saved = people.by_phone(key).reject { |contact| contact.id == @contact.id }
+    # Saved twice, maybe with another name: the mark of one is enough.
+    @reserved = saved.any? { |contact| Store.private?(contact) }
+    found = narrowed(saved)
     return answer('need_phone') if found.many? && !found.all? { |contact| same_person?(contact, found.first) }
 
     linked_before(found) || check(found, key)
@@ -134,6 +137,7 @@ class Rotta::LinkedQuotes::Request
     link = ids ? links.find { |item| ids.include?(item['contact_id']) } : links.first
     other = link && @conversation.account.contacts.find_by(id: link['contact_id'])
     return (ask_team('outra_pessoa') if ids) if other.nil?
+    return ask_team('sigilo_de_quem_cotou', other) if @reserved || [@contact, other].any? { |contact| Store.private?(contact) }
     return ask_team('negou', other) if Refusal.after_link?(@contact, other, link)
 
     move = LL::Moves.new(link['role'] == LL::QUOTED ? other : @contact)
@@ -149,7 +153,8 @@ class Rotta::LinkedQuotes::Request
     quoted, moves = best_of(found)
     tries = try(key)
     return ask_team('muitos_numeros') if phones(tries) > MAX_PHONES
-    return ask_team('sigilo') if strange?(moves.names)
+    return ask_team('sigilo') if Store.private?(@contact) || strange?(moves.names)
+    return ask_team('sigilo_de_quem_cotou', quoted) if @reserved
     return ask_team('desfeito', quoted) if Store.undone?(@contact, quoted.id)
     return ask_team('negou', quoted) if Refusal.after_link?(@contact, quoted, Store.link(@contact, quoted.id))
     return ask_team('sigilo_de_quem_cotou', quoted) if Refusal.kept_secret?(quoted, names: [LL.display_name(@contact)])
@@ -286,7 +291,7 @@ class Rotta::LinkedQuotes::Request
   end
 
   def by_name
-    found = people.by_name(said('name')).reject { |contact| contact.id == @contact.id }.first(5).filter_map do |contact|
+    found = people.by_name(said('name')).reject { |contact| contact.id == @contact.id || Store.private?(contact) }.first(5).filter_map do |contact|
       moves = LL::Moves.new(contact, remote: false)
       match = matching(moves.open)
       [contact, moves, match.first] if match.one?

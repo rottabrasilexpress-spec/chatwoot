@@ -11,7 +11,13 @@ vi.mock('dashboard/composables/useAccount', () => ({
   useAccount: () => ({ accountId: { value: 3 } }),
 }));
 vi.mock('dashboard/api/rottaLinkedMoves', () => ({
-  default: { links: vi.fn(), people: vi.fn(), link: vi.fn(), undo: vi.fn() },
+  default: {
+    links: vi.fn(),
+    people: vi.fn(),
+    link: vi.fn(),
+    undo: vi.fn(),
+    allow: vi.fn(),
+  },
 }));
 
 const person = {
@@ -70,6 +76,36 @@ describe('LinkedMoveCard', () => {
     await flushPromises();
     expect(API.link).toHaveBeenCalledWith(1, 7);
     expect(view.text()).not.toContain('Conferir');
+  });
+
+  it('shows who asked for secrecy, and takes the mark off in two clicks', async () => {
+    vi.useFakeTimers();
+    API.allow.mockResolvedValue({ data: { links: [] } });
+    const marked = contact();
+    marked.custom_attributes.rotta_linked_quotes.private = {
+      at: '2026-12-27T10:00:00-03:00',
+    };
+    const view = mount(LinkedMoveCard, { props: { contact: marked } });
+    expect(view.text()).toContain('Pediu sigilo');
+    expect(view.text()).toContain('em 27/12');
+    expect(button(view, 'Outra pessoa trata')).toBeUndefined();
+    await button(view, 'Tirar a marca').trigger('click');
+    expect(API.allow).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(500);
+    await button(view, 'Liberar').trigger('click');
+    await flushPromises();
+    expect(API.allow).toHaveBeenCalledWith(1);
+    expect(view.text()).not.toContain('Pediu sigilo');
+  });
+
+  it('does not say on the other side that there was a request', async () => {
+    API.links.mockResolvedValue({
+      data: { links: [{ ...person, state: 'doubt', why: 'reservado' }] },
+    });
+    const view = mount(LinkedMoveCard, { props: { contact: linked } });
+    await flushPromises();
+    expect(view.text()).toContain('Abra as duas conversas');
+    expect(view.text()).not.toMatch(/sigilo|segredo/i);
   });
 
   it('undoes only after the second click', async () => {

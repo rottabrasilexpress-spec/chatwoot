@@ -5,6 +5,9 @@
 # asks what is missing, and `person` and `quote` exist only when it is proven:
 #   need_phone | not_found | needs_detail | several | confirmed | already_linked | ask_team
 #
+# POST rotta/linked_quotes/private is hers too: who is speaking asked for secrecy,
+# or told of a situation of risk. The answer is always the same.
+#
 # The others are the team's, on the card "Mesma mudança".
 class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseController
   LL = Rotta::LinkedQuotes
@@ -12,7 +15,7 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
   RELATION = /[^\p{L} -]/
 
   before_action :no_store
-  before_action :set_contact, only: [:index, :search, :link, :undo]
+  before_action :set_contact, only: [:index, :search, :link, :undo, :allow]
   before_action :set_other, only: [:link, :undo]
 
   def index
@@ -26,6 +29,25 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
     render json: LL::Request.new(speaker, said.to_h).call.as_json
   end
 
+  # What the client wrote is not kept, only that a person has to look.
+  def reserve
+    said = params.permit(:from_phone, :conversation_id, :customer_text, :source_message_id)
+    speaker = conversation_of(said) unless said[:from_phone].to_s.end_with?('@g.us')
+    return render(json: { error: 'Conversa não encontrada.' }, status: :not_found) if speaker.nil?
+
+    authorize speaker, :show?
+    source = said[:source_message_id].to_s.first(200)
+    others = LL::Store.private!(speaker.contact, source: source)
+    LL::Notice.new(speaker, source_id: source).reserved(others) if others.any?
+    render json: { status: 'ok' }
+  end
+
+  # "Tirar a marca": only the team.
+  def allow
+    LL::Store.private_off!(@contact, by: Current.user&.name)
+    index
+  end
+
   def search
     found = LL::People.new(Current.account).search(params[:q].to_s.first(80)).reject { |contact| contact.id == @contact.id }
     render json: { people: found.map { |contact| card.found(contact) } }
@@ -34,6 +56,9 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
   # "Confirmar vínculo", or by hand. `quoted_id`: who asked for the quote; without
   # it, a doubt keeps who was who and a new link takes the other person.
   def link
+    return render(json: { error: 'Tire antes a marca de sigilo deste cliente.' }, status: :unprocessable_entity) if LL::Store.private?(@contact)
+    return render(json: { error: "Abra antes a conversa de #{LL.first_name(@other)}." }, status: :unprocessable_entity) if LL::Store.private?(@other)
+
     old = LL::Store.link(@contact, @other.id)
     mine = params[:quoted_id].present? ? params[:quoted_id].to_i == @contact.id : old&.dig('role') == LL::CAME
     came, quoted = mine ? [@other, @contact] : [@contact, @other]

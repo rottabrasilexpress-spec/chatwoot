@@ -13,6 +13,9 @@ module Rotta::LinkedQuotes
   KEY = 'rotta_linked_quotes'.freeze
   CONFIRMED = 'confirmed'.freeze
   DOUBT = 'doubt'.freeze
+  # Why a link waits when one of the two asked for secrecy. It is written on both
+  # contacts, so the word does not say it.
+  RESERVED = 'reservado'.freeze
   # What the other person of the link did.
   QUOTED = 'quoted'.freeze
   CAME = 'came'.freeze

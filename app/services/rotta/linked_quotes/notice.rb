@@ -7,7 +7,8 @@ class Rotta::LinkedQuotes::Notice
   CATEGORY = 'vinculo'.freeze
   WHY = {
     'sigilo' => 'O que a pessoa escreveu pede cuidado. A Isabela não contou nada.',
-    'sigilo_de_quem_cotou' => 'Quem pediu o orçamento escreveu que não quer passar informação. A Isabela não contou nada.',
+    # In the conversation of who came: what the other one asked is not said here.
+    'sigilo_de_quem_cotou' => 'Abra a conversa de quem pediu o orçamento antes de responder. A Isabela não contou nada.',
     'outra_pessoa' => 'Este cliente já está ligado a outra pessoa e agora passou outro número.',
     'muitos_numeros' => 'Passou vários números diferentes. A Isabela não contou nada.',
     'muitos_chutes' => 'Errou a cidade ou a data várias vezes. A Isabela não contou nada.',
@@ -45,6 +46,14 @@ class Rotta::LinkedQuotes::Notice
   def denied(other)
     call_caio(other, "Escreveu que não conhece ou não autorizou #{other ? LL.display_name(other) : 'a outra pessoa'}",
               'O vínculo entre os dois ficou em dúvida até a equipe conferir. A Isabela não conta mais nada.')
+  end
+
+  # In the conversation of who asked for secrecy, when somebody was already linked.
+  def reserved(others)
+    names = others.map { |other| LL.display_name(other) }.join(' e ')
+    call_caio(others.first, 'Pediu sigilo, e outra pessoa já falava desta mudança',
+              "Vínculo com #{names} em dúvida. A Isabela não conta mais nada. Para liberar, tire a marca no cartão Mesma mudança.",
+              kind: "sigilo:#{Time.current.to_i}")
   end
 
   # Who is who, which move, the last quote and what is missing.
