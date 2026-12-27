@@ -2,6 +2,7 @@ import {
   calendarDays,
   currentPaymentFreight,
   dueText,
+  farTotalText,
   groupOverview,
   logText,
   parseMoney,
@@ -301,5 +302,19 @@ describe('rottaPayments', () => {
       ['paid', 1],
     ]);
     expect(groups[1].amount).toBe(2200);
+  });
+});
+
+describe('farTotalText', () => {
+  it('asks again only when the total is far from the current one', () => {
+    expect(farTotalText(4000, 4800)).toBe('');
+    expect(farTotalText(4000, 3000)).toBe('');
+    expect(farTotalText(4000, 48000).replace(/\s/g, ' ')).toBe(
+      'R$ 48.000,00 é 12 vezes maior que o valor atual, de R$ 4.000,00. Confira se não tem um zero a mais.'
+    );
+    expect(farTotalText(4000, 400)).toMatch(/10 vezes menor.*zero a menos/);
+    expect(farTotalText(4000, 5600)).toMatch(/40% maior/);
+    expect(farTotalText(0, 5600)).toBe('');
+    expect(farTotalText(4000, null)).toBe('');
   });
 });

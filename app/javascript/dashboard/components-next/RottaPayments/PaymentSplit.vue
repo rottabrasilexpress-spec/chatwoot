@@ -46,7 +46,8 @@ defineProps({
 
 .fin-split li {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
   align-items: center;
   justify-content: space-between;
   min-height: 2rem;
@@ -58,9 +59,14 @@ defineProps({
 }
 
 .fin-split li > span {
+  white-space: nowrap;
   display: inline-flex;
   gap: 0.375rem;
   align-items: center;
+}
+
+.fin-split li > span:last-child {
+  margin-inline-start: auto;
 }
 
 .fin-split .is-paid {

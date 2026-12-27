@@ -287,6 +287,22 @@ export const splitTotal = (view, newTotal) => {
   };
 };
 
+// A total far from the current one is often a zero too many or too few: the
+// person confirms it once more. '' when the change is an ordinary one.
+const FAR_CHANGE = 0.3;
+export const farTotalText = (current, next) => {
+  const [before, after] = [Number(current) || 0, Number(next) || 0];
+  if (before <= 0 || after <= 0) return '';
+  if (Math.abs(after - before) / before <= FAR_CHANGE) return '';
+  const isMore = after > before;
+  const times = isMore ? after / before : before / after;
+  const size =
+    times >= 2
+      ? `${times.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} vezes ${isMore ? 'maior' : 'menor'}`
+      : `${Math.round((Math.abs(after - before) / before) * 100)}% ${isMore ? 'maior' : 'menor'}`;
+  return `${formatBRL(after)} é ${size} que o valor atual, de ${formatBRL(before)}. Confira se não tem um zero a ${isMore ? 'mais' : 'menos'}.`;
+};
+
 export const dueText = (stage, now = new Date()) => {
   if (!stage || stage.paid || !stage.dueDay) return '';
   const delay = daysBetween(stage.dueDay, today(now));

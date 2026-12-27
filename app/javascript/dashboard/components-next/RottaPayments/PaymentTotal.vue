@@ -8,6 +8,7 @@ import {
   splitTotal,
 } from 'dashboard/helper/rottaPayments';
 import PaymentSplit from './PaymentSplit.vue';
+import { useFarTotal } from './useFarTotal';
 
 // Another total for the move, showing before saving where the difference goes.
 const props = defineProps({
@@ -39,8 +40,13 @@ const difference = computed(() => {
 });
 const isSaving = computed(() => props.busy.startsWith('total'));
 
+const { farText, isAsking, isConfirmed } = useFarTotal(
+  computed(() => props.view.total),
+  total
+);
+
 const submit = () => {
-  if (!canSave.value) return;
+  if (!canSave.value || !isConfirmed()) return;
   emit('save', {
     total: total.value,
     from: props.view.total,
@@ -99,6 +105,10 @@ const submit = () => {
       <PaymentSplit :view="view" :amounts="split.amounts" />
     </template>
 
+    <p v-if="isAsking" class="fin-far" role="alert">
+      <span class="i-lucide-triangle-alert size-4" aria-hidden="true" />
+      <span>{{ farText }}</span>
+    </p>
     <div class="fin-total__end">
       <p>Muda aqui e no hub. O contrato já assinado continua como está.</p>
       <div>
@@ -111,7 +121,13 @@ const submit = () => {
             class="i-lucide-loader-circle size-3.5 motion-safe:animate-spin"
             aria-hidden="true"
           />
-          {{ isSaving ? 'Salvando' : 'Salvar novo total' }}
+          {{
+            isSaving
+              ? 'Salvando'
+              : isAsking
+                ? `Sim, salvar ${formatBRL(total)}`
+                : 'Salvar novo total'
+          }}
         </button>
       </div>
     </div>
@@ -180,5 +196,21 @@ const submit = () => {
   .fin-total__fields {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.fin-total .fin-far {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.625rem 0.75rem;
+  font-weight: 600;
+  color: var(--f-amber);
+  background: var(--f-amber-soft);
+  border-radius: 0.75rem;
+}
+
+.fin-far > span:first-child {
+  flex: none;
+  margin-top: 0.0625rem;
 }
 </style>

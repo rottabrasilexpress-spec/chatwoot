@@ -1135,7 +1135,7 @@ const NEW_TOTAL = [
     body: 'Abra o Financeiro do cliente e clique em Alterar, ao lado do Valor total. Escreva o novo valor e, se quiser, o motivo.',
   },
   {
-    demo: { scene: 'total', focus: '.fin-total__parts' },
+    demo: { scene: 'total', focus: '.fin-split' },
     icon: 'i-lucide-split',
     title: 'O que já foi pago não muda',
     body: 'A diferença vai só para as parcelas que ainda faltam. Confira a divisão aqui antes de salvar.',
@@ -1186,6 +1186,25 @@ const TOTAL_FROM_PROFILE = [
       'Ao salvar, o valor muda no perfil, no Financeiro e no hub ao mesmo tempo.',
   },
 ];
+const ASK_BIG_CHANGE = [
+  {
+    demo: { scene: 'total-far', focus: '.fin-far' },
+    // The first click only asks: it is what the step shows.
+    before: root => {
+      if (!root?.querySelector('.fin-far'))
+        root?.querySelector('.fin-total .is-main')?.click();
+    },
+    icon: 'i-lucide-shield-check',
+    title: 'Valor muito diferente? O chat pergunta de novo',
+    body: 'Se o novo total for muito maior ou muito menor que o atual, aparece um aviso amarelo. Confira o número antes de salvar.',
+    list: [
+      ['i-lucide-triangle-alert', 'Evita um zero a mais ou a menos'],
+      ['i-lucide-check', 'Está certo? Clique em Sim, salvar'],
+      ['i-lucide-pencil', 'Está errado? Corrija o número no campo'],
+    ],
+    after: 'Vale no Financeiro e no perfil. Mudanças pequenas salvam direto.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1222,6 +1241,7 @@ const RELEASE_STEPS = {
   '2026-12-27h-total': NEW_TOTAL,
   '2026-12-27i-documentos': SAFER_DOCUMENTS,
   '2026-12-27j-valor': TOTAL_FROM_PROFILE,
+  '2026-12-27k-confirmar': ASK_BIG_CHANGE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

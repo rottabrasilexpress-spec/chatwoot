@@ -11,6 +11,7 @@ import {
 } from 'dashboard/helper/rottaPayments';
 import { usePaymentActions } from 'dashboard/composables/usePaymentActions';
 import PaymentSplit from './PaymentSplit.vue';
+import { useFarTotal } from './useFarTotal';
 
 // The value typed in the profile is not the total of the Financeiro: asks
 // whether it becomes the new one, showing how the open parcels would be.
@@ -57,7 +58,12 @@ const isOther = computed(
 const split = computed(() =>
   isOther.value ? splitTotal(view.value, total.value) : null
 );
+const { farText, isAsking, isConfirmed } = useFarTotal(
+  computed(() => view.value?.total),
+  total
+);
 const submit = async () => {
+  if (!isConfirmed()) return;
   const amount = formatBRL(total.value);
   const saved = await save(
     {
@@ -97,6 +103,10 @@ const submit = async () => {
       </p>
       <PaymentSplit :view="view" :amounts="split.amounts" />
     </template>
+    <p v-if="isAsking" class="fin-far" role="alert">
+      <span class="i-lucide-triangle-alert size-4" aria-hidden="true" />
+      <span>{{ farText }}</span>
+    </p>
     <div class="pf-total__actions">
       <button
         type="button"
@@ -118,7 +128,13 @@ const submit = async () => {
           class="i-lucide-loader-circle size-3.5 motion-safe:animate-spin"
           aria-hidden="true"
         />
-        {{ busy ? 'Salvando' : 'Salvar novo valor' }}
+        {{
+          busy
+            ? 'Salvando'
+            : isAsking
+              ? `Sim, salvar ${formatBRL(total)}`
+              : 'Salvar novo valor'
+        }}
       </button>
     </div>
   </section>
@@ -162,5 +178,21 @@ const submit = async () => {
   flex-wrap: wrap;
   gap: 0.375rem;
   justify-content: flex-end;
+}
+
+.pf-total .fin-far {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.625rem 0.75rem;
+  font-weight: 600;
+  color: var(--f-amber);
+  background: var(--f-amber-soft);
+  border-radius: 0.75rem;
+}
+
+.fin-far > span:first-child {
+  flex: none;
+  margin-top: 0.0625rem;
 }
 </style>

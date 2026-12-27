@@ -221,6 +221,12 @@ export const RELEASE_INFO = {
     title: 'Mudar o valor pelo perfil',
     text: 'Escreva o novo valor no perfil e ele vale também no Financeiro e no hub.',
   },
+  '2026-12-27k-confirmar': {
+    kind: 'better',
+    icon: 'i-lucide-shield-check',
+    title: 'Confirmação para valor muito diferente',
+    text: 'O chat pergunta de novo quando o novo total parece ter um zero a mais ou a menos.',
+  },
 };
 
 const DAY = 86400000;

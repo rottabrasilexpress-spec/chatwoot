@@ -48,7 +48,7 @@ const title = computed(() => {
   if (isPerson.value) return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
-  if (props.scene === 'total') return 'Financeiro';
+  if (props.scene.startsWith('total')) return 'Financeiro';
   return props.scene === 'driver'
     ? 'Frete para o motorista'
     : 'Perfil do cliente';
@@ -134,9 +134,10 @@ defineExpose({ body });
         driver-name="João Exemplo"
       />
       <PaymentTotal
-        v-else-if="scene === 'total'"
+        v-else-if="scene.startsWith('total')"
+        :key="scene"
         :view="sample.payments"
-        :amount="4400"
+        :amount="scene === 'total-far' ? 44000 : 4400"
       />
       <FutureMoveCard
         v-else-if="scene === 'future'"
