@@ -1307,6 +1307,15 @@ const TIDY_SCREENS = [
   },
 ];
 
+const NOTES_STAY = [
+  {
+    demo: { scene: 'notes', focus: '.ns__notes' },
+    icon: 'i-lucide-bell-ring',
+    title: 'Os últimos avisos aparecem ao abrir',
+    body: 'Contrato assinado, pagamento e cancelamento agora aparecem sempre que você abre a conversa. Antes, o aviso mais novo podia sumir até chegar outra mensagem.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1348,6 +1357,7 @@ const RELEASE_STEPS = {
   '2026-12-27m-transporte': NEW_MOVE,
   '2026-12-27n-documentos': BETTER_DOCUMENTS,
   '2026-12-27o-visual': TIDY_SCREENS,
+  '2026-12-27p-avisos': NOTES_STAY,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

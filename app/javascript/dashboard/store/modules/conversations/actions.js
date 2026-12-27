@@ -202,16 +202,47 @@ const actions = {
     });
   },
 
+  // The list brings the last message somebody wrote. What the hub noted after it
+  // (a contract signed, a payment) is only on the server.
+  fetchNewerMessages: async ({ commit, state }, { conversationId, after }) => {
+    try {
+      const {
+        data: { payload },
+      } = await MessageApi.getPreviousMessages({ conversationId, after });
+      const chat = state.allConversations.find(
+        conversation => conversation.id === conversationId
+      );
+      if (!chat || !payload.length) return;
+      const known = new Set(chat.messages.map(message => message.id));
+      const missing = payload.filter(message => !known.has(message.id));
+      if (!missing.length) return;
+      commit(types.SET_MISSING_MESSAGES, {
+        id: conversationId,
+        data: [...chat.messages, ...missing].sort(
+          (a, b) => a.created_at - b.created_at || a.id - b.id
+        ),
+      });
+    } catch (error) {
+      // The conversation opens without them, as before.
+    }
+  },
   async setActiveChat({ commit, dispatch, state }, { data, after }) {
     commit(types.SET_CURRENT_CHAT_WINDOW, data);
     commit(types.CLEAR_ALL_MESSAGES_LOADED, data.id);
     if (data.dataFetched === undefined) {
       try {
-        await dispatch('fetchPreviousMessages', {
-          after,
-          before: data.messages[0].id,
-          conversationId: data.id,
-        });
+        const newest = data.messages[data.messages.length - 1].id;
+        await Promise.all([
+          dispatch('fetchPreviousMessages', {
+            after,
+            before: data.messages[0].id,
+            conversationId: data.id,
+          }),
+          dispatch('fetchNewerMessages', {
+            conversationId: data.id,
+            after: newest,
+          }),
+        ]);
         commit(types.SET_CHAT_DATA_FETCHED, data.id);
       } catch (error) {
         // A conversation that failed to open has not been read.

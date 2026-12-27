@@ -251,6 +251,12 @@ export const RELEASE_INFO = {
     title: 'Telas de documentos mais caprichadas',
     text: 'O envio aparece na hora do clique e fotos com legenda ficam do tamanho certo na conversa.',
   },
+  '2026-12-27p-avisos': {
+    kind: 'fix',
+    icon: 'i-lucide-bell-ring',
+    title: 'Os últimos avisos não somem mais',
+    text: 'Contrato assinado, pagamento e cancelamento aparecem sempre que a conversa é aberta.',
+  },
 };
 
 const DAY = 86400000;

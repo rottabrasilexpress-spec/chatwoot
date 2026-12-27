@@ -980,6 +980,47 @@ describe('#addMentions', () => {
       });
     });
 
+    it('also asks for what came after the last written message', async () => {
+      const localDispatch = vi.fn().mockResolvedValue();
+      await actions.setActiveChat(
+        { commit: vi.fn(), dispatch: localDispatch },
+        { data: { id: 42, messages: [{ id: 100 }] } }
+      );
+      expect(localDispatch).toHaveBeenCalledWith('fetchNewerMessages', {
+        conversationId: 42,
+        after: 100,
+      });
+    });
+
+    it('puts the notes in order, without repeating what arrived meanwhile', async () => {
+      const localCommit = vi.fn();
+      axios.get.mockResolvedValue({
+        data: {
+          payload: [
+            { id: 101, created_at: 20 },
+            { id: 102, created_at: 30 },
+          ],
+        },
+      });
+      const state = {
+        allConversations: [
+          {
+            id: 42,
+            messages: [
+              { id: 100, created_at: 10 },
+              { id: 102, created_at: 30 },
+            ],
+          },
+        ],
+      };
+      await actions.fetchNewerMessages(
+        { commit: localCommit, state },
+        { conversationId: 42, after: 100 }
+      );
+      const [, { data }] = localCommit.mock.calls[0];
+      expect(data.map(message => message.id)).toEqual([100, 101, 102]);
+    });
+
     it('should not dispatch fetchPreviousMessages if dataFetched is already set', async () => {
       const localCommit = vi.fn();
       const localDispatch = vi.fn();
