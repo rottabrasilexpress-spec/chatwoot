@@ -86,7 +86,8 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     expect(ask(customer_text: 'n conta pra Ana que chamei')).to include('status' => 'ask_team')
   end
 
-  ['não quero q ela saiba', 'não menciona meu contato pra ela', 'ela me bloqueou', 'não estamos mais juntos', 'terminamos'].each do |text|
+  ['não quero q ela saiba', 'não menciona meu contato pra ela', 'ela me bloqueou', 'não estamos mais juntos', 'terminamos', 'tenho uma ordem de restrição',
+   'ela me denunciou', 'sou o ex'].each do |text|
     it "leaves it to the team after \"#{text}\"" do
       expect(ask(customer_text: text)).to include('status' => 'ask_team')
     end
@@ -95,6 +96,13 @@ RSpec.describe Rotta::LinkedQuotes::Request do
   ['terminamos de encaixotar', 'a Ana deixou eu resolver', 'entre nós dois são 20 caixas'].each do |text|
     it "goes on after \"#{text}\"" do
       expect(ask(customer_text: text)).to include('status' => 'confirmed')
+    end
+  end
+
+  ['meu marido não sabe dessa mudança', 'se ele ligar diz que não me conhece', 'só fala comigo, com mais ninguém'].each do |text|
+    it "keeps the quote of who wrote \"#{text}\"" do
+      write(quoted, text)
+      expect(ask).to include('status' => 'ask_team')
     end
   end
 

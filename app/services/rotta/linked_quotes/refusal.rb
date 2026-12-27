@@ -34,6 +34,11 @@ class Rotta::LinkedQuotes::Refusal
   # Read one sentence at a time. The word "segredo" above has to stay: the
   # assistant sends it when it notices what no list would.
   PRIVATE = /
+    \b#{OTHER}\ (?:nem|nao)\ (?:sabe|pode\ saber|ta\ sabendo|esta\ sabendo)\ (?:nada\ )?(?:d[aeo]|d?ess[ae]|d?est[ae]|que\ (?:vou|vamos))\ ?(?:ess[ae]\ |est[ae]\ |minha\ )?(?:mudanca|orcamento|cotacao|me\ mudar|mudar|sair)\b |
+    \b(?:diz|diga|digam|fala|fale|falem|finge|fingem|finja|finjam)\ que\ (?:voces?\ |vcs?\ )?nao\ (?:me\ )?(?:conhece|sabe|viu|viram|falou|falei|falaram|cotei|existo)\w*\b |
+    \b(?:so|somente|apenas)\ (?:pode\ )?(?:fal[ae]|falar|falem|mand[ae]|trat[ae]|tratar|pass[ae])m?\ (?:comigo|para\ mim|pra\ mim)(?:\z|\ e\ (?:com\ )?(?:mais\ )?ninguem\b) |
+    \b(?:fal[ae]|falar|falem|trat[ae]|tratar|tratem)\ (?:so|somente|apenas)\ comigo\z | \A(?:e\ |nem\ )?(?:com|pra|para)\ mais\ ninguem\b |
+    \bnao\ (?:pass|fal|cont|mand|mostr)(?:a|e|ar|em)\ (?:\w+\ ){0,3}(?:com|pra|para)\ mais\ ninguem\b |
     \b(?:nao|evit\w+|melhor\ nao|nem)\ (?:(?:mencion|coment|fal|cont|cit|revel)(?:a|e|ar|em)|diz|dizer|diga|digam)\ (?:\w+\ ){0,4}(?:pra|para|pro|com)\ (?:[oa]\ )?#{OTHER}\b |
     \b(?:que|sem)\ #{OTHER}\ (?:saiba|descubra|desconfie|veja\ isso|fique\ sabendo)\b |
     \b#{OTHER}\ nao\ (?:pode|deve|podia)\ (?:nem\ )?(?:saber|sonhar|desconfiar|descobrir|ficar\ sabendo)\b |
@@ -42,12 +47,17 @@ class Rotta::LinkedQuotes::Refusal
     \b(?:fic\w+|so|isso\ e|isso|assunto)\ (?:\w+\ )?entre\ (?:nos|a\ gente)\b | \bentre\ (?:nos|a\ gente)\z
   /x
   CONFLICT = /
+    \b(?:ordem|medida)\ (?:de\ )?(?:restricao|afastamento|protetiva)\b | \bmaria\ da\ penha\b | \bboletim\ de\ ocorrencia\b |
+    \b#{OTHER}\ (?:ja\ )?me\ (?:denunci|ameac|agredi|persegu|bateu|expuls)\w* | \b(?:denunciei|ameacei|agredi)\ #{OTHER}\b |
+    \b#{OTHER}\ (?:ja\ )?me\ (?:bot|coloc|mand|poe|pos)\w*\ (?:pra|para)\ fora\b | \b(?:sou|aqui\ e|e)\ [oa]\ ex\ ?(?:dela|dele|marido|mulher)?\z |
+    \bjustica\ (?:me\ )?mandou\ (?:eu\ )?(?:sair|me\ afastar|ficar\ longe)\b |
+    \b(?:fugindo|fugi|com\ medo|tenho\ medo)\ (?:d#{OTHER}|d[oa]\ (?:meu|minha)|de\ #{OTHER})\b |
     \b#{OTHER}\ nao\ quer\ (?:mais\ )?(?:que\ eu\ (?:saiba|veja|descubra|fique\ sabendo)|me\ ver|falar\ comigo|conversar\ comigo|saber\ de\ mim)\b |
     \b#{OTHER}\ nao\ (?:fala|conversa)\ (?:mais\ )?comigo\b | \b#{OTHER}\ (?:ja\ )?me\ (?:bloque|larg|abandon|process|trai)\w+ |
     \bnao\ (?:estamos|tamos|tamo|moramos|vivemos|somos|estou|to|tou|moro|vivo)\ mais\ (?:juntos|casad[oa]s?|namorando|com\ #{OTHER})\b |
     \bnao\ estamos\ (?:mais\ )?(?:nos\ )?falando\b |
     \b(?:larg|abandon)(?:uei|ou|ei)\ (?:d?ele|d?ela|d[oa]\ (?:meu|minha)|#{OTHER})\b |
-    \bprocess(?:ando|ei|ar)\ #{OTHER}\b | \bprocesso\ contra\ #{OTHER}\b | \b#{OTHER}\ (?:fugiu|sumiu|saiu\ de\ casa)\b |
+    \bprocess(?:ando|ei|ar)\ #{OTHER}\b | \bprocesso\ contra\ #{OTHER}\b | \b#{OTHER}\ (?:fugiu|sumiu|saiu\ de\ casa(?!\ (?:cedo|agora|hoje|ontem|pra|para|as|mais)\b))\b |
     \b(?:saber|descobrir)\ (?:qual\ (?:e\ )?)?(?:o\ )?(?:novo\ )?endereco\ (?:novo\ )?d(?:ele|ela)\b | \b(?:novo\ endereco|endereco\ novo)\ d(?:ele|ela)\b |
     \b#{OTHER}\ me\ deixou(?:\z|\ (?:faz|ha|ontem|por|sozinh[oa]|e\ foi)\b) |
     \A(?:(?:a\ gente|nos|eu\ e\ #{OTHER}|e|e\ que|mas|olha|oi|ja)\ )*(?:termin|larg)(?:amos|ou)(?:\z|\ (?:faz|ha|ontem|mes|semana|ano)\b) |
