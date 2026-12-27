@@ -27,17 +27,23 @@ const props = defineProps({
 });
 
 const TICK_MS = 5000;
+// How long a click made by mistake can be taken back.
+const UNDO_MS = 8000;
 const store = useStore();
 const now = ref(Date.now());
 const busy = ref(false);
 const menuOpen = ref(false);
 const menu = ref(null);
 let clock = null;
+// The conversation whose notice was closed here a moment ago.
+const closed = ref(null);
+let undoClock = null;
 
 const person = computed(() => personNeeded(props.conversation));
 const first = computed(() => firstNameOf(props.name));
+const isClosed = computed(() => closed.value?.id === props.conversation.id);
 const phase = computed(() =>
-  person.value
+  person.value && !isClosed.value
     ? personPhase(person.value, props.conversation.messages, now.value)
     : ''
 );
@@ -64,7 +70,6 @@ watch(
     stopClock();
     now.value = Date.now();
     if (value !== 'checking') return;
-    menuOpen.value = false;
     clock = setInterval(() => {
       now.value = Date.now();
     }, TICK_MS);
@@ -84,13 +89,32 @@ watch(
     menuOpen.value = false;
   }
 );
-onBeforeUnmount(stopClock);
+const forget = () => {
+  clearTimeout(undoClock);
+  closed.value = null;
+};
+onBeforeUnmount(() => {
+  stopClock();
+  clearTimeout(undoClock);
+});
 onClickOutside(menu, () => {
   menuOpen.value = false;
 });
 
+const keep = (id, info) => {
+  const chat = store.getters.getConversationById(id) || props.conversation;
+  store.commit(types.UPDATE_CONVERSATION, {
+    id,
+    updated_at: chat.updated_at,
+    additional_attributes: {
+      ...chat.additional_attributes,
+      [PERSON_KEY]: info,
+    },
+  });
+};
+
 const decide = async (decision, messageId) => {
-  if (busy.value) return;
+  if (busy.value) return false;
   const { id } = props.conversation;
   busy.value = true;
   menuOpen.value = false;
@@ -100,25 +124,36 @@ const decide = async (decision, messageId) => {
       decision,
       message_id: messageId,
     });
-    const chat = store.getters.getConversationById(id) || props.conversation;
-    store.commit(types.UPDATE_CONVERSATION, {
-      id,
-      updated_at: chat.updated_at,
-      additional_attributes: {
-        ...chat.additional_attributes,
-        [PERSON_KEY]: data.info,
-      },
-    });
-    if (decision === 'resolved')
-      useAlert(`Aviso de ${first.value || 'cliente'} encerrado.`);
+    keep(id, data.info);
+    return true;
   } catch (error) {
     useAlert(
       error?.response?.data?.error ||
         'Não consegui salvar. O aviso continua, tente de novo.'
     );
+    return false;
   } finally {
     busy.value = false;
   }
+};
+
+// One click: the notice leaves the screen at once and the server saves it
+// behind. It only comes back if saving failed, or by "Desfazer".
+const resolve = async () => {
+  if (busy.value) return;
+  const { id } = props.conversation;
+  forget();
+  closed.value = { id };
+  const saved = await decide('resolved');
+  if (closed.value?.id !== id) return;
+  if (saved) undoClock = setTimeout(forget, UNDO_MS);
+  else forget();
+};
+
+const undo = async () => {
+  clearTimeout(undoClock);
+  await decide('reopen');
+  forget();
 };
 
 const removeLabel = async () => {
@@ -160,7 +195,29 @@ const showMessage = async () => {
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <template>
   <section
-    v-if="person"
+    v-if="isClosed"
+    class="rotta-person person-bar is-closed"
+    data-phase="closed"
+  >
+    <Icon
+      icon="i-lucide-circle-check"
+      class="person-bar__bell"
+      aria-hidden="true"
+    />
+    <p class="person-bar__text" role="status">
+      <b class="person-bar__title">Aviso encerrado</b>
+      <span class="person-bar__sub">
+        A etiqueta Caio Atenção continua no cliente.
+      </span>
+    </p>
+    <div class="person-bar__actions">
+      <button type="button" class="person-btn" :disabled="busy" @click="undo">
+        Desfazer
+      </button>
+    </div>
+  </section>
+  <section
+    v-else-if="person"
     class="rotta-person person-bar"
     :aria-label="title"
     :data-phase="phase"
@@ -184,7 +241,7 @@ const showMessage = async () => {
         type="button"
         class="person-btn is-main"
         :disabled="busy"
-        @click="decide('resolved')"
+        @click="resolve"
       >
         <Icon icon="i-lucide-check" class="size-4" aria-hidden="true" />
         Sim, resolvido
@@ -198,26 +255,37 @@ const showMessage = async () => {
         Ainda não
       </button>
     </div>
-    <div v-else-if="phase === 'waiting'" class="person-bar__actions">
+    <div v-else class="person-bar__actions">
       <button
-        v-if="person.messageId"
+        v-if="phase === 'waiting' && person.messageId"
         type="button"
-        class="person-btn is-main"
+        class="person-btn"
         @click="showMessage"
       >
         Ver a mensagem
       </button>
+      <button
+        type="button"
+        class="person-btn is-main"
+        :disabled="busy"
+        @click="resolve"
+      >
+        <Icon icon="i-lucide-check" class="size-4" aria-hidden="true" />
+        Já resolvi
+      </button>
       <div ref="menu" class="person-bar__menu">
         <button
           type="button"
-          class="person-btn"
+          class="person-btn is-more"
+          aria-label="Mais opções do aviso"
+          title="Mais opções"
           aria-haspopup="menu"
           :aria-expanded="menuOpen"
           :disabled="busy"
           @click="menuOpen = !menuOpen"
           @keydown.esc="menuOpen = false"
         >
-          Já resolvi
+          <Icon icon="i-lucide-ellipsis" class="size-4" aria-hidden="true" />
         </button>
         <Transition name="person-menu">
           <div
@@ -226,14 +294,6 @@ const showMessage = async () => {
             role="menu"
             @keydown.esc="menuOpen = false"
           >
-            <p>Resolveu por telefone ou de outro jeito?</p>
-            <button type="button" role="menuitem" @click="decide('resolved')">
-              <Icon icon="i-lucide-bell-off" class="size-4" />
-              <span>
-                <b>Tirar o aviso</b>
-                <small>A etiqueta Caio Atenção continua</small>
-              </span>
-            </button>
             <button type="button" role="menuitem" @click="removeLabel">
               <Icon icon="i-lucide-tag" class="size-4" />
               <span>
@@ -348,6 +408,11 @@ const showMessage = async () => {
 
 .person-btn.is-main {
   background: var(--p-button);
+}
+
+.person-btn.is-more {
+  width: 1.875rem;
+  padding: 0;
 }
 
 .person-btn:active {
@@ -477,6 +542,14 @@ const showMessage = async () => {
 
   .person-btn.is-main {
     flex: 1;
+  }
+
+  .person-btn.is-more {
+    width: 2.75rem;
+  }
+
+  .is-closed .person-bar__actions {
+    flex: 0 0 auto;
   }
 }
 

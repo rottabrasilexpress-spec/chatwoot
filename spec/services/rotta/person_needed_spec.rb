@@ -41,6 +41,29 @@ RSpec.describe Rotta::PersonNeeded do
     expect(described_class.new(conversation, classifier: classifier).check).to eq(:already_asked)
   end
 
+  it 'keeps what a person closed, even when the AI was still reading' do
+    team_writes('Vou ver com o motorista')
+    allow(classifier).to receive(:answered_decision) do
+      described_class.new(Conversation.find(conversation.id)).resolve!(create(:user, account: account, name: 'Caio'))
+      Rotta::AutomaticLabels::HumanNeedClassifier::AnsweredDecision.new(settled: false, confidence: 0.9, reason: 'x')
+    end
+
+    expect(person.check).to eq(:nothing)
+    expect(person.info['answered']).to include('how' => 'pessoa', 'by' => 'Caio')
+  end
+
+  it 'takes back only what a person closed' do
+    person.resolve!(create(:user, account: account))
+    person.reopen!
+    expect(person).to be_pending
+
+    team_writes('O seguro cobre roubo e furto')
+    verdict(true)
+    person.check
+    person.reopen!
+    expect(person).to be_answered
+  end
+
   it 'does not count the assistant nor "só um momento"' do
     team_writes('O seguro cobre roubo e furto', source: 'n8n')
     team_writes('Oi! Só um momento, já verifico')

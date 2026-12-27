@@ -900,10 +900,10 @@ const PERSON_NOTICE = [
     ],
   },
   {
-    demo: { scene: 'person', focus: '.person-bar__menu' },
+    demo: { scene: 'person', focus: '.person-bar__actions' },
     icon: 'i-lucide-phone',
     title: 'Resolveu por telefone?',
-    body: 'Clique em Já resolvi. Você escolhe se tira só o aviso ou também a etiqueta Caio Atenção.',
+    body: 'Clique em Já resolvi e o aviso sai. Nos três pontinhos dá para tirar também a etiqueta Caio Atenção.',
     after: 'Se o cliente pedir outra coisa depois, o aviso volta.',
   },
 ];
@@ -1112,6 +1112,21 @@ const DOCUMENTS_IN_CHAT = [
   },
 ];
 
+const ONE_CLICK_SOLVED = [
+  {
+    demo: { scene: 'person', focus: '.person-bar__actions .is-main' },
+    icon: 'i-lucide-check',
+    title: 'Já resolvi agora some com um clique',
+    body: 'Antes o botão abria um menu, e o aviso ficava na tela. Agora ele sai na hora, para toda a equipe, até enquanto o chat confere a última resposta.',
+    after: 'Clicou sem querer? O botão Desfazer fica ali por 8 segundos.',
+  },
+  {
+    demo: { scene: 'person', focus: '.person-bar__menu' },
+    icon: 'i-lucide-ellipsis',
+    title: 'Tirar também a etiqueta',
+    body: 'Clique nos três pontinhos e escolha Tirar o aviso e a etiqueta. Assim o cliente sai de Caio Atenção.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1144,6 +1159,7 @@ const RELEASE_STEPS = {
   '2026-12-27d-grupo': GROUP_BY_LOGIN,
   '2026-12-27e-menu': ONE_CLICK_ALL,
   '2026-12-27f-documentos': DOCUMENTS_IN_CHAT,
+  '2026-12-27g-resolvi': ONE_CLICK_SOLVED,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

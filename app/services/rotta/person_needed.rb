@@ -115,11 +115,17 @@ class Rotta::PersonNeeded
     message.created_at < WITHOUT_AI.ago ? answer!(message, 'sem_ia', nil) : :later
   end
 
-  # Somebody clicked "Já resolvi" or "Sim, resolvido".
+  # Somebody clicked "Já resolvi" or "Sim, resolvido". It holds even while the AI
+  # still reads the last message: answer! gives up once somebody settled it.
   def resolve!(user)
     change! do |current|
       current.merge('answered' => { 'at' => now, 'by' => user.name, 'by_id' => user.id, 'how' => 'pessoa' })
     end
+  end
+
+  # "Desfazer" right after the click. Only what a person closed comes back.
+  def reopen!
+    change! { |current| current.dig('answered', 'how') == 'pessoa' ? current.except('answered') : current }
   end
 
   # "Ainda não": this message does not settle it, and nobody is asked again.

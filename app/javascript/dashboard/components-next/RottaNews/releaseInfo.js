@@ -197,6 +197,12 @@ export const RELEASE_INFO = {
     title: 'Documentos feitos no chat',
     text: 'Contrato, inventário e ordem de serviço: confira, veja o PDF, envie para assinar e acompanhe sem abrir o hub.',
   },
+  '2026-12-27g-resolvi': {
+    kind: 'fix',
+    icon: 'i-lucide-check',
+    title: 'Já resolvi com um clique',
+    text: 'O aviso de quem precisa de uma pessoa some na hora, e dá para desfazer.',
+  },
 };
 
 const DAY = 86400000;
