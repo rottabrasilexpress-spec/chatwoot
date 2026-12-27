@@ -32,7 +32,11 @@ class Rotta::LinkedQuotes::Request
     'ask_team' => 'Não conte nada e não confirme nada. Diga que vai conferir com a equipe e que já retornam, e siga ajudando no que não depende disso.'
   }.freeze
 
-  Answer = Struct.new(:status, :guidance, :person, :quote, keyword_init: true) do
+  # What is missing, in one word, for who reads the answer by program. It says
+  # nothing about the client.
+  ASK = { 'needs_name' => 'name', 'needs_detail' => 'route_or_date', 'several' => 'route_or_date' }.freeze
+
+  Answer = Struct.new(:status, :guidance, :ask, :again, :person, :quote, keyword_init: true) do
     def as_json(*)
       to_h.compact.transform_keys(&:to_s)
     end
@@ -50,8 +54,8 @@ class Rotta::LinkedQuotes::Request
   def call
     return ask_team('sigilo') if said('from_phone').end_with?('@g.us')
     return answer('not_found') if @contact.nil?
-    return deny if quoted_someone? && texts.any? { |text| Refusal.denies?(text) }
-    return ask_team('sigilo') if Refusal.strange?(texts.join(' ')) || Refusal.strange?(relation)
+    return deny if quoted_someone? && texts.any? { |text| Refusal.denies?(text, names: linked_names) }
+    return ask_team('sigilo') if strange?([said('name'), *linked_names]) || Refusal.strange?(relation)
 
     by_number
   end
@@ -65,6 +69,14 @@ class Rotta::LinkedQuotes::Request
 
   def relation
     said('relation').first(40)
+  end
+
+  def strange?(names)
+    Refusal.strange?(texts.join(' '), names: names)
+  end
+
+  def linked_names
+    @linked_names ||= @conversation.account.contacts.where(id: Store.links(@contact).pluck('contact_id')).map { |contact| LL.display_name(contact) }
   end
 
   # What the client wrote now, and in the last hours: the request to keep it
@@ -131,9 +143,10 @@ class Rotta::LinkedQuotes::Request
     quoted, moves = best_of(found)
     tries = try(key)
     return ask_team('muitos_numeros') if phones(tries) > MAX_PHONES
+    return ask_team('sigilo') if strange?(moves.names)
     return ask_team('desfeito', quoted) if Store.undone?(@contact, quoted.id)
     return ask_team('negou', quoted) if Refusal.after_link?(@contact, quoted, Store.link(@contact, quoted.id))
-    return ask_team('sigilo_de_quem_cotou', quoted) if Refusal.kept_secret?(quoted)
+    return ask_team('sigilo_de_quem_cotou', quoted) if Refusal.kept_secret?(quoted, names: [LL.display_name(@contact)])
     return ask_team('muitos_chutes', quoted) if tries.count { |item| item['wrong'] } >= MAX_WRONG
 
     decide(quoted, moves, key)
@@ -323,6 +336,7 @@ class Rotta::LinkedQuotes::Request
   end
 
   def answer(status, guidance: status, person: nil, quote: nil)
-    Answer.new(status: status, guidance: GUIDANCE.fetch(guidance), person: person && { 'first_name' => LL.first_name(person) }, quote: quote)
+    Answer.new(status: status, guidance: GUIDANCE.fetch(guidance), ask: ASK[guidance], again: (true if guidance == 'not_found_again'),
+               person: person && { 'first_name' => LL.first_name(person) }, quote: quote)
   end
 end

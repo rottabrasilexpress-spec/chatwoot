@@ -46,13 +46,13 @@ RSpec.describe Rotta::LinkedQuotes::Request do
 
   it 'tells nothing before the move is proven' do
     [ask(details: {}), ask(details: { 'origin' => 'Osasco', 'destination' => 'Natal' }), ask(name: 'Roberta'), ask(phone: '')].each do |answer|
-      expect(answer.keys).to match_array(%w[status guidance])
+      expect(answer.keys - %w[ask]).to match_array(%w[status guidance])
       expect(answer['guidance']).not_to match(/Ana|Santo|Curitiba|4\.850|18/)
     end
   end
 
   it 'never confirms a right route with a wrong day' do
-    expect(ask(details: route.merge('date' => '25/01')).keys).to match_array(%w[status guidance])
+    expect(ask(details: route.merge('date' => '25/01'))).to include('status' => 'needs_detail', 'ask' => 'route_or_date')
     expect(state(jose, ana)).to be_nil
 
     expect(ask(details: route.merge('date' => '26/01'))).to include('status' => 'ask_team')
@@ -70,6 +70,18 @@ RSpec.describe Rotta::LinkedQuotes::Request do
   it 'hands over to the team when somebody asks for secrecy' do
     expect(ask(customer_text: 'não conta pra ela que eu chamei')).to include('status' => 'ask_team')
     expect(state(jose, ana)).to be_nil
+  end
+
+  it 'takes the name of the other person for "ela"' do
+    expect(ask(customer_text: 'n conta pra Ana que chamei')).to include('status' => 'ask_team')
+  end
+
+  it 'does not read a thank you as a fight' do
+    write(quoted, 'muito brigada pelo orçamento')
+    expect(ask(customer_text: 'brigada!')).to include('status' => 'confirmed')
+    travel 1.minute
+    write(quoted, 'brigada!')
+    expect(ask(phone: '')).to include('status' => 'already_linked')
   end
 
   it 'stops telling once whoever asked for the quote denies it' do
@@ -105,7 +117,7 @@ RSpec.describe Rotta::LinkedQuotes::Request do
     expect(speaker.reload.label_list).to be_empty
     write(speaker, 'É esse mesmo')
 
-    expect(ask(phone: '11 90000-4444').keys).to match_array(%w[status guidance])
+    expect(ask(phone: '11 90000-4444').keys).to match_array(%w[status guidance again])
     expect(speaker.reload.label_list).to include('caio-atencao')
     expect(state(jose, ana)).to eq('doubt')
   end

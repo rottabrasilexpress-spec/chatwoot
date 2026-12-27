@@ -29,8 +29,12 @@ module Rotta::LinkedQuotes::Proof
     'mila' => %w[camila], 'bel' => %w[isabel isabela], 'lipe' => %w[felipe], 'guga' => %w[gustavo], 'tiao' => %w[sebastiao], 'cida' => %w[aparecida],
     'fafa' => %w[fabiana fatima], 'lena' => %w[helena madalena], 'tina' => %w[cristina], 'dudu' => %w[eduardo], 'teo' => %w[teodoro mateus],
     'ju' => %w[juliana julia julio juliano], 'lu' => %w[luciana luiza luisa lucia lucas luis luiz], 'fe' => %w[fernanda felipe fernando],
+    'edu' => %w[eduardo eduarda], 'leo' => %w[leonardo leandro leonel], 'gui' => %w[guilherme], 'isa' => %w[isabel isabela isadora],
+    'dri' => %w[adriana adriano], 'ale' => %w[alessandra alessandro alexandre alexandra], 'vic' => %w[victor victoria], 'gil' => %w[gilberto gilson gilmar],
+    'nat' => %w[natalia], 'bru' => %w[bruna bruno], 'luis' => %w[luiz],
     'gu' => %w[gustavo], 'le' => %w[leticia leandro leonardo], 'ka' => %w[karina karen carolina], 'vi' => %w[vitoria vinicius], 'ro' => %w[rodrigo rosana]
   }.freeze
+  COMPOUND = %w[maria ana jose joao luiz luis antonio carlos pedro paulo marco].freeze
   MAX_TEXT = 120
 
   Place = Struct.new(:city, :state)
@@ -41,8 +45,6 @@ module Rotta::LinkedQuotes::Proof
     Rotta::LinkedQuotes.plain(text.to_s.first(MAX_TEXT))
   end
 
-  # "(11) 90000-1101", "+55 011 9...", a wa.me link. Area code + eight digits,
-  # as RottaHub::PhoneKey; nil when a digit is missing or there are two numbers.
   # The same mobile, digit by digit. Eight digits alone may be a landline of
   # somebody else.
   def same_phone?(said, known)
@@ -50,6 +52,8 @@ module Rotta::LinkedQuotes::Proof
     one.length == 11 && one == other
   end
 
+  # "(11) 90000-1101", "+55 011 9...", a wa.me link. Area code + eight digits,
+  # as RottaHub::PhoneKey; nil when a digit is missing or there are two numbers.
   def phone_key(text)
     digits = text.to_s.first(MAX_TEXT).split('@').first.to_s.gsub(/\D/, '')
     digits = digits[2..] if digits.length >= 12 && digits.start_with?('55')
@@ -72,12 +76,18 @@ module Rotta::LinkedQuotes::Proof
     known.any? { |name| same_person?(words, name_words(name)) }
   end
 
-  # Whoever says two names must get the first one right: the husband who gives
-  # his own name shares the surname.
+  # The first name must be right: the surname is also of the husband who gives
+  # his own. "Lourdes" is enough for Maria de Lourdes Siqueira.
   def same_person?(words, known)
     return false if known.empty?
 
-    known.any? { |word| same_word?(words.first, word) }
+    known.first(COMPOUND.include?(known.first) && known.size > 2 ? 2 : 1).any? { |word| same_word?(words.first, word) }
+  end
+
+  # How somebody with this name is called.
+  def called(name)
+    words = name_words(name).select { |word| word.length >= 3 && !word.match?(/\d/) }
+    words.first(COMPOUND.include?(words.first) && words.size > 2 ? 2 : 1)
   end
 
   def same_word?(said, known)
@@ -85,7 +95,7 @@ module Rotta::LinkedQuotes::Proof
     return true if Array(NICKNAMES[said]).include?(known) || Array(NICKNAMES[known]).include?(said)
 
     shorter, longer = [said, known].sort_by(&:length)
-    return false if shorter.length < 3
+    return false if shorter.length < 4
 
     longer.start_with?(shorter) || (shorter.length >= 5 && one_typo?(said, known))
   end
@@ -160,6 +170,11 @@ module Rotta::LinkedQuotes::Proof
       [full_year(year), MONTHS.index(month) + 1, day.to_i]
     end
     found.select { |year, month, day| Date.valid_date?(year || 2028, month, day) }.uniq
+  end
+
+  # A day without the year is the next one.
+  def next_day(from, month, day)
+    (from.year..from.year + 8).each { |year| return Date.new(year, month, day) if Date.valid_date?(year, month, day) && Date.new(year, month, day) >= from }
   end
 
   def full_year(year)

@@ -39,10 +39,25 @@ class Rotta::LinkedQuotes::Moves
       [origin, destination].compact_blank.join(' para ') if origin.present? && destination.present?
     end
 
+    # "18 de janeiro" and "18/01/2027 até 20/01" as whole dates; the text as it
+    # is when no day is known.
+    def pickup_dates
+      found = Proof.days(date_text)
+      return [date_text.presence, nil] unless found.size.between?(1, 2)
+
+      from = (quoted_at || Time.current).to_date
+      dates = found.map do |year, month, day|
+        from = year ? Date.new(year, month, day) : Proof.next_day(from, month, day)
+      end
+      dates.map { |date| date.strftime('%d/%m/%Y') }
+    end
+
     # What a person who proved the move may hear. Never an address or a document.
     def quote(stage)
-      { 'origin' => origin.presence, 'destination' => destination.presence, 'date' => date_text.presence, 'price' => price,
-        'sent_on' => quoted_at&.in_time_zone(RottaPickup::TIME_ZONE)&.to_date&.iso8601, 'expired' => expired?, 'stage' => stage }
+      date, date_until = pickup_dates
+      { 'origin' => origin.presence, 'destination' => destination.presence, 'date' => date, 'date_until' => date_until,
+        'price' => price, 'sent_on' => quoted_at&.in_time_zone(RottaPickup::TIME_ZONE)&.to_date&.iso8601, 'expired' => expired?, 'stage' => stage }
+        .reject { |field, value| field == 'date_until' && value.nil? }
     end
   end
 
