@@ -1,5 +1,6 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
+import { formatHubPhone } from 'dashboard/helper/rottaHubTrail';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAlert } from 'dashboard/composables';
@@ -717,6 +718,8 @@ const rawReadableError = job => {
   ].find(value => value !== undefined && value !== null && value !== '');
 
   if (!rawError) return '';
+  if (/troca de etiqueta pendente/i.test(String(rawError)))
+    return 'A mensagem chegou ao cliente. A etiqueta ainda vai ser trocada.';
   if (typeof rawError === 'string') return rawError.trim();
   if (typeof rawError?.message === 'string') return rawError.message.trim();
 
@@ -727,11 +730,14 @@ const rawReadableError = job => {
   }
 };
 
+const phoneOf = job =>
+  formatHubPhone(job.phone) || job.phone || 'Telefone não informado';
+
 const firstReadableError = job => {
   const error = rawReadableError(job);
   const reason = describeSendFailure(job?.send_failure_detail);
   if (!reason || error.includes(reason)) return error;
-  return error ? `${error} — ${reason}` : reason;
+  return error ? `${error}. ${reason}` : reason;
 };
 
 const isOutsideDispatchWindow = job => {
@@ -1277,7 +1283,7 @@ onUnmounted(() => {
                 @click="openConversation(job)"
               >
                 <strong>{{ job.customer_name || 'Cliente sem nome' }}</strong>
-                <span>{{ job.phone || 'Telefone não informado' }}</span>
+                <span>{{ phoneOf(job) }}</span>
               </button>
               <div class="rotta-failure-row__context">
                 <span
@@ -1452,7 +1458,7 @@ onUnmounted(() => {
                 class="text-n-brand underline"
                 @click="openConversation(job)"
               >
-                {{ job.customer_name || job.phone }} — Cancelado manualmente
+                {{ job.customer_name || phoneOf(job) }}: cancelado manualmente
               </button>
             </li>
           </ul>
@@ -1595,7 +1601,7 @@ onUnmounted(() => {
                       <strong>{{
                         job.customer_name || 'Cliente sem nome'
                       }}</strong>
-                      <span>{{ job.phone || 'Telefone não informado' }}</span>
+                      <span>{{ phoneOf(job) }}</span>
                     </button>
                     <span
                       class="rotta-status"
@@ -1901,7 +1907,7 @@ onUnmounted(() => {
                         <strong>{{
                           job.customer_name || 'Cliente sem nome'
                         }}</strong>
-                        <span>{{ job.phone || 'Telefone não informado' }}</span>
+                        <span>{{ phoneOf(job) }}</span>
                       </button>
                       <button
                         type="button"
@@ -2131,7 +2137,7 @@ onUnmounted(() => {
                   @click="openConversation(job)"
                 >
                   <strong>{{ job.customer_name || 'Cliente sem nome' }}</strong>
-                  <span>{{ job.phone || 'Telefone não informado' }}</span>
+                  <span>{{ phoneOf(job) }}</span>
                 </button>
                 <span
                   class="rotta-status"
@@ -2874,7 +2880,7 @@ button.rotta-summary-card:focus-visible {
   font-weight: 700;
 }
 
-.rotta-board-column__title > span {
+.rotta-board-column__title > span:last-child {
   min-width: 1.45rem;
   padding: 0.12rem 0.35rem;
   @apply text-n-slate-11 bg-n-alpha-1;

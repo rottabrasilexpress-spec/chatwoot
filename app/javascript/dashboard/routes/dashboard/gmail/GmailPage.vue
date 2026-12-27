@@ -537,7 +537,10 @@ onBeforeUnmount(() => {
               <span class="gm-row-text">
                 <span class="gm-row-subject">{{ threadSubject(thread) }}</span>
                 <span v-if="threadDocument(thread)" class="gm-row-doc">
-                  <span class="i-lucide-file-text size-3" aria-hidden="true" />
+                  <span
+                    class="i-lucide-file-text size-3 shrink-0"
+                    aria-hidden="true"
+                  />
                   {{ threadDocument(thread) }}
                 </span>
                 <span v-if="threadSnippet(thread)" class="gm-row-snippet">
