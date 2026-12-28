@@ -1432,6 +1432,26 @@ const TRUCK_IN_3D = [
   },
 ];
 
+const NOBODY_IS_LOST = [
+  {
+    demo: { scene: 'future', focus: '.fmc__when' },
+    icon: 'i-lucide-calendar-clock',
+    title: 'Deixou para depois, vai para Mudança futura',
+    body: 'Quando o cliente diz “só no ano que vem” ou “vamos adiar”, a etiqueta muda sozinha, tenha ele recebido orçamento ou não. Vale para texto e áudio.',
+    after:
+      'Se ele não disser o mês, a Isabela pergunta uma vez. Com a resposta, o chat já marca quando falar com ele de novo.',
+  },
+  {
+    target: inMenu('a[href$="/label/kelvin"]'),
+    fallback:
+      'No celular, abra o menu: a etiqueta KELVIN fica nas etapas do atendimento.',
+    icon: 'i-lucide-hand-coins',
+    title: 'Achou caro e sumiu? O Kelvin recebe',
+    body: 'Se o cliente reclama do preço e não diz quanto quer pagar, o pedido vai para a calculadora depois de 2 horas sem resposta.',
+    after:
+      'O cartão avisa que o cliente não informou o valor. Você não precisa fazer nada.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1481,6 +1501,7 @@ const RELEASE_STEPS = {
   '2026-12-27u-resposta': LEAVES_WITH_ANSWER,
   '2026-12-27v-desistiu': GAVE_UP,
   '2026-12-27w-simulacao': TRUCK_IN_3D,
+  '2026-12-28a-etiquetas': NOBODY_IS_LOST,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

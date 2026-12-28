@@ -24,6 +24,8 @@ RSpec.describe Rotta::AutomaticLabels::RejectionArchive do
   def decide(rejection: true, confidence: 0.95, kind: 'fechou_com_outra', doubt: false)
     allow(classifier).to receive(:rejection_decision)
       .and_return(decision_class.new(rejection: rejection, confidence: confidence, kind: kind, reason: 'teste', doubt: doubt))
+    allow(classifier).to receive(:postponed_decision)
+      .and_return(Rotta::AutomaticLabels::HumanNeedClassifier::PostponedDecision.new(later: false, confidence: 0.9))
   end
 
   def run(message)

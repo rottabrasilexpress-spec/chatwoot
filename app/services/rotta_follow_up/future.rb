@@ -60,8 +60,9 @@ class RottaFollowUp::Future
   end
 
   # The date typed by the team is the one that counts: it also goes to
-  # "Perfil da mudança", so the two never disagree.
-  def set(conversation, date:, precision:, said: nil)
+  # "Perfil da mudança", so the two never disagree. `typed: false`: the client
+  # said it and the AI read it, so the profile keeps its own reading.
+  def set(conversation, date:, precision:, said: nil, typed: true)
     precision = PRECISIONS.include?(precision.to_s) ? precision.to_s : 'none'
     day = precision == 'none' ? nil : parse_day(date)
     raise Refused, 'Essa conversa já está fechada ou arquivada.' if keys_of(conversation).intersect?(CLOSED)
@@ -76,7 +77,7 @@ class RottaFollowUp::Future
                         origin: profile['origin'], destination: profile['destination']).first
     raise Refused, 'Uma mensagem está saindo agora para esse cliente. Tente de novo em um minuto.' unless row
 
-    type_in_profile(conversation.contact, text) if day
+    type_in_profile(conversation.contact, text) if day && typed
     conversation.update_labels(conversation.label_list.to_a + [title]) unless keys_of(conversation).include?(LABEL)
     present(conversation.reload, row)
   end
@@ -100,7 +101,7 @@ class RottaFollowUp::Future
   private
 
   def remote(action, payload)
-    response = RottaFollowUp::AdminClient.post(ENDPOINT, payload.merge(action: action, by: @user&.name.to_s))
+    response = RottaFollowUp::AdminClient.post(ENDPOINT, payload.merge(action: action, by: @user&.name || 'automático'))
     body = response.body.is_a?(Hash) ? response.body : {}
     raise Refused, body['error'] if response.status == 422 && body['error'].present?
     raise RottaFollowUp::AdminClient::RequestError, 'A fila da Mudança futura não respondeu. Tente de novo.' unless response.status.between?(200, 299)

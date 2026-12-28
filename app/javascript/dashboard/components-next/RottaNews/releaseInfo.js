@@ -299,6 +299,12 @@ export const RELEASE_INFO = {
     title: 'A mudança dentro do caminhão, em 3D',
     text: 'O botão Simulação, no perfil, mostra os itens do cliente arrumados no baú.',
   },
+  '2026-12-28a-etiquetas': {
+    kind: 'better',
+    icon: 'i-lucide-tags',
+    title: 'Etiquetas que não perdem cliente',
+    text: 'Quem adia vai para Mudança futura, e quem achou caro e sumiu chega ao Kelvin.',
+  },
 };
 
 const DAY = 86400000;

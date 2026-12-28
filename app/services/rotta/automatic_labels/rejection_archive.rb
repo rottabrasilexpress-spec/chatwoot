@@ -47,12 +47,14 @@ class Rotta::AutomaticLabels::RejectionArchive
   KEY = 'rejection_archive'.freeze
   # A refusal in pieces: the AI reads up to this many client messages together.
   BURST_MESSAGES = 8
+  REFUSED_ANYWAY = %w[refused plain_refusal].freeze
   # Company messages read back for a discount or a final value.
   FINAL_OFFER_LOOKBACK = 6
 
   Rules = Rotta::AutomaticLabels::CaioRules
   Gate = Rotta::AutomaticLabels::RejectionRules
   Classifier = Rotta::AutomaticLabels::HumanNeedClassifier
+  Postponed = Rotta::AutomaticLabels::Postponed
 
   CLOSING = "Para não ficar te incomodando, vamos tirar você das nossas mensagens por aqui. Se algum dia precisar " \
             "de mudança ou frete, é só mandar um oi que a gente atende com todo carinho.\n\n" \
@@ -93,7 +95,8 @@ class Rotta::AutomaticLabels::RejectionArchive
     return true if Gate.call(message.content).candidate?
 
     burst = burst_for(message)
-    Gate.possible?(burst) || (burst.match?(/\p{L}/) && asked_before?(message))
+    Gate.possible?(burst) || (burst.match?(/\p{L}/) && asked_before?(message)) ||
+      Postponed.gate?(burst, waiting: Postponed.waiting?(message.conversation))
   end
 
   # The client's messages since the company last wrote, this one included: a
@@ -106,6 +109,13 @@ class Rotta::AutomaticLabels::RejectionArchive
     scope = scope.where('(messages.created_at, messages.id) > (?, ?)', last_company.created_at, last_company.id) if last_company
     texts = scope.reorder(created_at: :desc, id: :desc).limit(BURST_MESSAGES - 1).to_a.reverse.map(&:content) + [message.content]
     texts.map { |content| Rules.clean(content).gsub(/\s+/, ' ').strip }.reject(&:blank?).join(' / ')
+  end
+
+  # The same, for a company message: what the client had written when it was sent.
+  def self.burst_before(message)
+    last = message.conversation.messages.where('(messages.created_at, messages.id) < (?, ?)', message.created_at, message.id)
+                  .where(message_type: :incoming, private: false).reorder(created_at: :desc, id: :desc).first
+    last ? burst_for(last) : ''
   end
 
   def self.last_company_message(message)
@@ -259,13 +269,32 @@ class Rotta::AutomaticLabels::RejectionArchive
   def decide(rule_kind, last_message, extra = {})
     return skip('ia_indisponivel', extra.merge('tipo' => rule_kind).compact) unless Classifier.available?
 
-    decision = @classifier.rejection_decision(llm_context(rule_kind, last_message))
+    context = llm_context(rule_kind, last_message)
+    decision = @classifier.rejection_decision(context)
     metadata = extra.merge('tipo' => decision.kind, 'regra' => rule_kind, 'confianca' => decision.confidence,
                            'motivo' => decision.reason).compact
-    return ask_in_doubt(metadata) if decision.doubt?
-    return skip('ia_nao_confirmou', metadata) unless decision.rejection? && decision.confidence >= MIN_CONFIDENCE
+    refused = decision.rejection? && decision.confidence >= MIN_CONFIDENCE
+    return price_to_kelvin(metadata) if refused && only_the_price?(decision, context, extra['bloqueio'])
 
-    apply(decision, metadata)
+    # "Não vou poder me mudar tão cedo" reads as a refusal too: later is not never.
+    later = Postponed.new(@message, classifier: @classifier).call(last_message, context, refused: refused)
+    return skip('adiou', metadata.merge('adiamento' => later)) if later
+    return apply(decision, metadata) if refused
+    return ask_in_doubt(metadata) if decision.doubt?
+
+    skip('ia_nao_confirmou', metadata)
+  end
+
+  # Only complained about the value, and nobody answered it yet: Kelvin decides
+  # the value before anything is archived ("muito caro, não vou querer" is a
+  # refusal all the same).
+  def only_the_price?(decision, context, pattern)
+    decision.kind == 'preco' && context[:negotiation].nil? && REFUSED_ANYWAY.exclude?(pattern)
+  end
+
+  def price_to_kelvin(metadata)
+    Rotta::PriceSilenceJob.set(wait: Rotta::AutomaticLabels::PriceSilence::WAIT).perform_later(@message.id)
+    skip('preco_vai_para_a_calculadora', metadata)
   end
 
   # nil when the conversation may be archived.

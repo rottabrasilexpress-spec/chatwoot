@@ -43,6 +43,7 @@ class Rotta::AutomaticLabels::Processor
     schedule_closed_voice if @settings['caio_attention'] && client && !archived
     schedule_rejection_archive if @settings['rejection_archive'] && client && !archived
     schedule_route_decline_archive if @settings['rejection_archive'] && outgoing?
+    schedule_price_silence if @settings['kelvin'] && outgoing?
     schedule_audio_review if @settings['caio_attention'] && outgoing? && !@message.private?
     schedule_archive_review if @settings['caio_attention'] && outgoing? && !@message.private?
     schedule_person_answer if @settings['caio_attention'] && outgoing? && !@message.private?
@@ -294,6 +295,14 @@ class Rotta::AutomaticLabels::Processor
     return unless Rotta::AutomaticLabels::RouteDeclineArchive.candidate?(@message)
 
     Rotta::RouteDeclineArchiveJob.set(wait: Rotta::AutomaticLabels::RouteDeclineArchive::DELAY).perform_later(@message.id)
+  end
+
+  # The assistant asked which value the client had in mind: if nobody writes
+  # anything else, the request goes to the calculator without the number.
+  def schedule_price_silence
+    return unless Rotta::AutomaticLabels::PriceSilence.candidate?(@message)
+
+    Rotta::PriceSilenceJob.set(wait: Rotta::AutomaticLabels::PriceSilence::WAIT).perform_later(@message.id)
   end
 
   def schedule_unanswered_check
