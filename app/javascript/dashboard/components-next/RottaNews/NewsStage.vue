@@ -2,6 +2,7 @@
 import { computed, defineAsyncComponent, ref } from 'vue';
 import CrewNotice from '../RottaCalendar/CrewNotice.vue';
 import FinishNotice from '../RottaCalendar/FinishNotice.vue';
+import FinishPopup from '../RottaCalendar/FinishPopup.vue';
 import SignatureNotice from '../RottaCalendar/SignatureNotice.vue';
 import QuoteTimeline from '../RottaQuotes/QuoteTimeline.vue';
 import FutureMoveCard from '../RottaFuture/FutureMoveCard.vue';
@@ -237,6 +238,12 @@ defineExpose({ body });
         :busy="{}"
         :today="sample.today"
         open
+      />
+      <FinishPopup
+        v-else-if="scene === 'finish-pop'"
+        :row="sample.finished"
+        :today="sample.today"
+        still
       />
       <div v-else-if="scene === 'person-done'" class="ns__chat">
         <div class="ns__card">

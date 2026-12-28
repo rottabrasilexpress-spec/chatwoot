@@ -50,7 +50,42 @@ export const signingPause = level => {
   return level === 'expired' ? 'em 3 dias' : 'amanhã';
 };
 
+const DAY_MS = 86400000;
+const dayAfter = (day, count) =>
+  new Date(Date.parse(day) + count * DAY_MS).toISOString().slice(0, 10);
+
+// Paid today or yesterday: the pop-up opens by itself.
+export const isFreshlyPaid = ({ finish }, today) =>
+  Boolean(finish.paid_on) && finish.paid_on >= dayAfter(today, -1);
+
+// "Ainda não": the same time as Finish.pause_for on the server.
+export const finishPause = ({ finish }, today) =>
+  finish.delivery_on && finish.delivery_on > today
+    ? `em ${hubDayLabel(dayAfter(finish.delivery_on, 1))}`
+    : 'amanhã';
+
 const deliveryCheck = ({ finish, proof }, today) => {
+  if (!finish.delivered && !finish.delivery_on)
+    return {
+      key: 'delivery',
+      tone: 'ask',
+      text: 'Sem dia de entrega no calendário',
+      detail: 'Finalize só se já foi entregue.',
+    };
+  if (!finish.delivered && finish.delivery_on === today)
+    return {
+      key: 'delivery',
+      tone: 'ask',
+      text: 'A entrega está marcada para hoje',
+      detail: 'Finalize só se já foi entregue.',
+    };
+  if (!finish.delivered && finish.delivery_on > today)
+    return {
+      key: 'delivery',
+      tone: 'ask',
+      text: `A entrega está marcada para ${hubDayLabel(finish.delivery_on)}`,
+      detail: 'Finalize só se já foi entregue. O calendário passa para hoje.',
+    };
   if (!finish.delivered)
     return {
       key: 'delivery',

@@ -65,6 +65,7 @@ export const RELEASES = [
   '2026-12-28d-espera',
   '2026-12-28e-contrato',
   '2026-12-28f-sem-contrato',
+  '2026-12-28g-concluido',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

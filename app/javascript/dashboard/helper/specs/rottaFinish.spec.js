@@ -1,6 +1,8 @@
 import {
   askedText,
   finishChecks,
+  finishPause,
+  isFreshlyPaid,
   signingPause,
   signingText,
   signingWhen,
@@ -50,6 +52,28 @@ describe('signingWhen', () => {
     expect(at('2026-12-28T12:00:00Z', 'wrong').text).toBe(
       'Foi para o número errado'
     );
+  });
+});
+
+describe('the last payment', () => {
+  const row = extra => ({ finish: finish(extra), signing: [] });
+
+  it('asks at once when it was paid today or yesterday', () => {
+    expect(isFreshlyPaid(row({ paid_on: '2026-12-24' }), TODAY)).toBe(true);
+    expect(isFreshlyPaid(row({ paid_on: '2026-12-23' }), TODAY)).toBe(true);
+    expect(isFreshlyPaid(row({ paid_on: '2026-12-20' }), TODAY)).toBe(false);
+    expect(isFreshlyPaid(row({ paid_on: null }), TODAY)).toBe(false);
+  });
+
+  it('waits for the day after a delivery that is still ahead', () => {
+    const ahead = row({ delivered: false, delivery_on: '2026-12-28' });
+    expect(finishPause(ahead, TODAY)).toBe('em 29/12');
+    expect(finishPause(row(), TODAY)).toBe('amanhã');
+    expect(check(ahead, 'delivery').text).toBe(
+      'A entrega está marcada para 28/12'
+    );
+    const blank = row({ delivered: false, delivery_on: null });
+    expect(check(blank, 'delivery').tone).toBe('ask');
   });
 });
 

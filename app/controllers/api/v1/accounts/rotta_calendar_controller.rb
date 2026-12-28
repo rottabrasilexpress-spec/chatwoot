@@ -171,7 +171,10 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
   end
 
   def quiet(kind, id, level)
-    time = Rotta::Calendar::Finish::NOT_YET if kind == 'finish'
+    if kind == 'finish'
+      conversation = Current.account.conversations.find_by(display_id: id)
+      time = Rotta::Calendar::Finish.pause_for(conversation && moves.card(conversation)&.dig(:delivery_on))
+    end
     time ||= Rotta::Calendar::Signatures.pause_for(level) if Rotta::Calendar::Signatures::DOCS.include?(kind)
     Rotta::Calendar::Snooze.new(Current.account, current_user).set(kind, id, time) if time
   end

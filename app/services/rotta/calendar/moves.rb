@@ -43,7 +43,8 @@ class Rotta::Calendar::Moves
     fitters = Rotta::Calendar::Fitters.new(profile, plan).to_h
     outcome = Rotta::Calendar::Outcome.new(pickup: pickup, delivery_on: delivery_on, plan: plan, finished: finished)
     signing = Rotta::Calendar::Signatures.of(contact, freight, finished: finished)
-    finish = finished ? nil : Rotta::Calendar::Finish.of(conversation, freight: freight, delivery_on: delivery_on, delivered: outcome.to_h['delivery'].present?)
+    finish = finished ? nil : Rotta::Calendar::Finish.of(conversation, freight: freight, delivery_on: delivery_on, delivered: outcome.to_h['delivery'].present?,
+                                                                          loaded_on: pickup.ends_on || pickup.starts_on)
     {
       id: conversation.display_id, contact_id: contact.id, name: RottaHub::ClosedLabel.plain_name(contact), phone: contact.phone_number,
       photo: contact.avatar_url.presence, stage: finished ? 'finished' : 'closed',

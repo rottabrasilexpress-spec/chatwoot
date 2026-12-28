@@ -2,8 +2,9 @@
 # and each payment as it reads them in the conversation; once both are complete
 # the team is asked, and one click changes the label. Nothing moves on its own.
 #
-# A delivery nobody confirmed is only asked about when everything is paid and
-# its day has passed: the click then says it was delivered.
+# The last parcel paid asks at once, even with the delivery still ahead on the
+# calendar (Kelvin, 28/12/2026), as long as the move was already loaded. The
+# click then says it was delivered.
 class Rotta::Calendar::Finish
   CLOSED = RottaPickup::CLOSED_LABEL
   FINISHED = RottaPickup::FINISHED_LABEL
@@ -15,17 +16,26 @@ class Rotta::Calendar::Finish
   class NotReady < StandardError; end
 
   # What the question shows for one move, nil while it is still on the way.
-  def self.of(conversation, freight:, delivery_on:, delivered:)
-    return unless delivered || (delivery_on && delivery_on < RottaPickup.today)
-
+  def self.of(conversation, freight:, delivery_on:, delivered:, loaded_on: nil)
     contact = conversation.contact
     money = freight && RottaHub::Payments.new(contact, freight['id']).summary
     paid = money.present? && money['stages'].any? && money['stages'].all? { |stage| stage['paid'] }
+    today = RottaPickup.today
+    return unless delivered || (delivery_on && delivery_on < today) || (paid && loaded_on && loaded_on <= today)
+
     other = other_move?(contact, freight)
     { ready: paid && !other, delivered: delivered, delivery_on: delivery_on, paid: paid, total: money&.dig('total'), remaining: money&.dig('remaining'),
+      paid_on: paid ? money['stages'].filter_map { |stage| stage['paid_at'].to_s[0, 10].presence }.max : nil,
       parcels: money && money['stages'].size, paid_parcels: money && money['stages'].count { |stage| stage['paid'] },
       contract: freight&.dig('docs', 'contract', 'state'), inventory: freight&.dig('docs', 'inventory', 'state'),
       other_move: other, attention: conversation.label_list.include?(ATTENTION) }
+  end
+
+  # "Ainda não" with the delivery ahead: nothing to ask before its day passes.
+  def self.pause_for(delivery_on)
+    return NOT_YET unless delivery_on && delivery_on > RottaPickup.today
+
+    [(delivery_on + 1).in_time_zone(RottaPickup::TIME_ZONE) + 8.hours - Time.current, NOT_YET].max
   end
 
   # The same client closed another move that is still to come.
@@ -76,16 +86,30 @@ class Rotta::Calendar::Finish
     card = @moves.card(conversation)
     return if card[:finish][:delivered]
 
-    RottaMovePlan.for(conversation).mark_done!({ 'delivery' => card[:delivery_on] },
-                                               proof: { 'delivery' => { 'by' => @user.name, 'at' => Time.current.iso8601, 'finish' => true } })
+    planned = card[:delivery_on]
+    # Without a day the calendar has nothing to mark: the label says it.
+    return if planned.nil?
+
+    today = RottaPickup.today
+    early = planned > today
+    move_delivery(conversation, today) if early
+    proof = { 'by' => @user.name, 'at' => Time.current.iso8601, 'finish' => true, 'planned' => (planned.iso8601 if early) }.compact
+    RottaMovePlan.for(conversation).mark_done!({ 'delivery' => [planned, today].min }, proof: { 'delivery' => proof })
   end
 
   # A delivery somebody told in the conversation stays: only the click's goes.
   def take_delivery_back(conversation)
     plan = RottaMovePlan.for(conversation)
-    return unless plan.proof('delivery').to_h['finish']
+    proof = plan.proof('delivery').to_h
+    return unless proof['finish']
 
     plan.not_done!('delivery')
+    move_delivery(conversation, Date.iso8601(proof['planned']), done: false) if proof['planned']
+  end
+
+  def move_delivery(conversation, day, done: true)
+    origin = { source: 'person', by: @user.name, done: done || nil }.compact
+    Rotta::Calendar::DateChange.new(conversation).apply!({ 'delivery' => [day] }, origin: origin)
   end
 
   # Only this label changes; the others, Caio Atenção included, stay.

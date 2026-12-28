@@ -6,6 +6,7 @@ import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import CrewNotice from './CrewNotice.vue';
 import FinishNotice from './FinishNotice.vue';
+import FinishPopup from './FinishPopup.vue';
 import SignatureNotice from './SignatureNotice.vue';
 import MessageAPI from 'dashboard/api/inbox/message';
 import api from 'dashboard/api/rottaCalendar';
@@ -13,6 +14,7 @@ import RottaHubAPI from 'dashboard/api/rottaHub';
 import { useAlert } from 'dashboard/composables';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
+import { useFinishPopup } from 'dashboard/composables/useFinishPopup';
 import { useRottaToday } from 'dashboard/composables/useRottaToday';
 import {
   crewKey,
@@ -54,6 +56,7 @@ const { accountId } = useAccount();
 const today = useRottaToday();
 const {
   rows,
+  loaded,
   finish,
   signatures,
   hire,
@@ -67,6 +70,11 @@ const {
   forgetSignature,
   stopSignature,
 } = useRottaCalendarAlerts(accountId);
+const { row: justPaid, close: closePopup } = useFinishPopup(
+  finish,
+  today,
+  loaded
+);
 
 const busy = reactive({});
 const done = reactive({});
@@ -176,6 +184,11 @@ const reopen = async row => {
 };
 const openChat = ({ id }) =>
   router.push(frontendURL(`accounts/${accountId.value}/conversations/${id}`));
+const finishLater = row => run(`finish-${row.id}`, () => quiet('finish', row));
+const popupChat = row => {
+  closePopup();
+  openChat(row);
+};
 
 const write = async (row, text) => {
   const key = `write-${signKey(row)}`;
@@ -377,7 +390,7 @@ const before = change => {
     </section>
 
     <FinishNotice
-      v-if="finish.length && shows('finish')"
+      v-if="finish.length && !justPaid && shows('finish')"
       key="finish"
       :rows="finish"
       :done="done"
@@ -387,7 +400,7 @@ const before = change => {
       @toggle="toggle('finish')"
       @finish="finishRow"
       @undo="reopen"
-      @later="row => run(`finish-${row.id}`, () => quiet('finish', row))"
+      @later="finishLater"
       @chat="openChat"
     />
 
@@ -437,4 +450,19 @@ const before = change => {
       {{ `Mais ${plural(sections.length - 1, 'aviso', 'avisos')}` }}
     </button>
   </TransitionGroup>
+  <Teleport to="body">
+    <FinishPopup
+      v-if="justPaid"
+      :key="justPaid.id"
+      :row="justPaid"
+      :today="today"
+      :done="Boolean(done[justPaid.id])"
+      :busy="Boolean(busy[`finish-${justPaid.id}`])"
+      @finish="finishRow(justPaid)"
+      @undo="reopen(justPaid)"
+      @later="finishLater(justPaid)"
+      @chat="popupChat(justPaid)"
+      @close="closePopup"
+    />
+  </Teleport>
 </template>

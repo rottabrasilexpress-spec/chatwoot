@@ -151,6 +151,8 @@ export const useRottaCalendarAlerts = accountId => {
 
   return {
     waiting: computed(() => alerts.value.waiting),
+    // The server already answered: an empty list means nobody, not "not yet".
+    loaded: computed(() => Boolean(alerts.value.day)),
     ...lists,
     refresh,
     hire: async (row, hired = true) => {

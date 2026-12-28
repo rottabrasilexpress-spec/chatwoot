@@ -335,6 +335,12 @@ export const RELEASE_INFO = {
     title: 'Ninguém fica esperando contrato',
     text: 'Quem mandou os dados e está sem contrato chama o Caio, até nos Arquivados.',
   },
+  '2026-12-28g-concluido': {
+    kind: 'better',
+    icon: 'i-lucide-badge-check',
+    title: 'Último pagamento abre a pergunta',
+    text: 'O chat pergunta se o frete acabou e muda para Finalizados com um clique.',
+  },
 };
 
 const DAY = 86400000;

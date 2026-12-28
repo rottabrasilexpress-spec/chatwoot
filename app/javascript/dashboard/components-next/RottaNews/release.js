@@ -1457,6 +1457,22 @@ const CONTRACT_READY = [
     after: 'E o CEP não é mais cobrado: o endereço vale sem ele.',
   },
 ];
+const LAST_PAYMENT = [
+  {
+    demo: { scene: 'finish-pop', focus: '[data-act="finish"]' },
+    icon: 'i-lucide-badge-check',
+    title: 'Pagou tudo? O chat pergunta na hora',
+    body: 'Quando o 3º pagamento é marcado, abre a pergunta: o frete já foi concluído? Um clique em “Sim, finalizar” troca a etiqueta para Finalizados.',
+    after:
+      'Confira a entrega antes. Clicou sem querer? Use “Desfazer”, que aparece na hora.',
+  },
+  {
+    demo: { scene: 'finish-pop', focus: '[data-act="later"]' },
+    icon: 'i-lucide-clock-3',
+    title: 'Ainda está na estrada? “Ainda não”',
+    body: 'Nada muda, e o chat pergunta de novo depois do dia da entrega. Sem dia marcado, ele pergunta amanhã.',
+  },
+];
 const NO_CONTRACT = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -1584,6 +1600,7 @@ const RELEASE_STEPS = {
   '2026-12-28d-espera': CAIO_WAITING,
   '2026-12-28e-contrato': CONTRACT_READY,
   '2026-12-28f-sem-contrato': NO_CONTRACT,
+  '2026-12-28g-concluido': LAST_PAYMENT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
