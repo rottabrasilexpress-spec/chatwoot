@@ -65,6 +65,7 @@ const {
   refresh,
   keepSignature,
   forgetSignature,
+  stopSignature,
 } = useRottaCalendarAlerts(accountId);
 
 const busy = reactive({});
@@ -254,6 +255,23 @@ const signLater = row =>
     await quiet('signatures', row);
     useAlert(`Combinado. Este aviso volta ${signingPause(row.level)}.`);
   });
+// For the whole team, until the document is sent again.
+const stopped = reactive({});
+const stopAsking = async row => {
+  const key = signKey(row);
+  if (!(await run(`stop-${key}`, () => stopSignature(row)))) return;
+  stopped[key] = true;
+  timers[`stop-${key}`] = window.setTimeout(() => {
+    forgetSignature(row);
+    delete stopped[key];
+  }, DONE_MS);
+};
+const askAgain = async row => {
+  const key = signKey(row);
+  window.clearTimeout(timers[`stop-${key}`]);
+  if (await run(`stop-${key}`, () => stopSignature(row, false)))
+    delete stopped[key];
+};
 const openDocument = row =>
   openHubDoc({
     contactId: row.contact_id,
@@ -380,6 +398,7 @@ const before = change => {
       :busy="busy"
       :progress="progress"
       :checks="checks"
+      :stopped="stopped"
       :today="today"
       :open="current === 'signatures'"
       @toggle="toggle('signatures')"
@@ -389,6 +408,8 @@ const before = change => {
       @document="openDocument"
       @chat="openChat"
       @later="signLater"
+      @stop="stopAsking"
+      @resume="askAgain"
     />
 
     <CrewNotice

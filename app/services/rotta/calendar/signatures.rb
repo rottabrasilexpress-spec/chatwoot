@@ -14,6 +14,29 @@ class Rotta::Calendar::Signatures
   ORDER = %w[today wrong tomorrow expired waiting].freeze
   # What the team writes when it asks the client to sign.
   ASKED = ['%assinar%', '%assinatura%', '%clicksign%'].freeze
+  # "Parar de cobrar": kept in the conversation, for the whole team, with the
+  # document it was about. The same document sent again is a new one: it asks.
+  STOPPED = 'rotta_signature_stop'.freeze
+
+  def self.stop!(conversation, doc, envelope_id, by:)
+    change_stops(conversation) { |stops| stops.merge(doc => { 'envelope_id' => envelope_id.to_s, 'by' => by, 'at' => Time.current.iso8601 }) }
+  end
+
+  def self.resume!(conversation, doc)
+    change_stops(conversation) { |stops| stops.except(doc) }
+  end
+
+  def self.stopped?(attributes, item)
+    envelope = attributes.to_h.dig(STOPPED, item[:doc], 'envelope_id')
+    envelope.present? && envelope == item[:envelope_id].to_s
+  end
+
+  def self.change_stops(conversation)
+    conversation.with_lock do
+      attributes = (conversation.additional_attributes || {}).deep_dup
+      conversation.update!(additional_attributes: attributes.merge(STOPPED => yield(attributes[STOPPED].to_h)))
+    end
+  end
 
   # Of the freight a move is about: one line for each document the client has
   # not signed. level: 'fresh' is not asked yet; 'expired' has to be sent again.
@@ -71,7 +94,7 @@ class Rotta::Calendar::Signatures
   def self.last_day(deadline)
     day(deadline - SMALL_HOURS)
   end
-  private_class_method :last_day, :level_of, :wrong_number?, :driver_signed?, :time, :day
+  private_class_method :change_stops, :last_day, :level_of, :wrong_number?, :driver_signed?, :time, :day
 
   def initialize(account, user, moves:)
     @account = account
@@ -83,11 +106,12 @@ class Rotta::Calendar::Signatures
   # asked the client, in the conversation or with the ClickSign reminder.
   def rows
     open = @moves.recent.flat_map { |move| move[:signing].reject { |item| item[:level] == 'fresh' }.map { |item| [move, item] } }
-    ids = conversation_ids(open.map { |move, _| move[:id] })
+    known = conversations(open.map { |move, _| move[:id] })
     list = open.filter_map do |move, item|
-      next if snooze.on?(item[:doc], move[:id])
+      conversation_id, attributes = known[move[:id]]
+      next if self.class.stopped?(attributes, item) || snooze.on?(item[:doc], move[:id])
 
-      asked = item[:level] == 'expired' ? nil : last_asked(ids[move[:id]], item)
+      asked = item[:level] == 'expired' ? nil : last_asked(conversation_id, item)
       next if asked && Time.zone.parse(asked[:at]) > self.class.pause_for(item[:level]).ago
 
       move.slice(:id, :contact_id, :name, :photo, :starts_on, :over).merge(item, freight_id: move[:freight][:id], asked: asked)
@@ -108,10 +132,11 @@ class Rotta::Calendar::Signatures
     @snooze ||= Rotta::Calendar::Snooze.new(@account, @user)
   end
 
-  def conversation_ids(display_ids)
+  def conversations(display_ids)
     return {} if display_ids.empty?
 
-    @account.conversations.where(display_id: display_ids.uniq).pluck(:display_id, :id).to_h
+    @account.conversations.where(display_id: display_ids.uniq).pluck(:display_id, :id, :additional_attributes)
+            .to_h { |display_id, id, attributes| [display_id, [id, attributes]] }
   end
 
   def last_asked(conversation_id, item)

@@ -24,6 +24,8 @@ const props = defineProps({
   progress: { type: Object, default: () => ({}) },
   // Of each expired document: { people, deadline_at } or { error }.
   checks: { type: Object, default: () => ({}) },
+  // Rows somebody has just told to stop: { 'id-doc': true }.
+  stopped: { type: Object, default: () => ({}) },
   today: { type: String, required: true },
   open: { type: Boolean, default: false },
 });
@@ -35,6 +37,8 @@ const emit = defineEmits([
   'document',
   'chat',
   'later',
+  'stop',
+  'resume',
 ]);
 
 const chosen = ref('');
@@ -134,7 +138,29 @@ const chargeLabel = ({ expired, going, check }) => {
         :key="item.key"
         :class="{ 'is-done': item.going?.step === 'done' }"
       >
+        <div
+          v-if="stopped[item.key]"
+          class="cal-sign__stopped"
+          role="status"
+          data-act="stopped"
+        >
+          <span class="cal-sign__bell"><Icon icon="i-lucide-bell-off" /></span>
+          <span class="cal-sign__quiet">
+            <b>Parou de cobrar</b>
+            <small>{{ item.name }} de {{ item.row.name }}</small>
+          </span>
+          <button
+            type="button"
+            class="fin-btn"
+            data-act="resume"
+            :disabled="busy[`stop-${item.key}`]"
+            @click="emit('resume', item.row)"
+          >
+            {{ busy[`stop-${item.key}`] ? 'Voltando…' : 'Desfazer' }}
+          </button>
+        </div>
         <button
+          v-else
           type="button"
           class="cal-notice__who"
           :aria-expanded="active === item.key"
@@ -167,9 +193,22 @@ const chargeLabel = ({ expired, going, check }) => {
           </span>
           <Icon v-else icon="i-lucide-chevron-up" class="cal-sign__fold" />
         </button>
+        <button
+          v-if="active !== item.key && !stopped[item.key] && !item.going"
+          type="button"
+          class="cal-sign__stop"
+          title="O aviso some para toda a equipe"
+          data-act="stop"
+          :aria-label="`Parar de cobrar ${item.row.name}`"
+          :disabled="busy[`stop-${item.key}`]"
+          @click="emit('stop', item.row)"
+        >
+          <Icon icon="i-lucide-bell-off" />
+          Parar de cobrar
+        </button>
 
         <div
-          v-if="active === item.key"
+          v-if="active === item.key && !stopped[item.key]"
           class="cal-sign__more"
           aria-live="polite"
         >
@@ -291,6 +330,14 @@ const chargeLabel = ({ expired, going, check }) => {
                 :disabled="Boolean(item.going || busy[`later-${item.key}`])"
                 @click="emit('later', item.row)"
               />
+              <SignatureAction
+                icon="i-lucide-bell-off"
+                label="Parar de cobrar"
+                hint="O aviso some para toda a equipe"
+                data-act="stop"
+                :disabled="Boolean(item.going || busy[`stop-${item.key}`])"
+                @click="emit('stop', item.row)"
+              />
             </div>
             <button
               v-if="!item.byHand"
@@ -335,6 +382,73 @@ const chargeLabel = ({ expired, going, check }) => {
   color: var(--f-accent);
   background: var(--f-accent-soft);
   border-radius: 999px;
+}
+
+/* Under the name, in line with it: seen without opening the client. */
+.cal-sign__stop {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.625rem;
+  margin: 0.25rem 0 -0.25rem 2.375rem;
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--f-ink-2);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+}
+
+.cal-sign__stop:active:not(:disabled) {
+  background: var(--f-field);
+}
+
+.cal-sign__stop:disabled {
+  opacity: 0.62;
+}
+
+@media (hover: hover) {
+  .cal-sign__stop:hover:not(:disabled) {
+    color: var(--f-ink);
+    background: var(--f-field);
+  }
+}
+
+@media (pointer: coarse) {
+  .cal-sign__stop {
+    min-height: 2.75rem;
+  }
+}
+
+.cal-sign__stopped {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-size: var(--t-sm);
+  color: var(--f-ink-2);
+}
+
+.cal-sign__bell {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--f-field);
+  border-radius: 999px;
+}
+
+.cal-sign__quiet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cal-sign__stopped b {
+  font-weight: 600;
+  color: var(--f-ink);
 }
 
 .cal-sign__fold {

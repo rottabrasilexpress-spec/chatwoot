@@ -191,5 +191,21 @@ RSpec.describe 'Rotta calendar' do
       call(:post, "#{base}/alerts/later", notices: [{ id: conversation.display_id, kind: 'inventory', level: row['level'] }])
       expect(call(:get, "#{base}/alerts")['signatures']).to be_empty
     end
+
+    it 'stops asking for one document for the whole team, until it is sent again' do
+      hub!(paid: 1)
+      row = call(:get, "#{base}/alerts")['signatures'].sole
+      stop = { doc: row['doc'], envelope_id: row['envelope_id'] }
+      call(:patch, "#{move_url}/signature", **stop, stopped: true)
+      expect(call(:get, "#{base}/alerts")['signatures']).to be_empty
+
+      signatures = Rotta::Calendar::Signatures
+      attributes = conversation.reload.additional_attributes
+      expect(signatures.stopped?(attributes, doc: row['doc'], envelope_id: row['envelope_id'])).to be(true)
+      expect(signatures.stopped?(attributes, doc: row['doc'], envelope_id: 'another')).to be(false)
+
+      call(:patch, "#{move_url}/signature", **stop, stopped: false)
+      expect(call(:get, "#{base}/alerts")['signatures'].size).to eq(1)
+    end
   end
 end

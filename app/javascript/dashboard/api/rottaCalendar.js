@@ -53,6 +53,15 @@ class RottaCalendarAPI extends ApiClient {
     return axios.patch(`${this.url}/moves/${id}/finish`, { finished });
   }
 
+  // "Parar de cobrar": the notice of this document leaves for the whole team.
+  signature(id, { doc, envelope_id: envelopeId }, stopped) {
+    return axios.patch(`${this.url}/moves/${id}/signature`, {
+      doc,
+      envelope_id: envelopeId,
+      stopped,
+    });
+  }
+
   // role: 'helper' or 'fitter'.
   crew(id, { place, role }, hired) {
     return axios.patch(`${this.url}/moves/${id}/crew`, { place, role, hired });

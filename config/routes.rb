@@ -65,6 +65,7 @@ Rails.application.routes.draw do
           get 'rotta_calendar/moves/:id', to: 'rotta_calendar#show'
           patch 'rotta_calendar/moves/:id/crew', to: 'rotta_calendar#crew'
           patch 'rotta_calendar/moves/:id/finish', to: 'rotta_calendar#finish'
+          patch 'rotta_calendar/moves/:id/signature', to: 'rotta_calendar#signature'
           patch 'rotta_calendar/moves/:id/done', to: 'rotta_calendar#done'
           patch 'rotta_calendar/moves/:id/dates', to: 'rotta_calendar#dates'
           post 'rotta_calendar/moves/:id/undo', to: 'rotta_calendar#undo'

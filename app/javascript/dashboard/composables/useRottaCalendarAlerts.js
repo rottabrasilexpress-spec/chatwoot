@@ -170,6 +170,13 @@ export const useRottaCalendarAlerts = accountId => {
         refreshSoon();
       }
     },
+    // "Parar de cobrar": it stays a moment on screen, with "Desfazer".
+    stopSignature: async (row, stopped = true) => {
+      await api.signature(row.id, row, stopped);
+      answers += 1;
+      if (stopped) hold('signatures', row);
+      else restore('signatures', row);
+    },
     // What was just sent stays on screen for a moment, saying so.
     keepSignature: row => hold('signatures', row),
     forgetSignature: row => drop('signatures', row),

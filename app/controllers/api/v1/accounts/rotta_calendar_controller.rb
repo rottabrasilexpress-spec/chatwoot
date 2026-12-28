@@ -9,7 +9,7 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
 
   rescue_from RottaMovePlan::Unavailable, with: :record_unavailable
 
-  before_action :set_conversation, only: [:show, :crew, :done, :finish, :dates, :undo, :answer, :read, :reading]
+  before_action :set_conversation, only: [:show, :crew, :done, :finish, :signature, :dates, :undo, :answer, :read, :reading]
 
   def index
     today = RottaPickup.today
@@ -74,6 +74,21 @@ class Api::V1::Accounts::RottaCalendarController < Api::V1::Accounts::BaseContro
     render_move
   rescue Rotta::Calendar::Finish::NotReady
     refuse('Algo mudou nesta mudança. Confira a entrega, os pagamentos e a etiqueta antes de tentar de novo.', :conflict)
+  end
+
+  # "Parar de cobrar" the signature of one document, for the whole team.
+  # stopped: false takes it back.
+  def signature
+    doc = params[:doc].to_s
+    envelope_id = params[:envelope_id].to_s
+    return refuse('Não achei esse documento. Atualize a página e tente de novo.') unless Rotta::Calendar::Signatures::DOCS.include?(doc) && envelope_id.present?
+
+    if flag(:stopped)
+      Rotta::Calendar::Signatures.stop!(@conversation, doc, envelope_id, by: current_user.name)
+    else
+      Rotta::Calendar::Signatures.resume!(@conversation, doc)
+    end
+    head :no_content
   end
 
   def dates

@@ -1432,6 +1432,16 @@ const TRUCK_IN_3D = [
   },
 ];
 
+const STOP_ASKING = [
+  {
+    demo: { scene: 'sign', focus: '[data-act="stop"]' },
+    icon: 'i-lucide-bell-off',
+    title: 'Não quer mais cobrar? Pare o aviso',
+    body: 'Clique em “Parar de cobrar” e o aviso desse documento some para toda a equipe. Nada é enviado ao cliente.',
+    after:
+      'Clicou sem querer? Use “Desfazer” logo em seguida. Se o documento for enviado de novo, o aviso volta.',
+  },
+];
 const CLOSING_COMES_FIRST = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -1514,6 +1524,7 @@ const RELEASE_STEPS = {
   '2026-12-27w-simulacao': TRUCK_IN_3D,
   '2026-12-28a-etiquetas': NOBODY_IS_LOST,
   '2026-12-28b-fechar': CLOSING_COMES_FIRST,
+  '2026-12-28c-parar': STOP_ASKING,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

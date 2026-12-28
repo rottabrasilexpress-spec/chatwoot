@@ -311,6 +311,12 @@ export const RELEASE_INFO = {
     title: 'Quer fechar chama o Caio na hora',
     text: 'Vale mesmo quando o cliente está com a etiqueta KELVIN.',
   },
+  '2026-12-28c-parar': {
+    kind: 'new',
+    icon: 'i-lucide-bell-off',
+    title: 'Botão para parar de cobrar assinatura',
+    text: 'O aviso daquele documento some para toda a equipe.',
+  },
 };
 
 const DAY = 86400000;
