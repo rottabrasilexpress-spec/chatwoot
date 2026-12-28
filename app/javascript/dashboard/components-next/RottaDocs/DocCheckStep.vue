@@ -88,11 +88,19 @@ const windowNote = computed(() => {
 });
 const checkOf = field =>
   field.key === 'collectionWindow' && windowNote.value
-    ? { status: windowNote.value.ok ? 'ok' : 'check' }
+    ? {
+        status:
+          windowNote.value.ok &&
+          checks.value.collectionWindow?.status !== 'check'
+            ? 'ok'
+            : 'check',
+      }
     : checks.value[field.key] || null;
 const hintOf = field =>
   field.key === 'collectionWindow' && windowNote.value
-    ? windowNote.value.text
+    ? [windowNote.value.text, checks.value.collectionWindow?.reason]
+        .filter(Boolean)
+        .join(' ')
     : checkNote(checks.value[field.key]);
 const time = value =>
   new Date(value).toLocaleTimeString('pt-BR', {

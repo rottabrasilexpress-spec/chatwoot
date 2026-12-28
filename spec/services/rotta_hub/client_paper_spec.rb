@@ -21,6 +21,14 @@ RSpec.describe RottaHub::ClientPaper do
     expect(conversation.additional_attributes.to_json).not_to include('MARINA')
   end
 
+  it 'looks among what the client sent, and asks the database in a way it accepts' do
+    allow(reader).to receive(:kind).and_return('cnh')
+    message.attachments.create!(account: conversation.account, file_type: :file, file: Rack::Test::UploadedFile.new(StringIO.new('%PDF'), 'application/pdf', original_filename: 'cnh.pdf'))
+    create(:message, conversation: conversation, account: conversation.account, message_type: :incoming)
+    expect(RottaHub::ContractDraft.with_files(conversation.messages).to_a).to eq([message])
+    expect(paper.find!['message_ids']).to eq([message.id])
+  end
+
   it 'leaves a photo of furniture alone' do
     allow(reader).to receive(:kind).and_return('outro')
     expect(paper.arrived!(message)).to be_nil

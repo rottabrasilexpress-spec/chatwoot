@@ -27,6 +27,11 @@ module RottaHub
     # What the first bytes of each accepted file say.
     SIGNATURES = { 'application/pdf' => '%PDF'.b, 'image/jpeg' => "\xFF\xD8\xFF".b, 'image/png' => "\x89PNG".b, 'image/webp' => 'RIFF'.b }.freeze
 
+    # DISTINCT does not work on messages: content_attributes is a json column.
+    def self.with_files(messages)
+      messages.incoming.where('EXISTS (SELECT 1 FROM attachments WHERE attachments.message_id = messages.id)').reorder(id: :desc)
+    end
+
     def self.documents_for(message)
       message.attachments.filter_map { |attachment| document_for(attachment) }.first(MAX_FILES)
     end

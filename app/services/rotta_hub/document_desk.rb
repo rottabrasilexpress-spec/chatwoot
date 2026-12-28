@@ -193,7 +193,7 @@ module RottaHub
 
     # The documents the client sent in this conversation, newest first.
     def op_files(_params)
-      messages = conversation!.messages.incoming.joins(:attachments).distinct.reorder(id: :desc).limit(RECENT_MESSAGES)
+      messages = ContractDraft.with_files(conversation!.messages).limit(RECENT_MESSAGES)
       files = messages.flat_map do |message|
         ContractDraft.documents_for(message).map do |entry|
           { message_id: message.id, name: entry.name, is_pdf: entry.content_type == 'application/pdf', at: message.created_at.iso8601,

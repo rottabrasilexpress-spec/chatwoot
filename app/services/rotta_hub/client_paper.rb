@@ -110,8 +110,8 @@ module RottaHub
     # Newest first; a PDF is more often a document than a photo is.
     def candidates
       @candidates ||= begin
-        scope = NewMove.scope(@conversation.messages, @conversation.contact).incoming.joins(:attachments).distinct
-        list = scope.reorder(id: :desc).limit(RECENT_MESSAGES).select { |message| ContractDraft.documents_for(message).any? }
+        scope = ContractDraft.with_files(NewMove.scope(@conversation.messages, @conversation.contact))
+        list = scope.limit(RECENT_MESSAGES).select { |message| ContractDraft.documents_for(message).any? }
         list.partition { |message| ContractDraft.documents_for(message).any? { |file| file.content_type == 'application/pdf' } }.flatten
       end
     end
