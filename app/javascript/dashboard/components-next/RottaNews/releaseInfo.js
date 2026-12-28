@@ -341,6 +341,12 @@ export const RELEASE_INFO = {
     title: 'Último pagamento abre a pergunta',
     text: 'O chat pergunta se o frete acabou e muda para Finalizados com um clique.',
   },
+  '2026-12-28h-parcial': {
+    kind: 'better',
+    icon: 'i-lucide-circle-dollar-sign',
+    title: 'Pagamento parcial à vista',
+    text: 'A conversa e o topo mostram quanto entrou e quanto ainda falta.',
+  },
 };
 
 const DAY = 86400000;

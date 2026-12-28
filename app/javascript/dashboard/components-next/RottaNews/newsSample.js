@@ -337,6 +337,21 @@ export const document = {
   },
 };
 
+export const partPaid = {
+  content:
+    'Hub Rotta · Parcela da coleta: entraram R$ 1.000,00, faltam R$ 600,00 · comprovante lido pela IA',
+  attributes: {
+    rottaHub: {
+      kind: 'payment_partial',
+      doc: 'payment',
+      state: 'partial',
+      stage: 'coleta',
+      amount: 1000,
+      freightId: 'exemplo-1',
+    },
+  },
+};
+
 // What the conversation shows, one of each subject.
 export const notes = [
   {

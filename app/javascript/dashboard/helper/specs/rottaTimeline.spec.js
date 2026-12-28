@@ -37,6 +37,12 @@ describe('readTimelineNote', () => {
       'done',
     ],
     ['Sinal voltou para pendente', 'payment', 'reopened', 'wait'],
+    [
+      'Parcela da coleta: entraram R$ 2.000,00, faltam R$ 900,00 · comprovante lido pela IA',
+      'payment',
+      'partial',
+      'wait',
+    ],
     ['Parcela da coleta a conferir (R$ 2.200,00)', 'payment', 'review', 'wait'],
     [
       'Valor do frete mudou: de R$ 5.000,00 para R$ 5.500,00',

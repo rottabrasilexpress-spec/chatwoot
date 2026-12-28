@@ -214,6 +214,15 @@ const paymentCard = (text, note) => {
   const stage = PAID_STAGES.find(item => item.test.test(text));
   if (!stage) return null;
   const amount = /R\$ [\d.,]*\d/.exec(text)?.[0] || money(note.amount);
+  // Part of the parcel: "entraram R$ 2.000,00, faltam R$ 900,00"
+  const [, missing] =
+    text.match(/entraram R\$ [\d.,]*\d, faltam (R\$ [\d.,]*\d)/i) || [];
+  if (missing) {
+    return card('payment', 'partial', `${stage.name}: entrou uma parte`, {
+      detail: `Faltam ${missing}. ${/comprovante/i.test(text) ? 'Comprovante lido pela IA' : 'A equipe confirmou na conversa'}`,
+      amount,
+    });
+  }
   if (/voltou para pendente/i.test(text)) {
     return card('payment', 'reopened', `${stage.name} em aberto de novo`, {
       detail: 'Alguém tirou a marca de pago',
@@ -365,7 +374,7 @@ const SENT_SLACK = 10 * 60 * 1000;
 // contract signed since then would mislead whoever scrolls up.
 export const noteIsPast = (item, { freight, note, createdAt } = {}) => {
   if (item.subject === 'payment') {
-    if (!['reopened', 'review'].includes(item.state)) return false;
+    if (!['reopened', 'review', 'partial'].includes(item.state)) return false;
     const key =
       note?.stage ||
       Object.keys(STAGE_KEYS).find(name => STAGE_KEYS[name].test(item.title));

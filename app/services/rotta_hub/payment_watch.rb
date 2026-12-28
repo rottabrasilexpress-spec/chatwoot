@@ -32,7 +32,9 @@ module RottaHub
         !conversation.inbox.email?
     end
 
-    def initialize(conversation, client: Client.new, reader: PaymentReader.new)
+    # receipts_only: the files now, what was written and said on the next pass.
+    def initialize(conversation, client: Client.new, reader: PaymentReader.new, receipts_only: false)
+      @receipts_only = receipts_only
       @conversation = conversation
       @contact = conversation.contact
       @client = client
@@ -57,6 +59,7 @@ module RottaHub
 
       save!
       note_reviews!
+      note_partials!
       mark_paid!
       report(freight, dry_run: false)
     end
@@ -85,7 +88,7 @@ module RottaHub
       @facts = []
       @last_talk_at = nil
       after_charge = false
-      listen!
+      listen! unless @receipts_only
       messages.each do |message|
         text = text_of(message)
         if message.outgoing?
@@ -195,6 +198,8 @@ module RottaHub
 
     def add_said
       @entry['said'].to_h.each_value { |event| @facts << said_fact(event) }
+      return (@scanned_id = @entry['scanned_id'].to_i) if @receipts_only
+
       fresh = messages.select { |message| message.id > @entry['scanned_id'].to_i }
       @scanned_id = scanned_until(fresh)
       covered = @facts.select { |fact| fact[:kind] == 'team_text' }.pluck(:id)
@@ -484,6 +489,7 @@ module RottaHub
       if partial.positive? && partial > stage['received'].to_f
         stage['received'] = partial
         Payments.log(entry, stage: item[:key], kind: 'parcial', by: AGENT, amount: partial, message_id: item[:proof].last[:id])
+        (@new_partials ||= []) << [item, partial]
       end
       stage['source'] = source_of(item) if (item[:mark] && !locked) || (item[:hub_paid] && item[:proof].any? && stage['source'].blank?)
       stage['paid_at'] = paid_at(item) if item[:mark] && !locked
@@ -515,6 +521,44 @@ module RottaHub
       rescue ActiveRecord::ActiveRecordError => e
         Rails.logger.warn("[rotta_hub] review note conversation=#{@conversation.display_id}: #{e.class}")
       end
+    end
+
+    # Part of a parcel came in: it stays open, so nothing else would tell the
+    # team that the receipt was read (28/12/2026).
+    def note_partials!
+      events = Array(@new_partials).filter_map { |item, partial| partial_event(item, partial) }
+      return if events.empty?
+
+      events.each do |event|
+        @conversation.messages.create!(
+          account_id: @conversation.account_id, inbox_id: @conversation.inbox_id, message_type: :activity,
+          content: "Hub Rotta · #{event[:text]}", content_attributes: { rotta_hub: event[:meta] }
+        )
+      end
+      ActionCableBroadcastJob.perform_later(
+        ["account_#{@conversation.account_id}"], TrailStore::UPDATED_EVENT,
+        { account_id: @conversation.account_id, contact_id: @contact.id, contact_name: @contact.name, conversation_id: @conversation.display_id,
+          hub_url: Client.base_url, events: events }
+      )
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] partial note conversation=#{@conversation.display_id}: #{e.class}")
+    end
+
+    PARTIAL_SOURCES = { 'comprovante' => 'comprovante lido pela IA', 'equipe_disse' => 'a equipe confirmou na conversa' }.freeze
+
+    def partial_event(item, partial)
+      missing = (item[:due] - partial).round(2)
+      return unless missing.positive?
+
+      how = PARTIAL_SOURCES[item[:proof].last[:source]]
+      { text: ["#{Payments::NAMES[item[:key]]}: entraram #{brl(partial)}, faltam #{brl(missing)}", how].compact.join(' · '),
+        meta: { 'kind' => 'payment_partial', 'doc' => 'payment', 'state' => 'partial', 'stage' => item[:key], 'amount' => partial,
+                'missing' => missing, 'freight_id' => @payments.freight_id } }
+    end
+
+    def brl(value)
+      whole, decimals = format('%.2f', value.to_f).split('.')
+      "R$ #{whole.reverse.scan(/\d{1,3}/).join('.').reverse},#{decimals}"
     end
 
     def log_promise(entry, item)

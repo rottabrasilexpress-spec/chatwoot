@@ -56,7 +56,7 @@ const title = computed(() => {
   if (isPerson.value || props.scene === 'paper') return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
-  if (['notes', 'audio', 'reading'].includes(props.scene))
+  if (['notes', 'part-paid', 'audio', 'reading'].includes(props.scene))
     return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
   if (props.scene.startsWith('total') || props.scene === 'gone-button')
@@ -140,6 +140,9 @@ defineExpose({ body });
         :step="scene.slice(4)"
         :sample="sample.document"
       />
+      <div v-else-if="scene === 'part-paid'" class="ns__notes">
+        <HubActivityNote v-bind="sample.partPaid" />
+      </div>
       <div v-else-if="scene === 'notes'" class="ns__notes">
         <HubActivityNote
           v-for="note in sample.notes"

@@ -1457,6 +1457,16 @@ const CONTRACT_READY = [
     after: 'E o CEP não é mais cobrado: o endereço vale sem ele.',
   },
 ];
+const PART_PAID = [
+  {
+    demo: { scene: 'part-paid', focus: '.ns__notes > :first-child' },
+    icon: 'i-lucide-circle-dollar-sign',
+    title: 'Pagou só uma parte? Agora aparece',
+    body: 'A IA lê o comprovante mesmo com o botão em OFF. Se o valor for menor que a parcela, a conversa mostra quanto entrou e quanto falta.',
+    after:
+      'O comprovante é lido em poucos segundos. A parcela continua em aberto e, quando o restante chegar, é marcada como paga sozinha.',
+  },
+];
 const LAST_PAYMENT = [
   {
     demo: { scene: 'finish-pop', focus: '[data-act="finish"]' },
@@ -1601,6 +1611,7 @@ const RELEASE_STEPS = {
   '2026-12-28e-contrato': CONTRACT_READY,
   '2026-12-28f-sem-contrato': NO_CONTRACT,
   '2026-12-28g-concluido': LAST_PAYMENT,
+  '2026-12-28h-parcial': PART_PAID,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -39,7 +39,9 @@ const ICONS = {
     @click="interactive && emit('open')"
   >
     <span class="fin-mark__icon" :class="ICONS[mark.tone]" aria-hidden="true" />
-    <span class="fin-mark__text">{{ mark.text }}</span>
+    <span class="fin-mark__text">{{
+      size === 'xs' ? mark.short || mark.text : mark.text
+    }}</span>
   </component>
 </template>
 

@@ -333,10 +333,13 @@ export const paymentMark = view => {
     };
   }
   const late = view.next.status === 'late';
+  // Part of this parcel already came in: the capsule says what is missing.
+  const part = view.next.received > 0 ? view.next.remaining : 0;
   return {
     tone: late || view.next.status === 'today' ? view.next.status : 'waiting',
-    text: fraction,
-    label: `${fraction} parcelas pagas. Falta ${formatBRL(view.remaining)}. ${view.next.long}: ${dueText(view.next).toLowerCase() || 'sem data'}`,
+    text: part ? `${fraction} · falta ${formatBRL(part)}` : fraction,
+    short: fraction,
+    label: `${fraction} parcelas pagas.${part ? ` ${view.next.long}: entraram ${formatBRL(view.next.received)}.` : ''} Falta ${formatBRL(view.remaining)}. ${view.next.long}: ${dueText(view.next).toLowerCase() || 'sem data'}`,
   };
 };
 
