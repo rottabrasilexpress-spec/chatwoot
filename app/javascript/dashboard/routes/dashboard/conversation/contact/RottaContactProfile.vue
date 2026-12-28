@@ -1,7 +1,15 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, nextTick, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import {
+  computed,
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  reactive,
+  ref,
+  watch,
+} from 'vue';
 import { useAlert } from 'dashboard/composables';
 import { useMapGetter, useStore } from 'dashboard/composables/store';
 import ConversationAiAPI from 'dashboard/api/captain/conversationAi';
@@ -57,6 +65,11 @@ const props = defineProps({
   },
 });
 
+// Downloaded only when someone opens the simulation.
+const SimulatorWindow = defineAsyncComponent(
+  () => import('dashboard/components-next/RottaSimulator/SimulatorWindow.vue')
+);
+
 // Google Maps shortcut: the fullest address typed (street, else city), so
 // the route opens already filled with the client's origin and destination.
 const mapOrigin = computed(() =>
@@ -71,6 +84,9 @@ const mapDestination = computed(() =>
 // The window of the freight for the driver, opened by the left column.
 // It is the time of the last click, so clicking again brings it back.
 const driverOpen = defineModel('driverOpen', { type: Number, default: 0 });
+
+// The items inside the truck, in 3D. Same rule: the time of the last click.
+const simulatorOpen = ref(0);
 
 const store = useStore();
 const paymentSchedule = computed(
@@ -443,6 +459,7 @@ watch(
   () => props.contact?.id,
   () => {
     driverOpen.value = 0;
+    simulatorOpen.value = 0;
   }
 );
 const formatM3 = value =>
@@ -988,8 +1005,24 @@ const noteGroups = computed(() => {
       <section class="rp-card" aria-labelledby="rp-items-title">
         <header class="rp-card__head">
           <h4 id="rp-items-title">Lista de itens</h4>
-          <span v-if="cubage" class="rp-chip">
-            {{ formatM3(cubage.m3) }} no total
+          <span class="rp-card__side">
+            <button
+              type="button"
+              class="rp-simulate"
+              :disabled="!textOf('items')"
+              :title="
+                textOf('items')
+                  ? 'Ver os itens dentro do caminhão'
+                  : 'Preencha a lista de itens para simular'
+              "
+              @click="simulatorOpen = Date.now()"
+            >
+              <span class="i-lucide-truck size-3.5" aria-hidden="true" />
+              Simulação
+            </button>
+            <span v-if="cubage" class="rp-chip">
+              {{ formatM3(cubage.m3) }} no total
+            </span>
           </span>
         </header>
         <label class="rotta-contact-profile__field">
@@ -1380,6 +1413,17 @@ const noteGroups = computed(() => {
       @typed="markDirty"
       @save="save"
       @close="driverOpen = 0"
+    />
+
+    <SimulatorWindow
+      v-if="simulatorOpen"
+      :opened-at="simulatorOpen"
+      :items="form.items"
+      :disassembly="
+        assemblyPieces(form.disassembly_items).map(piece => piece.line)
+      "
+      :client="contactName()"
+      @close="simulatorOpen = 0"
     />
 
     <section
@@ -1981,6 +2025,50 @@ const noteGroups = computed(() => {
   @apply text-n-slate-12;
   font-size: 0.8125rem;
   font-weight: 600;
+}
+
+.rp-card__side {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.375rem;
+}
+
+.rp-simulate {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.75rem;
+  padding: 0 0.7rem;
+  color: rgb(var(--brand));
+  background: rgb(var(--brand) / 0.12);
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rp-simulate:hover:not(:disabled) {
+  background: rgb(var(--brand) / 0.2);
+}
+
+.rp-simulate:focus-visible {
+  outline: 2px solid rgb(var(--brand));
+  outline-offset: 2px;
+}
+
+.rp-simulate:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  .rp-simulate {
+    min-height: 2.75rem;
+    padding: 0 0.95rem;
+  }
 }
 
 .rp-chip {

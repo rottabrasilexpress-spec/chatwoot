@@ -1,2 +1,0 @@
-import{o as a,a as n,b as t,t as s}from"./_plugin-vue_export-helper-De9F7Yvg.js";const o={class:"flex flex-col items-start gap-2"},r={class:"text-n-slate-12 text-base font-medium"},i={class:"text-n-slate-11 text-sm"},p={__name:"SettingsHeader",props:{heading:{type:String,required:!0},description:{type:String,default:""}},setup(e){return(c,d)=>(a(),n("header",o,[t("h2",r,s(e.heading),1),t("p",i,s(e.description),1)]))}};export{p as _};
-//# sourceMappingURL=SettingsHeader-CnRVnSKn.js.map
