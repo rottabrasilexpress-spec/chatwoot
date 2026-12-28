@@ -187,6 +187,20 @@ Equipe: 2 ajudantes")
         .to include('reason' => Rotta::AutomaticLabels::CaioDecision::KELVIN_TRACK)
     end
 
+    it 'calls Caio for a client with KELVIN who has the quote and wants to close' do
+      classifier = Rotta::AutomaticLabels::HumanNeedClassifier
+      closing = classifier::ClosedExitDecision.new(alert: true, confidence: 0.95, reason: 'quer fechar')
+      allow(classifier).to receive(:available?).and_return(true)
+      allow(classifier).to receive(:new).and_return(instance_double(classifier, closing_decision: closing))
+      conversation.update_labels(%w[orcamento-15-dias kelvin])
+      create_prior_inbound_message
+      create_received_quote
+
+      described_class.new(incoming('Quero fechar, manda o contrato')).perform
+
+      expect(conversation.reload.label_list).to include('caio-atencao', 'kelvin')
+    end
+
     it 'does not apply for a refusal after the quote' do
       create_prior_inbound_message
       create_received_quote

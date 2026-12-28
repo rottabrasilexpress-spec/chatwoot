@@ -305,6 +305,12 @@ export const RELEASE_INFO = {
     title: 'Etiquetas que não perdem cliente',
     text: 'Quem adia vai para Mudança futura, e quem achou caro e sumiu chega ao Kelvin.',
   },
+  '2026-12-28b-fechar': {
+    kind: 'better',
+    icon: 'i-lucide-handshake',
+    title: 'Quer fechar chama o Caio na hora',
+    text: 'Vale mesmo quando o cliente está com a etiqueta KELVIN.',
+  },
 };
 
 const DAY = 86400000;

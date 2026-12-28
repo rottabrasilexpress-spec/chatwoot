@@ -1432,6 +1432,17 @@ const TRUCK_IN_3D = [
   },
 ];
 
+const CLOSING_COMES_FIRST = [
+  {
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    fallback: 'No celular, abra o menu: Caio Atenção fica nas etiquetas.',
+    icon: 'i-lucide-handshake',
+    title: 'Quer fechar? O Caio fica sabendo',
+    body: 'Se o cliente já recebeu o orçamento e diz que quer fechar, ele entra em Caio Atenção mesmo com a etiqueta KELVIN.',
+    after:
+      'As duas etiquetas ficam juntas. Só pedir desconto ou confirmar a lista não chama o Caio.',
+  },
+];
 const NOBODY_IS_LOST = [
   {
     demo: { scene: 'future', focus: '.fmc__when' },
@@ -1502,6 +1513,7 @@ const RELEASE_STEPS = {
   '2026-12-27v-desistiu': GAVE_UP,
   '2026-12-27w-simulacao': TRUCK_IN_3D,
   '2026-12-28a-etiquetas': NOBODY_IS_LOST,
+  '2026-12-28b-fechar': CLOSING_COMES_FIRST,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

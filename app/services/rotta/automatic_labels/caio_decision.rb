@@ -60,7 +60,13 @@ class Rotta::AutomaticLabels::CaioDecision
   # A pre-quote and a recalculation belong to Kelvin (the assistant and the
   # calculator): Caio never comes in while KELVIN is on the conversation, nor
   # before the conversation reached a quote stage (see #kelvin_track?).
+  # The one exception (Kelvin, 28/12/2026): a client who already has a quote and
+  # clearly wants to close calls Caio, and KELVIN stays.
   KELVIN_TRACK = 'pre_orcamento_ou_recalculo_e_do_kelvin'.freeze
+  CLOSING = %w[quer_fechar aceite].freeze
+  CLOSING_MIN_CONFIDENCE = 0.8
+  KELVIN_NOTE = 'O dono está revendo o valor ou a lista deste cliente. Confirmar o resumo do pré-orçamento, a lista, os ajudantes ou a ' \
+                'data ("sim", "isso", "fechado", "pode calcular") não é fechar. Só fecha quem aceita o valor já enviado ou diz que quer contratar.'.freeze
   # The AI read what a closed client wrote and nobody has to see it.
   READ_WITHOUT_NEED = 'fechado_sem_necessidade'.freeze
   AUDIO_NOTE = '[O cliente mandou um áudio. Não há transcrição: entenda o que ele disse pela resposta da assistente.]'.freeze
@@ -140,7 +146,7 @@ class Rotta::AutomaticLabels::CaioDecision
 
     sibling = archived_sibling
     return recovery_outcome(sibling) if sibling
-    return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
+    return closing_with_kelvin(phase) if kelvin_track?(phase)
 
     main_outcome(phase)
   end
@@ -195,12 +201,14 @@ class Rotta::AutomaticLabels::CaioDecision
   def audio_reply_outcome(replies = audio_replies)
     @analysis = Rules.analyze(text)
     phase = detect_phase
-    return skip(KELVIN_TRACK, phase) if kelvin_track?(phase)
+    kelvin = kelvin_track?(phase)
+    return skip(KELVIN_TRACK, phase) if kelvin && phase != 'post_quote'
 
     # An audio sent back by an attendant says nothing about what the client said.
     reply = Array(replies).filter_map { |item| Rules.clean(item.content).sub(/\A\s*\[(?:audio|áudio)\]/i, '').gsub(/\s+/, ' ').strip.presence }
                           .join(' ').first(Classifier::MAX_MESSAGE_CHARS)
     return skip('audio_sem_resposta_da_ia', phase) if reply.blank?
+    return closing_confirmed('quer_fechar', phase, last_message: AUDIO_NOTE, assistant_reply: reply) if kelvin
     return audio_fallback(phase, 'IA indisponível') unless @llm
 
     decision = @classifier.call(llm_context(phase, nil).merge(last_message: AUDIO_NOTE, assistant_reply: reply))
@@ -245,6 +253,37 @@ class Rotta::AutomaticLabels::CaioDecision
   def company_messages_after
     @conversation.messages.where(message_type: :outgoing, private: false).where.not(status: :failed)
                  .where('(messages.created_at, messages.id) > (?, ?)', @message.created_at, @message.id)
+  end
+
+  # KELVIN is on the conversation. The rules find who may be closing, the AI
+  # confirms: "fechado" there often only confirms the list of a recalculation.
+  def closing_with_kelvin(phase)
+    return skip(KELVIN_TRACK, phase) if phase != 'post_quote' || @analysis.decline
+    # The processor reads it again once the assistant answers the audio.
+    return skip(AUDIO_PENDING, phase) if @audio_pending && @analysis.empty?
+
+    said = @analysis.categories(Rules::ANY) + @analysis.categories(Rules::POST)
+    accepted = @analysis.acceptance && company_offered_to_advance?
+    return skip(KELVIN_TRACK, phase) unless said.include?('quer_fechar') || accepted || contract_answer
+
+    closing_confirmed(said.include?('quer_fechar') || !accepted ? 'quer_fechar' : 'aceite', phase)
+  end
+
+  def closing_confirmed(category, phase, extra = {})
+    return skip(KELVIN_TRACK, phase, detail: 'sem IA para confirmar') unless @llm
+
+    decision = @classifier.closing_decision(llm_context(phase, nil).merge(hint: KELVIN_NOTE).merge(extra))
+    if decision.alert? && decision.confidence >= CLOSING_MIN_CONFIDENCE
+      return applied(category, phase, source: 'ia', confidence: decision.confidence, detail: decision.reason)
+    end
+
+    skip(KELVIN_TRACK, phase, detail: decision.reason, confidence: decision.confidence)
+  rescue Classifier::Error => e
+    # Without the AI only "quero fechar" with no word about the price counts.
+    clear = @analysis.categories(Rules::ANY).include?('quer_fechar') && @analysis.categories(Rules::POST).exclude?('negociacao')
+    return applied(category, phase, detail: 'IA indisponível; aplicado pela regra') if clear
+
+    skip(KELVIN_TRACK, phase, detail: e.message)
   end
 
   def main_outcome(phase)

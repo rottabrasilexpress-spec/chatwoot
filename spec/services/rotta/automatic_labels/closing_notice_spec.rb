@@ -25,6 +25,20 @@ RSpec.describe Rotta::AutomaticLabels::ClosingNotice do
     expect(http).not_to have_received(:post)
   end
 
+  it 'calls Caio for a client with KELVIN only once Caio Atenção is there' do
+    allow(classifier).to receive(:closing_decision).and_return(decision.new(alert: true, confidence: 0.95, reason: 'quer fechar'))
+    conversation.update!(label_list: ['kelvin'])
+    notify
+    expect(http).not_to have_received(:post)
+
+    conversation.update!(label_list: %w[kelvin caio-atencao])
+    message.reload
+    notify
+    expect(http).to have_received(:post).once
+    expect(classifier).to have_received(:closing_decision)
+      .with(hash_including(hint: Rotta::AutomaticLabels::CaioDecision::KELVIN_NOTE))
+  end
+
   it 'stays quiet for a client who already closed' do
     conversation.update!(label_list: ['clientes-fechados'])
     notify

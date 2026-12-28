@@ -68,8 +68,11 @@ class Rotta::AutomaticLabels::ClosingNotice
 
   private
 
+  # A client with KELVIN is out of reach until CaioDecision calls Caio for him.
   def out_of_reach?
-    labels.intersect?(STAGES_OUT)
+    out = labels & STAGES_OUT
+    out -= ['kelvin'] if labels.include?('caio-atencao')
+    out.any?
   end
 
   def noticed_recently?
@@ -81,7 +84,10 @@ class Rotta::AutomaticLabels::ClosingNotice
   end
 
   def wants_to_close
-    decision = @classifier.closing_decision(phase: 'post_quote', last_message: written, recent_messages: recent_messages)
+    # With KELVIN on, "fechado" may only confirm the list of a recalculation.
+    note = Rotta::AutomaticLabels::CaioDecision::KELVIN_NOTE if labels.include?('kelvin')
+    decision = @classifier.closing_decision({ phase: 'post_quote', hint: note, last_message: written,
+                                              recent_messages: recent_messages }.compact)
     { yes: decision.alert? && decision.confidence >= MIN_CONFIDENCE, reason: decision.reason }
   rescue Classifier::Error => e
     { yes: CLEAR.include?(@category), reason: "IA indisponível: #{e.message}".first(200) }
