@@ -199,7 +199,7 @@ class Rotta::AutomaticLabels::Processor
       next false unless caio_label_present?
 
       attributes = (@conversation.additional_attributes || {}).deep_dup
-      attributes['rotta_caio_attention'] = outcome.to_attributes(@message)
+      attributes['rotta_caio_attention'] = Rotta::PersonNeeded.still_waiting(attributes['rotta_caio_attention'].to_h, outcome.to_attributes(@message))
       person.renew!(attributes['rotta_caio_attention'])
       record('caio_attention', 'no_op', nil, outcome.log_metadata.merge('reason' => 'motivo_anotado'))
       true

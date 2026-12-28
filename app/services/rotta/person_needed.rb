@@ -104,7 +104,13 @@ class Rotta::PersonNeeded
 
   # A new reason while the label is still there: the notice comes back.
   def renew!(reason)
-    change! { reason }
+    change! { |current| answered? ? reason : self.class.still_waiting(current, reason) }
+  end
+
+  # Another reason before anybody answered: the client waits since the first one.
+  def self.still_waiting(current, reason)
+    since = current['waiting_since'].presence || current['applied_at'].presence
+    since ? reason.merge('waiting_since' => since) : reason
   end
 
   # The newest thing the team wrote since the reason, or nil.

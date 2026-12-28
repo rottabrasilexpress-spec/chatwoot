@@ -123,6 +123,13 @@ rotta_person_answer_sweep_job:
   class: 'Rotta::PersonAnswerSweepJob'
   queue: scheduled_jobs
 
+# executed every 10 minutes from 8h to 20h (the job checks the time); tells Caio
+# on WhatsApp who is waiting for him and for how long
+rotta_caio_waiting_job:
+  cron: '8-59/10 * * * *'
+  class: 'Rotta::CaioWaitingJob'
+  queue: scheduled_jobs
+
 # executed every 10 minutes; origin and destination of the closed clients that
 # still miss them (the label itself already triggers the reading at once).
 rotta_closed_route_job:

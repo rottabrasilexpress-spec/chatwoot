@@ -87,7 +87,11 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - pede o Pix, o link ou os dados para pagar o sinal, ou avisa que vai pagar ou pagou;
     - diz que decidiu pela Rotta ou que vai fazer com a Rotta, mesmo que ainda
       falte acertar a data ou o imóvel ("decidi fechar com vocês, só estou esperando o contrato do aluguel");
-    - já escolheu a opção ou aceitou nas mensagens anteriores e agora trata do próximo passo (como pagar, que dia);
+    - já escolheu a opção ou aceitou nas mensagens anteriores e agora trata do próximo passo (como pagar, que dia), mesmo
+      que ainda não tenha em mãos o endereço ou o documento pedido para o contrato;
+    - responde o dia ou a janela da coleta quando a empresa pergunta se já tem data para seguir com o orçamento já enviado;
+    - recebeu o valor final e pergunta como seguir ("como procede?", "o que preciso fazer?");
+    - pede o contrato social da empresa ou os dados para o pagamento;
     - pergunta o próximo passo para fechar ("se fecharmos, como funciona agora?").
     Marque alert=false quando o cliente:
     - só pergunta preço, parcela, juros, forma de pagamento, seguro, prazo ou como funciona, sem ter aceitado nada;
@@ -97,6 +101,8 @@ class Rotta::AutomaticLabels::HumanNeedClassifier
     - diz que não quer fechar agora, desistiu ou fechou com outra empresa ou pessoa;
     - usa "fechar" ou "contrato" para outro assunto (casa, aluguel, caixas, prédio);
     - só agradece, cumprimenta ou manda dados para o orçamento;
+    - só confirma o resumo do pré-orçamento ou completa os dados dele, inclusive a data: ainda não recebeu o valor;
+    - só quer conhecer a empresa (CNPJ, site, endereço, se é confiável);
     - já fechou com a Rotta e fala de outra coisa.
     Não invente fatos. Na dúvida, marque alert=false.
     Retorne SOMENTE JSON válido:

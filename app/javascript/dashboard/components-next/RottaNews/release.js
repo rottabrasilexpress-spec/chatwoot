@@ -1432,6 +1432,17 @@ const TRUCK_IN_3D = [
   },
 ];
 
+const CAIO_WAITING = [
+  {
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    fallback: 'No celular, abra o menu: Caio Atenção fica nas etiquetas.',
+    icon: 'i-lucide-alarm-clock',
+    title: 'O Caio sabe quem está esperando',
+    body: 'Quem está em Caio Atenção sem resposta vai para o WhatsApp do Caio, com o tempo exato de espera e o link da conversa.',
+    after:
+      'O aviso sai depois de 1 hora, de 4 horas e às 8h da manhã. Quando a equipe responde o cliente, ele sai da lista.',
+  },
+];
 const STOP_ASKING = [
   {
     demo: { scene: 'sign', focus: '[data-act="stop"]' },
@@ -1525,6 +1536,7 @@ const RELEASE_STEPS = {
   '2026-12-28a-etiquetas': NOBODY_IS_LOST,
   '2026-12-28b-fechar': CLOSING_COMES_FIRST,
   '2026-12-28c-parar': STOP_ASKING,
+  '2026-12-28d-espera': CAIO_WAITING,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

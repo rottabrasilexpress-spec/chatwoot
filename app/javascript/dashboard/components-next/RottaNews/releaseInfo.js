@@ -317,6 +317,12 @@ export const RELEASE_INFO = {
     title: 'Botão para parar de cobrar assinatura',
     text: 'O aviso daquele documento some para toda a equipe.',
   },
+  '2026-12-28d-espera': {
+    kind: 'new',
+    icon: 'i-lucide-alarm-clock',
+    title: 'Aviso de cliente esperando o Caio',
+    text: 'Vai para o WhatsApp dele com o tempo de espera de cada um.',
+  },
 };
 
 const DAY = 86400000;

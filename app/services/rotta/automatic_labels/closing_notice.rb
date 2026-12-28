@@ -48,6 +48,27 @@ class Rotta::AutomaticLabels::ClosingNotice
     Rotta::ClosingNoticeJob.set(wait: DELAY).perform_later(message.id, category)
   end
 
+  # Shared with Rotta::CaioWaiting: the same phone, by the same way.
+  def self.phone
+    ENV.fetch('ROTTABRASIL_CAIO_WHATSAPP', DEFAULT_PHONE).gsub(/\D/, '')
+  end
+
+  def self.base_url
+    ENV.fetch('ROTTABRASIL_UAZAPI_BASE_URL', 'https://transportadoras.uazapi.com').delete_suffix('/')
+  end
+
+  def self.headers
+    token = ENV['ROTTABRASIL_UAZAPI_TOKEN'].presence || ENV['ROTTABRASIL_UAZAPI_INSTANCE_TOKEN'].presence
+    { 'Accept' => 'application/json', 'Content-Type' => 'application/json', 'token' => token }
+  end
+
+  def self.chat_link(conversation)
+    host = ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com').delete_suffix('/')
+    "#{host}/app/accounts/#{conversation.account_id}/conversations/#{conversation.display_id}"
+  end
+
+  delegate :phone, :base_url, :headers, to: :class, private: true
+
   def initialize(message, category, classifier: nil, http_client: HTTParty)
     @message = message
     @category = category
@@ -152,9 +173,7 @@ class Rotta::AutomaticLabels::ClosingNotice
   end
 
   def links
-    host = ENV.fetch('FRONTEND_URL', 'https://atendimento.via-cargo.com').delete_suffix('/')
-    chat = "#{host}/app/accounts/#{@conversation.account_id}/conversations/#{@conversation.display_id}"
-    [['💬 Abrir no chat', chat], (digits.present? ? ['📲 Chamar no WhatsApp', "https://wa.me/#{digits}"] : nil)].compact
+    [['💬 Abrir no chat', self.class.chat_link(@conversation)], (digits.present? ? ['📲 Chamar no WhatsApp', "https://wa.me/#{digits}"] : nil)].compact
   end
 
   def text
@@ -207,19 +226,6 @@ class Rotta::AutomaticLabels::ClosingNotice
   def pretty_phone
     national = digits.delete_prefix('55')
     national.sub(/\A(\d{2})(\d{4,5})(\d{4})\z/, '(\1) \2-\3')
-  end
-
-  def phone
-    ENV.fetch('ROTTABRASIL_CAIO_WHATSAPP', DEFAULT_PHONE).gsub(/\D/, '')
-  end
-
-  def base_url
-    ENV.fetch('ROTTABRASIL_UAZAPI_BASE_URL', 'https://transportadoras.uazapi.com').delete_suffix('/')
-  end
-
-  def headers
-    token = ENV['ROTTABRASIL_UAZAPI_TOKEN'].presence || ENV['ROTTABRASIL_UAZAPI_INSTANCE_TOKEN'].presence
-    { 'Accept' => 'application/json', 'Content-Type' => 'application/json', 'token' => token }
   end
 
   # One line per message, in the same log as the other label automations.
