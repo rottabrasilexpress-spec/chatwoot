@@ -351,6 +351,15 @@ export const valuesToSave = (form, keys, record = {}) => {
   return values;
 };
 
+// The hub counts a service nobody named the furniture of: it prints "1
+// Montadores" and the list on the screen is empty.
+export const unnamedServices = (form, record = {}) =>
+  Object.entries(SERVICE_COUNT)
+    .filter(
+      ([list, count]) => Number(record[count]) > 0 && !countItems(form[list])
+    )
+    .map(([list]) => list);
+
 export const PROBLEM = {
   missing: 'Falta preencher',
   short_name: 'Falta o sobrenome',

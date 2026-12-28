@@ -5,8 +5,16 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DocField from './DocField.vue';
 import DocPapers from './DocPapers.vue';
+import ServiceRows from '../RottaServices/ServiceRows.vue';
+import { SERVICES, toContract } from 'dashboard/helper/rottaServices';
 import { windowSaid } from 'dashboard/helper/rottaDriverOffer';
-import { brDay, countItems, groupsFor, problemOf } from './docFields';
+import {
+  brDay,
+  countItems,
+  groupsFor,
+  problemOf,
+  unnamedServices,
+} from './docFields';
 
 // Step 1: every value the document will carry, ready to be corrected, and
 // the papers that go with it.
@@ -14,7 +22,7 @@ const props = defineProps({
   type: { type: String, required: true },
   maker: { type: Object, required: true },
 });
-const emit = defineEmits(['driver']);
+const emit = defineEmits(['driver', 'services']);
 
 const { t } = useI18n();
 const {
@@ -27,6 +35,7 @@ const {
   isNew,
   known,
   reading,
+  record,
   several,
   stored,
   touched,
@@ -54,6 +63,30 @@ const before = field => {
   if (field.kind === 'choice')
     return field.options.find(item => item.value === value)?.label || '';
   return String(value ?? '');
+};
+// The services as the profile names them, to be changed by the same question.
+const serviceValues = computed(() =>
+  Object.fromEntries(SERVICES.map(item => [item.key, form[item.form]]))
+);
+const serviceBefore = computed(() =>
+  Object.fromEntries(
+    SERVICES.filter(item => isChanged(item.form)).map(item => {
+      const text = before({ key: item.form, kind: 'lines' });
+      return [item.key, text.replace(/•\s*/g, '') || `sem ${item.noun}`];
+    })
+  )
+);
+const serviceUnnamed = computed(() => {
+  const lists = unnamedServices(form, record.value);
+  return SERVICES.filter(
+    item => lists.includes(item.form) && !touched.has(item.form)
+  ).map(item => item.key);
+});
+const changeServices = patch => {
+  SERVICES.filter(item => item.key in patch).forEach(item =>
+    props.maker.edit(item.form, toContract(item.key, patch[item.key]))
+  );
+  emit('services', patch);
 };
 const checkNote = row => {
   if (!row) return '';
@@ -178,7 +211,16 @@ const isRead = key =>
       >
         {{ checkNote(checks.services) }}
       </p>
-      <div class="doc-check__card">
+      <div v-if="group.key === 'services'" class="doc-check__card">
+        <ServiceRows
+          :values="serviceValues"
+          :before="serviceBefore"
+          :unnamed="serviceUnnamed"
+          note="Vale para o contrato e para o perfil do cliente. O valor não muda sozinho: confira se o preço continua o mesmo."
+          @change="changeServices"
+        />
+      </div>
+      <div v-else class="doc-check__card">
         <DocField
           v-for="field in group.fields"
           :key="field.key"

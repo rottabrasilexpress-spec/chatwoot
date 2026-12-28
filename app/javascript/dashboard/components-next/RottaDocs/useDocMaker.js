@@ -3,6 +3,7 @@ import RottaHubAPI from 'dashboard/api/rottaHub';
 import { docMaker } from 'dashboard/helper/docMaker';
 import {
   hubDoc,
+  isProfileFreight,
   newMoveOf,
   readHubTrail,
 } from 'dashboard/helper/rottaHubTrail';
@@ -14,9 +15,11 @@ import {
   formValues,
   holdsBack,
   stepIndex,
+  unnamedServices,
   valuesToSave,
 } from './docFields';
 import { draftPapers } from './docPapers';
+import { SERVICES, toContract } from 'dashboard/helper/rottaServices';
 
 export const STEPS = ['check', 'pdf', 'send', 'track'];
 const CHECK_POLL_MS = 2000;
@@ -45,6 +48,17 @@ const CHECKED = {
 };
 
 const WINDOW_LINE = /^Janela de coleta: (.*)$/m;
+const SERVICE_LINES = /^(?:Montagem|Desmontagem): .*\n?/gm;
+
+// The move profile and the contract say the same: what the team typed in the
+// profile comes to the contract. By field of the form.
+const PROFILE_FIELDS = Object.fromEntries([
+  ...SERVICES.map(({ key, form }) => [
+    form,
+    { key, read: value => toContract(key, value) },
+  ]),
+  ['freightValue', { key: 'budget_value', read: value => value }],
+]);
 
 // Everything the window does: read, save, draw, send and follow. Each opening
 // gets its own run; an answer of a previous one is dropped.
@@ -139,6 +153,32 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       form.collectionWindow ||
       '',
   });
+  const profileNow = () => {
+    const attributes = contact?.value?.custom_attributes || {};
+    return {
+      values: attributes.rotta_move_profile || {},
+      typed: attributes.rotta_profile_typed || {},
+    };
+  };
+  // What is signed or waiting for the signature stays as it went out.
+  const followsProfile = () => {
+    if (docMaker.type !== 'contract' || live.value) return false;
+    if (!isProfileFreight(contact?.value, docMaker.freightId)) return false;
+    const freight = readHubTrail(contact?.value)?.freights.find(
+      item => item.id === docMaker.freightId
+    );
+    return !['sent', 'viewed', 'signed'].includes(
+      hubDoc(freight, 'contract').state
+    );
+  };
+  const withProfile = data => {
+    if (!followsProfile()) return data;
+    const { values, typed } = profileNow();
+    const mine = Object.entries(PROFILE_FIELDS)
+      .filter(([, { key }]) => typed[key] && String(values[key] ?? '') !== '')
+      .map(([field, { key, read }]) => [field, read(values[key])]);
+    return { ...data, ...Object.fromEntries(mine) };
+  };
   const edit = (key, value) => {
     touched.add(key);
     form[key] = value;
@@ -169,7 +209,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     record.value = data.form;
     const values = withWindow(data.form);
     stored.value = formValues(docMaker.type, values);
-    fill(values);
+    fill(withProfile(values));
     options.days = options.days || data.deadline_days;
   };
 
@@ -235,7 +275,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     /* eslint-enable no-await-in-loop */
     if (!alive(mine) || step.value === 'track') return;
     const before = { ...form };
-    fill(withWindow(values), { late: true });
+    fill(withProfile(withWindow(values)), { late: true });
     const news = changedKeys(docMaker.type, form, before);
     if (step.value === 'check' || !news.length) return;
     const names = fieldsFor(docMaker.type)
@@ -372,7 +412,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       docMaker.type,
       data.stored ? withWindow({ ...data.stored, notes: '' }) : {}
     );
-    fill(withWindow(data.form));
+    fill(withProfile(withWindow(data.form)));
     docMaker.busy = true;
     readConversation(mine);
     if (paper?.reading) useReading(paper.reading);
@@ -468,17 +508,29 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   const save = async mine => {
     const keys = isNew.value
       ? Object.keys(form)
-      : changedKeys(docMaker.type, form, stored.value);
+      : [
+          ...new Set([
+            ...changedKeys(docMaker.type, form, stored.value),
+            // Taken out here, though the list was already empty in the hub.
+            ...unnamedServices(form, record.value).filter(key =>
+              touched.has(key)
+            ),
+          ]),
+        ];
     const newFiles = Boolean(draftId) && draftFiles.value.length > 0;
     if (!keys.length && !newFiles && docMaker.freightId) return;
     working.value = 'save';
     const values = valuesToSave(form, keys, record.value);
     if (draftId && record.value.notes)
-      values.notes = record.value.notes.replace(WINDOW_LINE, () =>
-        form.collectionWindow
-          ? `Janela de coleta: ${form.collectionWindow.replace(/\s+/g, ' ')}`
-          : ''
-      );
+      values.notes = record.value.notes
+        .replace(WINDOW_LINE, () =>
+          form.collectionWindow
+            ? `Janela de coleta: ${form.collectionWindow.replace(/\s+/g, ' ')}`
+            : ''
+        )
+        // The services have their own place: here they would be the old ones.
+        .replace(SERVICE_LINES, '')
+        .trim();
     if (fileNames.value.length) values.fileNames = fileNames.value;
     const saved = await job('save', { draft_id: draftId || undefined, values });
     if (!alive(mine)) return;
@@ -487,6 +539,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     isDraft.value = false;
     draftFiles.value = [];
     stored.value = { ...form };
+    record.value = { ...record.value, ...values };
     [...touched, ...learned].forEach(key => settled.add(key));
     touched.clear();
     learned.clear();
@@ -724,6 +777,44 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     );
   });
 
+  // Changed in the profile with the contract open: it follows at once.
+  watch(
+    () => JSON.stringify(profileNow()),
+    (now, before) => {
+      if (loading.value || working.value || step.value === 'track') return;
+      if (!followsProfile()) return;
+      const [next, old] = [JSON.parse(now), JSON.parse(before)];
+      const typedNow = Object.entries(PROFILE_FIELDS).filter(
+        ([field, { key }]) =>
+          next.typed[key] !== old.typed[key] &&
+          !touched.has(field) &&
+          String(next.values[key] ?? '') !== ''
+      );
+      const fields = formValues(
+        docMaker.type,
+        Object.fromEntries(
+          typedNow.map(([field, { key, read }]) => [
+            field,
+            read(next.values[key]),
+          ])
+        )
+      );
+      const news = changedKeys(docMaker.type, form, {
+        ...form,
+        ...Object.fromEntries(
+          typedNow.map(([field]) => [field, fields[field]])
+        ),
+      });
+      if (!news.length) return;
+      news.forEach(field => {
+        form[field] = fields[field];
+      });
+      if (step.value === 'check') return;
+      step.value = 'check';
+      error.value =
+        'O perfil da mudança mudou agora. Confira os dados e veja o PDF de novo.';
+    }
+  );
   watch(() => docMaker.request, start, { immediate: true });
   onBeforeUnmount(() => {
     run += 1;
@@ -767,6 +858,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     readNotes,
     readPaper,
     reading,
+    record,
     review,
     saveEmails,
     saveNow,
@@ -782,6 +874,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     toggleFile,
     touched,
     undo,
+    followsProfile,
     useIdentity,
     useRead,
     working,

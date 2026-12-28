@@ -275,3 +275,15 @@ export const hubTimeLabel = value => {
   if (Number.isNaN(date.getTime())) return '';
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
+
+// The move profile talks about one freight. With two moves going on, a document
+// of the other one neither takes from the profile nor writes to it.
+export const isProfileFreight = (contact, freightId) => {
+  if (!freightId) return true;
+  const current = contact?.custom_attributes?.rotta_moves?.current?.freight_id;
+  if (current) return current === freightId;
+  const active = (readHubTrail(contact)?.freights || []).filter(
+    item => item.status === 'active'
+  );
+  return !active.some(item => item.id !== freightId);
+};

@@ -1467,6 +1467,28 @@ const PART_PAID = [
       'O comprovante é lido em poucos segundos. A parcela continua em aberto e, quando o restante chegar, é marcada como paga sozinha.',
   },
 ];
+const SERVICES_OUT = [
+  {
+    demo: { scene: 'doc-check', focus: '.svr' },
+    icon: 'i-lucide-wrench',
+    title: 'Tire ou coloque serviços no contrato',
+    body: 'O cliente mudou de ideia? Em Serviços, mude os ajudantes, tire um móvel no X ou use “Tirar todos os serviços”. O chat pergunta antes de mudar.',
+    list: [
+      ['i-lucide-shield-check', 'Nada muda com um clique sem querer'],
+      ['i-lucide-refresh-cw', 'O que você tirar não volta mais'],
+    ],
+    after:
+      'Dá para fazer o mesmo pelo perfil do cliente, também na parte Serviços.',
+  },
+  {
+    demo: { scene: 'profile', focus: '.rp-tile--freight' },
+    icon: 'i-lucide-wallet',
+    title: 'Mudou o valor? O contrato acompanha',
+    body: 'Escreva o novo valor no perfil e clique em “Salvar perfil”. O contrato que ainda não foi enviado já abre com esse valor. E o valor mudado no contrato vai para o perfil.',
+    after:
+      'Tirar serviço não muda o preço sozinho. Confira o valor antes de enviar.',
+  },
+];
 const LAST_PAYMENT = [
   {
     demo: { scene: 'finish-pop', focus: '[data-act="finish"]' },
@@ -1612,6 +1634,7 @@ const RELEASE_STEPS = {
   '2026-12-28f-sem-contrato': NO_CONTRACT,
   '2026-12-28g-concluido': LAST_PAYMENT,
   '2026-12-28h-parcial': PART_PAID,
+  '2026-12-28i-servicos': SERVICES_OUT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

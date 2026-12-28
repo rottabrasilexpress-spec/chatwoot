@@ -91,6 +91,7 @@ module RottaHub
       saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: values, agent: agent }.compact)
       client_paper.settle! if draft_id && @conversation
       grant!('freight', saved['freight_id'])
+      ProfileKeeper.new(@contact, saved['freight_id']).keep!(values) if params[:document_type] == 'contract'
       sync!
       saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client(saved['freight_id']) : nil, 'contact' => contact_data)
     end

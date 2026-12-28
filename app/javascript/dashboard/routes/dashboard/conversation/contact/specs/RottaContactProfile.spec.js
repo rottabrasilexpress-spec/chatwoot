@@ -322,7 +322,7 @@ describe('RottaContactProfile', () => {
     ).toBe('Salvador');
   });
 
-  it('asks before switching assembly from yes to no', async () => {
+  it('changes a service only after the answer, and saves only it', async () => {
     RottaHubAPI.quoteCubage.mockResolvedValue({ data: { found: false } });
     const wrapper = mount(RottaContactProfile, {
       props: {
@@ -337,19 +337,38 @@ describe('RottaContactProfile', () => {
     await flushPromises();
     const no = () => wrapper.findAll('[role="radio"]')[1];
 
+    const answer = index =>
+      wrapper
+        .findAll('[role="alertdialog"] .svc__actions button')
+        [index].trigger('click');
+    dispatch.mockReset();
+    dispatch.mockResolvedValue();
+
     await no().trigger('click');
-    expect(wrapper.find('[role="alertdialog"]').text()).toContain(
-      '2 móveis saem'
-    );
+    expect(wrapper.find('[role="alertdialog"]').text()).toContain('Cama');
     expect(no().attributes('aria-checked')).toBe('false');
 
-    await wrapper.find('.rp-confirm__cancel').trigger('click');
+    await answer(0);
     expect(wrapper.find('[role="alertdialog"]').exists()).toBe(false);
     expect(wrapper.text()).toContain('Guarda-roupa');
+    expect(dispatch).not.toHaveBeenCalled();
+
+    await wrapper
+      .find('button[aria-label="Tirar Cama da lista"]')
+      .trigger('click');
+    await answer(1);
+    await flushPromises();
+    expect(dispatch).toHaveBeenCalledWith('contacts/update', {
+      id: 8,
+      customAttributes: {
+        rotta_move_profile: { disassembly_items: '• Guarda-roupa' },
+        rotta_profile_typed_now: ['disassembly_items'],
+      },
+    });
 
     await no().trigger('click');
-    await wrapper.find('.rp-confirm__ok').trigger('click');
+    await answer(1);
+    await flushPromises();
     expect(no().attributes('aria-checked')).toBe('true');
-    expect(wrapper.text()).toContain('Alterações não salvas');
   });
 });

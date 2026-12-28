@@ -1,2 +1,0 @@
-import{u as a}from"./_plugin-vue_export-helper-B0rJqW1O.js";import{m as c,b9 as t,aQ as n,c as u}from"./globals-DCnGr-WO.js";function f(e,s){try{const r=a(e);return u(r,s)}catch(r){return t("transform-keys-error",{payload:e,options:s,op:"camelCase"}),n(r),e}}function C(e,s){try{const r=a(e);return c(r,s)}catch(r){return t("transform-keys-error",{payload:e,options:s,op:"snakeCase"}),n(r),e}}export{C as a,f as u};
-//# sourceMappingURL=useTransformKeys-ggXkblJH.js.map

@@ -27,6 +27,7 @@ import DocPdfStep from './DocPdfStep.vue';
 import DocSendStep from './DocSendStep.vue';
 import DocSteps from './DocSteps.vue';
 import DocTrackStep from './DocTrackStep.vue';
+import { PROFILE_KEY, profileUpdate } from 'dashboard/helper/rottaProfileDraft';
 import { DOC_TYPES } from './docFields';
 import { STEPS, useDocMaker } from './useDocMaker';
 
@@ -69,6 +70,25 @@ const {
   working,
 } = maker;
 
+// What was confirmed is already in the profile, even if the window is closed
+// before the contract goes on.
+const keepServices = async patch => {
+  if (!contact.value.id || !maker.followsProfile()) return;
+  try {
+    await store.dispatch('contacts/update', {
+      id: contact.value.id,
+      customAttributes: profileUpdate(
+        contact.value.custom_attributes?.[PROFILE_KEY],
+        patch
+      ),
+    });
+    useAlert('Serviços atualizados no contrato e no perfil.');
+  } catch (failed) {
+    useAlert(
+      'Mudou no contrato, mas o perfil não salvou agora. Ele acompanha quando você avançar.'
+    );
+  }
+};
 const windowRef = ref(null);
 const bodyRef = ref(null);
 const doc = computed(() => DOC_TYPES[docMaker.type]);
@@ -346,6 +366,7 @@ const finished = computed(
             :type="docMaker.type"
             :maker="maker"
             @driver="changeDriver"
+            @services="keepServices"
           />
           <DocPdfStep
             v-else-if="step === 'pdf'"

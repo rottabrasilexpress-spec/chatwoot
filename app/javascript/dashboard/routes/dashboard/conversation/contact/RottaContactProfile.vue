@@ -20,6 +20,8 @@ import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButto
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
 import ProfileTotal from 'dashboard/components-next/RottaPayments/ProfileTotal.vue';
 import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
+import ServiceConfirm from 'dashboard/components-next/RottaServices/ServiceConfirm.vue';
+import { hasServices } from 'dashboard/helper/rottaServices';
 import DriverOfferWindow from 'dashboard/components-next/RottaDriverOffer/DriverOfferWindow.vue';
 import { runPaymentJob } from 'dashboard/composables/usePaymentActions';
 import { parseMoney } from 'dashboard/helper/driverGroup';
@@ -191,11 +193,6 @@ const useQuoteAmount = amount => {
   form.budget_value = amount;
   markDirty();
   useAlert('Valor no perfil. Clique em “Salvar perfil” para valer.');
-};
-
-const changeHelpers = (field, delta) => {
-  form[field] = clampHelpers(form[field] + delta);
-  markDirty();
 };
 
 const textOf = field => String(form[field] ?? '').trim();
@@ -556,39 +553,40 @@ const recalculateCubage = async () => {
 };
 
 // Montagem e desmontagem: Sim / Nao, um movel por linha, fotos do chat por movel.
-const NOT_NEEDED = 'Não precisa';
 const assemblyMode = field => assemblyVerdict(form[field]).mode;
 const assemblyReason = field => assemblyVerdict(form[field]).reason;
-const editingAssembly = reactive({
-  disassembly_items: false,
-  assembly_items: false,
-});
-const setAssemblyMode = (field, mode) => {
-  if (mode === 'no') {
-    form[field] = NOT_NEEDED;
-    editingAssembly[field] = false;
-  } else if (assemblyMode(field) !== 'yes') {
-    form[field] = '';
-    editingAssembly[field] = true;
+
+// Ajudantes, montagem e desmontagem: cada clique abre a pergunta, e o sim já
+// grava no perfil (e no contrato que ainda não saiu).
+const serviceAsk = ref(null);
+const saveServices = async patch => {
+  serviceAsk.value = null;
+  const fields = Object.keys(patch);
+  const before = Object.fromEntries(fields.map(key => [key, form[key]]));
+  Object.assign(form, patch);
+  if (props.demo || !props.contact?.id) return;
+  const contactId = props.contact.id;
+  isSaving.value = true;
+  try {
+    // Só estes campos: o que estiver digitado e não salvo continua esperando.
+    await store.dispatch('contacts/update', {
+      id: contactId,
+      customAttributes: profileUpdate(savedProfile.value, patch),
+    });
+    useAlert('Serviços atualizados no perfil.');
+  } catch (error) {
+    if (loaded.contactId === contactId) Object.assign(form, before);
+    useAlert('Não foi possível salvar os serviços agora. Tente de novo.');
+  } finally {
+    isSaving.value = false;
   }
-  markDirty();
 };
-// Sim/Não só muda depois de confirmar: um clique sem querer não apaga a lista.
-const pendingSwitch = ref(null);
-const requestAssemblyMode = (field, mode, title) => {
-  if (assemblyMode(field) === mode) return;
-  const count = String(form[field] || '')
-    .split('\n')
-    .filter(line => line.trim() && !/^\s*n[ãa]o precisa/i.test(line)).length;
-  pendingSwitch.value = { field, mode, title, count };
+const askNone = field => {
+  if (assemblyMode(field) !== 'no')
+    serviceAsk.value = { kind: 'none', key: field };
 };
-const confirmAssemblyMode = () => {
-  const { field, mode } = pendingSwitch.value || {};
-  pendingSwitch.value = null;
-  if (field) setAssemblyMode(field, mode);
-};
-const cancelAssemblyMode = () => {
-  pendingSwitch.value = null;
+const askPiece = field => {
+  serviceAsk.value = { kind: 'add', key: field };
 };
 
 const assemblyLines = field =>
@@ -1068,7 +1066,13 @@ const noteGroups = computed(() => {
                 type="button"
                 aria-label="Diminuir ajudantes na origem"
                 :disabled="form.helpers_origin === 0"
-                @click="changeHelpers('helpers_origin', -1)"
+                @click="
+                  serviceAsk = {
+                    kind: 'count',
+                    key: 'helpers_origin',
+                    count: form.helpers_origin - 1,
+                  }
+                "
               >
                 <span class="i-lucide-minus size-4" aria-hidden="true" />
               </button>
@@ -1076,7 +1080,13 @@ const noteGroups = computed(() => {
               <button
                 type="button"
                 aria-label="Aumentar ajudantes na origem"
-                @click="changeHelpers('helpers_origin', 1)"
+                @click="
+                  serviceAsk = {
+                    kind: 'count',
+                    key: 'helpers_origin',
+                    count: form.helpers_origin + 1,
+                  }
+                "
               >
                 <span class="i-lucide-plus size-4" aria-hidden="true" />
               </button>
@@ -1089,7 +1099,13 @@ const noteGroups = computed(() => {
                 type="button"
                 aria-label="Diminuir ajudantes no destino"
                 :disabled="form.helpers_destination === 0"
-                @click="changeHelpers('helpers_destination', -1)"
+                @click="
+                  serviceAsk = {
+                    kind: 'count',
+                    key: 'helpers_destination',
+                    count: form.helpers_destination - 1,
+                  }
+                "
               >
                 <span class="i-lucide-minus size-4" aria-hidden="true" />
               </button>
@@ -1097,7 +1113,13 @@ const noteGroups = computed(() => {
               <button
                 type="button"
                 aria-label="Aumentar ajudantes no destino"
-                @click="changeHelpers('helpers_destination', 1)"
+                @click="
+                  serviceAsk = {
+                    kind: 'count',
+                    key: 'helpers_destination',
+                    count: form.helpers_destination + 1,
+                  }
+                "
               >
                 <span class="i-lucide-plus size-4" aria-hidden="true" />
               </button>
@@ -1133,7 +1155,9 @@ const noteGroups = computed(() => {
                 role="radio"
                 :aria-checked="assemblyMode(block.field) === 'yes'"
                 :class="{ 'is-on': assemblyMode(block.field) === 'yes' }"
-                @click="requestAssemblyMode(block.field, 'yes', block.title)"
+                @click="
+                  assemblyMode(block.field) !== 'yes' && askPiece(block.field)
+                "
               >
                 Sim
               </button>
@@ -1142,74 +1166,16 @@ const noteGroups = computed(() => {
                 role="radio"
                 :aria-checked="assemblyMode(block.field) === 'no'"
                 :class="{ 'is-on is-no': assemblyMode(block.field) === 'no' }"
-                @click="requestAssemblyMode(block.field, 'no', block.title)"
+                @click="askNone(block.field)"
               >
                 Não
               </button>
             </div>
           </div>
-          <div
-            v-if="pendingSwitch && pendingSwitch.field === block.field"
-            class="rp-confirm"
-            role="alertdialog"
-            aria-live="assertive"
-            :aria-label="`Confirmar ${block.title}`"
-            @keydown.esc.stop="cancelAssemblyMode"
-          >
-            <span
-              class="rp-confirm__icon i-lucide-triangle-alert"
-              aria-hidden="true"
-            />
-            <div class="rp-confirm__text">
-              <strong>
-                {{
-                  pendingSwitch.mode === 'no'
-                    ? `Marcar “Não” em ${block.title}?`
-                    : `Marcar “Sim” em ${block.title}?`
-                }}
-              </strong>
-              <span v-if="pendingSwitch.mode === 'no' && pendingSwitch.count">
-                {{ pendingSwitch.count }}
-                {{ pendingSwitch.count === 1 ? 'móvel sai' : 'móveis saem' }} da
-                lista deste perfil.
-              </span>
-              <span v-else-if="pendingSwitch.mode === 'no'">
-                Fica registrado que o cliente não precisa desse serviço.
-              </span>
-              <span v-else>Depois, escreva quais móveis, um por linha.</span>
-              <small>Só vale depois de “Salvar perfil”.</small>
-            </div>
-            <div class="rp-confirm__actions">
-              <button
-                type="button"
-                class="rp-confirm__cancel"
-                @click="cancelAssemblyMode"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                class="rp-confirm__ok"
-                :class="{
-                  'is-danger':
-                    pendingSwitch.mode === 'no' && pendingSwitch.count,
-                }"
-                @click="confirmAssemblyMode"
-              >
-                {{ pendingSwitch.mode === 'no' ? 'Marcar Não' : 'Marcar Sim' }}
-              </button>
-            </div>
-          </div>
           <template v-if="assemblyMode(block.field) === 'yes'">
-            <ul
-              v-if="
-                !editingAssembly[block.field] &&
-                assemblyLines(block.field).length
-              "
-              class="rp-asm__list"
-            >
+            <ul v-if="assemblyLines(block.field).length" class="rp-asm__list">
               <li
-                v-for="piece in assemblyLines(block.field)"
+                v-for="(piece, index) in assemblyLines(block.field)"
                 :key="piece.line"
                 :class="{ 'is-pending': piece.pending }"
               >
@@ -1222,6 +1188,28 @@ const noteGroups = computed(() => {
                     piece.note
                   }}</span>
                 </div>
+                <span class="rp-asm__change">
+                  <button
+                    type="button"
+                    :aria-label="`Mudar ${piece.name}`"
+                    title="Mudar nome ou quantidade"
+                    @click="
+                      serviceAsk = { kind: 'edit', key: block.field, index }
+                    "
+                  >
+                    <span class="i-lucide-pencil size-3.5" aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    :aria-label="`Tirar ${piece.name} da lista`"
+                    title="Tirar da lista"
+                    @click="
+                      serviceAsk = { kind: 'remove', key: block.field, index }
+                    "
+                  >
+                    <span class="i-lucide-x size-3.5" aria-hidden="true" />
+                  </button>
+                </span>
                 <div v-if="photosFor(piece.name).length" class="rp-asm__photos">
                   <button
                     v-for="photo in photosFor(piece.name)"
@@ -1295,21 +1283,6 @@ const noteGroups = computed(() => {
                 </div>
               </li>
             </ul>
-            <label
-              v-if="
-                editingAssembly[block.field] ||
-                !assemblyLines(block.field).length
-              "
-              class="rotta-contact-profile__field"
-              :class="{ 'is-pending': assemblyPending(form[block.field]) }"
-            >
-              <textarea
-                v-model="form[block.field]"
-                rows="3"
-                :aria-label="block.title"
-                placeholder="Um móvel por linha"
-              />
-            </label>
             <div class="rp-asm__foot">
               <small v-if="assemblyPending(form[block.field])">
                 Falta dizer quais móveis ou orçar o pedido novo.
@@ -1317,13 +1290,9 @@ const noteGroups = computed(() => {
               <button
                 type="button"
                 class="rp-link"
-                @click="
-                  editingAssembly[block.field] = !editingAssembly[block.field]
-                "
+                @click="askPiece(block.field)"
               >
-                {{
-                  editingAssembly[block.field] ? 'Ver lista' : 'Editar móveis'
-                }}
+                Colocar móvel
               </button>
             </div>
           </template>
@@ -1339,6 +1308,25 @@ const noteGroups = computed(() => {
             Não informado na conversa.
           </p>
         </div>
+        <div v-if="hasServices(form)" class="rp-services__foot">
+          <span>O cliente desistiu dos serviços?</span>
+          <button
+            type="button"
+            class="rp-services__clear"
+            :disabled="isSaving"
+            @click="serviceAsk = { kind: 'clear' }"
+          >
+            Tirar todos os serviços
+          </button>
+        </div>
+        <ServiceConfirm
+          v-if="serviceAsk"
+          :ask="serviceAsk"
+          :values="form"
+          note="Já fica salvo no perfil e vale para o contrato que ainda não saiu. O valor não muda sozinho: confira se o preço continua o mesmo."
+          @confirm="saveServices"
+          @cancel="serviceAsk = null"
+        />
       </section>
 
       <!-- Observações em grupos -->
@@ -2427,8 +2415,67 @@ const noteGroups = computed(() => {
 
 .rp-asm__item {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
+}
+
+.rp-asm__change {
+  display: inline-flex;
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.rp-asm__change button {
+  display: grid;
+  width: 1.875rem;
+  height: 1.875rem;
+  padding: 0;
+  place-items: center;
+  @apply text-n-slate-11;
+  background: transparent;
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+.rp-asm__change button:hover {
+  @apply text-n-slate-12 bg-n-alpha-2;
+}
+
+.rp-services__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.625rem;
+  @apply text-n-slate-11;
+  font-size: 0.78rem;
+}
+
+.rp-services__clear {
+  min-height: 2rem;
+  padding: 0 0.85rem;
+  font-weight: 600;
+  color: #a24a42;
+  background: rgb(178 78 68 / 0.12);
+  border: 0;
+  border-radius: 999px;
+}
+
+.dark .rp-services__clear {
+  color: #eba39b;
+}
+
+@media (pointer: coarse) {
+  .rp-asm__change button {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .rp-services__clear {
+    min-height: 2.5rem;
+  }
 }
 
 .rp-asm__name {

@@ -53,6 +53,7 @@ const maker = {
   reached: ref(Array.from({ length: 8 }, () => Date.now())),
   readNotes: ref([]),
   reading: ref('done'),
+  record: ref({}),
   review: ref(props.sample.review),
   checkedAt: ref(''),
   isDraft: ref(false),

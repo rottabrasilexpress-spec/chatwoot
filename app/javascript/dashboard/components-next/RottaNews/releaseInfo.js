@@ -347,6 +347,12 @@ export const RELEASE_INFO = {
     title: 'Pagamento parcial à vista',
     text: 'A conversa e o topo mostram quanto entrou e quanto ainda falta.',
   },
+  '2026-12-28i-servicos': {
+    kind: 'fix',
+    icon: 'i-lucide-wrench',
+    title: 'Tirar serviços no contrato',
+    text: 'Ajudantes, montagem e valor ficam iguais no perfil e no contrato.',
+  },
 };
 
 const DAY = 86400000;
