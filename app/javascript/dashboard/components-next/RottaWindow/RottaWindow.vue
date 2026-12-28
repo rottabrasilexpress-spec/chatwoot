@@ -24,6 +24,8 @@ const props = defineProps({
   startKey: { type: String, default: '' },
   // The content fills the window and scrolls by itself.
   flush: { type: Boolean, default: false },
+  // Opens over the whole screen, edge to edge. Only the 3D simulation does.
+  fullScreen: { type: Boolean, default: false },
   // Which place its pill takes when several windows are minimised.
   pillSlot: { type: Number, default: 0 },
 });
@@ -47,6 +49,7 @@ const {
   side: props.side,
   storageKey: props.storageKey,
   startKey: props.startKey,
+  startMaximized: props.fullScreen,
 });
 
 const root = ref(null);
@@ -72,7 +75,11 @@ defineExpose({ focus });
         v-show="!minimized"
         ref="root"
         class="rotta-fin rw"
-        :class="{ 'is-filled': filled, 'is-dragging': dragging }"
+        :class="{
+          'is-filled': filled,
+          'is-full': filled && fullScreen,
+          'is-dragging': dragging,
+        }"
         :style="windowStyle"
         role="dialog"
         tabindex="-1"
@@ -195,6 +202,12 @@ defineExpose({ focus });
 
 .rw.is-filled {
   inset: 0.75rem;
+}
+
+.rw.is-full {
+  inset: 0;
+  padding-top: env(safe-area-inset-top);
+  border-radius: 0;
 }
 
 .rw.is-dragging {

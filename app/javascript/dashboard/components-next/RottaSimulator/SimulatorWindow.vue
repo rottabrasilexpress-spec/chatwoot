@@ -78,6 +78,7 @@ watch(
     :min-height="480"
     storage-key="rotta.simulatorFrame"
     :pill-slot="5"
+    full-screen
     flush
     @close="emit('close')"
   >

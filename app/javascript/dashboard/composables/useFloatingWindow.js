@@ -43,9 +43,10 @@ export function useFloatingWindow({
   side = false,
   storageKey = '',
   startKey = '',
+  startMaximized = false,
 }) {
   const frame = reactive({ x: 0, y: 0, w: 0, h: 0 });
-  const maximized = ref(false);
+  const maximized = ref(startMaximized);
   const dragging = ref(false);
   const viewport = reactive({ w: window.innerWidth, h: window.innerHeight });
   const isSmallScreen = computed(() => viewport.w < SMALL_SCREEN);
