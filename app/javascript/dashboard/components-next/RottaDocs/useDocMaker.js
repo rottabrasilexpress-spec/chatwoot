@@ -10,6 +10,7 @@ import { hubReason, waitHubJob } from 'dashboard/helper/hubJob';
 import { prepareClientDocument } from '../RottaHub/inventoryDocs';
 import {
   changedKeys,
+  fieldsFor,
   formValues,
   holdsBack,
   stepIndex,
@@ -20,6 +21,8 @@ import { draftPapers } from './docPapers';
 export const STEPS = ['check', 'pdf', 'send', 'track'];
 const CHECK_POLL_MS = 2000;
 const CHECK_LIMIT_MS = 300000;
+// How often a finished check looks whether the window is free to change.
+const FREE_POLL_MS = 300;
 const PROGRESS_POLL_MS = 900;
 const MAX_READS = 6;
 // The server delivers in up to three tries; after this the trail tells.
@@ -35,10 +38,13 @@ const CHECKED = {
   origin_address: 'originAddress',
   destination_address: 'destinationAddress',
   collection_date: 'collectionDate',
+  collection_window: 'collectionWindow',
   delivery_date: 'deliveryDate',
   freight_value: 'freightValue',
   items: 'inventoryRaw',
 };
+
+const WINDOW_LINE = /^Janela de coleta: (.*)$/m;
 
 // Everything the window does: read, save, draw, send and follow. Each opening
 // gets its own run; an answer of a previous one is dropped.
@@ -52,12 +58,17 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   const known = ref(null);
   const touched = reactive(new Set());
   const learned = new Set();
+  // Already saved from here: a late reading does not write over it.
+  const settled = new Set();
   const review = ref(null);
   const excluded = ref([]);
   const checks = ref({});
   const checking = ref(false);
   const checkFailed = ref(false);
-  const seconds = ref(0);
+  // When the check shown was made; the newer messages are read behind it.
+  const checkedAt = ref('');
+  const isDraft = ref(false);
+  const searching = ref(false);
   const reading = ref('');
   const readNotes = ref([]);
   const fileNames = ref([]);
@@ -80,8 +91,6 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   // The freight whose contract is already signed, when another one is asked for.
   const signedMove = ref('');
   let draftId = '';
-  let skipCheck = null;
-  let clock = null;
   let run = 0;
 
   const alive = mine => mine === run && docMaker.open;
@@ -111,13 +120,25 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
 
   // Values that arrive never write over what the agent already typed, nor
   // over the name and the CPF read from the client's document.
-  const fill = values => {
+  const fill = (values, { late = false } = {}) => {
     Object.entries(formValues(docMaker.type, values)).forEach(
       ([key, value]) => {
-        if (!touched.has(key) && !learned.has(key)) form[key] = value;
+        if (touched.has(key) || learned.has(key)) return;
+        if (late && settled.has(key)) return;
+        form[key] = value;
       }
     );
   };
+  // The pickup window is the chat's own: the hub only gets it in the notes.
+  const withWindow = data => ({
+    ...data,
+    collectionWindow:
+      String(data?.notes || '').match(WINDOW_LINE)?.[1] ||
+      contact?.value?.custom_attributes?.rotta_move_profile
+        ?.collection_window ||
+      form.collectionWindow ||
+      '',
+  });
   const edit = (key, value) => {
     touched.add(key);
     form[key] = value;
@@ -146,8 +167,9 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     useEmails(data);
     review.value = { ...data, files: keepReadings(data.files) };
     record.value = data.form;
-    stored.value = formValues(docMaker.type, data.form);
-    fill(data.form);
+    const values = withWindow(data.form);
+    stored.value = formValues(docMaker.type, values);
+    fill(values);
     options.days = options.days || data.deadline_days;
   };
 
@@ -199,17 +221,36 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     readPapers(mine);
   };
 
-  // The AI reads the whole conversation; often it already did when the
-  // client's document arrived, and the answer comes at once.
+  const showRows = rows => {
+    checks.value = Object.fromEntries(
+      rows.map(row => [CHECKED[row.key] || row.key, row])
+    );
+  };
+  // What a check that ended late changes: nothing while the window is saving or
+  // drawing, nor after the document left. If the PDF was already drawn, the
+  // agent goes back to see what is different.
+  const fillLate = async (mine, values) => {
+    /* eslint-disable no-await-in-loop */
+    while (alive(mine) && working.value) await wait(FREE_POLL_MS);
+    /* eslint-enable no-await-in-loop */
+    if (!alive(mine) || step.value === 'track') return;
+    const before = { ...form };
+    fill(withWindow(values), { late: true });
+    const news = changedKeys(docMaker.type, form, before);
+    if (step.value === 'check' || !news.length) return;
+    const names = fieldsFor(docMaker.type)
+      .filter(field => news.includes(field.key))
+      .map(field => field.label);
+    step.value = 'check';
+    error.value = `A IA terminou de ler as mensagens novas e mudou: ${names.join(', ')}. Confira e veja o PDF de novo.`;
+  };
+
+  // The AI reads the whole conversation behind the window. What it had already
+  // checked shows at once, and nobody waits for the rest.
   const readConversation = async mine => {
     checking.value = true;
     const started = Date.now();
-    clock = setInterval(() => {
-      seconds.value = Math.round((Date.now() - started) / 1000);
-    }, 1000);
-    const skipped = new Promise(resolve => {
-      skipCheck = resolve;
-    });
+    const id = draftId;
     const read = async () => {
       const { data } = await RottaHubAPI.contractPreview(
         docMaker.conversationId,
@@ -220,42 +261,45 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
         const { data: answer } = await RottaHubAPI.contractCheck(data.job_id);
         if (answer.status === 'done') return answer.result?.fields || [];
         if (answer.status === 'failed') break;
+        if (answer.result && !checkedAt.value && alive(mine)) {
+          showRows(answer.result.fields || []);
+          checkedAt.value = answer.prechecked_at || '';
+        }
         await wait(CHECK_POLL_MS);
       }
       /* eslint-enable no-await-in-loop */
       return null;
     };
-    const rows = await Promise.race([read().catch(() => null), skipped]);
-    clearInterval(clock);
+    const rows = await read().catch(() => null);
     if (!alive(mine)) return;
-    checkFailed.value = !rows;
-    checks.value = Object.fromEntries(
-      (rows || []).map(row => [CHECKED[row.key] || row.key, row])
-    );
-    const values = await job('contract', { draft_id: draftId }).catch(
-      () => null
-    );
-    if (!alive(mine)) return;
-    if (values) fill(values.form);
-    checking.value = false;
+    if (rows) showRows(rows);
+    checkFailed.value = !rows && !checkedAt.value;
+    const values = rows
+      ? await job('contract', { draft_id: id }).catch(() => null)
+      : null;
+    if (values && alive(mine)) await fillLate(mine, values.form);
+    if (alive(mine)) checking.value = false;
   };
 
+  const useReading = data => {
+    readDraft.value = data;
+    fileNames.value = data.fileNames || [];
+    readNotes.value = data.notes || [];
+    ['name', 'document', 'birthDate'].forEach(key => {
+      if (!data[key] || touched.has(key)) return;
+      form[key] = formValues(docMaker.type, data)[key];
+      learned.add(key);
+    });
+    reading.value = 'done';
+  };
   const readDocument = async mine => {
+    const id = draftId;
     reading.value = 'reading';
     try {
-      const data = await job('read', { draft_id: draftId });
-      if (!alive(mine)) return;
-      readDraft.value = data;
-      fileNames.value = data.fileNames || [];
-      readNotes.value = data.notes || [];
-      ['name', 'document', 'birthDate'].forEach(key => {
-        if (!data[key] || touched.has(key)) return;
-        form[key] = formValues(docMaker.type, data)[key];
-        learned.add(key);
-      });
-      reading.value = 'done';
+      const data = await job('read', { draft_id: id });
+      if (alive(mine) && id === draftId) useReading(data);
     } catch (failed) {
-      if (!alive(mine)) return;
+      if (!alive(mine) || id !== draftId) return;
       reading.value = 'failed';
       readNotes.value = [
         'Não deu para ler o documento. Preencha o nome e o CPF à mão.',
@@ -263,23 +307,77 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     }
   };
 
+  // The client's document enters a contract not saved yet: what was read on a
+  // previous one leaves, so two people never mix.
+  const takePaper = async (mine, id, read = null) => {
+    const data = await job('contract', { draft_id: id });
+    if (!alive(mine)) return;
+    draftId = id;
+    learned.forEach(key => {
+      form[key] = formValues(docMaker.type, data.form)[key];
+    });
+    learned.clear();
+    draftFiles.value = data.files || [];
+    if (read) useReading(read);
+    else await readDocument(mine);
+  };
+
+  // Not recognised yet (an older conversation): the server looks among what the
+  // client sent while the window is already in use.
+  const findPaper = async mine => {
+    searching.value = true;
+    const id = draftId;
+    const found = await job('find_paper').catch(() => null);
+    if (!alive(mine)) return;
+    const free = id === draftId && !draftFiles.value.length && !working.value;
+    if (found?.paper && free)
+      await takePaper(mine, found.paper.draft_id, found.paper.reading).catch(
+        () => null
+      );
+    if (alive(mine)) searching.value = false;
+  };
+
   const startContract = async mine => {
-    const draft = await job('draft', { message_id: docMaker.messageId });
+    const ahead = docMaker.conversationId
+      ? await call('paper', { message_id: docMaker.messageId || undefined })
+          .then(({ data }) => data)
+          .catch(() => null)
+      : null;
     if (!alive(mine)) return;
-    draftId = draft.draft_id;
-    const data = await job('contract', { draft_id: draftId });
+    const messageId =
+      docMaker.messageId || ahead?.paper?.message_ids?.at(-1) || null;
+    const open = async paper => {
+      const id =
+        paper?.draft_id ||
+        (await job('draft', { message_id: messageId })).draft_id;
+      return { id, data: await job('contract', { draft_id: id }) };
+    };
+    // A draft prepared days ago may have expired in the hub: start another.
+    let paper = ahead?.paper;
+    const { id, data } = await open(paper).catch(failed => {
+      if (!paper) throw failed;
+      paper = null;
+      return open(null);
+    });
     if (!alive(mine)) return;
+    draftId = id;
+    isDraft.value = true;
     several.value = data.freight_id ? 0 : data.several;
     if (data.freight_id) docMaker.freightId = data.freight_id;
     known.value = data.stored;
     record.value = data.form;
     draftFiles.value = data.files || [];
     // Nothing is stored for a new client: every field counts as to be saved.
-    stored.value = formValues(docMaker.type, data.stored || {});
-    fill(data.form);
+    stored.value = formValues(
+      docMaker.type,
+      data.stored ? withWindow({ ...data.stored, notes: '' }) : {}
+    );
+    fill(withWindow(data.form));
     docMaker.busy = true;
     readConversation(mine);
-    if (draftFiles.value.length) readDocument(mine);
+    if (paper?.reading) useReading(paper.reading);
+    else if (draftFiles.value.length) readDocument(mine);
+    else if (ahead?.search) findPaper(mine);
   };
 
   // "Fazer contrato" for a client whose contract is signed: another move or the
@@ -304,8 +402,6 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   const start = async () => {
     run += 1;
     const mine = run;
-    clearInterval(clock);
-    skipCheck?.(null);
     draftId = '';
     step.value = 'check';
     loading.value = true;
@@ -325,7 +421,10 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     checking.value = false;
     checkFailed.value = false;
     slow.value = false;
-    seconds.value = 0;
+    checkedAt.value = '';
+    isDraft.value = false;
+    searching.value = false;
+    settled.clear();
     several.value = 0;
     reading.value = '';
     identity.value = { state: '' };
@@ -374,14 +473,21 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     if (!keys.length && !newFiles && docMaker.freightId) return;
     working.value = 'save';
     const values = valuesToSave(form, keys, record.value);
-    if (draftId && record.value.notes) values.notes = record.value.notes;
+    if (draftId && record.value.notes)
+      values.notes = record.value.notes.replace(WINDOW_LINE, () =>
+        form.collectionWindow
+          ? `Janela de coleta: ${form.collectionWindow.replace(/\s+/g, ' ')}`
+          : ''
+      );
     if (fileNames.value.length) values.fileNames = fileNames.value;
     const saved = await job('save', { draft_id: draftId || undefined, values });
     if (!alive(mine)) return;
     docMaker.freightId = saved.freight_id;
     draftId = '';
+    isDraft.value = false;
     draftFiles.value = [];
     stored.value = { ...form };
+    [...touched, ...learned].forEach(key => settled.add(key));
     touched.clear();
     learned.clear();
     if (saved.contact) onContact?.(saved.contact);
@@ -522,6 +628,10 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     error.value = '';
     try {
       const draft = await job('draft', source);
+      if (isDraft.value) {
+        if (alive(mine)) await takePaper(mine, draft.draft_id);
+        return;
+      }
       const read = await job('read', { draft_id: draft.draft_id }).catch(
         () => ({})
       );
@@ -617,8 +727,6 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   watch(() => docMaker.request, start, { immediate: true });
   onBeforeUnmount(() => {
     run += 1;
-    clearInterval(clock);
-    skipCheck?.(null);
   });
 
   return {
@@ -629,6 +737,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     changed,
     chatFiles,
     checkFailed,
+    checkedAt,
     checking,
     checks,
     draftFiles,
@@ -640,6 +749,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     form,
     holding,
     identity,
+    isDraft,
     isNew,
     known,
     live,
@@ -660,11 +770,10 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     review,
     saveEmails,
     saveNow,
-    seconds,
+    searching,
     send,
     several,
     signedMove,
-    skip: () => skipCheck?.(null),
     slow,
     start,
     step,

@@ -157,7 +157,10 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
       return render json: { job_id: job_id }, status: :accepted
     end
 
-    Redis::Alfred.set(key, { status: 'reading' }.to_json, ex: 15.minutes.to_i)
+    # Newer messages: what was already checked shows at once, and the reading
+    # goes on behind it.
+    before = RottaHub::ContractPrecheck.latest(conversation)
+    Redis::Alfred.set(key, { status: 'reading', result: before&.dig('result'), prechecked_at: before&.dig('at') }.compact.to_json, ex: 15.minutes.to_i)
     Thread.new do
       Rails.application.executor.wrap do
         result = waited_precheck(conversation)

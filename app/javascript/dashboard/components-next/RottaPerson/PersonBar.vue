@@ -6,6 +6,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useAlert } from 'dashboard/composables';
 import { showLabelToast } from 'dashboard/helper/rottaLabelToast';
 import { messageOnScreen } from 'dashboard/helper/rottaMessageJump';
+import { clientPaper, openContract } from 'dashboard/helper/clientPaper';
 import { canonicalLabel } from 'dashboard/helper/rottaArchiveRecovery';
 import { emitter } from 'shared/helpers/mitt';
 import { BUS_EVENTS } from 'shared/constants/busEvents';
@@ -37,6 +38,19 @@ let undoClock = null;
 
 const person = computed(() => waitingPerson(props.conversation));
 const first = computed(() => firstNameOf(props.name));
+// The client's document is here: the contract is the answer he waits for.
+const contact = computed(() => {
+  const sender = props.conversation.meta?.sender;
+  const saved = sender && store.getters['contacts/getContact']?.(sender.id);
+  return saved?.id ? saved : sender;
+});
+const paper = computed(() => clientPaper(props.conversation, contact.value));
+const makeContract = () =>
+  openContract({
+    conversationId: props.conversation.id,
+    contact: contact.value,
+    messageId: paper.value.messageIds.at(-1),
+  });
 const isClosed = computed(() => closed.value?.id === props.conversation.id);
 const title = computed(
   () => `${first.value || 'Este cliente'} precisa de uma pessoa`
@@ -195,9 +209,23 @@ const showMessage = async () => {
     </p>
     <div class="person-bar__actions">
       <button
+        v-if="paper"
+        type="button"
+        class="person-btn is-contract"
+        @click="makeContract"
+      >
+        <Icon
+          icon="i-lucide-file-signature"
+          class="size-4"
+          aria-hidden="true"
+        />
+        Fazer contrato
+      </button>
+      <button
         v-if="person.messageId"
         type="button"
         class="person-btn"
+        :class="{ 'is-spare': paper }"
         @click="showMessage"
       >
         Ver a mensagem
@@ -347,6 +375,11 @@ const showMessage = async () => {
   background: var(--p-button);
 }
 
+.person-btn.is-contract {
+  color: #fff;
+  background: rgb(var(--brand));
+}
+
 .person-btn.is-more {
   width: 1.875rem;
   padding: 0;
@@ -367,7 +400,7 @@ const showMessage = async () => {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .person-btn:not(.is-main):hover,
+  .person-btn:not(.is-main, .is-contract):hover,
   .person-menu button:hover {
     background: var(--p-press);
   }
@@ -477,8 +510,14 @@ const showMessage = async () => {
     font-size: 0.9375rem;
   }
 
-  .person-btn.is-main {
+  .person-btn.is-main,
+  .person-btn.is-contract {
     flex: 1;
+  }
+
+  /* Three buttons do not fit: the message is one tap away on its own. */
+  .person-btn.is-spare {
+    display: none;
   }
 
   .person-btn.is-more {

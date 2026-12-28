@@ -8,8 +8,8 @@ module RottaHub
 
     TYPES = %w[contract service_order inventory].freeze
     # Answered in the request; the others run beside it (see the controller).
-    QUICK = %w[review progress files move_info copy_emails cancel_info].freeze
-    JOBS = %w[draft contract read read_file save driver preview verify send new_move undo_move clear cancel_move refund_move reactivate_move].freeze
+    QUICK = %w[review progress files move_info copy_emails cancel_info paper paper_done].freeze
+    JOBS = %w[draft find_paper contract read read_file save driver preview verify send new_move undo_move clear cancel_move refund_move reactivate_move].freeze
     TIMEOUTS = { 'read' => 60, 'read_file' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60, 'cancel_move' => 60 }.freeze
     GRANT_TTL = 12.hours.to_i
     RECENT_MESSAGES = 60
@@ -44,6 +44,25 @@ module RottaHub
       { draft_id: draft_id }
     end
 
+    # The client's document found ahead (RottaHub::ClientPaper): its draft and
+    # what was read on it, or whether there is something left to look for.
+    def op_paper(params)
+      paper = client_paper.ready
+      asked = params[:message_id].to_i
+      paper = nil if paper && asked.positive? && paper['message_ids'].exclude?(asked)
+      grant!('draft', paper['draft_id']) if paper
+      { paper: paper, search: paper.nil? && !asked.positive? && client_paper.search? }
+    end
+
+    def op_find_paper(_params)
+      { paper: client_paper.find! }
+    end
+
+    def op_paper_done(_params)
+      client_paper.settle!
+      { ok: true }
+    end
+
     def op_contract(params)
       values = contract_draft(nil).values
       ask('contract', { draft_id: draft!(params), freight_id: freight(params) || NewMove.waiting_freight_id(@contact), chat: values }.compact)
@@ -67,7 +86,10 @@ module RottaHub
     # goes to Clientes Fechados, as it did when the hub opened.
     def op_save(params)
       draft_id = params[:draft_id].present? ? draft!(params) : nil
-      saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: params[:values].to_h, agent: agent }.compact)
+      values = params[:values].to_h
+      keep_window!(values.delete('collectionWindow')) if values.key?('collectionWindow')
+      saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: values, agent: agent }.compact)
+      client_paper.settle! if draft_id && @conversation
       grant!('freight', saved['freight_id'])
       sync!
       saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client(saved['freight_id']) : nil, 'contact' => contact_data)
@@ -228,6 +250,21 @@ module RottaHub
 
     def conversation!
       @conversation || raise(Error, 'Abra esta janela pela conversa do cliente.')
+    end
+
+    def client_paper
+      @client_paper ||= ClientPaper.new(conversation!, user: @user)
+    end
+
+    # The pickup window lives in the move profile: typed here, it stays there.
+    def keep_window!(text)
+      profile = Rotta::TypedProfile::PROFILE_KEY
+      typed = { profile => { 'collection_window' => text.to_s.squish.first(300) }, Rotta::TypedProfile::INPUT_KEY => ['collection_window'] }
+      @contact.with_lock do
+        next if @contact.custom_attributes.to_h.dig(profile, 'collection_window').to_s.squish == typed[profile]['collection_window']
+
+        @contact.update!(custom_attributes: Rotta::TypedProfile.merge(@contact.custom_attributes, typed))
+      end
     end
 
     def contract_draft(message, uploaded: nil)

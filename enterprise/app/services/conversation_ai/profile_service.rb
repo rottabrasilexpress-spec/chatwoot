@@ -253,7 +253,8 @@ class ConversationAi::ProfileService
       e confira cada campo contra a conversa. A resposta deve ser SOMENTE um objeto JSON, sem markdown.
 
       Campos: origin_address e destination_address (endereço completo mais recente: logradouro,
-      número, complemento, bairro, cidade/UF, CEP); move_date (data de coleta combinada mais
+      número, complemento, bairro, cidade/UF; o CEP é opcional: a falta dele nunca é dúvida e nunca
+      aparece em reason); move_date (data de coleta combinada mais
       recente); collection_window (janela ou falta de flexibilidade da coleta); budget_value (valor
       do frete que vale agora: o último valor enviado pela equipe, na opção escolhida; a verdade
       é sempre a da equipe, e o cliente insistir num valor antigo ou citar uma mensagem antiga
@@ -284,7 +285,8 @@ class ConversationAi::ProfileService
       "não informado" ou uma inferência. Se um campo não tiver evidência explícita, retorne null.
       origin e destination são só "Cidade/UF". origin_address e destination_address são o
       endereço completo mais recente que o cliente (ou a equipe, confirmando o cliente) informou:
-      logradouro, número, complemento, bairro, cidade/UF e CEP, como aparecem na conversa. Se o
+      logradouro, número, complemento, bairro e cidade/UF, como aparecem na conversa, com o CEP só
+      se ele foi informado: endereço sem CEP é completo. Se o
       cliente mudou o endereço depois, use o mais novo. Uma cidade, bairro ou "Cidade/UF" sozinho
       não é endereço completo: nesse caso retorne null.
       budget_value é o valor do frete que vale agora, e a verdade é sempre a da equipe: é o

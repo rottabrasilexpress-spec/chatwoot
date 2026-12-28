@@ -54,6 +54,7 @@ const {
   canGoToSend,
   changed,
   checking,
+  searching,
   error,
   holding,
   live,
@@ -114,13 +115,15 @@ const WORKING = {
 const checkText = computed(() => {
   if (loading.value || loadError.value || signedMove.value) return '';
   if (reading.value === 'reading') return 'Lendo o documento do cliente';
-  if (checking.value) return 'Esperando a conferência da conversa';
+  if (searching.value) return 'Procurando o documento na conversa';
   if (holding.value.length)
     return `Falta: ${holding.value
       .slice(0, 3)
       .map(field => field.label)
       .join(', ')}${holding.value.length > 3 ? '…' : ''}`;
-  return 'Ao seguir, os dados ficam salvos no hub.';
+  return checking.value
+    ? 'Pode seguir: a IA avisa se algo mudar.'
+    : 'Ao seguir, os dados ficam salvos no hub.';
 });
 const canDraw = computed(
   () =>
@@ -128,7 +131,6 @@ const canDraw = computed(
     !loadError.value &&
     !signedMove.value &&
     !working.value &&
-    !checking.value &&
     reading.value !== 'reading' &&
     !holding.value.length
 );

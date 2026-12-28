@@ -1432,6 +1432,31 @@ const TRUCK_IN_3D = [
   },
 ];
 
+const CONTRACT_READY = [
+  {
+    demo: { scene: 'paper', focus: '.paper-bar' },
+    icon: 'i-lucide-id-card',
+    title: 'O documento chegou? O botão aparece',
+    body: 'Quando o cliente manda CNH, RG, CPF ou CNPJ, em PDF ou foto, o chat reconhece e já lê os dados. O botão Fazer contrato aparece aqui e embaixo do documento.',
+    after:
+      'Ele também fica no topo de toda conversa que ainda não tem contrato.',
+  },
+  {
+    demo: { scene: 'doc-check', focus: '.papers' },
+    icon: 'i-lucide-file-down',
+    title: 'Também dá para arrastar o arquivo',
+    body: 'O documento veio por outro lugar? Abra Fazer contrato e arraste a foto ou o PDF para cá. Nome, CPF e nascimento entram sozinhos.',
+    after:
+      'Não precisa mais esperar a IA ler a conversa. Ela lê em segundo plano e avisa se algo mudar.',
+  },
+  {
+    demo: { scene: 'doc-check', focus: '[data-field="collectionWindow"]' },
+    icon: 'i-lucide-calendar-range',
+    title: 'A janela de coleta fica à vista',
+    body: 'Embaixo do dia da coleta aparece a janela combinada. Se o dia estiver fora dela, o chat avisa para você confirmar com o cliente.',
+    after: 'E o CEP não é mais cobrado: o endereço vale sem ele.',
+  },
+];
 const CAIO_WAITING = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -1537,6 +1562,7 @@ const RELEASE_STEPS = {
   '2026-12-28b-fechar': CLOSING_COMES_FIRST,
   '2026-12-28c-parar': STOP_ASKING,
   '2026-12-28d-espera': CAIO_WAITING,
+  '2026-12-28e-contrato': CONTRACT_READY,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

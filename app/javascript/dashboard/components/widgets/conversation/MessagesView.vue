@@ -13,6 +13,7 @@ import Banner from 'dashboard/components/ui/Banner.vue';
 import Spinner from 'dashboard/components-next/spinner/Spinner.vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import PersonBar from 'dashboard/components-next/RottaPerson/PersonBar.vue';
+import PaperBar from 'dashboard/components-next/RottaHub/PaperBar.vue';
 import LinkedMoveBar from 'dashboard/components-next/RottaLinked/LinkedMoveBar.vue';
 import ResizableEditorWrapper from './ResizableEditorWrapper.vue';
 import ReferralBubble from 'dashboard/components-next/Conversation/ReferralBubble.vue';
@@ -66,6 +67,7 @@ export default {
     ConversationLabelSuggestion,
     Icon,
     PersonBar,
+    PaperBar,
     LinkedMoveBar,
     Spinner,
     ResizableEditorWrapper,
@@ -877,6 +879,11 @@ export default {
       </Transition>
       <LinkedMoveBar v-if="currentChat.id" :contact="clientContact" />
       <PersonBar
+        v-if="currentChat.id"
+        :conversation="currentChat"
+        :name="clientName"
+      />
+      <PaperBar
         v-if="currentChat.id"
         :conversation="currentChat"
         :name="clientName"

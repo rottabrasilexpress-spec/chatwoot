@@ -8,6 +8,7 @@ import FutureMoveCard from '../RottaFuture/FutureMoveCard.vue';
 import DriverOffer from '../RottaDriverOffer/DriverOffer.vue';
 import DriverOfferButton from '../RottaDriverOffer/DriverOfferButton.vue';
 import PersonBar from '../RottaPerson/PersonBar.vue';
+import PaperBar from '../RottaHub/PaperBar.vue';
 import PersonChip from '../RottaPerson/PersonChip.vue';
 import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
@@ -51,7 +52,7 @@ const helpersValue = ref('');
 const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
-  if (isPerson.value) return 'Conversas';
+  if (isPerson.value || props.scene === 'paper') return 'Conversas';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
   if (props.scene === 'group') return 'Inventário';
   if (['notes', 'audio', 'reading'].includes(props.scene))
@@ -249,6 +250,11 @@ defineExpose({ body });
         <p class="ns__line is-ours">
           {{ sample.inNeed.reply }} <time>14:42</time>
         </p>
+        <div class="ns__field">Digite uma mensagem</div>
+      </div>
+      <div v-else-if="scene === 'paper'" class="ns__chat">
+        <p class="ns__line">Segue minha CNH em PDF <time>14:40</time></p>
+        <PaperBar :conversation="sample.paperChat" name="Marina Exemplo" />
         <div class="ns__field">Digite uma mensagem</div>
       </div>
       <div v-else-if="isPerson" class="ns__chat">

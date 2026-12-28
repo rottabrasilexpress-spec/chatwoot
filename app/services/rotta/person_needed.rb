@@ -231,17 +231,21 @@ class Rotta::PersonNeeded
     changed
   end
 
-  # The labels stay the same, so the conversation does not tell the screens.
   def broadcast
-    account = @conversation.account
+    self.class.refresh_screens(@conversation)
+  end
+
+  # The labels stay the same, so the conversation does not tell the screens.
+  def self.refresh_screens(conversation)
+    account = conversation.account
     tokens = account.account_users.includes(:user).filter_map do |membership|
       user = membership.user
-      user.pubsub_token if ConversationPolicy.new({ user: user, account: account, account_user: membership }, @conversation).show?
+      user.pubsub_token if ConversationPolicy.new({ user: user, account: account, account_user: membership }, conversation).show?
     end
     # Inside somebody else's transaction the screens would read the old reason.
     job = Conversation.connection.open_transactions.zero? ? ActionCableBroadcastJob : ActionCableBroadcastJob.set(wait: 1.second)
     job.perform_later(tokens, Events::Types::CONVERSATION_UPDATED,
-                                          { account_id: account.id, id: @conversation.display_id })
+                                          { account_id: account.id, id: conversation.display_id })
   end
 
   def replies

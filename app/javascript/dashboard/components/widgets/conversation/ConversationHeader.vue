@@ -32,6 +32,7 @@ import ContactPhotoViewer from 'dashboard/components-next/Contacts/ContactPhotoV
 import { useContactPhoto } from 'dashboard/composables/useContactPhoto';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import { routeFromProfile } from 'dashboard/helper/rottaRouteMap';
+import { contractPending, openContract } from 'dashboard/helper/clientPaper';
 
 const props = defineProps({
   chat: {
@@ -171,6 +172,20 @@ const inbox = computed(() => {
   const { inbox_id: inboxId } = props.chat;
   return store.getters['inboxes/getInbox'](inboxId);
 });
+
+// "Fazer contrato" for every client whose contract was not made yet. Once it
+// is on the trail, the trail itself opens it.
+const canMakeContract = computed(
+  () =>
+    Boolean(currentContact.value?.id) &&
+    inbox.value?.channel_type !== 'Channel::Email' &&
+    contractPending(currentContact.value)
+);
+const makeContract = () =>
+  openContract({
+    conversationId: currentChat.value.id,
+    contact: currentContact.value,
+  });
 
 // Rotta: the Gmail inbox lives in its own tab, so it does not count here.
 const hasMultipleInboxes = computed(
@@ -316,7 +331,6 @@ const copyConversationId = async () => {
       :contact="currentContact"
       :conversation-id="currentChat?.id"
       :compact="compactHubTrail"
-      :show-register="closedPickup"
       :closed="closedPickup"
       :schedule="currentChat?.rotta_pickup"
       sync
@@ -339,6 +353,17 @@ const copyConversationId = async () => {
         :destination="headerRoute.destination"
         :title="currentContact.name"
       />
+      <button
+        v-if="canMakeContract"
+        type="button"
+        class="rotta-toolbar-btn rotta-profile-toggle rotta-contract-btn"
+        :aria-label="$t('ROTTA_HUB.CONTRACT.MENU')"
+        :title="$t('ROTTA_HUB.CONTRACT.MENU')"
+        @click="makeContract"
+      >
+        <span class="i-lucide-file-signature size-4" aria-hidden="true" />
+        <span>{{ $t('ROTTA_HUB.CONTRACT.MENU') }}</span>
+      </button>
       <button
         type="button"
         class="rotta-toolbar-btn rotta-profile-toggle"

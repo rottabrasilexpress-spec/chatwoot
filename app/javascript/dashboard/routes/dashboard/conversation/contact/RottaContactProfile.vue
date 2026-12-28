@@ -945,7 +945,7 @@ const noteGroups = computed(() => {
             class="rp-stop__address"
             type="text"
             aria-label="Endereço completo de coleta"
-            placeholder="Rua, número, bairro, cidade/UF, CEP"
+            placeholder="Rua, número, bairro, cidade/UF"
             autocomplete="off"
           />
           <GoogleMapsButton
@@ -971,7 +971,7 @@ const noteGroups = computed(() => {
             class="rp-stop__address"
             type="text"
             aria-label="Endereço completo de entrega"
-            placeholder="Rua, número, bairro, cidade/UF, CEP"
+            placeholder="Rua, número, bairro, cidade/UF"
             autocomplete="off"
           />
           <GoogleMapsButton

@@ -21,9 +21,19 @@ const props = defineProps({
 });
 const emit = defineEmits(['driver']);
 
-const { chatFiles, excluded, form, papers, review, working } = props.maker;
+const {
+  chatFiles,
+  excluded,
+  form,
+  isDraft,
+  papers,
+  review,
+  searching,
+  working,
+} = props.maker;
 const canAttach = computed(
-  () => Boolean(review.value) && props.type !== 'service_order'
+  () =>
+    (Boolean(review.value) || isDraft.value) && props.type !== 'service_order'
 );
 const place = computed(() => {
   const name = DOC_TYPES[props.type].name.toLowerCase();
@@ -59,6 +69,15 @@ const cards = computed(() =>
     };
   })
 );
+
+const askText = computed(() => {
+  if (searching.value) return 'Procurando o documento na conversa…';
+  if (!cards.value.some(card => card.who === 'customer'))
+    return 'Falta o documento do cliente';
+  return isDraft.value
+    ? 'Trocar o documento do cliente'
+    : 'Pôr outro documento do cliente';
+});
 
 const picking = ref(false);
 const pick = () => {
@@ -249,12 +268,8 @@ const hide = () => {
       <li v-else-if="canAttach" class="paper-new">
         <span class="i-lucide-file-plus-2 size-6" aria-hidden="true" />
         <p>
-          <strong>{{
-            cards.some(card => card.who === 'customer')
-              ? 'Pôr outro documento do cliente'
-              : 'Falta o documento do cliente'
-          }}</strong>
-          Solte aqui a foto ou o PDF. Os dados são lidos na hora.
+          <strong>{{ askText }}</strong>
+          Arraste a foto ou o PDF para cá. Os dados são lidos na hora.
         </p>
         <div>
           <button

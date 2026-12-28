@@ -59,6 +59,7 @@ import ContextMenu from 'dashboard/modules/conversations/components/MessageConte
 import { useBranding } from 'shared/composables/useBranding';
 import MessageApi from 'dashboard/api/inbox/message.js';
 import { canMakeContract } from 'dashboard/components-next/RottaHub/makeContract';
+import MakeContractPill from 'dashboard/components-next/RottaHub/MakeContractPill.vue';
 
 /**
  * @typedef {Object} Attachment
@@ -881,6 +882,11 @@ provideMessageContext({
             :referral="contentAttributes.referral"
           />
           <Component :is="componentToRender" />
+          <MakeContractPill
+            v-if="contextMenuEnabledOptions.makeContract"
+            :message-id="Number(props.id)"
+            :conversation-id="conversationId"
+          />
           <!-- WhatsApp: a small chevron inside the bubble's top corner. -->
           <button
             v-if="shouldShowContextMenu && isBubble"

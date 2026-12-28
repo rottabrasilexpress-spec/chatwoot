@@ -8,6 +8,8 @@ class Rotta::ContractPrecheckJob < ApplicationJob
   queue_as :low
 
   QUIET_PERIOD = 45.seconds
+  # A document is the moment somebody is about to make the contract.
+  DOCUMENT_QUIET_PERIOD = 10.seconds
   PENDING_PREFIX = 'rotta:contract_precheck:pending:'.freeze
 
   def self.schedule(message)
@@ -19,7 +21,7 @@ class Rotta::ContractPrecheckJob < ApplicationJob
     return unless trigger?(conversation, message)
 
     Redis::Alfred.set("#{PENDING_PREFIX}#{conversation.id}", message.id.to_s, ex: 1.hour.to_i)
-    set(wait: QUIET_PERIOD).perform_later(conversation.id, message.id)
+    set(wait: document?(message) ? DOCUMENT_QUIET_PERIOD : QUIET_PERIOD).perform_later(conversation.id, message.id)
   rescue StandardError => e
     Rails.logger.warn("[Rotta::ContractPrecheck] schedule error=#{e.class}")
   end
@@ -29,7 +31,7 @@ class Rotta::ContractPrecheckJob < ApplicationJob
     return false unless message.incoming? && document?(message)
 
     labels = conversation.label_list.map { |label| Rotta::AutoProfileJob.canonical(label) }
-    labels.intersect?(Rotta::AutoProfileJob::ACTIVE_LABELS)
+    labels.intersect?(RottaHub::ClientPaper::LABELS)
   end
 
   # WhatsApp media arrives as "[image]" / "[document]" first; the file is

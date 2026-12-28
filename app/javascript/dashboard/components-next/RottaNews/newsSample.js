@@ -279,6 +279,7 @@ export const document = {
     originAddress: 'Rua das Flores, 100, Centro, São Paulo - SP',
     destinationAddress: 'Av. Brasil, 200, Centro, Curitiba - PR',
     collectionDate: '2027-02-10',
+    collectionWindow: 'do dia 9 ao 14',
     deliveryDate: '2027-02-20',
     freightValue: 'R$ 4.500,00',
     helpersOrigin: 2,
@@ -447,4 +448,14 @@ export const gone = {
       refunded_on: null,
     },
   },
+};
+
+// The client's document has arrived and nobody made the contract yet.
+export const paperChat = {
+  id: -1,
+  labels: ['orcamento-feito'],
+  additional_attributes: {
+    rotta_client_paper: { message_ids: [1], kind: 'cnh' },
+  },
+  meta: { sender: { id: 9001, name: 'Marina Exemplo', custom_attributes: {} } },
 };

@@ -24,7 +24,7 @@ const emit = defineEmits(['change', 'undo']);
 
 const id = useId();
 const isLong = computed(() =>
-  ['address', 'lines', 'items'].includes(props.field.kind)
+  ['address', 'window', 'lines', 'items'].includes(props.field.kind)
 );
 const inputType = computed(
   () => ({ date: 'date', time: 'time' })[props.field.kind] || 'text'
@@ -35,7 +35,7 @@ const inputMode = computed(
     'text'
 );
 const rows = computed(() => {
-  if (props.field.kind === 'address') return 2;
+  if (['address', 'window'].includes(props.field.kind)) return 2;
   const lines = String(props.value || '').split('\n').length;
   if (props.field.kind === 'items') return Math.min(Math.max(lines, 5), 14);
   return Math.min(Math.max(lines, 2), 6);

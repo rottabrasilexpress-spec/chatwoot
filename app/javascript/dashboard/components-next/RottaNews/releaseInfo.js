@@ -323,6 +323,12 @@ export const RELEASE_INFO = {
     title: 'Aviso de cliente esperando o Caio',
     text: 'Vai para o WhatsApp dele com o tempo de espera de cada um.',
   },
+  '2026-12-28e-contrato': {
+    kind: 'better',
+    icon: 'i-lucide-file-signature',
+    title: 'Fazer contrato com um clique',
+    text: 'O cliente manda o documento, em PDF ou foto, e o contrato abre preenchido.',
+  },
 };
 
 const DAY = 86400000;

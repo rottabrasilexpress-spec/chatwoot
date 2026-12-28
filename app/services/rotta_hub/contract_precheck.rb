@@ -1,12 +1,13 @@
 # "Fazer contrato" read ahead: when the client sends a document, the contract
 # check (the AI reads the whole conversation and audits it, up to 2 minutes)
 # runs in the background, so the pop-up opens with the result ready.
-# A stored check is used only while no new message (from the client, the AI or
+# A stored check is final only while no new message (from the client, the AI or
 # an agent) arrived after it started; private notes and activity do not count.
+# With newer messages the pop-up shows it at once and reads again behind it.
 module RottaHub
   class ContractPrecheck
     KEY_PREFIX = 'rotta_hub:contract_precheck:'.freeze
-    TTL = 6.hours.to_i
+    TTL = 24.hours.to_i
     READING_LIMIT = 5.minutes
 
     def self.key(conversation)
@@ -45,6 +46,16 @@ module RottaHub
       entry
     end
 
+    # The last finished check of this move, even with newer messages after it.
+    def self.latest(conversation)
+      entry = read(conversation)
+      return unless entry && entry['signature'].to_s.sub(/\A\d+/, '') == move_mark(conversation)
+
+      entry['status'] == 'done' ? entry.slice('result', 'at') : entry['latest']
+    rescue StandardError
+      nil
+    end
+
     # A check running now for the conversation as it is.
     def self.running?(conversation)
       entry = read(conversation)
@@ -65,13 +76,14 @@ module RottaHub
 
     def call
       signature = self.class.signature(@conversation)
-      self.class.write(@conversation, { status: 'reading', signature: signature, started_at: Time.current.iso8601 })
+      latest = self.class.latest(@conversation)
+      self.class.write(@conversation, { status: 'reading', signature: signature, started_at: Time.current.iso8601, latest: latest })
       message = @conversation.messages.incoming.order(:id).last
       result = ContractDraft.new(conversation: @conversation, message: message, user: nil).preview
       self.class.store_result(@conversation, signature, result)
       result
     rescue StandardError => e
-      self.class.write(@conversation, { status: 'failed', signature: signature, at: Time.current.iso8601 })
+      self.class.write(@conversation, { status: 'failed', signature: signature, at: Time.current.iso8601, latest: latest })
       Rails.logger.warn("[rotta_hub] contract precheck conversation_id=#{@conversation.id} error=#{e.class}")
       nil
     end

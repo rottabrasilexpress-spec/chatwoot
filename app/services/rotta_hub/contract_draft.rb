@@ -88,7 +88,7 @@ module RottaHub
     # The same draft for the chat's own window: no reading of the conversation
     # here (it runs beside this) and the document is optional.
     def create
-      documents = @message ? self.class.documents_for(@message) : []
+      documents = Array.wrap(@message).flat_map { |message| self.class.documents_for(message) }.first(MAX_FILES)
       documents = [self.class.uploaded_document(@uploaded)] if @uploaded
       raise Error, 'Esta mensagem não tem documento em PDF, JPG, PNG ou WebP de até 20 MB.' if @message && documents.empty?
 
@@ -187,12 +187,31 @@ module RottaHub
       return field unless verdict.is_a?(Hash) && field[:status] != 'missing'
       return field if field[:key] == 'collection_date' && field[:note] == 'scheduled'
 
-      field = field.merge(reason: verdict['reason'].presence).compact
+      reason = without_cep(verdict['reason'])
+      field = field.merge(reason: reason).compact
+      # A doubt that was only about the CEP is no doubt.
+      return field.merge(status: 'ok', audited: true) if reason.nil? && verdict['reason'].to_s.match?(CEP_WORD)
+
       case verdict['verdict']
       when 'uncertain' then field.merge(status: 'check', note: 'audit')
       when 'confirmed', 'corrected' then field.merge(status: 'ok', audited: true)
       else field
       end
+    end
+
+    # 28/12/2026: the CEP is not required, so its absence is never told.
+    CEP_WORD = /\bCEP\b/i
+
+    # What else is missing on the same line stays ("falta o número e o CEP").
+    ADDRESS_WORD = /n[úu]mero|bairro|\brua\b|avenida|cidade|complemento|logradouro|incomplet|mudou|diferente/i
+
+    def without_cep(reason)
+      parts = reason.to_s.split(/(?<=[.;!?])\s+/).filter_map do |part|
+        next part unless part.match?(CEP_WORD)
+
+        part.gsub(/(?:,|\s+(?:e|nem|ou))?\s*(?:(?:o|do|sem|com)\s+)?\bCEP\b/i, '').squish if part.match?(ADDRESS_WORD)
+      end
+      parts.join(' ').sub(/;\z/, '.').squish.presence
     end
 
     def window_check(window)

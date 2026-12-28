@@ -88,6 +88,16 @@ export const FIELD_GROUPS = [
         types: ALL,
         check: 'collection_date',
       },
+      // Kept in the move profile, not in the hub.
+      {
+        key: 'collectionWindow',
+        label: 'Janela de coleta',
+        kind: 'window',
+        types: ['contract'],
+        optional: true,
+        check: 'collection_window',
+        placeholder: 'Ex.: do dia 15 ao 19',
+      },
       {
         key: 'collectionTime',
         label: 'Horário da coleta',

@@ -172,6 +172,8 @@ class RottaUazapiMessageMediaSyncJob < ApplicationJob
       # The message was created without its file, so a receipt sent alone looked
       # like nothing to read. It does not depend on the assistant being on.
       Rotta::PaymentWatchJob.schedule(message)
+      Rotta::ClientPaperJob.schedule(message)
+      Rotta::ContractPrecheckJob.schedule(message)
     end
   end
 

@@ -146,6 +146,17 @@ const rangeIn = (text, base, today) => {
   return { start: first, end };
 };
 
+// The window as it is written, with the day of the pickup giving the month:
+// { start, end }, or null when the text says no range.
+export const windowSaid = (
+  { collectionDate, collectionWindow },
+  today = todayInBrazil()
+) =>
+  clean(collectionWindow)
+    .split(/[;\n]|\.\s/)
+    .map(part => rangeIn(part, collectionDate || '', today))
+    .find(Boolean) || null;
+
 // { start, end } of the pickup: the dates agreed in the chat first; before
 // that, what the profile says. `end` equals `start` when there is one day only.
 export const pickupWindow = (

@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DocField from './DocField.vue';
 import DocPapers from './DocPapers.vue';
+import { windowSaid } from 'dashboard/helper/rottaDriverOffer';
 import { brDay, countItems, groupsFor, problemOf } from './docFields';
 
 // Step 1: every value the document will carry, ready to be corrected, and
@@ -19,13 +20,13 @@ const { t } = useI18n();
 const {
   changed,
   checkFailed,
+  checkedAt,
   checking,
   checks,
   form,
   isNew,
   known,
   reading,
-  seconds,
   several,
   stored,
   touched,
@@ -64,6 +65,49 @@ const checkNote = row => {
   if (row.note === 'count') return 'Confira a lista com o cliente.';
   return row.note ? t(`ROTTA_HUB.CONTRACT.NOTES.${row.note}`) : '';
 };
+// The window in days, and whether the pickup day is inside it.
+const windowNote = computed(() => {
+  const { collectionDate, collectionWindow } = form;
+  if (!String(collectionWindow || '').trim())
+    return {
+      ok: false,
+      text: 'A conversa não diz a janela. Combine com o cliente ou deixe em branco.',
+    };
+  const said = windowSaid({ collectionDate, collectionWindow });
+  if (!said) return null;
+  const days = `De ${brDay(said.start)} até ${brDay(said.end)}.`;
+  if (
+    collectionDate &&
+    (collectionDate < said.start || collectionDate > said.end)
+  )
+    return {
+      ok: false,
+      text: `${days} O dia da coleta (${brDay(collectionDate)}) está fora dessa janela. Confirme com o cliente.`,
+    };
+  return { ok: true, text: days };
+});
+const checkOf = field =>
+  field.key === 'collectionWindow' && windowNote.value
+    ? { status: windowNote.value.ok ? 'ok' : 'check' }
+    : checks.value[field.key] || null;
+const hintOf = field =>
+  field.key === 'collectionWindow' && windowNote.value
+    ? windowNote.value.text
+    : checkNote(checks.value[field.key]);
+const time = value =>
+  new Date(value).toLocaleTimeString('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+const readingText = computed(() => {
+  if (checking.value && checkedAt.value)
+    return `Conversa conferida às ${time(checkedAt.value)}. Lendo as mensagens novas em segundo plano.`;
+  if (checking.value)
+    return 'A IA confere a conversa em segundo plano. Pode seguir: se algo mudar, você é avisado.';
+  return checkFailed.value
+    ? 'Sem a conferência da IA: confira cada dado com a conversa'
+    : 'Conversa conferida pela IA';
+});
 const isRead = key =>
   reading.value === 'reading' &&
   ['name', 'document', 'birthDate'].includes(key);
@@ -90,23 +134,7 @@ const isRead = key =>
           "
           aria-hidden="true"
         />
-        <span>
-          {{
-            checking
-              ? `A IA está conferindo a conversa inteira (${seconds} s)`
-              : checkFailed
-                ? 'Sem a conferência da IA: confira cada dado com a conversa'
-                : 'Conversa conferida pela IA'
-          }}
-        </span>
-        <button
-          v-if="checking"
-          type="button"
-          class="doc-check__skip"
-          @click="maker.skip()"
-        >
-          Seguir sem esperar
-        </button>
+        <span>{{ readingText }}</span>
       </p>
     </div>
 
@@ -150,8 +178,8 @@ const isRead = key =>
           :value="form[field.key]"
           :problem="problemOf(type, field, form)"
           :required="Boolean(field.required?.includes(type))"
-          :check="checks[field.key] || null"
-          :hint="checkNote(checks[field.key])"
+          :check="checkOf(field)"
+          :hint="hintOf(field)"
           :changed="isChanged(field.key)"
           :mine="touched.has(field.key)"
           :before="before(field)"
@@ -239,17 +267,6 @@ const isRead = key =>
 
 .doc-check__reading .is-failed {
   color: var(--f-amber);
-}
-
-.doc-check__skip {
-  flex: 0 0 auto;
-  padding: 0;
-  margin-left: auto;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--f-accent);
-  background: none;
-  border: 0;
 }
 
 .doc-check__alert {
