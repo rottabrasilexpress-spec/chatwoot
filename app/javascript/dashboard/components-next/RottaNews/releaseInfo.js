@@ -293,6 +293,12 @@ export const RELEASE_INFO = {
     title: 'Cliente desistiu depois de fechar',
     text: 'Um botão tira o frete das cobranças, cuida do sinal e deixa a mensagem pronta.',
   },
+  '2026-12-27w-simulacao': {
+    kind: 'new',
+    icon: 'i-lucide-truck',
+    title: 'A mudança dentro do caminhão, em 3D',
+    text: 'O botão Simulação, no perfil, mostra os itens do cliente arrumados no baú.',
+  },
 };
 
 const DAY = 86400000;

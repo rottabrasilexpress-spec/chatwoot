@@ -58,6 +58,7 @@ export const RELEASES = [
   '2026-12-27t-rolagem',
   '2026-12-27u-resposta',
   '2026-12-27v-desistiu',
+  '2026-12-27w-simulacao',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

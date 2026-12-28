@@ -1421,6 +1421,17 @@ const NOTES_STAY = [
   },
 ];
 
+const TRUCK_IN_3D = [
+  {
+    demo: { scene: 'profile', focus: '.rp-simulate' },
+    icon: 'i-lucide-truck',
+    title: 'Veja a mudança dentro do caminhão',
+    body: 'Abra o perfil do cliente e clique em Simulação, em cima da Lista de itens. Os móveis da lista aparecem arrumados dentro do caminhão, em 3D.',
+    after:
+      'Pode mexer à vontade: a simulação não muda o perfil do cliente. Para sair, clique no botão vermelho.',
+  },
+];
+
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1469,6 +1480,7 @@ const RELEASE_STEPS = {
   '2026-12-27t-rolagem': STAYS_WHERE_YOU_READ,
   '2026-12-27u-resposta': LEAVES_WITH_ANSWER,
   '2026-12-27v-desistiu': GAVE_UP,
+  '2026-12-27w-simulacao': TRUCK_IN_3D,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
