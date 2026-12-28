@@ -1462,7 +1462,7 @@ const PART_PAID = [
     demo: { scene: 'part-paid', focus: '.ns__notes > :first-child' },
     icon: 'i-lucide-circle-dollar-sign',
     title: 'Pagou só uma parte? Agora aparece',
-    body: 'A IA lê o comprovante mesmo com o botão em OFF. Se o valor for menor que a parcela, a conversa mostra quanto entrou e quanto falta.',
+    body: 'A IA lê o comprovante mesmo com o botão em OFF. Se o valor for menor que a parcela, ela aparece como paga parcial, e a conversa mostra quanto falta.',
     after:
       'O comprovante é lido em poucos segundos. A parcela continua em aberto e, quando o restante chegar, é marcada como paga sozinha.',
   },

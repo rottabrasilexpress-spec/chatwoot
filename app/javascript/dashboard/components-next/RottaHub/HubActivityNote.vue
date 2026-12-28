@@ -73,6 +73,15 @@ const freightLabel = computed(() => {
     ? t('ROTTA_HUB.NOTE.FREIGHT_NUMBER', { number })
     : t('ROTTA_HUB.NOTE.FREIGHT', { code });
 });
+// "Pago" and "Falta" side by side, while the parcel is still open.
+const isSplit = item => Boolean(item.missing) && item.tone !== 'off';
+const splitShare = item => {
+  // "R$ 2.000,00" -> 2000
+  const [paid, missing] = [item.amount, item.missing].map(text =>
+    Number(text.replace(/[^\d,]/g, '').replace(',', '.'))
+  );
+  return `${Math.round((paid / (paid + missing || 1)) * 100)}%`;
+};
 const detailOf = item =>
   [item.detail, freightLabel.value].filter(Boolean).join('. ');
 
@@ -151,15 +160,34 @@ const sendVideo = async () => {
       <NoteGlyph :item="item" />
       <div class="tl-note__body">
         <div class="tl-note__top">
-          <p v-if="item.amount" class="tl-note__amount">{{ item.amount }}</p>
+          <p v-if="item.amount && !isSplit(item)" class="tl-note__amount">
+            {{ item.amount }}
+          </p>
           <p v-else class="tl-note__title">{{ item.title }}</p>
           <time v-if="time" class="tl-note__time" :title="fullTime">
             {{ time }}
           </time>
         </div>
+        <div v-if="isSplit(item)" class="tl-split">
+          <div class="tl-split__bar" aria-hidden="true">
+            <i :style="{ width: splitShare(item) }" />
+          </div>
+          <dl>
+            <div>
+              <dt>{{ t('ROTTA_HUB.NOTE.PAID') }}</dt>
+              <dd class="is-in">{{ item.amount }}</dd>
+            </div>
+            <div>
+              <dt>{{ t('ROTTA_HUB.NOTE.MISSING') }}</dt>
+              <dd class="is-missing">{{ item.missing }}</dd>
+            </div>
+          </dl>
+        </div>
         <div class="tl-note__bottom">
           <div class="min-w-0 flex-1">
-            <p v-if="item.amount" class="tl-note__title">{{ item.title }}</p>
+            <p v-if="item.amount && !isSplit(item)" class="tl-note__title">
+              {{ item.title }}
+            </p>
             <p v-if="detailOf(item)" class="tl-note__detail">
               {{ detailOf(item) }}
             </p>
@@ -297,6 +325,56 @@ const sendVideo = async () => {
 }
 
 .tl-note.is-wait .tl-note__amount {
+  color: var(--f-amber);
+}
+
+.tl-split {
+  margin: 0.5rem 0 0.375rem;
+}
+
+.tl-split__bar {
+  height: 0.375rem;
+  overflow: hidden;
+  background: var(--f-amber-soft);
+  border-radius: 999px;
+}
+
+.tl-split__bar i {
+  display: block;
+  height: 100%;
+  background: #3b9067;
+  border-radius: inherit;
+}
+
+.tl-split dl {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin: 0.375rem 0 0;
+}
+
+.tl-split dl > div:last-child {
+  text-align: end;
+}
+
+.tl-split dt {
+  font-size: 0.75rem;
+  color: var(--f-ink-2);
+}
+
+.tl-split dd {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.tl-split dd.is-in {
+  color: var(--f-sage);
+}
+
+.tl-split dd.is-missing {
   color: var(--f-amber);
 }
 

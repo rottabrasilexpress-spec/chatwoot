@@ -54,11 +54,11 @@ module RottaHub
       @payments.update! do |entry|
         saved = (entry['stages'] ||= {})[stage['key']] ||= {}
         if paid
-          saved.except!('review', 'promise', 'lock')
+          saved.except!('review', 'promise', 'lock', 'noted')
           saved['source'] = { 'kind' => 'equipe', 'by' => @by, 'message_id' => review['message_id'] }.compact
           saved['paid_at'] = paid_at if paid_at
         else
-          saved.except!('review', 'source', 'paid_at', 'received')
+          saved.except!('review', 'source', 'paid_at', 'received', 'noted')
           saved['lock'] = Time.current.iso8601
         end
         Payments.log(entry, stage: stage['key'], kind: paid ? 'pago' : 'desfeito', by: @by, source: paid ? 'equipe' : nil,
@@ -77,9 +77,15 @@ module RottaHub
       @payments.update! do |entry|
         saved = (entry['stages'] ||= {})[stage['key']] ||= {}
         saved.delete('review')
-        amount.zero? ? saved.delete('received') : saved['received'] = amount
+        amount.zero? ? saved.except!('received', 'noted') : saved.merge!('received' => amount, 'noted' => amount)
         Payments.log(entry, stage: stage['key'], kind: 'parcial', by: @by, amount: amount)
       end
+      tell_partial(stage, amount) if amount > stage['received'].to_f
+    end
+
+    def tell_partial(stage, amount)
+      conversation = @contact.conversations.order(last_activity_at: :desc).limit(5).find { |item| PaymentWatch.follows?(item) }
+      PartialNotice.new(conversation, @payments.freight_id).tell!(stage: stage['key'], received: amount, due: stage['due'], by: @by)
     end
 
     # A discount (negative) or an extra (positive) on one parcel, with its reason.

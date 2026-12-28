@@ -142,6 +142,8 @@
     "NOTE": {
       "SEE": "View",
       "SEE_DOC": "View {name}",
+      "PAID": "Paid",
+      "MISSING": "Missing",
       "SEE_PAYMENTS": "View payments",
       "SEE_CANCELED": "See the cancellation",
       "FREIGHT": "Move {code}",

@@ -47,6 +47,25 @@ describe('PaymentTimeline', () => {
     });
   });
 
+  it('shows a parcel paid in part and settles it with the rest', async () => {
+    const wrapper = timeline(['sinal'], { coleta: { received: 1500 } });
+    const part = wrapper.find('.is-part');
+    expect(part.text()).toContain('Paga parcial');
+    expect(part.find('.fin-part').text().replace(/\s/g, ' ')).toContain(
+      'FaltaR$ 700,00'
+    );
+    await part.find('.fin-btn.is-good').trigger('click');
+    expect(part.find('form .is-good').text().replace(/\s/g, ' ')).toBe(
+      'Confirmar R$ 700,00'
+    );
+    await part.find('form').trigger('submit');
+    expect(wrapper.emitted('save')[0][0]).toMatchObject({
+      op: 'mark',
+      stage: 'coleta',
+      paid: true,
+    });
+  });
+
   it('asks twice before undoing a payment', async () => {
     vi.useFakeTimers();
     const wrapper = timeline(['sinal']);

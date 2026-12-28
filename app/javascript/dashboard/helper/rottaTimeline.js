@@ -218,8 +218,13 @@ const paymentCard = (text, note) => {
   const [, missing] =
     text.match(/entraram R\$ [\d.,]*\d, faltam (R\$ [\d.,]*\d)/i) || [];
   if (missing) {
-    return card('payment', 'partial', `${stage.name}: entrou uma parte`, {
-      detail: `Faltam ${missing}. ${/comprovante/i.test(text) ? 'Comprovante lido pela IA' : 'A equipe confirmou na conversa'}`,
+    const by = /marcado por (.+)$/i.exec(text)?.[1];
+    const how = /comprovante/i.test(text)
+      ? 'Comprovante lido pela IA'
+      : 'A equipe confirmou na conversa';
+    return card('payment', 'partial', `${stage.name} pag${stage.o} parcial`, {
+      detail: by ? `Marcado por ${by}` : how,
+      missing,
       amount,
     });
   }

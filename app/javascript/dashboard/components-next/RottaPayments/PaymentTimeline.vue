@@ -41,6 +41,9 @@ const openForm = (stage, kind) => {
     reason: ['less', 'more'].includes(kind) ? stage.adjust?.reason || '' : '',
   });
 };
+// Something came in and something is missing: neither open nor paid.
+const isPart = stage => !stage.paid && stage.received > 0;
+const share = stage => `${Math.round((stage.received / stage.due) * 100)}%`;
 const valueKind = stage => {
   if (!stage.adjust || stage.received) return 'part';
   return stage.adjust.amount < 0 ? 'less' : 'more';
@@ -129,7 +132,10 @@ const history = computed(() => [...props.view.log].reverse());
         v-for="stage in view.stages"
         :key="stage.key"
         class="fin-stop"
-        :class="[`is-${stage.status}`, { 'is-next': view.next === stage }]"
+        :class="[
+          `is-${stage.status}`,
+          { 'is-next': view.next === stage, 'is-part': isPart(stage) },
+        ]"
       >
         <span class="fin-stop__tile" aria-hidden="true">
           <span
@@ -142,6 +148,9 @@ const history = computed(() => [...props.view.log].reverse());
             <span class="fin-stop__name">
               {{ stage.long }}
               <small v-if="stage.isShare">{{ stage.percent }}%</small>
+              <span v-if="isPart(stage)" class="fin-stop__tag">{{
+                stage.key === 'sinal' ? 'Pago parcial' : 'Paga parcial'
+              }}</span>
             </span>
             <strong class="fin-stop__amount">{{ formatBRL(stage.due) }}</strong>
           </div>
@@ -163,10 +172,21 @@ const history = computed(() => [...props.view.log].reverse());
               Ver na conversa
             </button>
           </p>
-          <p v-if="!stage.paid && stage.received" class="fin-stop__part">
-            Entraram {{ formatBRL(stage.received) }}, faltam
-            <strong>{{ formatBRL(stage.remaining) }}</strong>
-          </p>
+          <div v-if="isPart(stage)" class="fin-part">
+            <div class="fin-part__bar" aria-hidden="true">
+              <i :style="{ width: share(stage) }" />
+            </div>
+            <dl>
+              <div>
+                <dt>Pago</dt>
+                <dd class="is-in">{{ formatBRL(stage.received) }}</dd>
+              </div>
+              <div>
+                <dt>Falta</dt>
+                <dd class="is-missing">{{ formatBRL(stage.remaining) }}</dd>
+              </div>
+            </dl>
+          </div>
           <p v-if="stage.adjust" class="fin-stop__quiet">
             {{ stage.adjust.amount < 0 ? 'Desconto' : 'Acréscimo' }} de
             {{ formatBRL(Math.abs(stage.adjust.amount)) }}:
@@ -335,7 +355,7 @@ const history = computed(() => [...props.view.log].reverse());
               >
                 {{
                   form.kind === 'pay'
-                    ? `Confirmar ${formatBRL(stage.due)}`
+                    ? `Confirmar ${formatBRL(isPart(stage) ? stage.remaining : stage.due)}`
                     : 'Salvar'
                 }}
               </button>
@@ -391,7 +411,11 @@ const history = computed(() => [...props.view.log].reverse());
                 :class="{ 'is-good': view.next === stage }"
                 @click="openForm(stage, 'pay')"
               >
-                Marcar como paga
+                {{
+                  isPart(stage)
+                    ? `Recebi os ${formatBRL(stage.remaining)}`
+                    : 'Marcar como paga'
+                }}
               </button>
               <button
                 v-if="view.next === stage"
@@ -541,8 +565,7 @@ const history = computed(() => [...props.view.log].reverse());
 }
 
 .fin-stop__note,
-.fin-stop__quiet,
-.fin-stop__part {
+.fin-stop__quiet {
   margin: 0.125rem 0 0;
   font-size: 0.75rem;
   line-height: 1.45;
@@ -555,8 +578,68 @@ const history = computed(() => [...props.view.log].reverse());
   vertical-align: -0.15rem;
 }
 
-.fin-stop__part strong {
-  color: var(--f-ink);
+.fin-stop__tag {
+  display: inline-block;
+  padding: 0.125rem 0.5rem;
+  margin-inline-start: 0.375rem;
+  font-size: 0.6875rem;
+  font-weight: 650;
+  color: var(--f-amber);
+  white-space: nowrap;
+  background: var(--f-amber-soft);
+  border-radius: 999px;
+}
+
+.fin-part {
+  max-width: 24rem;
+  padding: 0.625rem 0.75rem;
+  margin-top: 0.5rem;
+  background: var(--f-field);
+  border-radius: 0.75rem;
+}
+
+.fin-part__bar {
+  height: 0.375rem;
+  overflow: hidden;
+  background: var(--f-line);
+  border-radius: 999px;
+}
+
+.fin-part__bar i {
+  display: block;
+  height: 100%;
+  background: #3b9067;
+  border-radius: inherit;
+}
+
+.fin-part dl {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  margin: 0.5rem 0 0;
+}
+
+.fin-part dl > div:last-child {
+  text-align: end;
+}
+
+.fin-part dt {
+  font-size: 0.6875rem;
+  color: var(--f-ink-2);
+}
+
+.fin-part dd {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 650;
+}
+
+.fin-part dd.is-missing {
+  color: var(--f-amber);
+}
+
+.fin-part dd.is-in {
+  color: var(--f-sage);
 }
 
 .fin-stop__note.is-good {
