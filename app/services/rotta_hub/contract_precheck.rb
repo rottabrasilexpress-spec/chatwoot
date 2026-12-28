@@ -6,7 +6,8 @@
 # With newer messages the pop-up shows it at once and reads again behind it.
 module RottaHub
   class ContractPrecheck
-    KEY_PREFIX = 'rotta_hub:contract_precheck:'.freeze
+    # v2: the checks made while the CEP was still asked for are left behind.
+    KEY_PREFIX = 'rotta_hub:contract_precheck:v2:'.freeze
     TTL = 24.hours.to_i
     READING_LIMIT = 5.minutes
 

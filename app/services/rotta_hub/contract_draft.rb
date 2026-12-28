@@ -210,10 +210,14 @@ module RottaHub
     # What else is missing on the same line stays ("falta o número e o CEP").
     ADDRESS_WORD = /n[úu]mero|bairro|\brua\b|avenida|cidade|complemento|logradouro|incomplet|mudou|diferente/i
 
+    # "..., mas falta CEP": the whole remark goes, not only the word.
+    CEP_ALONE = /,?\s*(?:mas|por[ée]m|e)?\s*(?:falta(?:ndo)?|sem|n[ãa]o\s+(?:h[áa]|tem|consta|informou|informa))\s+(?:o\s+)?CEP\b/i
+
     def without_cep(reason)
       parts = reason.to_s.split(/(?<=[.;!?])\s+/).filter_map do |part|
         next part unless part.match?(CEP_WORD)
 
+        part = part.sub(CEP_ALONE, '')
         part.gsub(/(?:,|\s+(?:e|nem|ou))?\s*(?:(?:o|do|sem|com)\s+)?\bCEP\b/i, '').squish if part.match?(ADDRESS_WORD)
       end
       parts.join(' ').sub(/;\z/, '.').squish.presence
