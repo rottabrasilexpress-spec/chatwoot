@@ -9,7 +9,9 @@ require 'base64'
 # message goes straight to Uazapi, with a picture and two link buttons.
 class Rotta::AutomaticLabels::ClosingNotice
   KEY = 'closing_notice'.freeze
-  CANDIDATES = %w[quer_fechar quer_fechar_com_empecilho aceite contrato pagamento documento comprovante].freeze
+  CANDIDATES = %w[quer_fechar quer_fechar_com_empecilho aceite contrato pagamento documento comprovante sem_contrato].freeze
+  # The data for the contract is there: no AI has to confirm it.
+  NO_CONTRACT = 'sem_contrato'.freeze
   # Without the AI only the clear words count.
   CLEAR = %w[quer_fechar aceite].freeze
   MIN_CONFIDENCE = 0.7
@@ -105,6 +107,8 @@ class Rotta::AutomaticLabels::ClosingNotice
   end
 
   def wants_to_close
+    return { yes: true, reason: 'Mandou os dados e está sem contrato' } if @category == NO_CONTRACT
+
     # With KELVIN on, "fechado" may only confirm the list of a recalculation.
     note = Rotta::AutomaticLabels::CaioDecision::KELVIN_NOTE if labels.include?('kelvin')
     decision = @classifier.closing_decision({ phase: 'post_quote', hint: note, last_message: written,
@@ -178,12 +182,17 @@ class Rotta::AutomaticLabels::ClosingNotice
 
   def text
     @text ||= [
-      '🚨 *CAIO, CLIENTE QUER FECHAR!* 🚨',
+      (no_contract? ? '🚨 *CAIO, CLIENTE SEM CONTRATO!* 🚨' : '🚨 *CAIO, CLIENTE QUER FECHAR!* 🚨'),
+      (no_contract? ? 'Ele já mandou os dados e acha que a mudança está confirmada, mas *o contrato não foi feito*.' : nil),
       [fact('👤', 'Cliente', contact.name), fact('📱', 'WhatsApp', pretty_phone), fact('🏷️', label_names.many? ? 'Etiquetas' : 'Etiqueta', label_names.join(' e '))],
       [fact('📍', 'Rota', route), fact('🗓️', 'Coleta', profile['move_date']), fact('💰', 'Valor', profile['budget_value'])],
       (written.present? ? "💬 *Mensagem do cliente:*\n_“#{plain(written).first(280)}”_" : nil),
-      '🤝 *Bora fechar mais uma! Chama agora, antes que esfrie.*'
+      (no_contract? ? '📄 *Fale com ele agora e faça o contrato.*' : '🤝 *Bora fechar mais uma! Chama agora, antes que esfrie.*')
     ].filter_map { |part| Array(part).compact.join("\n").presence }.join("\n\n")
+  end
+
+  def no_contract?
+    @category == NO_CONTRACT
   end
 
   def fact(icon, name, value)

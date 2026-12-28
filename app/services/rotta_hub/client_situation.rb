@@ -49,7 +49,7 @@ module RottaHub
     def text
       return '' if @contact.nil?
 
-      lines = canceled_lines + move_lines + freights.flat_map { |freight| freight_lines(freight) } + note_lines
+      lines = canceled_lines + move_lines + no_contract_lines + freights.flat_map { |freight| freight_lines(freight) } + note_lines
       return '' if lines.empty?
 
       "SITUAÇÃO ATUAL DO CLIENTE NA EMPRESA (dados oficiais, #{day(Time.current)}):\n#{lines.map { |line| "- #{line}" }.join("\n")}\n#{HOW_TO}"
@@ -69,6 +69,20 @@ module RottaHub
         "A mudança #{freight['code']} foi cancelada#{on(data['at'])} (#{Cancellation.reason(freight)}). O contrato dela não vale mais: " \
           "não cobre, não peça assinatura e não fale das datas dela.#{money} Se ele quiser voltar atrás ou mudar de novo, receba bem e avise a equipe."
       end
+    end
+
+    # Said before anything else: she told a client without contract that his
+    # pickup was "prevista para amanhã" (28/12/2026).
+    def no_contract_lines
+      state = ContractState.new(@conversation)
+      return [] if state.made? || !state.quoted?
+
+      line = 'NÃO CONSTA CONTRATO FEITO para esta mudança. NADA está agendado: o dia que o cliente falou é só o dia que ele quer. ' \
+             'Nunca diga que a coleta está prevista, marcada ou confirmada, nem "está tudo certo", "está tudo fechado" ou "é só aguardar". ' \
+             'Se ele perguntar da data, diga que ela só fica reservada depois do contrato assinado. ' \
+             'Se ele disser que já recebeu ou assinou o contrato, não negue: diga que vai conferir com a equipe.'
+      line += " Ele já mandou os dados em #{day(state.data_sent_at)} e está esperando o contrato: trate como urgente e avise a equipe." if state.waiting?
+      [line]
     end
 
     # The same person moving again: the older freight below is another move.

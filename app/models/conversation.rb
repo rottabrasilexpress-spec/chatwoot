@@ -184,6 +184,7 @@ class Conversation < ApplicationRecord
 
   after_update_commit :execute_after_update_commit_callbacks
   after_update_commit :archive_related_conversations, if: :rotta_archived_label_added?
+  after_update_commit :warn_archived_without_contract, if: :rotta_archived_label_added?
   after_create_commit :notify_conversation_creation
   after_create_commit :load_attributes_created_by_db_triggers
   before_destroy :set_unread_count_deletion_data
@@ -450,6 +451,11 @@ class Conversation < ApplicationRecord
     previous_labels, current_labels = saved_change_to_label_list
     !rotta_archived_label_present?(previous_labels) &&
       rotta_archived_label_present?(current_labels)
+  end
+
+  # Only what a person did: the automations read the refusal before archiving.
+  def warn_archived_without_contract
+    Rotta::ArchivedWithoutContractJob.perform_later(id) if Current.user
   end
 
   def archive_related_conversations

@@ -104,7 +104,22 @@ module RottaHub
       @http = http
     end
 
+    # Without a contract nothing is scheduled: that is checked even when the AI
+    # of the comparison is down, slow or sees no conflict.
     def call
+      result = compare
+      return result unless @revise
+
+      fixed = ContractLock.new(@conversation).fix(result['revised'].presence || @draft)
+      fixed ? result.merge('revised' => fixed, 'contract_lock' => true) : result
+    rescue StandardError => e
+      Rails.logger.warn("[rotta] trava do contrato conversation=#{@conversation&.display_id}: #{e.class} #{e.message.first(120)}")
+      result || empty('error')
+    end
+
+    private
+
+    def compare
       return empty('no_draft') if @draft.length < 6
       return empty('not_configured') if @api_key.blank?
 
@@ -123,8 +138,6 @@ module RottaHub
       Rails.logger.warn("[rotta] conferencia de divergencia conversation=#{@conversation.display_id}: #{e.class} #{e.message.first(120)}")
       empty('error')
     end
-
-    private
 
     def empty(reason)
       { 'divergences' => [], 'checked' => false, 'reason' => reason }

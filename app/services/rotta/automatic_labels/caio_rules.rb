@@ -29,6 +29,7 @@ class Rotta::AutomaticLabels::CaioRules
     'audio' => 'Cliente mandou áudio depois do orçamento',
     'sem_resposta' => 'Cliente perguntou e ficou sem resposta',
     'retorno_arquivado' => 'Cliente voltou depois de arquivado',
+    'sem_contrato' => 'Cliente acha que está fechado, mas o contrato não foi feito',
     'ia' => 'A IA identificou que o cliente precisa do Caio'
   }.freeze
 

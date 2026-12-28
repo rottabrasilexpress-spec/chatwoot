@@ -329,6 +329,12 @@ export const RELEASE_INFO = {
     title: 'Fazer contrato com um clique',
     text: 'O cliente manda o documento, em PDF ou foto, e o contrato abre preenchido.',
   },
+  '2026-12-28f-sem-contrato': {
+    kind: 'fix',
+    icon: 'i-lucide-file-warning',
+    title: 'Ninguém fica esperando contrato',
+    text: 'Quem mandou os dados e está sem contrato chama o Caio, até nos Arquivados.',
+  },
 };
 
 const DAY = 86400000;

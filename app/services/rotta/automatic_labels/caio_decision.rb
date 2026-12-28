@@ -146,9 +146,30 @@ class Rotta::AutomaticLabels::CaioDecision
 
     sibling = archived_sibling
     return recovery_outcome(sibling) if sibling
+    return no_contract_outcome(phase) if no_contract?(phase)
     return closing_with_kelvin(phase) if kelvin_track?(phase)
 
     main_outcome(phase)
+  end
+
+  # He sent everything for the contract, nobody made it, and he believes the move
+  # is on: Caio, in any stage and out of the archive too (28/12/2026).
+  NO_CONTRACT = 'sem_contrato'.freeze
+  BELIEVES = /
+    \b(?:confirmad\w*|confirma|combinado|de\ pe|tudo\ certo|certo\ ne|amanha|hoje|no\ aguardo|aguardando|esperando|aguardo|
+       que\ horas?|horario|motorista|caminhao|contrato|coleta|buscar|retirada|mudanca|dia\ \d{1,2})\b
+  /x
+  NO_CONTRACT_EVERY = 12.hours
+  # Without a contract these say the same thing, and less clearly.
+  SAME_AS_NO_CONTRACT = %w[remarcacao contrato quer_fechar quer_fechar_com_empecilho aceite].freeze
+
+  def self.no_contract(state, message)
+    day = state.wanted_day
+    detail = "Mandou os dados em #{state.data_sent_at.in_time_zone('America/Sao_Paulo').strftime('%d/%m')} e não tem contrato" \
+             "#{day ? ". Espera a coleta em #{day.strftime('%d/%m')}" : ''}"
+    words = Rules.clean(message.content).squish.first(280)
+    Outcome.new(apply: true, category: NO_CONTRACT, reason: Rules::CATEGORIES[NO_CONTRACT], detail: detail, source: 'contexto',
+                confidence: 1.0, excerpt: words.presence)
   end
 
   # The client asked or chased something and nobody answered.
@@ -203,6 +224,8 @@ class Rotta::AutomaticLabels::CaioDecision
     phase = detect_phase
     kelvin = kelvin_track?(phase)
     return skip(KELVIN_TRACK, phase) if kelvin && phase != 'post_quote'
+    # Whatever he said, he is waiting for a contract nobody made.
+    return no_contract_outcome(phase) if phase == 'post_quote' && contract_state.waiting? && !told_no_contract?
 
     # An audio sent back by an attendant says nothing about what the client said.
     reply = Array(replies).filter_map { |item| Rules.clean(item.content).sub(/\A\s*\[(?:audio|áudio)\]/i, '').gsub(/\s+/, ' ').strip.presence }
@@ -242,6 +265,31 @@ class Rotta::AutomaticLabels::CaioDecision
   end
 
   private
+
+  # A complaint, a document, a payment or asking for a person keeps its own reason.
+  def no_contract?(phase)
+    return false if phase == 'closed' || @audio_pending || @analysis.decline || attachments_of('file').any?
+    return false if (@analysis.categories(Rules::ANY) - SAME_AS_NO_CONTRACT).any?
+    return false unless @analysis.question || @analysis.chase || @analysis.text.match?(BELIEVES)
+
+    contract_state.waiting? && !told_no_contract?
+  end
+
+  def no_contract_outcome(phase)
+    self.class.no_contract(contract_state, @message).tap do |outcome|
+      outcome.phase = phase
+      outcome.excerpt = excerpt
+    end
+  end
+
+  def contract_state
+    @contract_state ||= RottaHub::ContractState.new(@conversation)
+  end
+
+  def told_no_contract?
+    RottaAutomaticLabelLog.where(conversation_id: @conversation.id, status: 'applied').where('created_at > ?', NO_CONTRACT_EVERY.ago)
+                          .exists?(["metadata->>'category' = ?", NO_CONTRACT])
+  end
 
   # Without the AI, an audio after the quote still goes to Caio, as before.
   def audio_fallback(phase, reason)

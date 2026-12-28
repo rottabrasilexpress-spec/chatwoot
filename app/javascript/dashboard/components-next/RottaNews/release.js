@@ -1457,6 +1457,26 @@ const CONTRACT_READY = [
     after: 'E o CEP não é mais cobrado: o endereço vale sem ele.',
   },
 ];
+const NO_CONTRACT = [
+  {
+    target: inMenu('a[href$="/label/caio-atencao"]'),
+    fallback: 'No celular, abra o menu: Caio Atenção fica nas etiquetas.',
+    icon: 'i-lucide-file-warning',
+    title: 'Mandou os dados e não tem contrato',
+    body: 'Se esse cliente escrever, ele vai para Caio Atenção na hora, mesmo que esteja em Arquivados. O motivo diz desde quando ele espera.',
+    after:
+      'Faltando 3 dias para a coleta, o chat chama o Caio mesmo que o cliente não escreva.',
+  },
+  {
+    target: inMenu('a[href$="/label/arquivado"]'),
+    fallback: 'No celular, abra o menu: Arquivados fica nas etiquetas.',
+    icon: 'i-lucide-archive',
+    title: 'Antes de arquivar, avise o cliente',
+    body: 'Quem mandou os dados acha que está fechado. Se ele for arquivado sem contrato, aparece um aviso dentro da conversa.',
+    after:
+      'A Isabela também não diz mais que a coleta está marcada quando não existe contrato.',
+  },
+];
 const CAIO_WAITING = [
   {
     target: inMenu('a[href$="/label/caio-atencao"]'),
@@ -1563,6 +1583,7 @@ const RELEASE_STEPS = {
   '2026-12-28c-parar': STOP_ASKING,
   '2026-12-28d-espera': CAIO_WAITING,
   '2026-12-28e-contrato': CONTRACT_READY,
+  '2026-12-28f-sem-contrato': NO_CONTRACT,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',
