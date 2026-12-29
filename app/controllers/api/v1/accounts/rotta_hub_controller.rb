@@ -541,9 +541,11 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     end
   end
 
+  # Everything RottaHub::DocumentDesk reads: what is not named here arrives empty
+  # (spec/services/rotta_hub/document_desk_params_spec.rb compares the two).
   def document_params
-    params.permit(:freight_id, :draft_id, :message_id, :document_type, :envelope_id, :seal, :deadline_days, :signing_order,
-                  :since, :new_id, :accept_signed, :reason, :detail, :money, :received, :archive, :day, types: [], excluded_files: [], accepted: [], copy_emails: [], file: [:name, :content_type, :data], values: {}).to_h
+    params.permit(:freight_id, :draft_id, :message_id, :file_id, :document_type, :envelope_id, :seal, :deadline_days, :signing_order,
+                  :since, :new_id, :accept_signed, :reason, :detail, :money, :received, :archive, :day, types: [], excluded_files: [], accepted: [], copy_emails: [], emails: [], file: [:name, :content_type, :data], values: {}).to_h
   end
 
   # A Brazilian number without the country code, or nil.
