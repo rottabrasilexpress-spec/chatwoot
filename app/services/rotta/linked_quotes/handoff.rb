@@ -200,6 +200,15 @@ class Rotta::LinkedQuotes::Handoff
     Rotta::LinkedCallJob.set(wait: CALL_WAIT).perform_later(@conversation.id, other.id)
   end
 
+  # "Tentar de novo" in the card, after a message that did not leave.
+  def call_again(other)
+    call = Store.link(@contact.reload, other.id).to_h['call'].to_h
+    return unless call['status'] == 'failed'
+
+    Store.annotate!(other, @contact, 'call' => call.merge('status' => 'waiting', 'retry' => call['retry'].to_i + 1))
+    call_soon(other)
+  end
+
   # ---------- the call to the number (Rotta::LinkedCallJob)
 
   # `self` is the conversation of who asked. Returns the time to try again, or nil.
@@ -379,15 +388,6 @@ class Rotta::LinkedQuotes::Handoff
   def talking?(other, link)
     talk = LL::Moves.new(other, remote: false).conversation
     talk && talk.messages.where(message_type: :incoming, private: false).exists?(['messages.created_at > ?', Time.zone.parse(link['at']) - JUST_WROTE])
-  end
-
-  # "Tentar de novo" in the card, after a message that did not leave.
-  def call_again(other)
-    call = Store.link(@contact.reload, other.id).to_h['call'].to_h
-    return unless call['status'] == 'failed'
-
-    Store.annotate!(other, @contact, 'call' => call.merge('status' => 'waiting', 'retry' => call['retry'].to_i + 1))
-    call_soon(other)
   end
 
   CALLED = {
