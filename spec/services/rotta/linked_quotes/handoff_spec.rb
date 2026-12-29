@@ -118,4 +118,11 @@ RSpec.describe Rotta::LinkedQuotes::Handoff do
     expect { handoff.call_again(marcos) }.to have_enqueued_job(Rotta::LinkedCallJob)
     expect(Rotta::LinkedQuotes::Store.link(ana.reload, marcos.id)['call']).to include('status' => 'waiting', 'retry' => 1)
   end
+
+  it 'takes back a number typed by the team, without writing to the client' do
+    talk_of_marcos = create(:conversation, account: talk.account, inbox: talk.inbox, contact: marcos)
+    Rotta::LinkedQuotes::Store.link!(came: marcos, quoted: ana, state: Rotta::LinkedQuotes::CONFIRMED, source: 'equipe', force: true, call: { 'status' => 'sent' })
+    expect(Rotta::LinkedQuotes::Carry).not_to receive(:n8n).with('chamar', anything)
+    expect(described_class.new(talk_of_marcos, reader: reader).wrong(write(talk_of_marcos, 'é engano'))).to eq(:engano)
+  end
 end

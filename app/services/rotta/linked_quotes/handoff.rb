@@ -153,7 +153,7 @@ class Rotta::LinkedQuotes::Handoff
   # ---------- 3. wrong number
 
   def wrong(message)
-    link = Store.links(@contact).find { |item| item['role'] == LL::QUOTED && item['source'] == 'passou_numero' && item['state'] == LL::CONFIRMED }
+    link = Store.links(@contact).find { |item| item['role'] == LL::QUOTED && handed?(item) && item['state'] == LL::CONFIRMED }
     return :nada if link.nil? || Time.zone.parse(link['at'].to_s) < WRONG_WITHIN.ago
     # Somebody who already talked about the move is not a stranger.
     return :nada if incoming.where('messages.id < ?', message.id).where('messages.created_at > ?', link['at']).count > 2
@@ -165,7 +165,8 @@ class Rotta::LinkedQuotes::Handoff
     LL::Carry.new(quoted, @contact).back!(link)
     talk = LL::Moves.new(quoted, remote: false).conversation
     note(talk, "O número final #{own_digits.last(4)} era engano. O atendimento voltou para esta conversa") if talk
-    say(quoted, wrong_text(quoted, link)) if talk && assistant_on?(quoted) && open_hours?
+    # The number the team typed is for the team to check, not for the client.
+    say(quoted, wrong_text(quoted, link)) if talk && link['source'] == 'passou_numero' && assistant_on?(quoted) && open_hours?
     :engano
   end
 
@@ -178,7 +179,7 @@ class Rotta::LinkedQuotes::Handoff
 
     LL::Carry.new(@contact, other).call
     # She is the one asking now: the quote is already where it was asked for.
-    return :levado if link['source'] != 'passou_numero' || incoming.where('messages.created_at > ?', Time.zone.parse(link['at']) + JUST_WROTE).exists?
+    return :levado if !handed?(link) || incoming.where('messages.created_at > ?', Time.zone.parse(link['at']) + JUST_WROTE).exists?
     return :levado unless Store.warn_once!(@contact, "valor:#{message.id}")
 
     say(other, message.content, remember: false)
@@ -368,6 +369,11 @@ class Rotta::LinkedQuotes::Handoff
 
   def recent_words
     Refusal.texts(@contact, since: Refusal::RECENT.ago, limit: Refusal::RECENT_TEXTS).join("\n")
+  end
+
+  # The move was handed to this person, who did not come alone.
+  def handed?(link)
+    link['source'] == 'passou_numero' || link.dig('call', 'status') == 'sent'
   end
 
   def talking?(other, link)
