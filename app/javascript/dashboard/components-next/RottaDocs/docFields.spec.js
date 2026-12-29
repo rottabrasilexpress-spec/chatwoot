@@ -23,6 +23,7 @@ const record = {
   driverName: 'Joao Teste',
   driverPhone: '11991262866',
   driverValidity: '01/01/2030',
+  driverCost: 'R$ 3.000,00',
 };
 const held = (type, change = {}) =>
   holdsBack(type, formValues(type, { ...record, ...change })).map(
@@ -47,6 +48,9 @@ describe('docFields', () => {
     expect(held('inventory', { originAddress: '', driverRNTRC: '' })).toEqual(
       []
     );
+    // Asked before the inventory goes out, though not printed on it.
+    expect(held('inventory', { driverCost: '' })).toEqual(['driverCost']);
+    expect(held('service_order', { driverCost: '' })).toEqual([]);
     expect(held('service_order', { driverName: '' })).toEqual(['driverName']);
     expect(held('contract', { name: 'Marina', document: '123' })).toEqual([
       'name',

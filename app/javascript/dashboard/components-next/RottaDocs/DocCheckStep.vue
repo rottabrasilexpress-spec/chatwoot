@@ -134,7 +134,7 @@ const hintOf = field =>
     ? [windowNote.value.text, checks.value.collectionWindow?.reason]
         .filter(Boolean)
         .join(' ')
-    : checkNote(checks.value[field.key]);
+    : checkNote(checks.value[field.key]) || field.hint || '';
 const time = value =>
   new Date(value).toLocaleTimeString('pt-BR', {
     hour: '2-digit',

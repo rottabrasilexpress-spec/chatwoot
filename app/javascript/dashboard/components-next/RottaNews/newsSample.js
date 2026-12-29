@@ -231,6 +231,17 @@ export const groupContact = {
     },
   },
 };
+// The same move on top of the document's window, where the value is changed.
+export const passContact = { ...groupContact, id: 'exemplo' };
+export const passFreight = {
+  id: 'exemplo-1',
+  code: 'exemplo1',
+  status: 'active',
+  collection_date: dayFrom(7).toISOString().slice(0, 10),
+  delivery_date: dayFrom(14).toISOString().slice(0, 10),
+  payments: { total: 6000, stages: [] },
+  docs: {},
+};
 
 // The contract being made in the chat.
 // A client whose first move is done and who is moving again.
@@ -271,6 +282,18 @@ export const moves = {
 };
 
 export const document = {
+  driver: {
+    driverCost: 'R$ 3.500,00',
+    driverName: 'JOÃO EXEMPLO DA SILVA',
+    driverPhone: '(11) 90000-0000',
+    driverDocument: '529.982.247-25',
+    driverCNH: '01234567890',
+    driverCategory: 'E',
+    driverValidity: '2031-05-10',
+    driverRNTRC: '012345678',
+    vehiclePlate: 'ABC1D23',
+    vehicleModel: 'VOLVO FH',
+  },
   form: {
     name: 'MARINA EXEMPLO DA SILVA',
     document: '000.000.000-00',

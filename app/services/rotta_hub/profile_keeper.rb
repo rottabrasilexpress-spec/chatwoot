@@ -38,6 +38,8 @@ module RottaHub
       end
       value = PaymentRules.money(values['freightValue'])
       found['budget_value'] = values['freightValue'].to_s.strip if value&.positive? && value != PaymentRules.money(profile['budget_value'])
+      driver = PaymentRules.money(values['driverCost'])
+      found['driver_value'] = values['driverCost'].to_s.strip if driver&.positive? && driver != PaymentRules.money(profile['driver_value'])
       found
     end
 

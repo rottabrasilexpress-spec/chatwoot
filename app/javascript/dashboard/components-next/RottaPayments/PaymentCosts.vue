@@ -3,6 +3,7 @@
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed } from 'vue';
 import SureButton from './SureButton.vue';
+import DriverValueEdit from '../RottaDriverValue/DriverValueEdit.vue';
 import {
   formatBRL,
   parseMoney,
@@ -16,14 +17,21 @@ const props = defineProps({
   error: { type: String, default: '' },
   busy: { type: String, default: '' },
   driverValue: { type: String, default: '' },
+  contact: { type: Object, default: () => ({}) },
+  freightId: { type: String, default: '' },
 });
-const emit = defineEmits(['save', 'retry']);
+const emit = defineEmits(['save', 'retry', 'driverValue']);
 
 const costs = computed(() => props.finance?.costs || []);
+const hubDriver = computed(() =>
+  costs.value.filter(cost => String(cost.type).startsWith('driver_'))
+);
 // Without costs in the hub, the driver's value typed in the profile counts.
 const profileDriver = computed(() =>
-  costs.value.length ? 0 : parseMoney(props.driverValue) || 0
+  hubDriver.value.length ? 0 : parseMoney(props.driverValue) || 0
 );
+// A part already paid to him: the value is no longer changed from here.
+const driverPaid = computed(() => hubDriver.value.some(cost => cost.paid));
 const total = computed(
   () => (props.finance?.costs_total || 0) + profileDriver.value
 );
@@ -50,6 +58,14 @@ const percent = computed(() =>
     </p>
     <p v-else-if="!finance" class="fin-costs__empty">Buscando no hub</p>
     <template v-else>
+      <div v-if="!driverPaid" class="fin-costs__driver">
+        <span>Valor combinado com o motorista</span>
+        <DriverValueEdit
+          :contact="contact"
+          :freight-id="freightId"
+          @saved="emit('driverValue')"
+        />
+      </div>
       <ul class="fin-costs">
         <li v-for="cost in costs" :key="cost.type">
           <span class="fin-costs__name">
@@ -74,7 +90,7 @@ const percent = computed(() =>
         <li v-if="profileDriver">
           <span class="fin-costs__name">
             Motorista
-            <small>Valor do perfil, ainda não está no hub</small>
+            <small>Chegando ao hub</small>
           </span>
           <strong>{{ formatBRL(profileDriver) }}</strong>
         </li>
@@ -92,6 +108,21 @@ const percent = computed(() =>
 </template>
 
 <style scoped>
+.fin-costs__driver {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8125rem;
+  color: var(--f-ink-2);
+}
+
+.fin-costs__driver :deep(.dv__value) {
+  font-weight: 600;
+  color: var(--f-ink);
+}
+
 .fin-costs__head {
   display: flex;
   align-items: center;

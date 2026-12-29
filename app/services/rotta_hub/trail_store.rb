@@ -13,7 +13,7 @@ module RottaHub
     RECENT_CONTRACT_DAYS = 3
     DOC_TYPES = %w[contract service_order inventory].freeze
     DATE_FIELDS = %w[collection_date delivery_date].freeze
-    FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at cancellation].freeze
+    FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at cancellation driver_cost].freeze
     DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
 
     def self.value_for(contact)
@@ -48,6 +48,7 @@ module RottaHub
       @contact.reload
       lock_reopened(previous)
       follow_total(previous)
+      follow_driver_cost(previous)
       cancellation = Cancellation.new(@contact, previous, @freights)
       follow_cancellation { cancellation.reactivate! }
       broadcast
@@ -198,6 +199,17 @@ module RottaHub
         next unless old_total.positive? && total.positive? && (old_total - total).abs >= 0.01
 
         FreightTotal.new(@contact, freight).follow!(old_total)
+      end
+    end
+
+    # What the driver gets, changed on the hub's own screen.
+    def follow_driver_cost(previous)
+      old_freights = Array(previous&.dig('freights')).index_by { |freight| freight['id'] }
+      @freights.each do |freight|
+        value = DriverValue.new(@contact)
+        next Rotta::DriverValueJob.perform_later(@contact.id) if value.missing_there?(freight)
+
+        value.follow!(freight, old_freights[freight['id']]&.dig('driver_cost'))
       end
     end
 

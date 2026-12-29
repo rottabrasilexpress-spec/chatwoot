@@ -45,7 +45,7 @@ const place = computed(() => {
 const STATE = {
   waiting: { text: 'Na fila para ler', icon: 'i-lucide-clock-3' },
   reading: { text: 'Lendo o documento', icon: 'i-lucide-scan-text' },
-  failed: { text: 'Não deu para ler', icon: 'i-lucide-circle-alert' },
+  failed: { text: 'Leitura não terminou', icon: 'i-lucide-circle-alert' },
   read: { text: 'Lido', icon: 'i-lucide-circle-check' },
   same: { text: 'Igual ao cadastro', icon: 'i-lucide-circle-check' },
   empty: { text: 'Falta no cadastro', icon: 'i-lucide-circle-alert' },

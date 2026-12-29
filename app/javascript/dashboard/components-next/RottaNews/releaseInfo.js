@@ -353,6 +353,12 @@ export const RELEASE_INFO = {
     title: 'Tirar serviços no contrato',
     text: 'Ajudantes, montagem e valor ficam iguais no perfil e no contrato.',
   },
+  '2026-12-28j-motorista': {
+    kind: 'better',
+    icon: 'i-lucide-hand-coins',
+    title: 'Valor do motorista em todo lugar',
+    text: 'O inventário pede o valor, e trocar em um lugar muda em todos.',
+  },
 };
 
 const DAY = 86400000;

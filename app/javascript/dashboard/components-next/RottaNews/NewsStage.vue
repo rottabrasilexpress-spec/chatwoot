@@ -13,6 +13,7 @@ import PaperBar from '../RottaHub/PaperBar.vue';
 import PersonChip from '../RottaPerson/PersonChip.vue';
 import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
+import FreightPass from '../RottaHub/FreightPass.vue';
 import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
 import MoveAsk from '../RottaMoves/MoveAsk.vue';
 import MoveBar from '../RottaMoves/MoveBar.vue';
@@ -54,8 +55,9 @@ const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
   if (isPerson.value || props.scene === 'paper') return 'Conversas';
+  if (['group', 'pass', 'doc-driver'].includes(props.scene))
+    return 'Inventário';
   if (props.scene === 'signing' || isDocument.value) return 'Contrato';
-  if (props.scene === 'group') return 'Inventário';
   if (['notes', 'part-paid', 'audio', 'reading'].includes(props.scene))
     return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
@@ -217,6 +219,13 @@ defineExpose({ body });
         :contact="sample.linkedContact"
         :sample="scene === 'linked-doubt' ? sample.linkedDoubt : sample.linked"
       />
+      <div v-else-if="scene === 'pass'" class="rotta-fin">
+        <FreightPass
+          :contact="sample.passContact"
+          :freight="sample.passFreight"
+          closed
+        />
+      </div>
       <DriverGroupCard
         v-else-if="scene === 'group'"
         :contact="sample.groupContact"

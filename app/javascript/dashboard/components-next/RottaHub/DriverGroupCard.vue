@@ -25,7 +25,7 @@ import {
 } from 'dashboard/helper/driverGroup';
 import { freightProfile, isPreviousMove } from 'dashboard/helper/rottaHubTrail';
 import { shortPlace } from 'dashboard/helper/rottaRoute';
-import { profileUpdate } from 'dashboard/helper/rottaProfileDraft';
+import { saveDriverValue as storeDriverValue } from 'dashboard/helper/rottaDriverValue';
 import extensionZip from 'dashboard/assets/rotta-wa/rotta-controller-whatsapp.zip?url';
 
 // "Grupo no WhatsApp": the driver, Kelvin and Caio, created from the agent's
@@ -82,12 +82,7 @@ const saveDriverValue = async amount => {
   if (formatMoney(profile.value.driver_value) === formatted) return;
   valueSaved.value = 'saving';
   try {
-    await store.dispatch('contacts/update', {
-      id: contactId,
-      customAttributes: profileUpdate(profile.value, {
-        driver_value: formatted,
-      }),
-    });
+    await storeDriverValue(store, props.contact, props.freightId, amount);
     valueSaved.value = 'saved';
   } catch (error) {
     valueSaved.value = 'error';

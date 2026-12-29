@@ -41,9 +41,10 @@ export function usePaymentActions(target) {
     target.value.contactId === contactId &&
     target.value.freightId === freightId;
 
-  const load = async () => {
+  // quiet: what is on screen stays until the new answer comes.
+  const load = async ({ quiet = false } = {}) => {
     const current = { ...target.value };
-    finance.value = null;
+    if (!quiet) finance.value = null;
     financeError.value = '';
     if (!current.contactId || !current.freightId) return;
     try {
@@ -53,7 +54,7 @@ export function usePaymentActions(target) {
       );
       if (isSame(current)) finance.value = data;
     } catch (error) {
-      if (isSame(current))
+      if (isSame(current) && !quiet)
         financeError.value = errorText(error, 'O hub não respondeu agora.');
     }
   };

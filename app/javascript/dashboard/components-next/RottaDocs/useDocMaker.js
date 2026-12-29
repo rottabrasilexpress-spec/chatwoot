@@ -20,6 +20,7 @@ import {
 } from './docFields';
 import { draftPapers } from './docPapers';
 import { SERVICES, toContract } from 'dashboard/helper/rottaServices';
+import { formatMoney } from 'dashboard/helper/driverGroup';
 
 export const STEPS = ['check', 'pdf', 'send', 'track'];
 const CHECK_POLL_MS = 2000;
@@ -57,8 +58,19 @@ const PROFILE_FIELDS = Object.fromEntries([
     form,
     { key, read: value => toContract(key, value) },
   ]),
-  ['freightValue', { key: 'budget_value', read: value => value }],
+  // "6000" typed in the profile is six thousand, not sixty with cents.
+  ['freightValue', { key: 'budget_value', read: formatMoney, money: true }],
 ]);
+// Of the driver's papers, only what he gets comes from the profile.
+const DRIVER_FIELDS = {
+  driverCost: {
+    key: 'driver_value',
+    read: formatMoney,
+    money: true,
+    always: true,
+  },
+};
+const READ_AGAIN_MS = 45000;
 
 // Everything the window does: read, save, draw, send and follow. Each opening
 // gets its own run; an answer of a previous one is dropped.
@@ -162,20 +174,26 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
   };
   // What is signed or waiting for the signature stays as it went out.
   const followsProfile = () => {
-    if (docMaker.type !== 'contract' || live.value) return false;
+    if (live.value) return false;
     if (!isProfileFreight(contact?.value, docMaker.freightId)) return false;
     const freight = readHubTrail(contact?.value)?.freights.find(
       item => item.id === docMaker.freightId
     );
     return !['sent', 'viewed', 'signed'].includes(
-      hubDoc(freight, 'contract').state
+      hubDoc(freight, docMaker.type).state
     );
   };
+  const profileFields = () =>
+    docMaker.type === 'contract' ? PROFILE_FIELDS : DRIVER_FIELDS;
   const withProfile = data => {
     if (!followsProfile()) return data;
     const { values, typed } = profileNow();
-    const mine = Object.entries(PROFILE_FIELDS)
-      .filter(([, { key }]) => typed[key] && String(values[key] ?? '') !== '')
+    const mine = Object.entries(profileFields())
+      .filter(
+        ([, { key, read, money, always }]) =>
+          (always || typed[key]) &&
+          String((money ? read(values[key]) : values[key]) ?? '') !== ''
+      )
       .map(([field, { key, read }]) => [field, read(values[key])]);
     return { ...data, ...Object.fromEntries(mine) };
   };
@@ -228,15 +246,23 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
     if (!file || file.reading?.status === 'reading') return;
     const empty = { kind: file.reading?.kind || '', fields: [], notes: [] };
     setReading(id, { ...empty, status: 'reading' });
+    const began = Date.now();
+    const read = () => job('read_file', { file_id: id });
     try {
-      const data = await job('read_file', { file_id: id });
+      // One miss is common with a busy AI: looked at again before saying so.
+      const data = await read().catch(failed => {
+        if (!alive(mine) || Date.now() - began > READ_AGAIN_MS) throw failed;
+        return read();
+      });
       if (alive(mine)) setReading(id, data.reading);
     } catch (failed) {
       if (!alive(mine)) return;
       setReading(id, {
         ...empty,
         status: 'failed',
-        notes: ['Não deu para ler agora. Confira os dados pela imagem.'],
+        notes: [
+          'A leitura não terminou agora. O que já está preenchido continua valendo: confira pela imagem ou toque em “Ler de novo”.',
+        ],
       });
     }
   };
@@ -784,7 +810,7 @@ export function useDocMaker({ onContact, onLabels, contact } = {}) {
       if (loading.value || working.value || step.value === 'track') return;
       if (!followsProfile()) return;
       const [next, old] = [JSON.parse(now), JSON.parse(before)];
-      const typedNow = Object.entries(PROFILE_FIELDS).filter(
+      const typedNow = Object.entries(profileFields()).filter(
         ([field, { key }]) =>
           next.typed[key] !== old.typed[key] &&
           !touched.has(field) &&

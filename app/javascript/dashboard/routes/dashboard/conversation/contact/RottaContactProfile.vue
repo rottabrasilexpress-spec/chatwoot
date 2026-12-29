@@ -809,9 +809,9 @@ const noteGroups = computed(() => {
             type="text"
             inputmode="decimal"
             placeholder="R$ 0,00"
-            title="Valor fechado com o motorista. Fica só no chat: não vai para o contrato nem para o inventário."
+            title="Valor fechado com o motorista. Vai para a ordem de serviço, o Financeiro e o nome do grupo. O cliente nunca vê."
           />
-          <small class="rp-tile__foot"> Só no chat, nunca no contrato </small>
+          <small class="rp-tile__foot"> O cliente nunca vê </small>
         </label>
         <div class="rp-tile rp-tile--cube">
           <span class="rp-tile__label">

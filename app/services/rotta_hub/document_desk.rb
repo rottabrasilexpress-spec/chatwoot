@@ -10,7 +10,7 @@ module RottaHub
     # Answered in the request; the others run beside it (see the controller).
     QUICK = %w[review progress files move_info copy_emails cancel_info paper paper_done].freeze
     JOBS = %w[draft find_paper contract read read_file save driver preview verify send new_move undo_move clear cancel_move refund_move reactivate_move].freeze
-    TIMEOUTS = { 'read' => 60, 'read_file' => 60, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60, 'cancel_move' => 60 }.freeze
+    TIMEOUTS = { 'read' => 120, 'read_file' => 120, 'verify' => 60, 'preview' => 90, 'send' => 90, 'save' => 60, 'driver' => 60, 'cancel_move' => 60 }.freeze
     GRANT_TTL = 12.hours.to_i
     RECENT_MESSAGES = 60
 
@@ -91,7 +91,7 @@ module RottaHub
       saved = ask('save', { freight_id: freight(params), draft_id: draft_id, values: values, agent: agent }.compact)
       client_paper.settle! if draft_id && @conversation
       grant!('freight', saved['freight_id'])
-      ProfileKeeper.new(@contact, saved['freight_id']).keep!(values) if params[:document_type] == 'contract'
+      ProfileKeeper.new(@contact, saved['freight_id']).keep!(values)
       sync!
       saved.merge('labels' => params[:document_type] == 'contract' && draft_id && @conversation ? close_client(saved['freight_id']) : nil, 'contact' => contact_data)
     end

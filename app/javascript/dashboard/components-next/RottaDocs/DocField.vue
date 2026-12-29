@@ -176,7 +176,7 @@ const step = amount =>
         :inputmode="inputMode"
         autocomplete="off"
         :value="value"
-        :placeholder="reading ? 'Lendo o documento…' : ''"
+        :placeholder="reading ? 'Lendo o documento…' : field.placeholder || ''"
         :aria-invalid="Boolean(problem)"
         :aria-describedby="note ? `${id}-note` : undefined"
         @input="onInput"

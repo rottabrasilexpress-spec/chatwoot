@@ -6,7 +6,11 @@ import { useAlert } from 'dashboard/composables';
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import Avatar from 'next/avatar/Avatar.vue';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
-import { formatMoney } from 'dashboard/helper/driverGroup';
+import DriverValueEdit from '../RottaDriverValue/DriverValueEdit.vue';
+import {
+  canChangeDriverValue,
+  driverValueOf,
+} from 'dashboard/helper/rottaDriverValue';
 import { formatBRL } from 'dashboard/helper/rottaPayments';
 import { formatHubPhone, freightProfile } from 'dashboard/helper/rottaHubTrail';
 import {
@@ -86,15 +90,17 @@ const moment = computed(() =>
 
 const facts = computed(() => {
   const total = props.freight.payments?.total;
-  const driver = props.closed
-    ? formatMoney(profile.value.driver_value).replace(/^R\$\s*/, 'R$ ')
-    : '';
+  // Without a value it is asked for, while the move is still going on.
+  const driver =
+    driverValueOf(props.contact, props.freight.id) ||
+    (props.closed &&
+      props.freight.status === 'active' &&
+      canChangeDriverValue(props.contact, props.freight.id));
   return [
     total && { key: 'total', label: 'Valor do frete', value: formatBRL(total) },
     driver && {
       key: 'driver',
       label: 'Valor do motorista',
-      value: driver,
       team: true,
     },
   ].filter(Boolean);
@@ -172,7 +178,7 @@ onBeforeUnmount(() => clearTimeout(timer));
             </button>
           </dd>
         </div>
-        <div v-for="fact in facts" :key="fact.key">
+        <div v-for="fact in facts" :key="fact.key" :class="`is-${fact.key}`">
           <dt>
             {{ fact.label }}
             <span
@@ -183,7 +189,14 @@ onBeforeUnmount(() => clearTimeout(timer));
               aria-label="Só a equipe vê"
             />
           </dt>
-          <dd>{{ fact.value }}</dd>
+          <dd>
+            <DriverValueEdit
+              v-if="fact.key === 'driver'"
+              :contact="contact"
+              :freight-id="freight.id"
+            />
+            <template v-else>{{ fact.value }}</template>
+          </dd>
         </div>
       </dl>
       <GoogleMapsButton
@@ -471,6 +484,12 @@ onBeforeUnmount(() => clearTimeout(timer));
 
   .pass__facts dl {
     display: contents;
+  }
+
+  /* Room for the field, the buttons and the group's new name. */
+  .pass__facts .is-driver {
+    grid-column: 1 / -1;
+    width: 100%;
   }
 }
 </style>

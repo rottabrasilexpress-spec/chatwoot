@@ -15,6 +15,7 @@ const props = defineProps({
 });
 
 const CONTRACT = { type: 'contract' };
+const INVENTORY = { type: 'inventory' };
 const SENT = {
   ...CONTRACT,
   contact: props.sample.contact,
@@ -24,18 +25,22 @@ const SENT = {
 };
 const STEP = {
   check: { view: DocCheckStep, position: 0, props: CONTRACT },
+  driver: { view: DocCheckStep, position: 0, props: INVENTORY },
   who: { view: DocPeopleCheck, position: 1, props: CONTRACT },
   send: { view: DocSendStep, position: 2 },
   track: { view: DocTrackStep, position: 3, props: SENT },
 };
 const current = computed(() => STEP[props.step]);
-const form = formValues('contract', props.sample.form);
+const isDriver = props.step === 'driver';
+const form = isDriver
+  ? formValues('inventory', { ...props.sample.form, ...props.sample.driver })
+  : formValues('contract', props.sample.form);
 const maker = {
   changed: ref([]),
   chatFiles: ref(null),
   checkFailed: ref(false),
   checking: ref(false),
-  checks: ref(props.sample.checks),
+  checks: ref(isDriver ? {} : props.sample.checks),
   draftFiles: ref([]),
   emails: reactive(props.sample.emails),
   identity: ref(props.sample.identity),

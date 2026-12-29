@@ -67,6 +67,7 @@ class Contact < ApplicationRecord
   before_validation :prepare_contact_attributes
   after_create_commit :dispatch_create_event, :ip_lookup
   after_update_commit :dispatch_update_event
+  after_update_commit :share_rotta_driver_value, if: :saved_change_to_custom_attributes?
   after_destroy_commit :dispatch_destroy_event
   before_save :sync_contact_attributes
   before_update :preserve_rotta_pickup_name, if: :rotta_pickup_name_write?
@@ -253,6 +254,14 @@ class Contact < ApplicationRecord
   def prepare_jsonb_attributes
     self.additional_attributes = {} if additional_attributes.blank?
     self.custom_attributes = {} if custom_attributes.blank?
+  end
+
+  # The driver's value typed anywhere in the chat goes to the freight in the hub.
+  def share_rotta_driver_value
+    before, after = saved_change_to_custom_attributes
+    return unless RottaHub::DriverValue.changed?(before, after)
+
+    Rotta::DriverValueJob.perform_later(id, Current.user&.name)
   end
 
   def rotta_pickup_name_write?

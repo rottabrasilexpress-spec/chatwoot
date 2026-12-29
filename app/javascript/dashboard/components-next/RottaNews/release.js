@@ -1489,6 +1489,37 @@ const SERVICES_OUT = [
       'Tirar serviço não muda o preço sozinho. Confira o valor antes de enviar.',
   },
 ];
+const DRIVER_VALUE = [
+  {
+    demo: { scene: 'doc-driver', focus: '[data-field="driverCost"]' },
+    icon: 'i-lucide-hand-coins',
+    title: 'O inventário pede o valor do motorista',
+    body: 'Ao fazer o inventário, diga quanto o motorista vai receber. Sem esse valor, o PDF não é feito. Se ele já estiver no perfil, vem preenchido.',
+    after: 'O valor não sai no inventário e o cliente nunca vê.',
+  },
+  {
+    demo: { scene: 'pass', focus: '.dv' },
+    icon: 'i-lucide-pencil',
+    title: 'Mudou o valor? Troque em qualquer lugar',
+    body: 'Clique no lápis ao lado do valor, digite e salve. Não precisa mais ir até o perfil.',
+    list: [
+      ['i-lucide-panels-top-left', 'No topo desta janela'],
+      ['i-lucide-wallet', 'No Financeiro, em Motorista e equipe'],
+      ['i-lucide-user-round', 'No perfil e no resumo do frete'],
+      ['i-lucide-users', 'No grupo do WhatsApp'],
+    ],
+    after:
+      'Muda em um, muda em todos. Se o grupo já existe, o chat dá o nome novo pronto para copiar.',
+  },
+  {
+    demo: { scene: 'doc-driver', focus: '.papers' },
+    icon: 'i-lucide-scan-text',
+    title: 'Documentos lidos em segundos',
+    body: 'A CNH, o documento do veículo e a ANTT são lidos bem mais rápido. O CPF só é aceito quando o número é válido, e o RG não entra mais no lugar dele.',
+    after:
+      'Se aparecer “Usar este” ao lado de um dado, compare com a imagem antes de trocar.',
+  },
+];
 const LAST_PAYMENT = [
   {
     demo: { scene: 'finish-pop', focus: '[data-act="finish"]' },
@@ -1635,6 +1666,7 @@ const RELEASE_STEPS = {
   '2026-12-28g-concluido': LAST_PAYMENT,
   '2026-12-28h-parcial': PART_PAID,
   '2026-12-28i-servicos': SERVICES_OUT,
+  '2026-12-28j-motorista': DRIVER_VALUE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

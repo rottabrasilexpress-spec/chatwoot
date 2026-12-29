@@ -31,7 +31,7 @@ const client = (profile, typed, state = 'missing') => ({
 });
 const T = '2026-12-28T21:00:00Z';
 let scope;
-const open = async contact => {
+const open = async (contact, type = 'contract') => {
   RottaHubAPI.documents.mockImplementation(async (id, body) =>
     body.op === 'review'
       ? {
@@ -46,7 +46,7 @@ const open = async contact => {
   }));
   Object.assign(docMaker, {
     open: true,
-    type: 'contract',
+    type,
     contactId: 7,
     freightId: 'f1',
     messageId: null,
@@ -113,6 +113,15 @@ describe('useDocMaker and the move profile', () => {
     maker.edit('assemblyItems', '');
     await maker.draw();
     expect(saved()).toEqual({ assemblyItems: '', assemblyDestination: 0 });
+  });
+
+  it('asks the driver value on the inventory, already filled from the profile', async () => {
+    const contact = ref(client({ driver_value: '6000' }, {}));
+    const maker = await open(contact, 'inventory');
+    expect(maker.form.driverCost).toBe('R$ 6.000,00');
+    maker.edit('driverCost', 'R$ 6.500,00');
+    await maker.draw();
+    expect(saved()).toEqual({ driverCost: 'R$ 6.500,00' });
   });
 
   it('never touches a contract that already went out', async () => {

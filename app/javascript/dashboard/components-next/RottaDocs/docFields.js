@@ -26,6 +26,8 @@ export const DOC_TYPES = {
 
 const ALL = ['contract', 'inventory', 'service_order'];
 const DRIVER = ['inventory', 'service_order'];
+const DRIVER_VALUE_HINT =
+  'Vale também para o perfil, o Financeiro e o nome do grupo.';
 
 // check: the row of the AI reading that says how sure the chat is of it.
 export const FIELD_GROUPS = [
@@ -124,6 +126,7 @@ export const FIELD_GROUPS = [
         label: 'Valor do motorista',
         kind: 'money',
         types: ['service_order'],
+        hint: DRIVER_VALUE_HINT,
       },
     ],
   },
@@ -206,6 +209,16 @@ export const FIELD_GROUPS = [
     icon: 'i-lucide-truck',
     types: DRIVER,
     fields: [
+      // Asked when the inventory is made, though it is not printed on it.
+      {
+        key: 'driverCost',
+        label: 'Valor do motorista',
+        kind: 'money',
+        types: ['inventory'],
+        required: ['inventory'],
+        placeholder: 'Quanto ele vai receber',
+        hint: `${DRIVER_VALUE_HINT} Não sai no inventário.`,
+      },
       {
         key: 'driverName',
         label: 'Nome completo',

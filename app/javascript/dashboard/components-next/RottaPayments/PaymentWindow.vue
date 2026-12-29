@@ -1,7 +1,7 @@
 <!-- eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text -->
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useStore } from 'vuex';
 import { emitter } from 'shared/helpers/mitt';
@@ -107,6 +107,15 @@ const loadContact = async () => {
 watch(() => paymentWindow.contactId, loadContact, { immediate: true });
 
 const { busy, finance, financeError, load, save } = usePaymentActions(target);
+
+// The driver's value reaches the hub some seconds after it is saved.
+const HUB_READS_MS = 6000;
+let laterTimer = null;
+const loadLater = () => {
+  clearTimeout(laterTimer);
+  laterTimer = setTimeout(() => load({ quiet: true }), HUB_READS_MS);
+};
+onBeforeUnmount(() => clearTimeout(laterTimer));
 // The conversation on screen has the newest dates; opened from somewhere else,
 // they come with the payments.
 const schedule = computed(
@@ -499,8 +508,11 @@ const freightLabel = item =>
                   :driver-value="
                     freightProfile(contact, freight?.id).driver_value
                   "
+                  :contact="contact"
+                  :freight-id="freight?.id || ''"
                   @save="save"
-                  @retry="load"
+                  @retry="load()"
+                  @driver-value="loadLater"
                 />
               </div>
             </div>
