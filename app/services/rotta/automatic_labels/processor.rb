@@ -136,6 +136,9 @@ class Rotta::AutomaticLabels::Processor
     # The archive keeps only its own label: ArchiveResume decides whether he leaves it.
     return record('first_contact', 'skipped', nil, reason: 'arquivado') if @conversation.rotta_archived?
 
+    # Goes on with somebody else's move: the stage came along with it.
+    return record('first_contact', 'skipped', nil, reason: 'vinculo') if Rotta::LinkedQuotes::Store.quoted_by(@conversation.contact)
+
     mutate_labels('first_contact', add: 'primeiro-contato')
   end
 

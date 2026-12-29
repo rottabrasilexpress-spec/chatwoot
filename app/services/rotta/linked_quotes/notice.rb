@@ -10,6 +10,7 @@ class Rotta::LinkedQuotes::Notice
     # In the conversation of who came: what the other one asked is not said here.
     'sigilo_de_quem_cotou' => 'Abra a conversa de quem pediu o orçamento antes de responder. A Isabela não contou nada.',
     'outra_pessoa' => 'Este cliente já está ligado a outra pessoa e agora passou outro número.',
+    'outro_cliente' => 'Pediu para continuar em um número que já é de outro cliente, com mudança própria. A Isabela não ligou os dois.',
     'muitos_numeros' => 'Passou vários números diferentes. A Isabela não contou nada.',
     'muitos_chutes' => 'Errou a cidade ou a data várias vezes. A Isabela não contou nada.',
     'data_errada' => 'Acertou as cidades, mas errou o dia da coleta duas vezes. A Isabela não contou nada.',
@@ -30,6 +31,11 @@ class Rotta::LinkedQuotes::Notice
 
   def confirmed(quoted, moves, move)
     call_caio(quoted, "Veio falar da mudança que #{who(quoted)} cotou", summary(quoted, moves, move), kind: 'confirmed')
+  end
+
+  # Whoever asked for the quote passed the number of this person.
+  def taken_over(quoted, detail)
+    call_caio(quoted, "Continua a mudança de #{LL.display_name(quoted)}", detail, kind: 'confirmed')
   end
 
   def ask_team(why, quoted)

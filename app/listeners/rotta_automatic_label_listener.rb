@@ -30,6 +30,7 @@ class RottaAutomaticLabelListener < BaseListener
 
     Rotta::AutomaticLabelsJob.perform_later(message.id)
     refresh_closed_address(message)
+    Rotta::LinkedQuotes::Handoff.schedule(message)
     Rotta::AutoProfileJob.schedule(message)
     Rotta::ClientPaperJob.schedule(message)
     Rotta::ContractPrecheckJob.schedule(message)

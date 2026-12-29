@@ -51,6 +51,8 @@ const progress = computed(() =>
 const move = sample.contact.custom_attributes.rotta_move_profile;
 const driverValue = ref('3.500,00');
 const helpersValue = ref('');
+const LINKED = { 'linked-doubt': 'linkedDoubt', 'linked-next': 'linkedNext' };
+const linkedSample = computed(() => sample[LINKED[props.scene] || 'linked']);
 const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
@@ -217,7 +219,7 @@ defineExpose({ body });
         v-else-if="scene.startsWith('linked')"
         :key="scene"
         :contact="sample.linkedContact"
-        :sample="scene === 'linked-doubt' ? sample.linkedDoubt : sample.linked"
+        :sample="linkedSample"
       />
       <div v-else-if="scene === 'pass'" class="rotta-fin">
         <FreightPass

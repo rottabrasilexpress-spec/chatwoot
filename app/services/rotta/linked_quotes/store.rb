@@ -92,6 +92,27 @@ class Rotta::LinkedQuotes::Store
       changed ? result : :kept
     end
 
+    # Something else about a link that is working, on the two sides.
+    def annotate!(one, other, details)
+      write(one, other) do |mine, theirs|
+        sides = [[mine, other.id], [theirs, one.id]].filter_map { |value, id| value['links'].find { |item| item['contact_id'] == id } }
+        next false if sides.size < 2
+
+        sides.each { |item| item.merge!(details.deep_dup) }
+      end
+    end
+
+    # The number the client passed to go on has no WhatsApp: the assistant asks
+    # for it again. Only the last four digits are kept.
+    def no_whatsapp!(contact, tail)
+      change(contact) { |value| value['no_whatsapp'] = { 'number' => tail, 'at' => now } }
+    end
+
+    def no_whatsapp(contact)
+      mark = value_for(contact)['no_whatsapp'].to_h
+      mark['number'] if mark['at'].present? && Time.zone.parse(mark['at']) > 1.hour.ago
+    end
+
     # Somebody said it is not so: the link waits for the team, and nothing of the
     # move is told until then.
     def contest!(one, other, why)

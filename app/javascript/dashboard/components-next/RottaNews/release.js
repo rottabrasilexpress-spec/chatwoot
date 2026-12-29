@@ -1489,6 +1489,35 @@ const SERVICES_OUT = [
       'Tirar serviço não muda o preço sozinho. Confira o valor antes de enviar.',
   },
 ];
+const GOES_ON = [
+  {
+    demo: { scene: 'linked-next', focus: '.linked__person' },
+    icon: 'i-lucide-arrow-right-left',
+    title: 'O cliente passou outro número?',
+    body: 'Quando ele escreve “podem falar com meu marido neste número”, a Isabela liga as duas conversas e chama a pessoa sozinha. O orçamento, a lista e o que já foi conversado vão junto.',
+    list: [
+      ['i-lucide-badge-dollar-sign', 'Nada mudou: vale o mesmo valor'],
+      [
+        'i-lucide-calculator',
+        'Mudou a lista: vira recálculo, com o valor antigo',
+      ],
+      [
+        'i-lucide-file-search',
+        'Encaminhou nosso orçamento: o chat acha de quem é',
+      ],
+    ],
+    after:
+      'Se a IA estiver desligada na conversa, ela só liga as duas. Chamar fica com você.',
+  },
+  {
+    demo: { scene: 'linked-next', focus: '.linked__person' },
+    icon: 'i-lucide-tags',
+    title: 'A etiqueta vai com quem continua',
+    body: 'Quem segue com a mudança fica com a etapa e sempre com Caio Atenção. A etapa sai da outra pessoa, para ninguém receber cobrança em dobro.',
+    after:
+      'Se o número era engano, tudo volta sozinho e a Isabela pede o número certo.',
+  },
+];
 const DRIVER_VALUE = [
   {
     demo: { scene: 'doc-driver', focus: '[data-field="driverCost"]' },
@@ -1667,6 +1696,7 @@ const RELEASE_STEPS = {
   '2026-12-28h-parcial': PART_PAID,
   '2026-12-28i-servicos': SERVICES_OUT,
   '2026-12-28j-motorista': DRIVER_VALUE,
+  '2026-12-29a-continua': GOES_ON,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

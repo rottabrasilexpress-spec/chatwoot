@@ -33,7 +33,7 @@ class Rotta::LinkedQuotes::Card
     moves = item['role'] == LL::QUOTED ? theirs : LL::Moves.new(@contact, remote: @remote)
     move = moves.find(item['move'])
     person(other, theirs).merge(
-      item.slice('role', 'state', 'relation', 'why', 'at', 'by'),
+      item.slice('role', 'state', 'relation', 'source', 'why', 'at', 'by'),
       'stage' => theirs.stage, 'move' => move && details(move)
     )
   end

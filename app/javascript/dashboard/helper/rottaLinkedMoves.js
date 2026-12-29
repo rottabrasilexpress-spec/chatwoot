@@ -11,6 +11,8 @@ const WHY = {
   // On both sides, so it does not say which of the two asked for secrecy.
   reservado:
     'Abra as duas conversas antes de confirmar. Não conte nada a nenhuma das duas pessoas.',
+  engano:
+    'A pessoa chamada disse que é engano. O atendimento voltou para quem pediu.',
   negou: 'Quem pediu o orçamento escreveu que não conhece ou não autorizou.',
 };
 
@@ -49,6 +51,7 @@ export const roleText = link => {
     return link.relation
       ? `Fez o orçamento (${link.relation})`
       : 'Fez o orçamento';
+  if (link.source === 'passou_numero') return 'Continua esta mudança';
   return 'Veio falar desta mudança';
 };
 
@@ -94,6 +97,9 @@ export const firstName = name =>
 export const barText = link => {
   const who = firstName(link.name);
   if (isDoubt(link)) return `Pode ser a mesma mudança de ${who}`;
-  if (link.role !== 'quoted') return `${who} também fala desta mudança`;
+  if (link.role !== 'quoted')
+    return link.source === 'passou_numero'
+      ? `${who} continua esta mudança`
+      : `${who} também fala desta mudança`;
   return `Mesma mudança que ${who} cotou${link.relation ? ` (${link.relation})` : ''}`;
 };

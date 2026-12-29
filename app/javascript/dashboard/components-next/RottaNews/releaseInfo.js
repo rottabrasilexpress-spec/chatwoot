@@ -359,6 +359,12 @@ export const RELEASE_INFO = {
     title: 'Valor do motorista em todo lugar',
     text: 'O inventário pede o valor, e trocar em um lugar muda em todos.',
   },
+  '2026-12-29a-continua': {
+    kind: 'new',
+    icon: 'i-lucide-arrow-right-left',
+    title: 'A IA chama quem vai continuar',
+    text: 'O cliente passa o número da esposa ou do marido e o atendimento segue por lá.',
+  },
 };
 
 const DAY = 86400000;

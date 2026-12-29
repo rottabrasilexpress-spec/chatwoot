@@ -64,11 +64,15 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
     came, quoted = mine ? [@other, @contact] : [@contact, @other]
     LL::Store.link!(came: came, quoted: quoted, state: LL::CONFIRMED, force: true, by: Current.user&.name, source: old ? nil : 'equipe',
                     relation: params[:relation].to_s.gsub(RELATION, '').squish.first(30).presence)
+    Rotta::LinkedCarryJob.perform_later(quoted.id, came.id)
     index
   end
 
   def undo
+    link = LL::Store.link(@contact, @other.id)
     LL::Store.undo!(@contact, @other, by: Current.user&.name)
+    quoted, came = link.to_h['role'] == LL::CAME ? [@contact, @other] : [@other, @contact]
+    Rotta::LinkedCarryJob.perform_later(quoted.id, came.id, link) if link
     index
   end
 

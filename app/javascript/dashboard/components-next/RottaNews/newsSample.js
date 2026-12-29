@@ -446,6 +446,17 @@ const wife = {
 export const linkedContact = { ...contact, id: 9003 };
 export const linked = [wife];
 export const linkedDoubt = [{ ...wife, state: 'doubt', why: 'nome' }];
+// The one who goes on with the move, called by the assistant.
+export const linkedNext = [
+  {
+    ...wife,
+    contact_id: 9004,
+    name: 'Marcos Exemplo',
+    role: 'came',
+    relation: null,
+    source: 'passou_numero',
+  },
+];
 
 // Who went up to read, with two new messages waiting below.
 export const reading = [

@@ -265,6 +265,7 @@ class Rotta::LinkedQuotes::Request
     # Undone, or refused by whoever asked for the quote, while this was running.
     return ask_team('desfeito', quoted) if result == :kept && !linked?(quoted)
 
+    Rotta::LinkedCarryJob.perform_later(quoted.id, @contact.id)
     notice.confirmed(quoted, moves, move)
     answer(result == :kept ? 'already_linked' : 'confirmed', person: quoted, quote: move.quote(moves.stage))
   end
