@@ -13,6 +13,7 @@ import Avatar from 'next/avatar/Avatar.vue';
 import PaymentTotal from './PaymentTotal.vue';
 import PaymentMeter from './PaymentMeter.vue';
 import PaymentTimeline from './PaymentTimeline.vue';
+import ReceiptWindow from './ReceiptWindow.vue';
 import PaymentMessages from './PaymentMessages.vue';
 import PaymentCosts from './PaymentCosts.vue';
 import PaymentOverview from './PaymentOverview.vue';
@@ -131,6 +132,24 @@ const view = computed(() =>
 watch(() => `${target.value.contactId}|${target.value.freightId}`, load, {
   immediate: true,
 });
+
+// A receipt the AI has just read brings its picture along.
+watch(
+  () => contact.value.custom_attributes?.rotta_payments?.updated_at,
+  (now, before) => {
+    if (before && now !== before) load({ quiet: true });
+  }
+);
+const openReceipt = ref(null);
+const showReceipt = (receipt, stage) => {
+  openReceipt.value = { receipt, stage };
+};
+watch(
+  () => target.value.contactId,
+  () => {
+    openReceipt.value = null;
+  }
+);
 
 const isConversationOpen = computed(
   () =>
@@ -484,6 +503,8 @@ const freightLabel = item =>
                 :view="view"
                 :busy="busy"
                 :scanning="scanning"
+                :receipts="finance?.receipts"
+                @receipt="showReceipt"
                 @save="save"
                 @message="showMessage"
                 @write="writeMessage"
@@ -577,6 +598,13 @@ const freightLabel = item =>
       </span>
     </button>
   </Teleport>
+  <ReceiptWindow
+    v-if="openReceipt"
+    :receipt="openReceipt.receipt"
+    :stage="openReceipt.stage"
+    @close="openReceipt = null"
+    @message="showMessage"
+  />
 </template>
 
 <style src="./tokens.css"></style>

@@ -377,6 +377,12 @@ export const RELEASE_INFO = {
     title: 'Pagamento na parcela certa',
     text: 'Pix completo não aparece mais como parcial da parcela seguinte.',
   },
+  '2026-12-29d-comprovantes': {
+    kind: 'new',
+    icon: 'i-lucide-receipt',
+    title: 'Comprovantes no Financeiro',
+    text: 'A foto ou o PDF do pagamento aparece na parcela que ele pagou.',
+  },
 };
 
 const DAY = 86400000;

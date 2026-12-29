@@ -1,5 +1,6 @@
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import { listKey } from 'dashboard/helper/rottaCubage';
+import { paymentView } from 'dashboard/helper/rottaPayments';
 
 // The invented clients of the tour (NewsStage.vue). No real name, address or
 // value goes in here.
@@ -359,6 +360,54 @@ export const document = {
     ],
   },
 };
+
+const receiptPicture = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" fill="#fff"/><rect x="14" y="14" width="26" height="26" rx="6" fill="#0b2446"/><rect x="14" y="54" width="60" height="7" rx="3" fill="#9aa3ad"/><rect x="14" y="68" width="84" height="12" rx="4" fill="#1d2733"/><rect x="14" y="92" width="92" height="6" rx="3" fill="#cfd5db"/><rect x="14" y="104" width="70" height="6" rx="3" fill="#cfd5db"/></svg>'
+)}`;
+export const receipts = {
+  sinal: [
+    {
+      id: 1,
+      message_id: 1,
+      kind: 'image',
+      thumb: receiptPicture,
+      amount: 1000,
+      paid_on: iso(-5),
+    },
+  ],
+};
+export const receiptsView = paymentView(
+  {
+    custom_attributes: {
+      rotta_payments: {
+        freights: {
+          'exemplo-1': {
+            stages: { sinal: { source: { kind: 'comprovante' } } },
+          },
+        },
+      },
+    },
+  },
+  {
+    id: 'exemplo-1',
+    status: 'active',
+    docs: { contract: { state: 'signed' } },
+    payments: {
+      total: 5000,
+      stages: [
+        {
+          key: 'sinal',
+          percent: 20,
+          amount: 1000,
+          paid: true,
+          paid_at: iso(-5),
+        },
+        { key: 'coleta', percent: 40, amount: 2000, paid: false },
+        { key: 'entrega', percent: 40, amount: 2000, paid: false },
+      ],
+    },
+  }
+);
 
 export const partPaid = {
   content:

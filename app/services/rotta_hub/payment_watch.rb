@@ -60,6 +60,7 @@ module RottaHub
       save!
       note_reviews!
       note_partials!
+      correct_paid_cards!
       mark_paid!
       report(freight, dry_run: false)
     end
@@ -580,6 +581,18 @@ module RottaHub
       Array(@new_partials).each do |item, partial|
         notice.tell!(stage: item[:key], received: partial, due: item[:due], source: item[:proof].last[:source])
       end
+    end
+
+    # "Sinal pago · R$ 1.000,00" was written with the parcel as it was that day.
+    # When its receipt covers the parcel of today, the card says what came in.
+    def correct_paid_cards!
+      paid = @slots.select do |item|
+        item[:hub_paid] && item[:proof].any? && source_of(item)['kind'] == 'comprovante' &&
+          (source_of(item)['amount'].to_f - item[:due]).abs <= PaymentRules.tolerance(item[:due])
+      end
+      return if paid.empty?
+
+      PaidCard.new(@conversation, @payments.freight_id).correct!(paid.to_h { |item| [item[:key], source_of(item)['amount'].to_f] })
     end
 
     def log_promise(entry, item)

@@ -15,6 +15,7 @@ import ClientNoticeCard from '../RottaHub/ClientNoticeCard.vue';
 import DriverGroupCard from '../RottaHub/DriverGroupCard.vue';
 import FreightPass from '../RottaHub/FreightPass.vue';
 import PaymentTotal from '../RottaPayments/PaymentTotal.vue';
+import PaymentTimeline from '../RottaPayments/PaymentTimeline.vue';
 import MoveAsk from '../RottaMoves/MoveAsk.vue';
 import MoveBar from '../RottaMoves/MoveBar.vue';
 import CancelAsk from '../RottaMoves/CancelAsk.vue';
@@ -67,7 +68,10 @@ const title = computed(() => {
   if (['notes', 'part-paid', 'audio', 'reading'].includes(props.scene))
     return 'Conversa com Marina';
   if (props.scene.startsWith('move-')) return 'Transportes de Marina';
-  if (props.scene.startsWith('total') || props.scene === 'gone-button')
+  if (
+    props.scene.startsWith('total') ||
+    ['gone-button', 'receipts'].includes(props.scene)
+  )
     return 'Financeiro';
   if (props.scene.startsWith('gone')) return 'Cliente desistiu';
   return props.scene === 'driver'
@@ -151,6 +155,11 @@ defineExpose({ body });
       <div v-else-if="scene === 'part-paid'" class="ns__notes">
         <HubActivityNote v-bind="sample.partPaid" />
       </div>
+      <PaymentTimeline
+        v-else-if="scene === 'receipts'"
+        :view="sample.receiptsView"
+        :receipts="sample.receipts"
+      />
       <div v-else-if="scene === 'notes'" class="ns__notes">
         <HubActivityNote
           v-for="note in sample.notes"

@@ -1477,6 +1477,16 @@ const RIGHT_PARCEL = [
       'Se a IA marcou um parcial errado, ele sai sozinho quando ela relê a conversa. O que você registra à mão não muda.',
   },
 ];
+const RECEIPTS = [
+  {
+    demo: { scene: 'receipts', focus: '.fin-receipts button' },
+    icon: 'i-lucide-receipt',
+    title: 'O comprovante fica na parcela',
+    body: 'No Financeiro, cada parcela mostra o comprovante que o cliente mandou, em foto ou PDF. Clique nele para abrir em tamanho grande.',
+    after:
+      'Dali você também baixa o arquivo ou vai até a mensagem na conversa.',
+  },
+];
 const SERVICES_OUT = [
   {
     demo: { scene: 'doc-check', focus: '.svr' },
@@ -1729,6 +1739,7 @@ const RELEASE_STEPS = {
   '2026-12-29a-continua': GOES_ON,
   '2026-12-29b-roteiro': LINK_ROAD,
   '2026-12-29c-parcela': RIGHT_PARCEL,
+  '2026-12-29d-comprovantes': RECEIPTS,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

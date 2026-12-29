@@ -47,6 +47,19 @@ describe('PaymentTimeline', () => {
     });
   });
 
+  it('shows the receipt only in the parcel it paid and opens it', async () => {
+    const receipt = { id: 9, kind: 'pdf', amount: 1100, paid_on: '2026-12-22' };
+    const wrapper = mount(PaymentTimeline, {
+      props: {
+        view: paymentView(contact({}), freight(['sinal'])),
+        receipts: { sinal: [receipt] },
+      },
+    });
+    expect(wrapper.findAll('.fin-receipts')).toHaveLength(1);
+    await wrapper.find('.fin-receipts button').trigger('click');
+    expect(wrapper.emitted('receipt')[0]).toEqual([receipt, 'Sinal']);
+  });
+
   it('shows a parcel paid in part and settles it with the rest', async () => {
     const wrapper = timeline(['sinal'], { coleta: { received: 1500 } });
     const part = wrapper.find('.is-part');

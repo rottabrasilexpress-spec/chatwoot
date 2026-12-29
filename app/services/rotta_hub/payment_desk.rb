@@ -19,7 +19,7 @@ module RottaHub
       data = @client.payments(@payments.freight_id)
       { 'freight_id' => @payments.freight_id, 'summary' => @payments.summary, 'costs' => Array(data['costs']),
         'costs_total' => data['costs_total'].to_f, 'costs_paid' => data['costs_paid'].to_f,
-        'log' => Array(@payments.entry['log']).reverse, 'ambiguous' => Payments.ambiguous?(@contact),
+        'receipts' => receipts, 'log' => Array(@payments.entry['log']).reverse, 'ambiguous' => Payments.ambiguous?(@contact),
         'pickup' => Rotta::Calendar::FreightDates.pickup_for(@contact, @payments.freight)&.conversation_dates }
     end
 
@@ -39,6 +39,14 @@ module RottaHub
     end
 
     private
+
+    # The values come first: without the pictures the Financeiro still opens.
+    def receipts
+      PaymentReceipts.new(@contact, @payments).call
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] receipts contact=#{@contact.id}: #{e.class} #{e.message.first(100)}")
+      {}
+    end
 
     def stage!(params)
       stage = @payments.stages.find { |item| item['key'] == params[:stage].to_s }

@@ -2,6 +2,7 @@
 <script setup>
 /* eslint-disable vue/no-bare-strings-in-template, @intlify/vue-i18n/no-raw-text */
 import { computed, reactive, watch } from 'vue';
+import PaymentReceipts from './PaymentReceipts.vue';
 import SureButton from './SureButton.vue';
 import {
   dayAndTime,
@@ -19,8 +20,17 @@ const props = defineProps({
   view: { type: Object, required: true },
   busy: { type: String, default: '' },
   scanning: { type: Boolean, default: false },
+  // { sinal: [receipt] }, from the server.
+  receipts: { type: Object, default: () => ({}) },
 });
-const emit = defineEmits(['save', 'message', 'write', 'scan', 'total']);
+const emit = defineEmits([
+  'save',
+  'message',
+  'write',
+  'scan',
+  'total',
+  'receipt',
+]);
 
 // One small form at a time, under the parcel it changes.
 const form = reactive({ stage: '', kind: '', amount: '', day: '', reason: '' });
@@ -187,6 +197,11 @@ const history = computed(() => [...props.view.log].reverse());
               </div>
             </dl>
           </div>
+          <PaymentReceipts
+            v-if="receipts[stage.key]?.length"
+            :receipts="receipts[stage.key]"
+            @open="emit('receipt', $event, stage.long)"
+          />
           <p v-if="stage.adjust" class="fin-stop__quiet">
             {{ stage.adjust.amount < 0 ? 'Desconto' : 'Acréscimo' }} de
             {{ formatBRL(Math.abs(stage.adjust.amount)) }}:
