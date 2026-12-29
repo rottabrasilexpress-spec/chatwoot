@@ -343,7 +343,11 @@ module RottaHub
 
         part = [part, left].min.round(2)
         left = (left - part).round(2)
-        count({ key: item[:key], amount: part }, proof)
+        # The total went up after this money was counted: what it now covers of
+        # the same parcel is still of that parcel, never of the next one.
+        grown = [[item[:due] - settled_amount(item), 0].max, left].min.round(2)
+        left = (left - grown).round(2)
+        count({ key: item[:key], amount: (part + grown).round(2) }, proof)
       end
       left < amount && left <= PaymentRules.tolerance(amount) ? 0.0 : left
     end
@@ -354,6 +358,13 @@ module RottaHub
       parts = source['parts'] || [source.slice('message_id', 'amount')]
       part = parts.find { |entry| entry['message_id'].to_i == message_id }
       part && (part['amount'] || item[:due]).to_f
+    end
+
+    # All that was counted for a paid parcel when it was marked.
+    def settled_amount(item)
+      source = @entry.dig('stages', item[:key], 'source').to_h
+      parts = Array(source['parts']).sum { |part| part['amount'].to_f }
+      parts.positive? ? parts.round(2) : (source['amount'] || item[:due]).to_f
     end
 
     # Paid in the hub well before this receipt arrived.
@@ -486,15 +497,33 @@ module RottaHub
       log_promise(entry, item) if item[:promise] && item[:promise]['message_id'] != stage.dig('promise', 'message_id')
       stage['promise'] = item[:promise]
       partial = item[:paid] ? 0 : item[:money]
+      take_back_partial(entry, stage, item)
       if partial.positive? && partial > stage['received'].to_f
         stage['received'] = partial
         Payments.log(entry, stage: item[:key], kind: 'parcial', by: AGENT, amount: partial, message_id: item[:proof].last[:id])
       end
       note_partial(stage, item, partial)
-      stage['source'] = source_of(item) if (item[:mark] && !locked) || (item[:hub_paid] && item[:proof].any? && stage['source'].blank?)
+      correct_log(entry, item) if item[:hub_paid] && item[:proof].any? && grew?(stage, item)
+      stage['source'] = source_of(item) if (item[:mark] && !locked) || (item[:hub_paid] && item[:proof].any? && (stage['source'].blank? || grew?(stage, item)))
       stage['paid_at'] = paid_at(item) if item[:mark] && !locked
       stage.compact!
       entry['stages'].delete(item[:key]) if stage.empty?
+    end
+
+    # A partial the AI had written and that the same receipt, read again, gives to
+    # another parcel. What a person registered is never touched.
+    def take_back_partial(entry, stage, item)
+      return unless stage['received'].to_f.positive?
+
+      last = Array(entry['log']).reverse.find { |line| line['stage'] == item[:key] && line['kind'] == 'parcial' }
+      return unless last && last['by'] == AGENT && last['amount'].to_f == stage['received'].to_f
+
+      owners = @slots.select { |other| other[:proof].any? { |proof| proof[:source] == 'comprovante' && proof[:id] == last['message_id'] } }
+      return if owners.empty? || owners.include?(item)
+
+      entry['log'].delete(last)
+      stage.except!('received', 'noted')
+      (@wrong_partials ||= []) << [item[:key], last['amount']]
     end
 
     # Told once for each amount, also when it was read before the card existed.
@@ -504,6 +533,19 @@ module RottaHub
 
       stage['noted'] = partial
       (@new_partials ||= []) << [item, partial]
+    end
+
+    # The same receipt now covers more of the parcel it had paid.
+    def grew?(stage, item)
+      source = source_of(item)
+      stage.dig('source', 'kind') == 'comprovante' && source['kind'] == 'comprovante' &&
+        source['message_id'] == stage.dig('source', 'message_id') && source['amount'].to_f > stage.dig('source', 'amount').to_f
+    end
+
+    # The history shows what really came in, not the parcel as it was that day.
+    def correct_log(entry, item)
+      line = Array(entry['log']).reverse.find { |event| event['stage'] == item[:key] && event['kind'] == 'pago' && event['by'] == AGENT }
+      line['amount'] = source_of(item)['amount'] if line
     end
 
     def locked_now?(stage, item)
@@ -534,6 +576,7 @@ module RottaHub
 
     def note_partials!
       notice = PartialNotice.new(@conversation, @payments.freight_id)
+      Array(@wrong_partials).each { |stage, amount| notice.take_back!(stage: stage, received: amount) }
       Array(@new_partials).each do |item, partial|
         notice.tell!(stage: item[:key], received: partial, due: item[:due], source: item[:proof].last[:source])
       end

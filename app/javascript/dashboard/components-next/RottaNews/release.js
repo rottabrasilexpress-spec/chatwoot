@@ -1467,6 +1467,16 @@ const PART_PAID = [
       'O comprovante é lido em poucos segundos. A parcela continua em aberto e, quando o restante chegar, é marcada como paga sozinha.',
   },
 ];
+const RIGHT_PARCEL = [
+  {
+    demo: { scene: 'part-paid', focus: '.ns__notes > :first-child' },
+    icon: 'i-lucide-badge-check',
+    title: 'Parcial só quando falta mesmo',
+    body: 'Quando o valor do frete mudava depois do pagamento, parte de um Pix completo podia aparecer na parcela seguinte. Agora ele fica na parcela que o cliente pagou.',
+    after:
+      'Se a IA marcou um parcial errado, ele sai sozinho quando ela relê a conversa. O que você registra à mão não muda.',
+  },
+];
 const SERVICES_OUT = [
   {
     demo: { scene: 'doc-check', focus: '.svr' },
@@ -1718,6 +1728,7 @@ const RELEASE_STEPS = {
   '2026-12-28j-motorista': DRIVER_VALUE,
   '2026-12-29a-continua': GOES_ON,
   '2026-12-29b-roteiro': LINK_ROAD,
+  '2026-12-29c-parcela': RIGHT_PARCEL,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -371,6 +371,12 @@ export const RELEASE_INFO = {
     title: 'Vínculo com passo a passo ao vivo',
     text: 'Ligue duas pessoas à mão e veja cada parte, com o resumo das duas conversas.',
   },
+  '2026-12-29c-parcela': {
+    kind: 'fix',
+    icon: 'i-lucide-badge-check',
+    title: 'Pagamento na parcela certa',
+    text: 'Pix completo não aparece mais como parcial da parcela seguinte.',
+  },
 };
 
 const DAY = 86400000;

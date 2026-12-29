@@ -28,6 +28,17 @@ module RottaHub
       Rails.logger.warn("[rotta_hub] partial note conversation=#{@conversation&.display_id}: #{e.class}")
     end
 
+    # The card of an amount that turned out to be of another parcel.
+    def take_back!(stage:, received:)
+      cards = @conversation.messages.where(message_type: :activity).where("content LIKE 'Hub Rotta · %'").reorder(id: :desc).limit(50)
+      cards.select do |message|
+        note = message.content_attributes.to_h['rotta_hub'].to_h
+        note['kind'] == 'payment_partial' && note['stage'] == stage && note['freight_id'] == @freight_id && note['amount'].to_f == received.to_f
+      end.each(&:destroy!)
+    rescue StandardError => e
+      Rails.logger.warn("[rotta_hub] partial take back conversation=#{@conversation&.display_id}: #{e.class}")
+    end
+
     private
 
     def broadcast(text, meta)

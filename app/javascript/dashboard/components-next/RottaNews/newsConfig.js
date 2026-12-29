@@ -71,6 +71,7 @@ export const RELEASES = [
   '2026-12-28j-motorista',
   '2026-12-29a-continua',
   '2026-12-29b-roteiro',
+  '2026-12-29c-parcela',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';
