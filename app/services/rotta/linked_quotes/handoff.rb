@@ -81,6 +81,11 @@ class Rotta::LinkedQuotes::Handoff
       { 'status' => 'waiting', 'number' => digits.to_s.gsub(/\D/, '').last(4) }
     end
 
+    # The step of the call, for a road that starts again.
+    def call_step(status)
+      CALLED[status] || ['waiting', nil]
+    end
+
     private
 
     def role?(message, role)
@@ -204,7 +209,8 @@ class Rotta::LinkedQuotes::Handoff
     # Asked by a person of the team: the assistant may be off with who asked.
     return called(other, 'off') unless link['by'] || assistant_on?(@contact)
     return next_opening unless open_hours?
-    return unless Store.warn_once!(@contact, "chamou:#{other.id}")
+    # Once for each person, unless the message did not leave and the team asked again.
+    return called(other, 'again') unless Store.warn_once!(@contact, ["chamou:#{other.id}", link.dig('call', 'retry')].compact.join(':'))
 
     sent = say(other, first_text(other, link))
     called(other, sent ? 'sent' : 'failed')
@@ -369,14 +375,24 @@ class Rotta::LinkedQuotes::Handoff
     talk && talk.messages.where(message_type: :incoming, private: false).exists?(['messages.created_at > ?', Time.zone.parse(link['at']) - JUST_WROTE])
   end
 
+  # "Tentar de novo" in the card, after a message that did not leave.
+  def call_again(other)
+    call = Store.link(@contact.reload, other.id).to_h['call'].to_h
+    return unless call['status'] == 'failed'
+
+    Store.annotate!(other, @contact, 'call' => call.merge('status' => 'waiting', 'retry' => call['retry'].to_i + 1))
+    call_soon(other)
+  end
+
   CALLED = {
+    'again' => ['skipped', 'Esta pessoa já tinha sido chamada antes'],
     'talking' => ['done', 'Já está falando com a gente, ninguém precisou chamar'], 'sent' => ['done', 'Mensagem enviada pela Isabela'],
     'off' => ['skipped', 'A IA está desligada nesta conversa: chame você'], 'failed' => ['failed', 'A mensagem não saiu. Chame pelo chat']
   }.freeze
 
   def called(other, status)
     LL::Progress.new(@contact, other).set(LL::Progress::CALL, *CALLED.fetch(status))
-    Store.annotate!(other, @contact, 'call' => Store.link(@contact, other.id)['call'].to_h.merge('status' => status, 'at' => Time.current.iso8601))
+    Store.annotate!(other, @contact, 'call' => Store.link(@contact, other.id)['call'].to_h.merge('status' => status == 'again' ? 'sent' : status, 'at' => Time.current.iso8601))
     nil
   end
 

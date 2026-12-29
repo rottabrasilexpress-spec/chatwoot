@@ -109,4 +109,13 @@ RSpec.describe Rotta::LinkedQuotes::Handoff do
     expect(person.conversations.count).to eq(1)
     expect(handoff.by_hand('123', 'X')).to be_nil
   end
+
+  it 'calls again only after a message that did not leave' do
+    said('continuar')
+    handoff.passed(write(talk, 'fala com 34900003181'))
+    expect { handoff.call_again(marcos) }.not_to have_enqueued_job(Rotta::LinkedCallJob)
+    Rotta::LinkedQuotes::Store.annotate!(marcos, ana, 'call' => { 'status' => 'failed' })
+    expect { handoff.call_again(marcos) }.to have_enqueued_job(Rotta::LinkedCallJob)
+    expect(Rotta::LinkedQuotes::Store.link(ana.reload, marcos.id)['call']).to include('status' => 'waiting', 'retry' => 1)
+  end
 end

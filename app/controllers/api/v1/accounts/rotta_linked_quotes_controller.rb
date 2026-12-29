@@ -65,7 +65,9 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
     LL::Store.link!(came: came, quoted: quoted, state: LL::CONFIRMED, force: true, by: Current.user&.name, source: old ? nil : 'equipe',
                     call: (LL::Handoff.waiting(params[:phone]) if params[:phone].present?),
                     relation: params[:relation].to_s.gsub(RELATION, '').squish.first(30).presence)
-    LL::Handoff.new(LL::Moves.new(quoted, remote: false).conversation).call_soon(came) if params[:phone].present?
+    talk = LL::Moves.new(quoted, remote: false).conversation
+    handoff = LL::Handoff.new(talk) if talk && (params[:phone].present? || old)
+    params[:phone].present? ? handoff&.call_soon(came) : handoff&.call_again(came)
     Rotta::LinkedCarryJob.perform_later(quoted.id, came.id)
     index
   end

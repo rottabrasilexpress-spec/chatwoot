@@ -15,9 +15,8 @@ class Rotta::LinkedQuotes::Progress
   def start!
     link = LL::Store.link(@came.reload, @quoted.id).to_h
     keys = STEPS + (link['call'] ? [CALL] : [])
-    known = { 'ligar' => 'As duas conversas agora se conhecem' }
-    known[CALL] = 'Já está falando com a gente, ninguém precisou chamar' if link.dig('call', 'status') == 'talking'
-    save(keys.map { |key| known[key] ? step(key, 'done', known[key]) : step(key, 'waiting') })
+    known = { 'ligar' => ['done', 'As duas conversas agora se conhecem'], CALL => LL::Handoff.call_step(link.dig('call', 'status')) }
+    save(keys.map { |key| step(key, *known.fetch(key, ['waiting'])) })
   end
 
   # What the block returns: a text for a step that is done, [:skipped, text] when
