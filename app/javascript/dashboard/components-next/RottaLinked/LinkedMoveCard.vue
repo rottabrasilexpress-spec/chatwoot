@@ -9,11 +9,13 @@ import { frontendURL } from 'dashboard/helper/URLHelper';
 import RottaLinkedMovesAPI from 'dashboard/api/rottaLinkedMoves';
 import SureButton from 'dashboard/components-next/RottaPayments/SureButton.vue';
 import LinkByHand from './LinkByHand.vue';
+import LinkRoad from './LinkRoad.vue';
 import { useLinkedMoves } from './useLinkedMoves';
 import {
   factsOf,
   firstName,
   isDoubt,
+  linkMarks,
   noteOf,
   privateMark,
   roleText,
@@ -58,6 +60,12 @@ watch(
   }
 );
 
+// The steps come with the contact, live; the rest of the card is asked for.
+const roads = computed(() => {
+  const marks = props.sample || linkMarks(props.contact);
+  return Object.fromEntries(marks.map(item => [item.contact_id, item]));
+});
+
 const openTalk = link =>
   router.push(
     frontendURL(
@@ -89,6 +97,11 @@ const confirm = link =>
     id => RottaLinkedMovesAPI.link(id, link.contact_id),
     `${firstName(link.name)} e este cliente estão na mesma mudança.`
   );
+const retry = link =>
+  save(
+    id => RottaLinkedMovesAPI.link(id, link.contact_id),
+    'Tentando de novo. Acompanhe aqui.'
+  );
 const undo = link =>
   save(
     id => RottaLinkedMovesAPI.undo(id, link.contact_id),
@@ -108,9 +121,14 @@ const closeForm = async () => {
   opener.value?.focus();
 };
 const linkByHand = async ({ person, quotedId, relation }) => {
+  const { phone, name } = person;
   const saved = await save(
     id =>
-      RottaLinkedMovesAPI.link(id, person.contact_id, { quotedId, relation }),
+      RottaLinkedMovesAPI.link(id, person.contact_id, {
+        quotedId,
+        relation,
+        ...(phone ? { phone, name } : {}),
+      }),
     `${firstName(person.name)} e este cliente estão na mesma mudança.`
   );
   if (saved) closeForm();
@@ -181,6 +199,13 @@ const linkByHand = async ({ person, quotedId, relation }) => {
           <dd>{{ fact.value }}</dd>
         </div>
       </dl>
+      <LinkRoad
+        v-if="!isDoubt(link) && roads[link.contact_id]?.steps?.length"
+        :steps="roads[link.contact_id].steps"
+        :brief="roads[link.contact_id].brief"
+        :busy="busy"
+        @retry="retry(link)"
+      />
       <p class="linked__note">{{ noteOf(link, firstName(link.name)) }}</p>
       <div class="linked__actions">
         <button

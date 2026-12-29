@@ -33,11 +33,6 @@ class Rotta::LinkedQuotes::Notice
     call_caio(quoted, "Veio falar da mudança que #{who(quoted)} cotou", summary(quoted, moves, move), kind: 'confirmed')
   end
 
-  # Whoever asked for the quote passed the number of this person.
-  def taken_over(quoted, detail)
-    call_caio(quoted, "Continua a mudança de #{LL.display_name(quoted)}", detail, kind: 'confirmed')
-  end
-
   def ask_team(why, quoted)
     found = "Número informado: conversa de #{LL.display_name(quoted)}." if quoted
     call_caio(quoted, "Diz que #{who} já fez o orçamento. Precisa conferir", [WHY.fetch(why), found].compact.join(' '))

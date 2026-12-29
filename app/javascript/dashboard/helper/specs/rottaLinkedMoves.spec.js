@@ -3,6 +3,7 @@ import {
   factsOf,
   linkMarks,
   linkSignature,
+  roadOf,
   noteOf,
   quoteText,
   roleText,
@@ -98,5 +99,36 @@ describe('rottaLinkedMoves', () => {
     expect(barText({ ...ana, state: 'doubt' })).toBe(
       'Pode ser a mesma mudança de Ana'
     );
+  });
+});
+
+describe('roadOf', () => {
+  const step = (key, state) => ({ key, state });
+
+  it('runs, asks to try again and folds when all is well', () => {
+    expect(
+      roadOf([step('ligar', 'done'), step('perfil', 'doing')])
+    ).toMatchObject({
+      title: 'Vinculando as conversas',
+      isRunning: true,
+      ended: 1,
+    });
+    expect(
+      roadOf([step('ligar', 'done'), step('perfil', 'failed')])
+    ).toMatchObject({
+      hasFailed: true,
+      isSettled: false,
+    });
+    expect(
+      roadOf([step('ligar', 'done'), step('perfil', 'skipped')])
+    ).toMatchObject({
+      title: 'Tudo vinculado',
+      isSettled: true,
+    });
+  });
+
+  it('does not wait for the call to say the rest is done', () => {
+    const road = roadOf([step('ligar', 'done'), step('chamada', 'waiting')]);
+    expect(road).toMatchObject({ title: 'Tudo vinculado', isSettled: false });
   });
 });

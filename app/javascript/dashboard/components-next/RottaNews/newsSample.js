@@ -455,6 +455,25 @@ export const linkedNext = [
     role: 'came',
     relation: null,
     source: 'passou_numero',
+    steps: [
+      ['ligar', 'done', 'As duas conversas agora se conhecem'],
+      ['orcamento', 'done', 'O último orçamento R$ 4.850,00 agora vale'],
+      ['perfil', 'done', '9 campos levados para o perfil de Marcos'],
+      ['etiqueta', 'done', 'O acompanhamento segue só com Marcos'],
+      ['caio', 'done', 'Marcos está em Caio Atenção para acompanhar'],
+      ['leitura', 'doing'],
+      ['chamada', 'waiting'],
+    ].map(([key, state, detail]) => ({ key, state, detail })),
+  },
+];
+export const linkedDone = [
+  {
+    ...linkedNext[0],
+    steps: linkedNext[0].steps.map(step => ({ ...step, state: 'done' })),
+    brief: {
+      text: 'Ana pediu o orçamento e passou o atendimento ao esposo. Marcos tirou a cama e as caixas e prefere o dia 18 à tarde.',
+      missing: ['Endereço de coleta', 'Documento para o contrato'],
+    },
   },
 ];
 

@@ -31,9 +31,13 @@ class Rotta::LinkedQuotes::Carry
     link = LL::Store.link(@came.reload, @quoted.id)
     return unless link && link['state'] == LL::CONFIRMED && link['role'] == LL::QUOTED
 
-    step('perfil') { copy_profile(link) }
-    step('orcamento') { quote('levar') }
-    step('etiqueta') { move_stage }
+    road = LL::Progress.new(@quoted, @came)
+    road.start!
+    road.run('orcamento') { take_quote }
+    road.run('perfil') { copy_profile(link) }
+    road.run('etiqueta') { move_stage }
+    road.run('caio') { watch }
+    road.run('leitura') { read_both }
   end
 
   # `link`: the mark as it was before it was taken off.
@@ -41,15 +45,34 @@ class Rotta::LinkedQuotes::Carry
     step('perfil') { clear_profile }
     step('orcamento') { quote('desfazer') }
     step('etiqueta') { return_stage(link['trail'].to_h) }
+    step('caio') { stop_watching }
   end
 
   private
 
-  # One that fails never holds the others, nor the answer to the client.
+  # One that fails never holds the others.
   def step(name)
     yield
   rescue StandardError => e
-    Rails.logger.error("[rotta] vinculo: levar #{name} contact=#{@came.id} #{e.class} #{e.message.first(160)}")
+    Rails.logger.error("[rotta] vinculo: voltar #{name} contact=#{@came.id} #{e.class} #{e.message.first(160)}")
+  end
+
+  # ---------- quote
+
+  def take_quote
+    done = quote('levar')
+    name = LL.first_name(@came)
+    return [:skipped, 'Ainda não existe orçamento com valor'] if done.nil? || done['achados'].to_i.zero?
+    return [:skipped, "#{name} já tem um orçamento mais novo, e é ele que vale"] if done['levados'].to_i.zero?
+
+    [@quoted, @came].each { |contact| forget_quotes(contact) }
+    price = LL::Moves.new(@quoted, remote: false).open.first&.price
+    ["O último orçamento", price && RottaHub::FreightTotal.brl(price), "agora também vale para #{name}"].compact.join(' ')
+  end
+
+  def forget_quotes(contact)
+    phone = contact.phone_number.to_s.gsub(/\D/, '')
+    %w[quote_history quote_cubage].each { |name| Rails.cache.delete("rotta:#{name}:#{phone}") }
   end
 
   def quote(action)
@@ -58,6 +81,8 @@ class Rotta::LinkedQuotes::Carry
 
     response = self.class.n8n(action, de: from, para: to)
     raise "n8n HTTP #{response.status}" unless response.success?
+
+    response.body
   end
 
   # ---------- profile
@@ -65,7 +90,15 @@ class Rotta::LinkedQuotes::Carry
   def copy_profile(link)
     fields = TRUSTED.include?(link['source']) ? FIELDS + ADDRESSES : FIELDS
     theirs = Rotta::TypedProfile.hash_at(@quoted.reload.custom_attributes.to_h, PROFILE).slice(*fields).compact_blank
-    write_profile { |mine| theirs.reject { |field, _| mine[field].present? }.then { |missing| mine.merge(missing) if missing.any? } }
+    return [:skipped, 'O perfil ainda está vazio'] if theirs.empty?
+
+    taken = 0
+    write_profile do |mine|
+      missing = theirs.reject { |field, _| mine[field].present? }
+      taken = missing.size
+      mine.merge(missing) if missing.any?
+    end
+    taken.zero? ? [:skipped, 'O perfil já estava preenchido'] : "#{taken} #{taken == 1 ? 'campo levado' : 'campos levados'} para o perfil de #{LL.first_name(@came)}"
   end
 
   # Only what is still as it came.
@@ -89,20 +122,76 @@ class Rotta::LinkedQuotes::Carry
 
   def move_stage
     theirs, mine = [@quoted, @came].map { |contact| LL::Moves.new(contact, remote: false).conversation }
-    return if theirs.nil? || mine.nil? || [theirs, mine].any? { |conversation| slugs(conversation).intersect?(HELD) }
-
-    return if slugs(theirs).include?('kelvin')
+    return [:skipped, 'Falta uma das conversas'] if theirs.nil? || mine.nil?
+    return [:skipped, 'O contrato já está em andamento: nada muda sozinho'] if [theirs, mine].any? { |talk| slugs(talk).intersect?(HELD - ['mudanca-futura']) }
+    return [:skipped, 'Está em Mudança futura: continua onde está'] if [theirs, mine].any? { |talk| slugs(talk).intersect?(HELD) }
+    return [:skipped, 'Está com o Kelvin: a etapa muda quando o valor sair'] if slugs(theirs).include?('kelvin')
 
     stages = theirs.label_list.select { |label| stage?(label) }
     # Put away: she stays there, and the move goes on with the other person.
     known = theirs.rotta_archived? ? Array(theirs.additional_attributes.to_h['rotta_archived_previous_labels']) : stages
     stage = [STAGE, FIRST_STAGES.second].find { |slug| known.any? { |label| quoted?(label) == (slug == STAGE) && stage?(label) } }
-    return if stage.nil?
+    return [:skipped, 'Nenhuma etapa para levar'] if stage.nil?
 
     added = title(stage) unless further?(mine, stage)
     change(mine) { |labels| labels.reject { |label| ARCHIVED.include?(LL.stage_of(label)) || (added && stage?(label)) } + [added].compact }
     change(theirs) { |labels| labels - stages }
     LL::Store.annotate!(@came, @quoted, 'trail' => { 'from' => stages, 'to' => added }.compact)
+    "O acompanhamento segue só com #{LL.first_name(@came)}"
+  end
+
+  # ---------- Caio Atenção
+
+  # Always on who goes on (Kelvin, 29/12/2026). Who is not waiting for an answer
+  # gets the label without the alert: it comes with the first thing he needs.
+  def watch
+    talk = LL::Moves.new(@came, remote: false).conversation
+    return [:skipped, 'Ainda não existe conversa'] if talk.nil?
+    return [:skipped, 'O frete já está fechado'] if slugs(talk).intersect?([*LL::CLOSED_STAGES, LL::FINISHED_STAGE])
+
+    name = LL.first_name(@came)
+    return "#{name} já estava em Caio Atenção" if Rotta::PersonNeeded.label?(talk.label_list)
+
+    title = title(Rotta::PersonNeeded::LABEL)
+    return [:skipped, 'Etiqueta não encontrada'] if title.nil?
+
+    talk.with_lock do
+      talk.additional_attributes = talk.additional_attributes.to_h.merge(Rotta::PersonNeeded::KEY => reason(talk))
+      talk.update_labels((talk.label_list.reject { |label| ARCHIVED.include?(LL.stage_of(label)) } + [title]).uniq)
+    end
+    "#{name} está em Caio Atenção para acompanhar"
+  end
+
+  def reason(talk)
+    now = Time.current.iso8601
+    moves = LL::Moves.new(@quoted, remote: false)
+    move = moves.open.first
+    detail = move ? LL::Notice.new(talk).summary(@quoted, moves, move) : "#{LL.display_name(@quoted)} fez o primeiro contato. Ainda sem orçamento."
+    last = talk.messages.where(message_type: [:incoming, :outgoing], private: false).reorder(id: :desc).first
+    found = { 'category' => LL::Notice::CATEGORY, 'reason' => "Continua a mudança de #{LL.display_name(@quoted)}", 'detail' => detail, 'source' => 'regra', 'applied_at' => now }
+    last&.incoming? && last.created_at > 1.day.ago ? found.merge('message_id' => last.id) : found.merge('answered' => { 'at' => now, 'how' => 'vinculo' })
+  end
+
+  # Only the one a link put there.
+  def stop_watching
+    talk = LL::Moves.new(@came, remote: false).conversation
+    return if talk.nil? || talk.additional_attributes.to_h.dig(Rotta::PersonNeeded::KEY, 'category') != LL::Notice::CATEGORY
+
+    change(talk) { |labels| labels.reject { |label| LL.stage_of(label) == Rotta::PersonNeeded::LABEL } }
+  end
+
+  # ---------- the two conversations, read together
+
+  def read_both
+    talks = { quoted: @quoted, came: @came }.transform_values { |contact| { name: LL.first_name(contact), lines: LL::Talk.new(contact).lines(limit: 30, size: 260) } }
+    return [:skipped, 'Ainda não há mensagens para ler'] if talks.values.all? { |talk| talk[:lines].empty? }
+
+    move = LL::Moves.new(@quoted, remote: false).open.first
+    about = move && [move.route, move.date_text.presence, move.price && RottaHub::FreightTotal.brl(move.price)].compact.join(', ')
+    brief = LL::Reader.new.brief(**talks, move: about)
+    LL::Store.annotate!(@came, @quoted, 'brief' => brief.merge('at' => Time.current.iso8601))
+    count = talks.values.sum { |talk| talk[:lines].size }
+    "A IA leu #{count} mensagens das duas conversas"
   end
 
   def stage?(label)

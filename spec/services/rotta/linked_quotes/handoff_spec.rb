@@ -6,7 +6,7 @@ RSpec.describe Rotta::LinkedQuotes::Handoff do
   let(:profile) { { 'origin' => 'Santos/SP', 'destination' => 'Uberlândia/MG', 'move_date' => '18/01/2027', 'budget_value' => 'R$ 4.890,00' } }
   let(:ana) { create(:contact, account: account, name: 'Ana Teste', phone_number: '+5511900001101', custom_attributes: { 'rotta_move_profile' => profile }) }
   let(:talk) { create(:conversation, account: account, inbox: inbox, contact: ana) }
-  let(:reader) { instance_double(Rotta::LinkedQuotes::Reader) }
+  let(:reader) { instance_double(Rotta::LinkedQuotes::Reader, brief: { 'text' => 'Ana pediu e Marcos continua.', 'missing' => [] }) }
   let(:handoff) { described_class.new(talk, reader: reader) }
   let(:done) { RottaFollowUp::AdminClient::Response.new(status: 200, body: { 'ok' => true }) }
 
@@ -18,6 +18,7 @@ RSpec.describe Rotta::LinkedQuotes::Handoff do
     allow(RottaHub::WhatsappCheck).to receive(:new).and_return(instance_double(RottaHub::WhatsappCheck, call: { status: 'found' }))
     allow(RottaFollowUp::AdminClient).to receive(:post).and_return(done)
     allow(RottaAiStatus::Client).to receive(:new).and_return(instance_double(RottaAiStatus::Client, statuses_for: {}))
+    allow(Rotta::LinkedQuotes::Reader).to receive(:new).and_return(reader)
     talk.update_labels(['orcamento-tentativa-3'])
     travel_to Time.zone.parse('2027-01-05 15:00:00 -0300')
   end
@@ -92,5 +93,20 @@ RSpec.describe Rotta::LinkedQuotes::Handoff do
     said('nao')
     expect(handoff.passed(write(talk, 'quem recebe é minha mãe 34900003181'))).to eq(:nada)
     expect(marcos).to be_nil
+  end
+
+  it 'shows every step of the link on the two contacts' do
+    said('continuar')
+    handoff.passed(write(talk, 'fala com 34900003181'))
+    link = Rotta::LinkedQuotes::Store.link(ana.reload, marcos.id)
+    expect(link['steps'].pluck('key')).to eq(%w[ligar orcamento perfil etiqueta caio leitura chamada])
+    expect(link['steps'].pluck('state')).to all(match(/done|skipped|waiting/))
+    expect(link['brief']['text']).to be_present
+  end
+
+  it 'links and calls a new number typed by the team' do
+    person = handoff.by_hand('(34) 90000-3181', 'Marcos')
+    expect(person.conversations.count).to eq(1)
+    expect(handoff.by_hand('123', 'X')).to be_nil
   end
 end

@@ -1510,12 +1510,32 @@ const GOES_ON = [
       'Se a IA estiver desligada na conversa, ela só liga as duas. Chamar fica com você.',
   },
   {
-    demo: { scene: 'linked-next', focus: '.linked__person' },
+    demo: { scene: 'linked-done', focus: '.linked__person' },
     icon: 'i-lucide-tags',
     title: 'A etiqueta vai com quem continua',
     body: 'Quem segue com a mudança fica com a etapa e sempre com Caio Atenção. A etapa sai da outra pessoa, para ninguém receber cobrança em dobro.',
     after:
       'Se o número era engano, tudo volta sozinho e a Isabela pede o número certo.',
+  },
+];
+const LINK_ROAD = [
+  {
+    demo: { scene: 'linked-next', focus: '.road' },
+    icon: 'i-lucide-list-checks',
+    title: 'Acompanhe o vínculo passo a passo',
+    body: 'No perfil do cliente, o cartão Mesma mudança mostra ao vivo o que já foi levado de uma conversa para a outra. Se uma parte falhar, aparece Tentar de novo.',
+  },
+  {
+    demo: { scene: 'linked-done', focus: '.road__brief' },
+    icon: 'i-lucide-sparkles',
+    title: 'A IA lê as duas conversas',
+    body: 'Ela junta o que cada pessoa falou, até em áudio, e escreve um resumo só. A Isabela usa esse resumo para responder sem perguntar tudo de novo.',
+  },
+  {
+    demo: { scene: 'linked-next', focus: '.linked__add' },
+    icon: 'i-lucide-user-plus',
+    title: 'Ligar duas pessoas à mão',
+    body: 'Clique aqui e procure pelo nome ou WhatsApp. Se o número ainda não está no chat, digite com DDD: o chat liga os dois e a Isabela chama a pessoa.',
   },
 ];
 const DRIVER_VALUE = [
@@ -1697,6 +1717,7 @@ const RELEASE_STEPS = {
   '2026-12-28i-servicos': SERVICES_OUT,
   '2026-12-28j-motorista': DRIVER_VALUE,
   '2026-12-29a-continua': GOES_ON,
+  '2026-12-29b-roteiro': LINK_ROAD,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

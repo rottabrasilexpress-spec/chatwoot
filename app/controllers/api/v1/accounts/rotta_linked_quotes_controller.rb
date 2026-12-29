@@ -63,7 +63,9 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
     mine = params[:quoted_id].present? ? params[:quoted_id].to_i == @contact.id : old&.dig('role') == LL::CAME
     came, quoted = mine ? [@other, @contact] : [@contact, @other]
     LL::Store.link!(came: came, quoted: quoted, state: LL::CONFIRMED, force: true, by: Current.user&.name, source: old ? nil : 'equipe',
+                    call: (LL::Handoff.waiting(params[:phone]) if params[:phone].present?),
                     relation: params[:relation].to_s.gsub(RELATION, '').squish.first(30).presence)
+    LL::Handoff.new(LL::Moves.new(quoted, remote: false).conversation).call_soon(came) if params[:phone].present?
     Rotta::LinkedCarryJob.perform_later(quoted.id, came.id)
     index
   end
@@ -88,9 +90,19 @@ class Api::V1::Accounts::RottaLinkedQuotesController < Api::V1::Accounts::BaseCo
   end
 
   def set_other
-    @other = Current.account.contacts.find(params.require(:other_contact_id))
+    @other = params[:phone].present? ? new_person : Current.account.contacts.find(params.require(:other_contact_id))
+    return if performed?
+
     authorize @other, :show?
     render json: { error: 'Escolha outra pessoa.' }, status: :unprocessable_entity if @other.id == @contact.id
+  end
+
+  # A number typed by the team that is not in the chat yet.
+  def new_person
+    talk = LL::Moves.new(@contact, remote: false).conversation
+    person = LL::Handoff.new(talk).by_hand(params[:phone].to_s, params[:name].to_s.gsub(RELATION, '').squish.first(60)) if talk
+    render json: { error: 'Este número não tem WhatsApp. Confira e tente de novo.' }, status: :unprocessable_entity if person.nil?
+    person
   end
 
   def conversation_of(said)

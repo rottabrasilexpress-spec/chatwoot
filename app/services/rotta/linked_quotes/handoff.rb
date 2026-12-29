@@ -77,6 +77,10 @@ class Rotta::LinkedQuotes::Handoff
       end.uniq
     end
 
+    def waiting(digits)
+      { 'status' => 'waiting', 'number' => digits.to_s.gsub(/\D/, '').last(4) }
+    end
+
     private
 
     def role?(message, role)
@@ -110,7 +114,7 @@ class Rotta::LinkedQuotes::Handoff
     # came after a quote proves it in the assistant's search.
     return (LL::Moves.new(@contact, remote: false).open.any? ? team('outro_cliente', other) : :nada) if moving?(other)
 
-    hand_over(other, said, digits)
+    hand_over(other, said, digits, message)
   end
 
   # ---------- 2. somebody forwards our quote
@@ -154,7 +158,6 @@ class Rotta::LinkedQuotes::Handoff
 
     Store.contest!(@contact, quoted, 'engano')
     LL::Carry.new(quoted, @contact).back!(link)
-    take_caio_off(@conversation)
     talk = LL::Moves.new(quoted, remote: false).conversation
     note(talk, "O número final #{own_digits.last(4)} era engano. O atendimento voltou para esta conversa") if talk
     say(quoted, wrong_text(quoted, link)) if talk && assistant_on?(quoted) && open_hours?
@@ -177,6 +180,20 @@ class Rotta::LinkedQuotes::Handoff
     :enviado
   end
 
+  # ---------- 5. the team types a number that is not in the chat yet
+
+  def by_hand(text, name)
+    digits = self.class.numbers(text).first
+    return if digits.nil? || same_phone?(digits)
+
+    said = LL::Reader::Passed.new(action: 'continuar', same_person: false, name: name)
+    (known(digits) || new_person(digits, said))&.tap { |person| conversation_with(person) }
+  end
+
+  def call_soon(other)
+    Rotta::LinkedCallJob.set(wait: CALL_WAIT).perform_later(@conversation.id, other.id)
+  end
+
   # ---------- the call to the number (Rotta::LinkedCallJob)
 
   # `self` is the conversation of who asked. Returns the time to try again, or nil.
@@ -184,7 +201,8 @@ class Rotta::LinkedQuotes::Handoff
     link = Store.link(@contact.reload, other.id)
     return if link.nil? || link['state'] != LL::CONFIRMED || link.dig('call', 'status') != 'waiting'
     return called(other, 'talking') if talking?(other, link)
-    return called(other, 'off') unless assistant_on?(@contact)
+    # Asked by a person of the team: the assistant may be off with who asked.
+    return called(other, 'off') unless link['by'] || assistant_on?(@contact)
     return next_opening unless open_hours?
     return unless Store.warn_once!(@contact, "chamou:#{other.id}")
 
@@ -205,52 +223,30 @@ class Rotta::LinkedQuotes::Handoff
 
   private
 
-  def hand_over(other, said, digits)
-    moves = LL::Moves.new(@contact)
-    move = moves.open.first
+  def hand_over(other, said, digits, message)
+    move = LL::Moves.new(@contact).open.first
     talking = said.action == 'ja_conversa'
     result = Store.link!(came: other, quoted: @contact, state: LL::CONFIRMED, source: 'passou_numero', proof: 'autorizou',
                          came_relation: (said.relation.presence unless said.same_person), same_person: (true if said.same_person),
-                         move: (saved(move) if move), call: { 'status' => talking ? 'talking' : 'waiting', 'number' => digits.last(4) })
+                         move: (saved(move) if move), call: talking ? { 'status' => 'talking', 'number' => digits.last(4) } : self.class.waiting(digits))
     return :nada if result == :kept
 
-    talk = conversation_with(other)
-    LL::Carry.new(@contact, other).call
-    watch(other, talk, moves, move)
+    conversation_with(other)
+    call_soon(other) unless talking
     note(@conversation, "#{name_of(other)} (final #{digits.last(4)}) continua esta mudança")
-    Rotta::LinkedCallJob.set(wait: CALL_WAIT).perform_later(@conversation.id, other.id) unless talking
+    LL::Carry.new(@contact, other).call
+    served(message)
     :vinculado
   end
 
-  # Always in Caio Atenção. Who has not written yet is not waiting for anybody, so
-  # the label goes without the notice: it comes with the first thing he needs.
-  def watch(other, talk, moves, move)
-    talk.reload
-    return if closed?(talk)
+  # "Fala com meu marido" sounds like asking for a person: once the two are linked
+  # nobody has to be called for that.
+  def served(message)
+    reason = @conversation.reload.additional_attributes.to_h[Rotta::PersonNeeded::KEY].to_h
+    return unless reason['message_id'] == message.id && %w[pediu_atendente sem_resposta].include?(reason['category'])
 
-    notice = LL::Notice.new(talk, relation: '')
-    detail = move ? notice.summary(@contact, moves, move) : "#{name_of(@contact)} pediu para continuar com esta pessoa. Ainda sem orçamento."
-    return notice.taken_over(@contact, detail) if talk.messages.incoming.exists?
-
-    title = @account.labels.find { |label| Rotta::PersonNeeded.canonical(label.title) == Rotta::PersonNeeded::LABEL }&.title
-    return if title.nil? || Rotta::PersonNeeded.label?(talk.label_list)
-
-    now = Time.current.iso8601
-    talk.with_lock do
-      reason = { 'category' => LL::Notice::CATEGORY, 'reason' => "Continua a mudança de #{name_of(@contact)}", 'detail' => detail, 'source' => 'regra',
-                 'applied_at' => now, 'answered' => { 'at' => now, 'how' => 'vinculo' } }
-      talk.additional_attributes = talk.additional_attributes.to_h.merge(Rotta::PersonNeeded::KEY => reason)
-      talk.update_labels((talk.label_list.to_a + [title]).uniq)
-    end
-  end
-
-  # Only the one this link put, while nothing else happened there.
-  def take_caio_off(conversation)
-    conversation.with_lock do
-      reason = conversation.additional_attributes.to_h[Rotta::PersonNeeded::KEY].to_h
-      next unless reason['category'] == LL::Notice::CATEGORY
-
-      conversation.update_labels(conversation.label_list.reject { |label| Rotta::PersonNeeded.canonical(label) == Rotta::PersonNeeded::LABEL })
+    @conversation.with_lock do
+      @conversation.update_labels(@conversation.label_list.reject { |label| Rotta::PersonNeeded.canonical(label) == Rotta::PersonNeeded::LABEL })
     end
   end
 
@@ -373,7 +369,13 @@ class Rotta::LinkedQuotes::Handoff
     talk && talk.messages.where(message_type: :incoming, private: false).exists?(['messages.created_at > ?', Time.zone.parse(link['at']) - JUST_WROTE])
   end
 
+  CALLED = {
+    'talking' => ['done', 'Já está falando com a gente, ninguém precisou chamar'], 'sent' => ['done', 'Mensagem enviada pela Isabela'],
+    'off' => ['skipped', 'A IA está desligada nesta conversa: chame você'], 'failed' => ['failed', 'A mensagem não saiu. Chame pelo chat']
+  }.freeze
+
   def called(other, status)
+    LL::Progress.new(@contact, other).set(LL::Progress::CALL, *CALLED.fetch(status))
     Store.annotate!(other, @contact, 'call' => Store.link(@contact, other.id)['call'].to_h.merge('status' => status, 'at' => Time.current.iso8601))
     nil
   end

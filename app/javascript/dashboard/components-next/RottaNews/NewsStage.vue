@@ -51,7 +51,11 @@ const progress = computed(() =>
 const move = sample.contact.custom_attributes.rotta_move_profile;
 const driverValue = ref('3.500,00');
 const helpersValue = ref('');
-const LINKED = { 'linked-doubt': 'linkedDoubt', 'linked-next': 'linkedNext' };
+const LINKED = {
+  'linked-doubt': 'linkedDoubt',
+  'linked-next': 'linkedNext',
+  'linked-done': 'linkedDone',
+};
 const linkedSample = computed(() => sample[LINKED[props.scene] || 'linked']);
 const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));

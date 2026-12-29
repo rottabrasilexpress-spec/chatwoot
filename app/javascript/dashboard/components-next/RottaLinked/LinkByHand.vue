@@ -38,6 +38,18 @@ const found = computed(() =>
   people.value.filter(person => !props.linked.includes(person.contact_id))
 );
 
+// A number nobody has yet: the person is created, linked and called.
+const newPhone = computed(() => {
+  const digits = clean.value
+    .replace(/\D/g, '')
+    .replace(/^(?:55)?0?(?=\d{11}$)/, '');
+  return /^[1-9]{2}9\d{8}$/.test(digits) ? digits : '';
+});
+const prettyPhone = computed(() =>
+  newPhone.value.replace(/^(\d{2})(\d{5})(\d{4})$/, '($1) $2-$3')
+);
+const newName = ref('');
+
 const search = async () => {
   turn += 1;
   const mine = turn;
@@ -75,6 +87,14 @@ const choose = async person => {
   quotedId.value = person.contact_id;
   await Promise.resolve();
   quote.value?.querySelector('[aria-pressed="true"]')?.focus();
+};
+const chooseNew = () => {
+  chosen.value = {
+    contact_id: null,
+    phone: newPhone.value,
+    name: newName.value.trim() || `Contato de ${me.value}`,
+  };
+  quotedId.value = props.contact.id;
 };
 const back = async () => {
   chosen.value = null;
@@ -129,15 +149,40 @@ const about = person =>
         <template v-else-if="status === 'error'">
           Não consegui procurar. Tente de novo.
         </template>
+        <template v-else-if="status === 'ready' && newPhone">
+          Este número ainda não está no chat. A Isabela pode ligar os dois e
+          chamar a pessoa.
+        </template>
         <template v-else-if="status === 'ready'">
           Ninguém encontrado. Tente o WhatsApp com DDD.
         </template>
         <template v-else>
-          Os dois atendimentos continuam separados, só ficam ligados.
+          O orçamento, a etapa e o contexto vão com quem continua.
         </template>
       </p>
+      <template v-if="status === 'ready' && !found.length && newPhone">
+        <label class="by-hand__label" for="rotta-linked-name">
+          Nome da pessoa
+        </label>
+        <input
+          id="rotta-linked-name"
+          v-model="newName"
+          class="fin-input"
+          placeholder="Como ela se chama"
+          autocomplete="off"
+          maxlength="60"
+          @keydown.enter.prevent="chooseNew"
+        />
+        <button type="button" class="fin-btn is-main" @click="chooseNew">
+          Usar {{ prettyPhone }}
+        </button>
+      </template>
     </template>
 
+    <p v-else-if="chosen.phone" class="by-hand__hint">
+      {{ chosen.name }}, {{ prettyPhone }}. O orçamento de {{ me }} vai junto, e
+      a Isabela chama a pessoa em cerca de 2 minutos.
+    </p>
     <template v-else>
       <div ref="quote" class="by-hand__quote">
         <span id="rotta-linked-quoted" class="by-hand__label">
@@ -186,7 +231,10 @@ const about = person =>
         class="fin-btn is-main"
         :disabled="busy"
       >
-        {{ busy ? 'Ligando…' : 'Ligar os dois' }}
+        <template v-if="busy">Ligando…</template>
+        <template v-else>
+          {{ chosen.phone ? 'Ligar e chamar' : 'Ligar os dois' }}
+        </template>
       </button>
       <button v-if="chosen" type="button" class="fin-btn" @click="back">
         Trocar pessoa

@@ -21,12 +21,14 @@ class RottaLinkedMovesAPI extends ApiClient {
     });
   }
 
-  link(contactId, otherId, { quotedId, relation } = {}) {
+  // `phone` and `name`: somebody who is not in the chat yet.
+  link(contactId, otherId, { quotedId, relation, phone, name } = {}) {
     return axios.post(`${this.url}/link`, {
       contact_id: contactId,
       other_contact_id: otherId,
       quoted_id: quotedId,
       relation,
+      ...(phone ? { phone, name } : {}),
     });
   }
 

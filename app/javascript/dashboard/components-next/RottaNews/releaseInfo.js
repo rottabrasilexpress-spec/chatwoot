@@ -365,6 +365,12 @@ export const RELEASE_INFO = {
     title: 'A IA chama quem vai continuar',
     text: 'O cliente passa o número da esposa ou do marido e o atendimento segue por lá.',
   },
+  '2026-12-29b-roteiro': {
+    kind: 'better',
+    icon: 'i-lucide-list-checks',
+    title: 'Vínculo com passo a passo ao vivo',
+    text: 'Ligue duas pessoas à mão e veja cada parte, com o resumo das duas conversas.',
+  },
 };
 
 const DAY = 86400000;

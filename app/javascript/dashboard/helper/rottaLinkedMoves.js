@@ -16,6 +16,58 @@ const WHY = {
   negou: 'Quem pediu o orçamento escreveu que não conhece ou não autorizou.',
 };
 
+// The road of a link (Rotta::LinkedQuotes::Progress), in the words of the team.
+const STEPS = {
+  ligar: 'Conversas ligadas',
+  orcamento: 'Orçamento e valor',
+  perfil: 'Dados da mudança',
+  leitura: 'Leitura das duas conversas',
+  etiqueta: 'Etapa do atendimento',
+  caio: 'Caio Atenção',
+  chamada: 'Chamar no WhatsApp',
+};
+const HINTS = {
+  orcamento: 'Levando o último orçamento',
+  perfil: 'Levando rota, data, lista e ajudantes',
+  leitura: 'A IA está lendo o que cada um falou',
+  etiqueta: 'Vendo quem fica com a etapa',
+  caio: 'Colocando no acompanhamento',
+  chamada: 'A Isabela chama em cerca de 2 minutos',
+};
+const ENDED = ['done', 'skipped', 'failed'];
+const hasEnded = steps =>
+  Array.isArray(steps) &&
+  steps.length > 0 &&
+  steps.every(step => ENDED.includes(step.state));
+
+export const roadOf = steps => {
+  // The call may wait for the morning: it does not hold the rest.
+  const isRunning = steps.some(
+    step => step.key !== 'chamada' && !ENDED.includes(step.state)
+  );
+  const hasFailed = steps.some(step => step.state === 'failed');
+  let title = 'Tudo vinculado';
+  if (isRunning) title = 'Vinculando as conversas';
+  else if (hasFailed) title = 'Faltou uma parte';
+  return {
+    title,
+    isRunning,
+    hasFailed,
+    isSettled: hasEnded(steps) && !hasFailed,
+    ended: steps.filter(step => ENDED.includes(step.state)).length,
+    items: steps.map(step => ({
+      key: step.key,
+      state: step.state,
+      name: STEPS[step.key] || step.key,
+      text:
+        step.detail ||
+        (step.state === 'waiting' && step.key !== 'chamada'
+          ? 'Na fila'
+          : HINTS[step.key] || ''),
+    })),
+  };
+};
+
 export const linkMarks = contact => {
   const marks = contact?.custom_attributes?.[LINKED_KEY]?.links;
   return Array.isArray(marks) ? marks.filter(mark => mark?.contact_id) : [];
@@ -24,7 +76,17 @@ export const linkMarks = contact => {
 // Changes only when a link does, so the screens know when to ask again.
 export const linkSignature = contact =>
   linkMarks(contact)
-    .map(mark => [mark.contact_id, mark.role, mark.state, mark.at].join(':'))
+    .map(mark =>
+      [
+        mark.contact_id,
+        mark.role,
+        mark.state,
+        mark.at,
+        hasEnded(mark.steps?.filter(step => step.key !== 'chamada'))
+          ? 'fim'
+          : '',
+      ].join(':')
+    )
     .join('|');
 
 export const isDoubt = link => link?.state !== 'confirmed';
