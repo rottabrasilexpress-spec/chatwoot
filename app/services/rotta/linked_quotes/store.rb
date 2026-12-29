@@ -26,6 +26,11 @@ class Rotta::LinkedQuotes::Store
       links(contact).find { |item| item['role'] == LL::QUOTED && item['state'] == LL::CONFIRMED }
     end
 
+    # Who asked for the quote and has another person going on with the move.
+    def handed_over?(contact)
+      links(contact).any? { |item| item['role'] == LL::CAME && item['state'] == LL::CONFIRMED }
+    end
+
     def undone?(contact, other_id)
       Array(value_for(contact)['undone']).any? { |item| item['contact_id'] == other_id }
     end

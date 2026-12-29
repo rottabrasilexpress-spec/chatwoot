@@ -99,6 +99,8 @@ class Rotta::AutomaticLabels::Postponed
   def call(text, context, refused: false)
     waiting = self.class.waiting?(@conversation)
     return nil unless self.class.gate?(text, waiting: waiting)
+    # The move goes on with somebody else: the stage is in that conversation.
+    return (refused ? nil : { 'adiou' => 'segue_com_outra_pessoa' }) if !waiting && Rotta::LinkedQuotes::Store.handed_over?(@conversation.contact)
     return nil if keys.include?(WAITING_VALUE) || self.class.collecting?(text, last_question(context), keys)
 
     decision = @classifier.postponed_decision(context.merge(today: today))

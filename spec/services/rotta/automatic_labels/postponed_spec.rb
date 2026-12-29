@@ -27,6 +27,13 @@ RSpec.describe Rotta::AutomaticLabels::Postponed do
     expect(queue).to have_received(:set).with(conversation, hash_including(precision: 'month', typed: false))
   end
 
+  it 'leaves alone who passed the move to another person' do
+    allow(Rotta::LinkedQuotes::Store).to receive(:handed_over?).and_return(true)
+
+    expect(run).to eq('adiou' => 'segue_com_outra_pessoa')
+    expect(conversation.reload.label_list).to be_empty
+  end
+
   it 'leaves alone a client who still waits for a value' do
     decide
     conversation.update_labels(%w[orcamento-feito kelvin])
