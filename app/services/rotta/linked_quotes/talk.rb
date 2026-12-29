@@ -20,6 +20,11 @@ class Rotta::LinkedQuotes::Talk
     list.filter_map { |item| line(item, size) }.last(limit)
   end
 
+  def last_quote
+    @conversation&.messages&.where(message_type: :outgoing, private: false)&.where('content LIKE ?', "%#{RottaHub::QuoteHistory::TITLE}%")
+                 &.reorder(id: :desc)&.first
+  end
+
   private
 
   def line(item, size)

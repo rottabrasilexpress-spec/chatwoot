@@ -187,11 +187,23 @@ class Rotta::LinkedQuotes::Carry
     return [:skipped, 'Ainda não há mensagens para ler'] if talks.values.all? { |talk| talk[:lines].empty? }
 
     move = LL::Moves.new(@quoted, remote: false).open.first
-    about = move && [move.route, move.date_text.presence, move.price && RottaHub::FreightTotal.brl(move.price)].compact.join(', ')
+    about = [move&.route, move&.date_text.presence, valid_quote].compact.join(', ').presence
     brief = LL::Reader.new.brief(**talks, move: about)
     LL::Store.annotate!(@came, @quoted, 'brief' => brief.merge('at' => Time.current.iso8601))
     count = talks.values.sum { |talk| talk[:lines].size }
     "A IA leu #{count} mensagens das duas conversas"
+  end
+
+  # The newest quote that went out, whoever got it: the summary never says a
+  # value is still to come when it already did.
+  def valid_quote
+    last = [@quoted, @came].filter_map { |contact| LL::Talk.new(contact).last_quote&.then { |quote| [quote, contact] } }.max_by { |quote, _| quote.created_at }
+    return if last.nil?
+
+    quote, contact = last
+    prices = quote.content.scan(RottaHub::QuoteHistory::PRICE_LINE).map { |whole, cents| "R$ #{whole},#{cents || '00'}" }.uniq
+    day = quote.created_at.in_time_zone(RottaPickup::TIME_ZONE).strftime('%d/%m')
+    "orçamento que vale agora: #{prices.join(' ou ').presence || 'já enviado'}, enviado a #{LL.first_name(contact)} em #{day}"
   end
 
   def stage?(label)
