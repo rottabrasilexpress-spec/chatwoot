@@ -291,7 +291,7 @@ const indexOf = item => items.value.indexOf(item);
       type="search"
       autocomplete="off"
       spellcheck="false"
-      class="rotta-global-search__input"
+      class="rotta-global-search__input reset-base no-margin"
       :placeholder="COPY.placeholder"
       :aria-label="COPY.label"
       role="combobox"
@@ -448,12 +448,14 @@ const indexOf = item => items.value.indexOf(item);
 
 .rotta-global-search__input {
   flex: 1;
+  width: 100%;
   min-width: 0;
   height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
-  outline: none;
+  outline: none !important;
+  text-overflow: ellipsis;
   box-shadow: none !important;
   background: transparent !important;
   font-size: 0.8125rem;

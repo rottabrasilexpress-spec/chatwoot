@@ -253,6 +253,7 @@ onMounted(load);
             <span class="i-lucide-user-search size-4" aria-hidden="true" />
             <input
               v-model="linkQuery"
+              class="reset-base no-margin"
               type="search"
               placeholder="Vincular cliente (nome ou telefone)"
               aria-label="Vincular cliente"
@@ -310,6 +311,7 @@ onMounted(load);
         </div>
         <input
           v-model="manualOrigin"
+          class="reset-base no-margin"
           type="text"
           placeholder="Origem (endereço ou cidade)"
           aria-label="Origem"
@@ -320,6 +322,7 @@ onMounted(load);
         />
         <input
           v-model="manualDestination"
+          class="reset-base no-margin"
           type="text"
           placeholder="Destino"
           aria-label="Destino"
@@ -339,6 +342,7 @@ onMounted(load);
           <span class="i-lucide-search size-4" aria-hidden="true" />
           <input
             v-model="search"
+            class="reset-base no-margin"
             type="search"
             placeholder="Buscar cliente ou cidade"
             aria-label="Buscar cliente ou cidade"
@@ -523,11 +527,18 @@ onMounted(load);
   height: 2.25rem;
   padding: 0 0.75rem;
   font-size: 0.875rem;
+  font-weight: 400;
+  text-overflow: ellipsis;
   color: rgb(var(--slate-12));
   background: rgb(var(--solid-1));
   border: 0;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(var(--slate-12) / 0.12);
+}
+
+.rotta-map-page__manual input::placeholder,
+.rotta-map-page__search input::placeholder {
+  color: rgb(var(--slate-10));
 }
 
 .rotta-map-page__manual input {

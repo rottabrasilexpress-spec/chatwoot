@@ -314,6 +314,12 @@ export default {
         }
         return this.$t('CONVERSATION.FOOTER.MESSAGING_RESTRICTED');
       }
+      // A phone has no Shift key, and the long hint took two lines.
+      if (window.innerWidth < 768) {
+        return this.isPrivate
+          ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT_PHONE')
+          : this.$t('CONVERSATION.FOOTER.MSG_INPUT_PHONE');
+      }
       return this.isPrivate
         ? this.$t('CONVERSATION.FOOTER.PRIVATE_MSG_INPUT')
         : this.$t('CONVERSATION.FOOTER.MSG_INPUT');

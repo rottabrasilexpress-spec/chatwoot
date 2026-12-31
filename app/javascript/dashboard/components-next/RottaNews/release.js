@@ -1013,6 +1013,29 @@ const NEW_NAME = [
   },
 ];
 
+const FREE_PHONE = [
+  {
+    demo: { scene: 'phone-list', focus: '.psd__pill' },
+    icon: 'i-lucide-bell',
+    title: 'No celular, os avisos ficam aqui embaixo',
+    body: 'Eles cobriam a busca e os botões. Agora são um botão pequeno: toque para ver, e em Fechar avisos para guardar.',
+    after:
+      'Dentro da conversa eles não aparecem. No computador continuam no canto.',
+  },
+  {
+    demo: { scene: 'phone-talk', focus: '.psd__box' },
+    icon: 'i-lucide-message-circle',
+    title: 'Mais espaço para ler a conversa',
+    body: 'No celular, o campo de mensagem ficou mais baixo. Ele cresce enquanto você escreve.',
+    list: [
+      ['i-lucide-mic', 'O microfone e o enviar ficam lado a lado, à direita'],
+      ['i-lucide-tag', 'Para ver todas as etiquetas, deslize-as com o dedo'],
+    ],
+    after:
+      'No computador, arrumamos a busca do menu, as etiquetas cortadas e os campos do Mapa.',
+  },
+];
+
 const SIGNING_VIDEO = [
   {
     demo: { scene: 'signing', focus: '.fin-btn.is-good' },
@@ -1766,6 +1789,7 @@ const RELEASE_STEPS = {
   '2026-12-29c-parcela': RIGHT_PARCEL,
   '2026-12-29d-comprovantes': RECEIPTS,
   '2026-12-31-rottachat': NEW_NAME,
+  '2026-12-31b-celular': FREE_PHONE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

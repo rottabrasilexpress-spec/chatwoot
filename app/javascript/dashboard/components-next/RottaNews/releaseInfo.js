@@ -389,6 +389,12 @@ export const RELEASE_INFO = {
     title: 'Nome e ícone novos: RottaChat',
     text: 'O mesmo chat, com outro nome e um ícone novo no celular e no navegador.',
   },
+  '2026-12-31b-celular': {
+    kind: 'better',
+    icon: 'i-lucide-smartphone',
+    title: 'Celular com a tela livre',
+    text: 'Os avisos não cobrem mais a busca nem os botões, e a conversa ganhou espaço.',
+  },
 };
 
 const DAY = 86400000;

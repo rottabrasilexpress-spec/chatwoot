@@ -1,0 +1,109 @@
+@media (max-width: 767px) {
+  /* The avatar and the Perfil button of the header already open the profile;
+     over the messages stays only the Copilot, when there is one. */
+  .rotta-sidepanel-switch > :first-child {
+    display: none !important;
+  }
+
+  /* Composer: tools, microphone and send on one line, send as a round button
+     like WhatsApp. It took almost a third of the screen. */
+  .reply-box .right-wrap > .rotta-send {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0 !important;
+  }
+
+  .reply-box .right-wrap > .rotta-send > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .reply-box > .justify-between:has(> .right-wrap) {
+    padding: 0.25rem 0.5rem 0.5rem !important;
+  }
+
+  .reply-box .left-wrap > button,
+  .reply-box .left-wrap .rotta-attach__trigger {
+    width: 2.625rem !important;
+    min-width: 2.625rem !important;
+  }
+
+  /* The menus that open from these bars are lists: read from the left. */
+  .reply-box > .justify-between .rotta-attach__item,
+  .rotta-conversation-header .actions--container .n-dropdown-body button,
+  .rotta-conversation-header .actions--container .top-full button {
+    justify-content: flex-start !important;
+  }
+
+  /* One line while empty; it grows with the text up to six lines, unless
+     the person dragged or expanded it. */
+  .resizable-editor-wrapper:not(.is-sized)
+    .reply-box
+    .resizable-editor-body.resizable-editor-body {
+    height: auto;
+    min-height: 2.75rem;
+    max-height: min(9.5rem, 28dvh);
+  }
+
+  /* Labels keep their whole name and slide with the finger. Squeezed, they
+     lost both ends ("ntes fechad"). */
+  .rotta-conversation-header .rotta-labels-visible {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .rotta-conversation-header .rotta-labels-visible::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Short enough for the next one to show that it is there. */
+  .rotta-conversation-header .rotta-labels-visible > * {
+    flex: 0 0 auto;
+    max-width: 6.25rem !important;
+  }
+
+  .rotta-conversation-header .rotta-labels-visible > :only-child {
+    flex: 0 1 auto;
+    max-width: none !important;
+  }
+
+  /* A label in sight opens the same list as this button. */
+  .rotta-conversation-header
+    .rotta-labels-visible
+    + .rotta-toolbar-btn.rotta-toolbar-btn {
+    display: none;
+  }
+
+  /* A long client name ends in "…" instead of being cut by the AI switch. */
+  .rotta-header-name > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Small on purpose, but easy to touch. */
+  .rotta-light,
+  .rotta-info-row__edit,
+  .rotta-info-row__copy {
+    position: relative;
+  }
+
+  .rotta-light::after,
+  .rotta-info-row__edit::after,
+  .rotta-info-row__copy::after {
+    position: absolute;
+    inset: -8px -4px;
+    content: '';
+  }
+}
+
+/* With the keyboard open there is room only for the messages and the composer. */
+@media (max-width: 767px) and (max-height: 460px) {
+  .rotta-sidepanel-switch {
+    display: none !important;
+  }
+}

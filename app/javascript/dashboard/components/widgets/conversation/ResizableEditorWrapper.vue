@@ -60,6 +60,11 @@ const appliedHeight = computed(() => {
   return clampToBounds(Math.max(requested, editorHeight.value));
 });
 
+// Dragged, expanded or asked for. Otherwise a phone lets the text decide.
+const isSized = computed(
+  () => isResizing.value || appliedHeight.value > sizeBounds.value.default
+);
+
 // Measure height of elements surrounding the editor (top panel, email fields, bottom panel)
 const measureSurroundingHeight = () => {
   if (wrapperRef.value) {
@@ -157,6 +162,7 @@ defineExpose({ toggleEditorExpand, resetEditorHeight });
   <div
     ref="wrapperRef"
     class="relative resizable-editor-wrapper"
+    :class="{ 'is-sized': isSized }"
     :style="{
       '--editor-height': appliedHeight + 'px',
       '--editor-min-allowed': sizeBounds.min + 'px',

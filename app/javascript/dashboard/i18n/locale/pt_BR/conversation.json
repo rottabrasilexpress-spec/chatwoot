@@ -280,6 +280,8 @@
       "MESSAGE_SIGN_TOOLTIP": "Assinatura de mensagem",
       "ENABLE_SIGN_TOOLTIP": "Ativar assinatura",
       "DISABLE_SIGN_TOOLTIP": "Desativar assinatura",
+      "MSG_INPUT_PHONE": "Mensagem",
+      "PRIVATE_MSG_INPUT_PHONE": "Nota interna, só a equipe vê",
       "MSG_INPUT": "Shift + enter para nova linha. Digite '/' para selecionar uma Resposta Pronta.",
       "PRIVATE_MSG_INPUT": "A mensagem será visível apenas para agentes",
       "MESSAGING_RESTRICTED": "Você não pode responder esta conversa",

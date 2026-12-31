@@ -21,6 +21,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useRottaTheme } from 'dashboard/composables/useRottaTheme';
 import './assets/css/rotta-themes.css';
 import './assets/css/rotta-theme-switch.css';
+import './assets/css/rotta-phone.css';
 import CaioAttentionAlertHost from './components-next/CaioAttentionAlert/CaioAttentionAlertHost.vue';
 import RottaLabelToastHost from './components-next/RottaLabelToast/RottaLabelToastHost.vue';
 import RottaMailToastHost from './components-next/RottaMailToast/RottaMailToastHost.vue';

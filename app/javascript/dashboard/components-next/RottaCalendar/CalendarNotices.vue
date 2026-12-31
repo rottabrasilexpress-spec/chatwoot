@@ -102,22 +102,30 @@ const current = computed(() => {
     ? chosen.value
     : sections.value[0];
 });
-const isPiled = computed(() => piled.value && sections.value.length > 1);
-const toggle = key => {
-  if (isPiled.value) {
-    piled.value = false;
-    return;
-  }
-  chosen.value = current.value === key ? 'none' : key;
-  if (isPhone && chosen.value === 'none') piled.value = true;
+// Closed, they are one small capsule at the bottom of the list. Over the top
+// of the screen they covered the search and the buttons of the conversation.
+const isPiled = computed(() => piled.value && sections.value.length > 0);
+const inConversation = computed(() => Boolean(route.params.conversation_id));
+const unfold = () => {
+  piled.value = false;
+  chosen.value = sections.value.length === 1 ? sections.value[0] : 'none';
 };
+const fold = () => {
+  piled.value = true;
+  chosen.value = 'none';
+};
+const toggle = key => {
+  chosen.value = current.value === key ? 'none' : key;
+};
+watch(inConversation, opened => {
+  if (isPhone && opened) fold();
+});
 // What somebody is about to click does not move because of something new.
 const inside = ref(false);
 watch(sections, (_, before) => {
   const [first] = before || [];
   if (inside.value && !chosen.value && first) chosen.value = first;
 });
-const shows = key => !isPiled.value || sections.value[0] === key;
 
 const run = async (key, task) => {
   if (busy[key]) return false;
@@ -197,7 +205,8 @@ const write = async (row, text) => {
     if (!(await draftInConversation({ store, router }, target))) return;
     // Out of the way of the message field. The notice only goes away when the
     // message is really sent.
-    chosen.value = 'none';
+    if (isPhone) fold();
+    else chosen.value = 'none';
     window.setTimeout(refresh, WRITTEN_MS);
   });
 };
@@ -390,7 +399,7 @@ const before = change => {
     </section>
 
     <FinishNotice
-      v-if="finish.length && !justPaid && shows('finish')"
+      v-if="finish.length && !justPaid && !isPiled"
       key="finish"
       :rows="finish"
       :done="done"
@@ -405,7 +414,7 @@ const before = change => {
     />
 
     <SignatureNotice
-      v-if="signatures.length && shows('signatures')"
+      v-if="signatures.length && !isPiled"
       key="signatures"
       :rows="signatures"
       :busy="busy"
@@ -426,7 +435,7 @@ const before = change => {
     />
 
     <CrewNotice
-      v-if="asks && shows('crew')"
+      v-if="asks && !isPiled"
       key="helpers"
       :rows="rows"
       :done="done"
@@ -441,13 +450,23 @@ const before = change => {
     />
 
     <button
-      v-if="isPiled"
+      v-if="isPiled && !inConversation"
       key="pile"
       type="button"
-      class="cal-notices__more"
-      @click="piled = false"
+      class="cal-notices__more is-pile"
+      @click="unfold"
     >
-      {{ `Mais ${plural(sections.length - 1, 'aviso', 'avisos')}` }}
+      <Icon icon="i-lucide-bell" />
+      {{ plural(sections.length, 'aviso', 'avisos') }}
+    </button>
+    <button
+      v-else-if="isPhone && sections.length && !isPiled"
+      key="fold"
+      type="button"
+      class="cal-notices__more"
+      @click="fold"
+    >
+      Fechar avisos
     </button>
   </TransitionGroup>
   <Teleport to="body">

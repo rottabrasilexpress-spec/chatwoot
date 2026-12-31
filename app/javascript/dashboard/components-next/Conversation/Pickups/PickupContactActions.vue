@@ -53,7 +53,7 @@ watch(
       class="inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-n-weak px-2.5 text-xs font-medium text-n-slate-11 hover:bg-n-alpha-2"
       @click="editPickupDates(conversationId, store)"
     >
-      <Icon icon="i-lucide-calendar-pen" class="size-3.5" />
+      <Icon icon="i-lucide-calendar-cog" class="size-3.5" />
       {{ $t('ROTTA_PICKUP.EDIT_DATES') }}
     </button>
   </div>

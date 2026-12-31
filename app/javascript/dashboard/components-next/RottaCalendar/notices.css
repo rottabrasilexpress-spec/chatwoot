@@ -311,7 +311,7 @@
   background: linear-gradient(180deg, #c98a4b, #a5672c);
 }
 
-/* Piled up on a phone: the edges of the others show below the first one. */
+/* Phones only: closes the open notices. */
 .cal-notices .cal-notices__more {
   position: relative;
   align-self: center;
@@ -349,5 +349,47 @@
 
   .cal-notices .cal-notice {
     flex-shrink: 0;
+  }
+}
+
+/* Phones: closed, the notices are a capsule between the menu and the Copilot
+   buttons, and nothing on the top of the screen is covered. */
+.cal-notices.is-piled:not(:has(.cal-notice)) {
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+}
+
+.cal-notices .cal-notices__more.is-pile {
+  position: fixed;
+  bottom: calc(1.375rem + env(safe-area-inset-bottom));
+  left: 50%;
+  display: inline-flex;
+  gap: 0.4375rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1.125rem;
+  margin: 0;
+  font-size: var(--t-sm);
+  transform: translateX(-50%);
+}
+
+.cal-notices .cal-notices__more.is-pile > :first-child {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  color: var(--f-ink-2);
+}
+
+/* The open menu has its own list of subjects behind this capsule. */
+body:has(#mobile-sidebar-launcher.is-open) .cal-notices__more.is-pile {
+  visibility: hidden;
+}
+
+/* On a phone the notices sit over text everywhere: solid, to be read. */
+@media (max-width: 639px) {
+  .cal-notices .cal-notice,
+  .cal-notices .cal-notices__more {
+    background: var(--f-paper);
+    backdrop-filter: none;
   }
 }

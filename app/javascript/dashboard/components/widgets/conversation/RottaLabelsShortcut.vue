@@ -197,7 +197,9 @@ onMounted(loadLabelOrder);
         :aria-expanded="isOpen"
         @click.stop="toggle"
       >
-        {{ getLabelPresentationTitle(label) }}
+        <span class="rotta-label-visible__name">
+          {{ getLabelPresentationTitle(label) }}
+        </span>
       </button>
     </div>
     <Button
@@ -356,6 +358,12 @@ onMounted(loadLabelOrder);
   background: color-mix(in srgb, var(--label-color) 14%, transparent);
   border: 1px solid color-mix(in srgb, var(--label-color) 48%, transparent);
   border-radius: 999px;
+}
+
+.rotta-label-visible__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .rotta-label-visible--square {

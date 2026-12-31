@@ -340,9 +340,7 @@ export default {
         label: contractLabelAssigned
           ? `Remover etiqueta ${contractLabelTitle}`
           : contractLabelTitle,
-        icon: contractLabelAssigned
-          ? 'i-lucide-tag-x'
-          : issueContractOption.icon,
+        icon: contractLabelAssigned ? 'i-lucide-x' : issueContractOption.icon,
       }"
       variant="contract"
       @click.stop="issueContract"
