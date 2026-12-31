@@ -49,5 +49,43 @@ services:
     command: ["bundle", "exec", "sidekiq", "-C", "config/sidekiq-uazapi.yml"]
     restart: always
 
+  # The chat's own database and queue. They were created straight in the panel
+  # in August and lived outside this file as "orphans": on 31/12/2026 the panel
+  # started to remove what is not described here, and the chat went down. Never
+  # take them out of this file.
+  postgres:
+    image: pgvector/pgvector:pg16
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    environment:
+      # Only read when the folder is empty, which must never happen: the volume
+      # below has to exist already.
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    stop_grace_period: 60s
+    restart: always
+
+  redis:
+    image: redis:alpine
+    env_file:
+      - .env
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\""]
+    volumes:
+      - redis_data:/data
+    stop_grace_period: 30s
+    restart: always
+
 volumes:
   storage_data:
+  # External: the deploy stops if the data is not there, instead of starting an
+  # empty database, and no deploy can erase them.
+  postgres_data:
+    external: true
+    name: n8nsaas_chatwoot-rotta_postgres_data
+  redis_data:
+    external: true
+    name: n8nsaas_chatwoot-rotta_redis_data
