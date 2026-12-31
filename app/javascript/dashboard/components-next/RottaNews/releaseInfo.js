@@ -383,6 +383,12 @@ export const RELEASE_INFO = {
     title: 'Comprovantes no Financeiro',
     text: 'A foto ou o PDF do pagamento aparece na parcela que ele pagou.',
   },
+  '2026-12-31-rottachat': {
+    kind: 'better',
+    icon: 'i-lucide-smartphone',
+    title: 'Nome e ícone novos: RottaChat',
+    text: 'O mesmo chat, com outro nome e um ícone novo no celular e no navegador.',
+  },
 };
 
 const DAY = 86400000;

@@ -1,7 +1,7 @@
 // The tab icon is the Rotta app icon. While the tab is in the background and
 // a message arrives, a small badge is drawn on it (like a macOS Dock badge);
 // it goes away when the tab is visible again.
-const ICON_URL = '/brand-assets/rottabrasil-mark.png?v=2';
+const ICON_URL = '/brand-assets/app/icon-512.png?v=2';
 let badgeUrl = '';
 
 const setFavicons = href => {

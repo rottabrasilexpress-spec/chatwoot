@@ -1,4 +1,4 @@
-# RottaWoot — sistema visual
+# RottaChat — sistema visual
 
 ## Direção
 

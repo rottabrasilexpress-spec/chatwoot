@@ -35,11 +35,11 @@ const notify = async data => {
     );
     if (isReading) return;
   }
-  await self.registration.showNotification(data.title || 'Rotta', {
+  await self.registration.showNotification(data.title || 'RottaChat', {
     body: data.body || '',
     tag: data.tag,
     renotify: Boolean(data.tag),
-    icon: '/brand-assets/app/icon-192.png',
+    icon: '/brand-assets/app/icon-192.png?v=2',
     badge: '/brand-assets/app/badge-96.png',
     lang: 'pt-BR',
     data: { url },

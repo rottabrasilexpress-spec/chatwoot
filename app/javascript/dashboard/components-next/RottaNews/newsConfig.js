@@ -73,6 +73,7 @@ export const RELEASES = [
   '2026-12-29b-roteiro',
   '2026-12-29c-parcela',
   '2026-12-29d-comprovantes',
+  '2026-12-31-rottachat',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

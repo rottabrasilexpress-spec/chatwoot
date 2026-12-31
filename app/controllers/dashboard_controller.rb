@@ -2,9 +2,9 @@ class DashboardController < ActionController::Base
   include SwitchLocale
   include PortalHomeData
 
-  ROTTA_WOOT_BRANDING = {
-    'INSTALLATION_NAME' => 'RottaWoot',
-    'BRAND_NAME' => 'RottaWoot',
+  ROTTA_CHAT_BRANDING = {
+    'INSTALLATION_NAME' => 'RottaChat',
+    'BRAND_NAME' => 'RottaChat',
     'LOGO_THUMBNAIL' => '/brand-assets/rottabrasil-mark-transparent.png',
     'LOGO' => '/brand-assets/rottabrasil-logo.png',
     'LOGO_DARK' => '/brand-assets/rottabrasil-logo-dark.png'
@@ -55,7 +55,7 @@ class DashboardController < ActionController::Base
   end
 
   def set_global_config
-    @global_config = GlobalConfig.get(*GLOBAL_CONFIG_KEYS).merge(ROTTA_WOOT_BRANDING, app_config)
+    @global_config = GlobalConfig.get(*GLOBAL_CONFIG_KEYS).merge(ROTTA_CHAT_BRANDING, app_config)
   end
 
   def set_dashboard_scripts

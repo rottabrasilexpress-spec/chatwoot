@@ -21,6 +21,7 @@ import MoveBar from '../RottaMoves/MoveBar.vue';
 import CancelAsk from '../RottaMoves/CancelAsk.vue';
 import { canceledView, cancelMessage } from 'dashboard/helper/moveCancel';
 import LinkedMoveCard from '../RottaLinked/LinkedMoveCard.vue';
+import AppIconDemo from '../RottaApp/AppIconDemo.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
 import HubActivityNote from '../RottaHub/HubActivityNote.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
@@ -61,6 +62,7 @@ const linkedSample = computed(() => sample[LINKED[props.scene] || 'linked']);
 const isDocument = computed(() => props.scene.startsWith('doc-'));
 const isPerson = computed(() => props.scene.startsWith('person'));
 const title = computed(() => {
+  if (props.scene === 'app-icon') return 'Tela do celular';
   if (isPerson.value || props.scene === 'paper') return 'Conversas';
   if (['group', 'pass', 'doc-driver'].includes(props.scene))
     return 'Inventário';
@@ -112,7 +114,8 @@ defineExpose({ body });
         'is-flush': scene === 'driver',
       }"
     >
-      <div v-if="scene === 'profile'" class="ns__profile">
+      <AppIconDemo v-if="scene === 'app-icon'" />
+      <div v-else-if="scene === 'profile'" class="ns__profile">
         <div class="ns__client">
           <span class="ns__avatar">ME</span>
           <strong>{{ sample.contact.name }}</strong>

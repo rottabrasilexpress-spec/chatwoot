@@ -21,7 +21,7 @@ import {
 import RottaWindow from '../RottaWindow/RottaWindow.vue';
 
 const PUSH_KEY = 'rotta_push';
-const ICON = '/brand-assets/app/icon-192.png';
+const ICON = '/brand-assets/app/icon-192.png?v=2';
 const MODES = [
   {
     key: 'person',
@@ -49,7 +49,7 @@ const STEPS = {
     {
       icon: 'i-lucide-check',
       title: 'Toque em Adicionar',
-      text: 'O ícone da Rotta aparece na tela. Abra por ele e entre com a sua conta do chat.',
+      text: 'O ícone do RottaChat aparece na tela. Abra por ele e entre com a sua conta do chat.',
     },
   ],
   android: [
@@ -66,7 +66,7 @@ const STEPS = {
     {
       icon: 'i-lucide-check',
       title: 'Confirme em Instalar',
-      text: 'O ícone da Rotta aparece junto dos outros aplicativos.',
+      text: 'O ícone do RottaChat aparece junto dos outros aplicativos.',
     },
   ],
 };
@@ -159,7 +159,7 @@ const choose = key => updateUISettings({ [PUSH_KEY]: key });
       <header class="pa__hero">
         <img :src="ICON" alt="" width="72" height="72" />
         <div>
-          <h2>Rotta no celular</h2>
+          <h2>RottaChat no celular</h2>
           <p v-if="inside">O app já está instalado {{ here }}.</p>
           <p v-else>
             O mesmo chat, em tela cheia, com ícone próprio e avisos. As
@@ -218,7 +218,7 @@ const choose = key => updateUISettings({ [PUSH_KEY]: key });
         </div>
 
         <p v-if="phoneApp.installed" class="pa__note is-good" role="status">
-          Instalado. Abra a Rotta pelo ícone novo para continuar.
+          Instalado. Abra o RottaChat pelo ícone novo para continuar.
         </p>
         <button
           v-else-if="device === 'android' && phoneApp.canPrompt"
@@ -243,6 +243,24 @@ const choose = key => updateUISettings({ [PUSH_KEY]: key });
         </ol>
       </section>
 
+      <section
+        v-if="
+          device === 'iphone' || (device === 'computer' && phone === 'iphone')
+        "
+        aria-label="Trocar o ícone antigo"
+        data-testid="rotta-app-new-icon"
+      >
+        <h3 class="pa__head">Já tinha o chat no iPhone?</h3>
+        <div class="pa__card">
+          <p class="pa__line">
+            O iPhone guarda o ícone do dia em que foi instalado. Para trocar,
+            segure o ícone antigo, toque em <b>Remover App</b> e adicione de
+            novo pelo Safari. Nenhuma conversa se perde. Depois, entre com a sua
+            conta e ligue os avisos outra vez.
+          </p>
+        </div>
+      </section>
+
       <section aria-label="Avisos">
         <h3 class="pa__head">Avisos de mensagem</h3>
         <div class="pa__card">
@@ -257,10 +275,11 @@ const choose = key => updateUISettings({ [PUSH_KEY]: key });
           <p v-else-if="phoneApp.notices === 'denied'" class="pa__line">
             Os avisos estão bloqueados {{ here }}.
             <template v-if="device === 'iphone'">
-              Abra Ajustes, Notificações, Rotta, e ligue Permitir Notificações.
+              Abra Ajustes, Notificações, RottaChat, e ligue Permitir
+              Notificações.
             </template>
             <template v-else-if="device === 'android' && inside">
-              Segure o ícone da Rotta, toque em Informações do app,
+              Segure o ícone do RottaChat, toque em Informações do app,
               Notificações, e permita.
             </template>
             <template v-else>

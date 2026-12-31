@@ -1,7 +1,7 @@
 {
   "id": "/",
-  "name": "Rotta Brasil Express",
-  "short_name": "Rotta",
+  "name": "RottaChat",
+  "short_name": "RottaChat",
   "description": "Conversas, calendário e fretes da Rotta Brasil Express.",
   "lang": "pt-BR",
   "start_url": "/",
@@ -10,9 +10,9 @@
   "background_color": "#0b1f3a",
   "theme_color": "#0b1f3a",
   "icons": [
-    { "src": "/brand-assets/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/brand-assets/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/brand-assets/app/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
-    { "src": "/brand-assets/app/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/brand-assets/app/icon-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand-assets/app/icon-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand-assets/app/maskable-192.png?v=2", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/brand-assets/app/maskable-512.png?v=2", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

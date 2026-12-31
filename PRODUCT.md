@@ -1,8 +1,8 @@
-# RottaWoot — contexto do produto
+# RottaChat — contexto do produto
 
 ## Produto e usuários
 
-RottaWoot é a central operacional de atendimento da Rotta Brasil Express, construída sobre o Chatwoot. É usada principalmente por Kelvin, Caio e demais agentes autorizados para atender clientes do WhatsApp em alto volume.
+RottaChat é a central operacional de atendimento da Rotta Brasil Express, construída sobre o Chatwoot. É usada principalmente por Kelvin, Caio e demais agentes autorizados para atender clientes do WhatsApp em alto volume.
 
 ## Objetivo
 
@@ -21,7 +21,7 @@ Centralizar conversas em tempo real, etiquetas, follow-up e assistência operaci
 - O modo focado terá layouts para 1, 2, 3 ou 4 conversas simultâneas.
 - O último layout e arranjo utilizados serão restaurados na próxima abertura.
 - Ferramentas internas e nomes dos agentes não devem ser expostos ao cliente.
-- Identidade: RottaWoot / Rotta Brasil Express, seguindo a linguagem visual já estabelecida no fork.
+- Identidade: RottaChat / Rotta Brasil Express, seguindo a linguagem visual já estabelecida no fork.
 
 ## Princípios
 

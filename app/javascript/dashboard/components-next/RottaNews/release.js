@@ -972,19 +972,44 @@ const PHONE_APP = [
     fallback: 'No celular, abra o menu: Instalar o app fica na parte de baixo.',
     icon: 'i-lucide-smartphone',
     title: 'O chat agora é um aplicativo',
-    body: 'Toque em Instalar o app para colocar a Rotta na tela do seu celular, Android ou iPhone. O passo a passo aparece na hora.',
+    body: 'Toque em Instalar o app para colocar o RottaChat na tela do seu celular, Android ou iPhone. O passo a passo aparece na hora.',
     after:
       'No computador aparece um código: aponte a câmera do celular para ele.',
   },
   {
     icon: 'i-lucide-bell-ring',
     title: 'Avisos mesmo com o chat fechado',
-    body: 'Abra a Rotta pelo ícone novo, entre com a sua conta e toque em Ligar avisos.',
+    body: 'Abra o RottaChat pelo ícone novo, entre com a sua conta e toque em Ligar avisos.',
     list: [
       'Você escolhe: só quando o cliente precisar de uma pessoa, ou todas as mensagens.',
       'Tocar no aviso abre direto a conversa.',
       'No iPhone, os avisos só funcionam no app instalado.',
     ],
+  },
+];
+
+const NEW_NAME = [
+  {
+    demo: { scene: 'app-icon', focus: '.aid__app' },
+    icon: 'i-lucide-sparkles',
+    title: 'O chat agora se chama RottaChat',
+    body: 'Mudou o nome e o ícone. As conversas, os clientes, a sua conta e o endereço continuam os mesmos.',
+  },
+  {
+    target: inMenu('[data-testid="rotta-app-trigger"]'),
+    fallback: 'No celular, abra o menu: o aplicativo fica na parte de baixo.',
+    icon: 'i-lucide-smartphone',
+    title: 'Para ver o ícone novo no iPhone',
+    body: 'O iPhone guarda o ícone antigo. Para trocar:',
+    list: [
+      ['i-lucide-trash-2', 'Segure o ícone antigo e toque em Remover App'],
+      [
+        'i-lucide-square-plus',
+        'Abra o chat no Safari, toque em Compartilhar e em Adicionar à Tela de Início',
+      ],
+      ['i-lucide-bell-ring', 'Entre com a sua conta e ligue os avisos de novo'],
+    ],
+    after: 'Nenhuma conversa se perde. No Android a troca costuma vir sozinha.',
   },
 ];
 
@@ -1740,6 +1765,7 @@ const RELEASE_STEPS = {
   '2026-12-29b-roteiro': LINK_ROAD,
   '2026-12-29c-parcela': RIGHT_PARCEL,
   '2026-12-29d-comprovantes': RECEIPTS,
+  '2026-12-31-rottachat': NEW_NAME,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

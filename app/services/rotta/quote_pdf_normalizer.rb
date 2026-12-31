@@ -1,5 +1,5 @@
 # Reescreve um orçamento colado fora do padrão (texto solto, editado à mão)
-# no formato da calculadora, para a aba PDF do RottaWoot montar o arquivo.
+# no formato da calculadora, para a aba PDF do RottaChat montar o arquivo.
 #
 # A IA só reorganiza: todo valor em R$ da resposta precisa existir no texto
 # original, senão a resposta é recusada.

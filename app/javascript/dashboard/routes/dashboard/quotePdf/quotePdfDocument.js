@@ -309,7 +309,7 @@ export const buildQuotePdf = (
     title: `Orçamento ${number} - ${data.client}`,
     subject: 'Orçamento de mudança',
     author: ROTTA_COMPANY.legalName,
-    creator: 'RottaWoot',
+    creator: 'RottaChat',
   });
 
   // Cabeçalho completo (primeira página).

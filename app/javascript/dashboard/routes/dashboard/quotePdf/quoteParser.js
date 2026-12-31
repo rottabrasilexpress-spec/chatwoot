@@ -4,7 +4,7 @@
 // O formato principal é o do nó "Redigir orçamento final aprovado" da
 // calculadora no n8n: blocos ╭─╮ com IDENTIFICAÇÃO, ROTA E ATENDIMENTO,
 // INVESTIMENTO, SERVIÇOS, INVENTÁRIO e DADOS OFICIAIS. Também aceita o texto
-// da calculadora do RottaWoot ("Opção 1 — ...", "Valor: R$ 1234.56") e
+// da calculadora do RottaChat ("Opção 1 — ...", "Valor: R$ 1234.56") e
 // variações escritas à mão: paradas, mais de uma origem ou destino, uma só
 // opção, serviços não contratados e itens em vários formatos.
 
