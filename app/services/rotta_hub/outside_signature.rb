@@ -65,7 +65,7 @@ module RottaHub
       return unless data.include?('/ByteRange') && data.match?(%r{/(adbe\.pkcs7|adbe\.x509|ETSI\.(CAdES|RFC3161))}n)
 
       # The certificate inside the signature is written in hexadecimal.
-      inside = data.scan(%r{/Contents\s*<([0-9A-Fa-f\s]{64,})>}n).map { |(hex)| [hex.delete("\s")].pack('H*') }.join
+      inside = data.scan(%r{/Contents\s*<([0-9A-Fa-f\s]{64,})>}n).map { |(hex)| [hex.delete('^0-9A-Fa-f')].pack('H*') }.join
       (data + inside).match?(/gov[.\-]?br|Governo Federal do Brasil/in) ? 'gov' : 'digital'
     end
 
@@ -90,7 +90,8 @@ module RottaHub
     end
 
     def attachments(messages)
-      messages.joins(:attachments).distinct.includes(attachments: { file_attachment: :blob }).flat_map do |message|
+      # No DISTINCT here: messages has json columns, which PostgreSQL cannot compare.
+      messages.where('EXISTS (SELECT 1 FROM attachments WHERE attachments.message_id = messages.id)').includes(attachments: { file_attachment: :blob }).flat_map do |message|
         message.attachments.select { |attachment| pdf?(attachment) }.map { |attachment| [message, attachment] }
       end
     end
