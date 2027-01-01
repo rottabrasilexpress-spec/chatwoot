@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import RottaWindow from '../RottaWindow/RottaWindow.vue';
+import TeamAnnouncements from './TeamAnnouncements.vue';
 import TeamPeople from './TeamPeople.vue';
 import TeamReports from './TeamReports.vue';
 import { closeTeam, isMaster, teamWindow } from 'dashboard/helper/rottaTeam';
@@ -10,6 +11,7 @@ import { closeTeam, isMaster, teamWindow } from 'dashboard/helper/rottaTeam';
 const tabs = computed(() =>
   [
     { key: 'people', name: 'Pessoas' },
+    { key: 'announcements', name: 'Comunicados' },
     isMaster() && { key: 'reports', name: 'Relatos' },
   ].filter(Boolean)
 );
@@ -58,6 +60,7 @@ const tabs = computed(() =>
     </template>
 
     <TeamReports v-if="teamWindow.tab === 'reports' && isMaster()" />
+    <TeamAnnouncements v-else-if="teamWindow.tab === 'announcements'" />
     <TeamPeople v-else />
   </RottaWindow>
 </template>
@@ -115,6 +118,12 @@ const tabs = computed(() =>
   color: #fff;
   background: var(--rotta-accent-bottom, #a45730);
   border-radius: 999px;
+}
+
+@media (max-width: 480px) {
+  .team-tabs button {
+    padding: 0 0.5rem;
+  }
 }
 
 @media (pointer: coarse) {

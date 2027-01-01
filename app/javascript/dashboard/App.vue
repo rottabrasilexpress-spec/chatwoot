@@ -36,6 +36,7 @@ import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
 import { reportWindow } from 'dashboard/helper/rottaReport';
 import { teamWindow } from 'dashboard/helper/rottaTeam';
+import { nextAnnouncement } from 'dashboard/helper/rottaAnnouncements';
 import { endReplay, newsWindow } from 'dashboard/helper/rottaNews';
 import { startErrorTrail } from 'dashboard/helper/errorTrail';
 import {
@@ -93,6 +94,9 @@ export default {
     ReportNotice: defineAsyncComponent(
       () => import('./components-next/RottaTeam/ReportNotice.vue')
     ),
+    AnnouncementNotice: defineAsyncComponent(
+      () => import('./components-next/RottaTeam/AnnouncementNotice.vue')
+    ),
     PhoneAppWindow: defineAsyncComponent(
       () => import('./components-next/RottaApp/PhoneAppWindow.vue')
     ),
@@ -125,6 +129,7 @@ export default {
       futureMoveSheet,
       reportWindow,
       teamWindow,
+      nextAnnouncement,
       phoneApp,
       newsWindow,
       endReplay,
@@ -273,6 +278,9 @@ export default {
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
     <TeamWindow v-if="currentAccountId && teamWindow.open" />
     <ReportNotice v-if="currentAccountId && teamWindow.notice" />
+    <AnnouncementNotice
+      v-if="currentAccountId && nextAnnouncement && !showRottaNews"
+    />
     <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />
     <RottaNewsTour

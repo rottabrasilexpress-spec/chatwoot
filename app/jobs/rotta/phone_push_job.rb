@@ -13,6 +13,9 @@ class Rotta::PhonePushJob < ApplicationJob
       Rotta::PhonePush.new.person(conversation) if conversation
     when 'report'
       Rotta::PhonePush.new.report(id)
+    when 'announcement'
+      announcement = RottaAnnouncement.find_by(id: id)
+      Rotta::PhonePush.new.announcement(announcement) if announcement
     end
   end
 end

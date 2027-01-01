@@ -43,6 +43,7 @@ COPY \
   db/migrate/20261223190000_create_rotta_move_plans.rb \
   db/migrate/20261223233000_drop_rotta_move_plans.rb \
   db/migrate/20261231120000_rename_to_rotta_chat.rb \
+  db/migrate/20270101120000_create_rotta_announcements.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
@@ -102,7 +103,7 @@ COPY app/models/conversation.rb /app/app/models/conversation.rb
 COPY app/presenters /app/app/presenters
 COPY app/models/conversation_following.rb /app/app/models/conversation_following.rb
 COPY app/controllers/api/v1/accounts/conversation_followings_controller.rb /app/app/controllers/api/v1/accounts/conversation_followings_controller.rb
-COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_linked_quotes_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb app/controllers/api/v1/accounts/rotta_team_controller.rb app/controllers/api/v1/accounts/rotta_news_controller.rb app/controllers/api/v1/accounts/rotta_push_controller.rb /app/app/controllers/api/v1/accounts/
+COPY app/controllers/api/v1/accounts/rotta_pickups_controller.rb app/controllers/api/v1/accounts/rotta_linked_quotes_controller.rb app/controllers/api/v1/accounts/rotta_calendar_controller.rb app/controllers/api/v1/accounts/rotta_reports_controller.rb app/controllers/api/v1/accounts/rotta_team_controller.rb app/controllers/api/v1/accounts/rotta_announcements_controller.rb app/controllers/api/v1/accounts/rotta_news_controller.rb app/controllers/api/v1/accounts/rotta_push_controller.rb /app/app/controllers/api/v1/accounts/
 COPY app/controllers/api/v1/accounts/bulk_actions_controller.rb /app/app/controllers/api/v1/accounts/bulk_actions_controller.rb
 COPY app/views/api/v1/accounts/conversations/labels/create.json.jbuilder /app/app/views/api/v1/accounts/conversations/labels/create.json.jbuilder
 COPY app/models/contact.rb /app/app/models/contact.rb
@@ -115,7 +116,7 @@ COPY app/models/message_star.rb /app/app/models/message_star.rb
 COPY app/models/uazapi_webhook_delivery.rb /app/app/models/uazapi_webhook_delivery.rb
 COPY app/models/account.rb /app/app/models/account.rb
 COPY app/models/rotta_automatic_label_log.rb /app/app/models/rotta_automatic_label_log.rb
-COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb /app/app/models/
+COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb app/models/rotta_announcement.rb app/models/rotta_announcement_receipt.rb /app/app/models/
 COPY app/models/user.rb /app/app/models/user.rb
 COPY app/models/label.rb /app/app/models/label.rb
 COPY app/policies/conversation_policy.rb /app/app/policies/conversation_policy.rb

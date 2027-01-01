@@ -70,6 +70,17 @@ class Rotta::PhonePush
     master.notification_subscriptions.select(&:browser_push?).each { |subscription| send_to(subscription, payload) }
   end
 
+  # "Comunicado" of the master or the manager, to who has to read it.
+  def announcement(item)
+    payload = { title: "Comunicado: #{item.title}".first(80), body: item.body.to_s.squish.first(240), tag: "comunicado-#{item.id}",
+                url: "/app/accounts/#{item.account_id}/dashboard" }
+    item.receipts.where(read_at: nil).includes(user: :notification_subscriptions).find_each do |row|
+      next if self.class.mode(row.user) == 'off'
+
+      row.user.notification_subscriptions.select(&:browser_push?).each { |subscription| send_to(subscription, payload) }
+    end
+  end
+
   # "Enviar um aviso de teste": only to the device that asked. Tells whether the
   # push service took it.
   def test(user, endpoint)

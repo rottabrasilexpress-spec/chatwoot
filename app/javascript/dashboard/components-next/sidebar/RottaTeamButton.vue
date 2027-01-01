@@ -2,6 +2,7 @@
 import { computed, onMounted } from 'vue';
 import RottaTeamAPI from 'dashboard/api/rottaTeam';
 import RottaReportsAPI from 'dashboard/api/rottaReports';
+import { loadAnnouncements } from 'dashboard/helper/rottaAnnouncements';
 import {
   isMaster,
   leads,
@@ -24,6 +25,8 @@ const open = () => {
   emit('opened');
 };
 onMounted(async () => {
+  // For everybody, with or without the window.
+  loadAnnouncements();
   try {
     const { data } = await RottaTeamAPI.me();
     teamWindow.role = data.role || '';
