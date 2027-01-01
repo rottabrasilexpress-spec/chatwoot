@@ -31,7 +31,6 @@ module Rotta::Team::Activity
     'rotta_hub#unlink_freight_driver' => ['freight', 'Tirou o motorista do frete'],
     'rotta_linked_quotes#link' => ['customer', 'Ligou duas pessoas da mesma mudança'],
     'rotta_linked_quotes#undo' => ['customer', 'Desfez a ligação entre duas pessoas'],
-    'rotta_follow_up#proxy' => ['customer', 'Mexeu no follow-up'],
     'bulk_actions#create' => ['customer', 'Mudou várias conversas de uma vez']
   }.freeze
   OPERATIONS = { 'save' => 'Salvou os dados do frete', 'driver' => 'Ligou o motorista ao frete', 'new_move' => 'Começou um novo transporte',
@@ -45,6 +44,11 @@ module Rotta::Team::Activity
                'automation_rules' => 'as automações', 'canned_responses' => 'as respostas prontas', 'macros' => 'as macros',
                'rotta_automatic_labels' => 'as etiquetas automáticas' }.freeze
   STATUS = { 'open' => 'Reabriu a conversa', 'resolved' => 'Finalizou a conversa', 'pending' => 'Deixou a conversa pendente', 'snoozed' => 'Adiou a conversa' }.freeze
+
+  # The same address reads the queue: only these change it.
+  FOLLOW_UP = { 'dispatch_now' => 'Enviou o follow-up na hora', 'advance' => 'Pulou uma etapa do follow-up', 'delay' => 'Adiou o follow-up',
+                'cancel' => 'Cancelou o follow-up', 'remove_label' => 'Tirou a etiqueta do follow-up', 'config' => 'Mudou a configuração do follow-up',
+                'set' => 'Mudou a data da mudança futura' }.freeze
 
   module_function
 
@@ -72,6 +76,9 @@ module Rotta::Team::Activity
     when 'conversations/messages#create' then input['private'].to_s == 'true' ? ['note', 'Escreveu uma nota interna'] : ['message', 'Enviou uma mensagem']
     when 'conversations#toggle_status' then ['customer', STATUS[conversation&.status] || 'Mudou a situação da conversa']
     when 'conversations#ai_pause' then ['customer', input['state'] == 'active' ? 'Ligou a IA' : 'Desligou a IA']
+    when 'rotta_follow_up#proxy', 'rotta_follow_up#future'
+      act = (input['act'] || input['action']).to_s
+      ['customer', FOLLOW_UP[act]] if FOLLOW_UP.key?(act) && (act != 'config' || input['config'].present?)
     when 'rotta_hub#documents' then operation(input)
     when 'rotta_team#member' then member(input)
     when 'rotta_team#invite' then INVITE[input['op']] && ['team', INVITE[input['op']]]
