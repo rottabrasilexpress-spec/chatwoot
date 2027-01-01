@@ -15,7 +15,7 @@ module Rotta::Team
     return (:master if membership.administrator?) if membership.user_id == MASTER_ID
     return :manager if MANAGER_IDS.include?(membership.user_id) && membership.administrator?
 
-    :agent if membership.agent?
+    :agent if membership.agent? && RottaTeamMember.active.exists?(user_id: membership.user_id)
   end
 
   def master?(membership)
@@ -43,6 +43,20 @@ module Rotta::Team
     row = { id: user.id, name: user.available_name, email: user.email, photo: user.avatar_url.presence, role: role(membership), me: user.id == viewer.user_id }
     return row.merge(hidden: true) if row[:role] == :master && !master?(viewer)
 
-    row.merge(online: online.include?(user.id), seen_at: membership.active_at&.iso8601)
+    row.merge(online: online.include?(user.id), seen_at: membership.active_at&.iso8601).merge(member(row))
+  end
+
+  # What the leads see and change of who answers customers.
+  def member(row)
+    return {} unless row[:role] == :agent
+
+    found = RottaTeamMember.active.find_by(user_id: row[:id])
+    { can: found.allowed, phone: found.phone, paused: found.paused_at.present?, hours: found.hours, blocked: found.blocked }
+  end
+
+  def left(account)
+    RottaTeamMember.where(account: account, status: 'left').order(left_at: :desc).limit(50).map do |gone|
+      { id: gone.user_id, name: gone.left_details['name'], at: gone.left_at&.iso8601, reason: gone.left_details['reason'] }
+    end
   end
 end

@@ -2,20 +2,54 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
 import RottaTeamAPI from 'dashboard/api/rottaTeam';
+import MemberCare from './MemberCare.vue';
+import TeamInvites from './TeamInvites.vue';
 import { roleOf } from 'dashboard/helper/rottaTeam';
 
 // Everybody of the company, with the role and what it allows.
 const REFRESH = 30000;
 const people = ref([]);
+const invites = ref([]);
+const permissions = ref([]);
+const left = ref([]);
+const busy = ref(false);
+// Where the last click failed: 'invite' or 'member'.
+const failure = ref({ at: '', text: '' });
 const loading = ref(true);
 const failed = ref(false);
 const chosen = ref(null);
 let timer = 0;
 
+const take = ({ data }) => {
+  people.value = data.people;
+  invites.value = data.invites || [];
+  permissions.value = data.permissions || [];
+  left.value = data.left || [];
+};
+const act = async (at, body, done) => {
+  if (busy.value) return;
+  busy.value = true;
+  failure.value = { at: '', text: '' };
+  try {
+    take(await RottaTeamAPI[at](body));
+    done?.();
+  } catch (error) {
+    failure.value = {
+      at,
+      text:
+        error?.response?.data?.error ||
+        'Não deu certo agora. Confira a internet e tente de novo.',
+    };
+  } finally {
+    busy.value = false;
+  }
+};
+const problem = at => (failure.value.at === at ? failure.value.text : '');
 const load = async () => {
   try {
-    const { data } = await RottaTeamAPI.show();
-    people.value = data.people;
+    const answer = await RottaTeamAPI.show();
+    // An answer from before a click does not undo what the click showed.
+    if (!busy.value) take(answer);
     failed.value = false;
   } catch {
     failed.value = !people.value.length;
@@ -58,6 +92,7 @@ const moment = value =>
   }).format(new Date(value));
 const presence = item => {
   if (item.hidden) return 'Presença reservada';
+  if (item.paused) return 'Acesso em pausa';
   if (item.online) return 'Online agora';
   return item.seen_at ? `Visto em ${moment(item.seen_at)}` : 'Fora do chat';
 };
@@ -84,6 +119,12 @@ const presence = item => {
           {{ online }} online agora
         </p>
       </header>
+      <TeamInvites
+        :invites="invites"
+        :busy="busy"
+        :error="problem('invite')"
+        @act="(body, done) => act('invite', body, done)"
+      />
       <div class="team__grid">
         <ul class="team__list" aria-label="Pessoas da equipe">
           <li v-for="item in people" :key="item.id">
@@ -127,8 +168,23 @@ const presence = item => {
               <Icon icon="i-lucide-check" /> {{ line }}
             </li>
           </ul>
+          <MemberCare
+            v-if="person.role === 'agent'"
+            :person="person"
+            :permissions="permissions"
+            :busy="busy"
+            :error="problem('member')"
+            @act="(body, done) => act('member', body, done)"
+          />
         </section>
       </div>
+      <details v-if="left.length" class="team__left">
+        <summary>Já saíram ({{ left.length }})</summary>
+        <p v-for="gone in left" :key="gone.id">
+          <b>{{ gone.name }}</b> saiu em {{ moment(gone.at)
+          }}{{ gone.reason ? `. ${gone.reason}` : '' }}
+        </p>
+      </details>
     </template>
   </div>
 </template>
@@ -333,6 +389,25 @@ const presence = item => {
   height: 1rem;
   margin-top: 0.1875rem;
   color: var(--f-sage);
+}
+
+.team__left {
+  padding: 0.75rem 1rem;
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+  background: var(--f-card);
+  border-radius: 1rem;
+  box-shadow: inset 0 0 0 0.5px var(--f-line);
+}
+
+.team__left summary {
+  font-weight: 600;
+  color: var(--f-ink);
+  cursor: pointer;
+}
+
+.team__left p {
+  margin-top: 0.5rem;
 }
 
 @media (hover: hover) {

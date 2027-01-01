@@ -40,6 +40,9 @@ Rails.application.routes.draw do
 
   get '/health', to: 'health#show'
   get '/api', to: 'api#index'
+  get 'equipe/entrar', to: 'rotta_team_entry#page'
+  post 'equipe/entrar', to: 'rotta_team_entry#step'
+
   namespace :api, defaults: { format: 'json' } do
     namespace :v1 do
       # ----------------------------------
@@ -83,6 +86,8 @@ Rails.application.routes.draw do
           post 'rotta_push/test', to: 'rotta_push#test'
           get 'rotta_team', to: 'rotta_team#show'
           get 'rotta_team/me', to: 'rotta_team#me'
+          post 'rotta_team/invite', to: 'rotta_team#invite'
+          post 'rotta_team/member', to: 'rotta_team#member'
           get 'rotta_announcements', to: 'rotta_announcements#index'
           post 'rotta_announcements', to: 'rotta_announcements#create'
           get 'rotta_announcements/pending', to: 'rotta_announcements#pending'

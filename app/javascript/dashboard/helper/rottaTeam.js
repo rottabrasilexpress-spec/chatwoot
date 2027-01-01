@@ -12,6 +12,7 @@ export const ROLES = {
       'Responde e encerra os relatos',
       'Vê quem está online e quando cada um entrou',
       'Vê os créditos da IA em valores',
+      'Convida, libera, pausa e demite atendentes',
     ],
   },
   manager: {
@@ -22,17 +23,15 @@ export const ROLES = {
       'Atende todos os clientes',
       'Envia contrato, ordem de serviço e inventário',
       'Cuida dos pagamentos e do calendário',
+      'Convida, libera, pausa e demite atendentes',
       'Acompanha os próprios relatos e as respostas',
     ],
   },
   agent: {
     name: 'Atendente',
     icon: 'i-lucide-headset',
-    about: 'Conversa com os clientes.',
-    can: [
-      'Atende os clientes nas conversas que pode ver',
-      'Acompanha os próprios relatos e as respostas',
-    ],
+    about: 'Conversa com os clientes. Faz só o que estiver ligado aqui.',
+    can: [],
   },
 };
 export const roleOf = key =>
@@ -82,6 +81,63 @@ export const reportArrived = report => {
     teamWindow.open && !teamWindow.minimized && teamWindow.tab === 'reports';
   if (!reading) teamWindow.notice = report;
 };
+
+// ---------- invites ----------
+export const INVITES = {
+  sending: { icon: 'i-lucide-loader-circle', text: 'Enviando o convite…' },
+  sent: { icon: 'i-lucide-send', text: 'Convite enviado, ainda não abriu' },
+  opened: { icon: 'i-lucide-mail-open', text: 'Abriu o convite' },
+  failed: { icon: 'i-lucide-circle-alert', text: 'O WhatsApp não enviou' },
+  unsure: {
+    icon: 'i-lucide-circle-help',
+    text: 'Não sei se chegou. Confira no WhatsApp antes de reenviar',
+  },
+  code: { icon: 'i-lucide-shield-question', text: 'Confirmando o número' },
+  asked: { icon: 'i-lucide-hand', text: 'Esperando a sua aprovação' },
+  expired: { icon: 'i-lucide-clock-alert', text: 'O convite venceu' },
+};
+const digits = value =>
+  String(value || '')
+    .replace(/\D/g, '')
+    .replace(/^55(?=\d{10,11}$)/, '')
+    .slice(0, 11);
+export const formatPhone = value => {
+  const number = digits(value);
+  if (number.length < 3) return number;
+  const rest = number.slice(2);
+  const cut = rest.length > 8 ? 5 : 4;
+  return rest.length > cut
+    ? `(${number.slice(0, 2)}) ${rest.slice(0, cut)}-${rest.slice(cut)}`
+    : `(${number.slice(0, 2)}) ${rest}`;
+};
+export const phoneReady = value => /^[1-9][1-9]9\d{8}$/.test(digits(value));
+
+// ---------- who answers customers ----------
+export const DAYS = [
+  { short: 'D', name: 'Domingo' },
+  { short: 'S', name: 'Segunda' },
+  { short: 'T', name: 'Terça' },
+  { short: 'Q', name: 'Quarta' },
+  { short: 'Q', name: 'Quinta' },
+  { short: 'S', name: 'Sexta' },
+  { short: 'S', name: 'Sábado' },
+];
+export const hoursText = hours => {
+  if (!hours?.days?.length) return 'Sem limite de horário';
+  const key = [...hours.days].sort().join('');
+  const known = { 12345: 'Segunda a sexta', 123456: 'Segunda a sábado' };
+  const days =
+    known[key] ||
+    (key === '0123456'
+      ? 'Todos os dias'
+      : hours.days.map(day => DAYS[day].name.slice(0, 3)).join(', '));
+  return `${days}, das ${hours.from} às ${hours.to}`;
+};
+export const permissionGroups = list =>
+  [...new Set(list.map(({ group }) => group))].map(name => ({
+    name,
+    items: list.filter(({ group }) => group === name),
+  }));
 
 const OPEN = ['looking', 'approval'];
 export const GROUPS = [

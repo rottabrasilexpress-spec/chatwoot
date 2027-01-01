@@ -70,6 +70,8 @@ class ActionCableConnector extends BaseActionCableConnector {
       'rotta_report.answered': reportAnswered,
       'rotta_report.created': reportArrived,
       'rotta_announcement.created': loadAnnouncements,
+      // The access of this person was paused or closed by who leads.
+      'rotta_team.out': () => window.location.assign('/app/login'),
       'rotta_hub.labels_updated': this.onHubLabelsUpdated,
       'conversation.mentioned': this.onConversationMentioned,
       'notification.created': this.onNotificationCreated,

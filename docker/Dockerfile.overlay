@@ -16,7 +16,7 @@ COPY config/sidekiq-uazapi.yml /app/config/sidekiq-uazapi.yml
 COPY config/routes.rb /app/config/routes.rb
 # One layer for both initializers: the build stage is at its layer limit.
 # filter_parameter_logging keeps driver documents (inventory pop-up) out of the logs.
-COPY config/initializers/filter_parameter_logging.rb config/initializers/permissions_policy.rb config/initializers/rotta_global_config_env.rb config/initializers/rotta_compression.rb /app/config/initializers/
+COPY config/initializers/filter_parameter_logging.rb config/initializers/permissions_policy.rb config/initializers/rotta_global_config_env.rb config/initializers/rotta_compression.rb config/initializers/rotta_team.rb /app/config/initializers/
 # Group explicit migrations to stay below the build stage layer limit.
 COPY \
   db/migrate/20261006120000_create_conversation_review_states.rb \
@@ -44,6 +44,8 @@ COPY \
   db/migrate/20261223233000_drop_rotta_move_plans.rb \
   db/migrate/20261231120000_rename_to_rotta_chat.rb \
   db/migrate/20270101120000_create_rotta_announcements.rb \
+  db/migrate/20270101150000_create_rotta_team_members.rb \
+  db/migrate/20270101160000_create_rotta_team_invites.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
@@ -62,7 +64,7 @@ COPY app/jobs/rotta_follow_up_reconciliation_job.rb /app/app/jobs/rotta_follow_u
 COPY script/diagnostics/rotta_latency_sync_check.rb /app/script/diagnostics/rotta_latency_sync_check.rb
 COPY app/controllers/api/v1/accounts/labels_controller.rb app/controllers/api/v1/accounts/contacts_controller.rb /app/app/controllers/api/v1/accounts/
 COPY app/controllers/api/v1/accounts/rotta_follow_up_controller.rb /app/app/controllers/api/v1/accounts/rotta_follow_up_controller.rb
-COPY app/controllers/dashboard_controller.rb /app/app/controllers/dashboard_controller.rb
+COPY app/controllers/dashboard_controller.rb app/controllers/rotta_team_entry_controller.rb /app/app/controllers/
 COPY app/controllers/api/v1/accounts_controller.rb app/controllers/api/v1/profiles_controller.rb /app/app/controllers/api/v1/
 COPY app/controllers/api/v1/accounts/conversations_controller.rb /app/app/controllers/api/v1/accounts/conversations_controller.rb
 COPY app/controllers/api/v1/accounts/conversations/unread_counts_controller.rb /app/app/controllers/api/v1/accounts/conversations/unread_counts_controller.rb
@@ -116,7 +118,7 @@ COPY app/models/message_star.rb /app/app/models/message_star.rb
 COPY app/models/uazapi_webhook_delivery.rb /app/app/models/uazapi_webhook_delivery.rb
 COPY app/models/account.rb /app/app/models/account.rb
 COPY app/models/rotta_automatic_label_log.rb /app/app/models/rotta_automatic_label_log.rb
-COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb app/models/rotta_announcement.rb app/models/rotta_announcement_receipt.rb /app/app/models/
+COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb app/models/rotta_announcement.rb app/models/rotta_announcement_receipt.rb app/models/rotta_team_member.rb app/models/rotta_team_invite.rb /app/app/models/
 COPY app/models/user.rb /app/app/models/user.rb
 COPY app/models/label.rb /app/app/models/label.rb
 COPY app/policies/conversation_policy.rb /app/app/policies/conversation_policy.rb
