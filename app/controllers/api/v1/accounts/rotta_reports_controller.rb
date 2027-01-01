@@ -1,6 +1,7 @@
 # "Relatar problema": anybody of the team tells what went wrong, a doubt or an
-# idea, with photos and videos. Each person follows their own; administrators see
-# everybody's and are the ones who answer. See Rotta::Reports::Store.
+# idea, with photos and videos. Each person follows their own; the master sees
+# everybody's, is told when one arrives and is the one who answers. See
+# Rotta::Reports::Store and Rotta::Team.
 class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseController
   KINDS = %w[problem doubt idea].freeze
   STATUSES = %w[new looking approval fixed guided later closed].freeze
@@ -9,16 +10,17 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
   FILE_TYPE = %r{\A(?:(?:image|video)/[\w.+-]+|application/pdf)\z}
   CONTEXT = %w[page conversation_id browser screen version theme sidebar online].freeze
   ANSWERED_EVENT = 'rotta_report.answered'.freeze
+  CREATED_EVENT = 'rotta_report.created'.freeze
 
   rescue_from Rotta::Reports::Store::Error, with: :unavailable
 
   def index
-    everyone = administrator? && ActiveModel::Type::Boolean.new.cast(params[:everyone])
-    render json: { reports: present(store.list(Current.account.id, user_id: everyone ? nil : current_user.id)), can_see_all: administrator? }
+    everyone = master? && ActiveModel::Type::Boolean.new.cast(params[:everyone])
+    render json: { reports: present(store.list(Current.account.id, user_id: everyone ? nil : current_user.id)), can_see_all: master? }
   end
 
   def unseen
-    render json: { count: store.unseen_answers(Current.account.id, current_user.id) }
+    render json: { count: store.unseen_answers(Current.account.id, current_user.id) }.merge(waiting_for_master)
   end
 
   def seen
@@ -44,12 +46,13 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
       account_id: Current.account.id, user_id: current_user.id, user_name: current_user.name.to_s,
       kind: KINDS.include?(params[:kind]) ? params[:kind] : KINDS.first, message: message, context: context, files: files
     )
+    tell_master(report)
     render json: { report: present([report]).first }, status: :created
   end
 
   # status, verdict (only for whoever solves it) and answer (for who reported).
   def update
-    return refuse('Só administradores respondem relatos.', :forbidden) unless administrator?
+    return refuse('Só o master responde os relatos.', :forbidden) unless master?
 
     report = store.find(Current.account.id, params[:id])
     return refuse('Relato não encontrado.', :not_found) if report.nil?
@@ -65,8 +68,8 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
     @store ||= Rotta::Reports::Store.new
   end
 
-  def administrator?
-    Current.account_user.administrator?
+  def master?
+    Rotta::Team.master?(Current.account_user)
   end
 
   def own_folder
@@ -98,6 +101,26 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
     fields
   end
 
+  # The report is already saved: a notice that fails does not undo it.
+  def tell_master(report)
+    master = Rotta::Team.master_of(Current.account)
+    return if master.nil? || master.id == current_user.id
+
+    notice = { account_id: Current.account.id, id: report['id'], number: report['number'], kind: report['kind'],
+               by: current_user.available_name, message: report['message'].to_s.squish.first(160) }
+    ActionCableBroadcastJob.perform_later([master.pubsub_token], CREATED_EVENT, notice)
+    Rotta::PhonePushJob.perform_later('report', notice.stringify_keys)
+  rescue StandardError => e
+    Rails.logger.warn("[Rotta::Reports] aviso ao master #{e.class}")
+  end
+
+  # How many of the others nobody has looked at yet.
+  def waiting_for_master
+    return {} unless master?
+
+    { waiting: store.waiting(Current.account.id, current_user.id) }
+  end
+
   def tell_author(report)
     author = Current.account.users.find_by(id: report['user_id'])
     return unless author
@@ -111,7 +134,7 @@ class Api::V1::Accounts::RottaReportsController < Api::V1::Accounts::BaseControl
     links = store.links(reports.flat_map { |report| Array(report['files']).pluck('path') })
     reports.map do |report|
       shown = report.merge('files' => Array(report['files']).map { |file| file.merge('url' => links[file['path']]) })
-      administrator? ? shown : shown.except('verdict', 'context')
+      master? ? shown : shown.except('verdict', 'context')
     end
   end
 

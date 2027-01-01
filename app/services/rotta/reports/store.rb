@@ -47,6 +47,11 @@ class Rotta::Reports::Store
     table(:get, "select=id&account_id=eq.#{Integer(account_id)}&user_id=eq.#{Integer(user_id)}&answered_at=not.is.null&answer_seen_at=is.null&limit=20").size
   end
 
+  # What the team sent and is still new, without who is asking.
+  def waiting(account_id, user_id)
+    table(:get, "select=id&account_id=eq.#{Integer(account_id)}&user_id=neq.#{Integer(user_id)}&status=eq.new&limit=50").size
+  end
+
   def see_answers(account_id, user_id)
     table(:patch, "account_id=eq.#{Integer(account_id)}&user_id=eq.#{Integer(user_id)}&answered_at=not.is.null&answer_seen_at=is.null",
           body: { answer_seen_at: Time.current.iso8601 }, prefer: 'return=minimal')

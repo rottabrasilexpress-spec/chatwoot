@@ -2,6 +2,7 @@ import { announcePickupChange } from 'dashboard/composables/useRottaPickupDialog
 import { pushHubUpdate } from 'dashboard/composables/useRottaHubUpdates';
 import { pushDateNotice } from 'dashboard/composables/useRottaDateNotices';
 import { reportAnswered } from 'dashboard/helper/rottaReport';
+import { reportArrived } from 'dashboard/helper/rottaTeam';
 import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import { whenTabVisible } from 'dashboard/composables/whenTabVisible';
 import { markLabelCountsChanged } from 'dashboard/store/modules/labels';
@@ -66,6 +67,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'rotta_hub.updated': pushHubUpdate,
       'rotta_calendar.date_changed': pushDateNotice,
       'rotta_report.answered': reportAnswered,
+      'rotta_report.created': reportArrived,
       'rotta_hub.labels_updated': this.onHubLabelsUpdated,
       'conversation.mentioned': this.onConversationMentioned,
       'notification.created': this.onNotificationCreated,

@@ -35,6 +35,7 @@ import { hubDocWindow } from 'dashboard/helper/hubDocWindow';
 import { paymentWindow } from 'dashboard/helper/rottaPayments';
 import { futureMoveSheet } from 'dashboard/composables/useFutureMove';
 import { reportWindow } from 'dashboard/helper/rottaReport';
+import { teamWindow } from 'dashboard/helper/rottaTeam';
 import { endReplay, newsWindow } from 'dashboard/helper/rottaNews';
 import { startErrorTrail } from 'dashboard/helper/errorTrail';
 import {
@@ -86,6 +87,12 @@ export default {
     ReportWindow: defineAsyncComponent(
       () => import('./components-next/RottaReport/ReportWindow.vue')
     ),
+    TeamWindow: defineAsyncComponent(
+      () => import('./components-next/RottaTeam/TeamWindow.vue')
+    ),
+    ReportNotice: defineAsyncComponent(
+      () => import('./components-next/RottaTeam/ReportNotice.vue')
+    ),
     PhoneAppWindow: defineAsyncComponent(
       () => import('./components-next/RottaApp/PhoneAppWindow.vue')
     ),
@@ -117,6 +124,7 @@ export default {
       paymentWindow,
       futureMoveSheet,
       reportWindow,
+      teamWindow,
       phoneApp,
       newsWindow,
       endReplay,
@@ -263,6 +271,8 @@ export default {
     <MoveDialog v-if="currentAccountId && moveDialog.open" />
     <CancelDialog v-if="currentAccountId && cancelDialog.open" />
     <ReportWindow v-if="currentAccountId && reportWindow.open" />
+    <TeamWindow v-if="currentAccountId && teamWindow.open" />
+    <ReportNotice v-if="currentAccountId && teamWindow.notice" />
     <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />
     <RottaNewsTour

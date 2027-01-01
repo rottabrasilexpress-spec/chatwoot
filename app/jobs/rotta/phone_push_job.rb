@@ -11,6 +11,8 @@ class Rotta::PhonePushJob < ApplicationJob
     when 'person'
       conversation = Conversation.find_by(id: id)
       Rotta::PhonePush.new.person(conversation) if conversation
+    when 'report'
+      Rotta::PhonePush.new.report(id)
     end
   end
 end

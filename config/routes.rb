@@ -81,6 +81,8 @@ Rails.application.routes.draw do
           post 'rotta/linked_quotes/link', to: 'rotta_linked_quotes#link'
           post 'rotta/linked_quotes/undo', to: 'rotta_linked_quotes#undo'
           post 'rotta_push/test', to: 'rotta_push#test'
+          get 'rotta_team', to: 'rotta_team#show'
+          get 'rotta_team/me', to: 'rotta_team#me'
           get 'rotta_reports', to: 'rotta_reports#index'
           post 'rotta_reports', to: 'rotta_reports#create'
           get 'rotta_reports/unseen', to: 'rotta_reports#unseen'

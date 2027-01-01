@@ -59,6 +59,17 @@ class Rotta::PhonePush
     deliver(%w[person all], title: "#{name} precisa de uma pessoa", body: needed.info['reason'].presence || 'Abra a conversa para responder.')
   end
 
+  # Somebody of the team reported something: only the master is told.
+  def report(notice)
+    account = Account.find_by(id: notice['account_id'])
+    master = account && Rotta::Team.master_of(account)
+    return if master.nil? || self.class.mode(master) == 'off'
+
+    payload = { title: "#{notice['by']} enviou um relato", body: notice['message'].to_s.first(240), tag: "relato-#{notice['number']}",
+                url: "/app/accounts/#{account.id}/dashboard?painel=relatos" }
+    master.notification_subscriptions.select(&:browser_push?).each { |subscription| send_to(subscription, payload) }
+  end
+
   # "Enviar um aviso de teste": only to the device that asked. Tells whether the
   # push service took it.
   def test(user, endpoint)

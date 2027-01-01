@@ -20,6 +20,7 @@ import RottaAppButton from './RottaAppButton.vue';
 import RottaCredits from './RottaCredits.vue';
 import RottaNewsButton from './RottaNewsButton.vue';
 import RottaReportButton from './RottaReportButton.vue';
+import RottaTeamButton from './RottaTeamButton.vue';
 import RottaThemePicker from './RottaThemePicker.vue';
 import WhatsAppAppIcon from './WhatsAppAppIcon.vue';
 import CalendarAppIcon from './CalendarAppIcon.vue';
@@ -805,6 +806,10 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
           @opened="closeMobileSidebar"
         />
         <RottaAppButton
+          :is-collapsed="isEffectivelyCollapsed"
+          @opened="closeMobileSidebar"
+        />
+        <RottaTeamButton
           :is-collapsed="isEffectivelyCollapsed"
           @opened="closeMobileSidebar"
         />

@@ -16,6 +16,10 @@ class RottaReportsAPI extends ApiClient {
     return axios.get(`${this.url}/unseen`);
   }
 
+  answer(id, changes) {
+    return axios.patch(`${this.url}/${id}`, changes);
+  }
+
   seen() {
     return axios.post(`${this.url}/seen`);
   }
