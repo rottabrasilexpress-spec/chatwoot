@@ -24,6 +24,7 @@ import LinkedMoveCard from '../RottaLinked/LinkedMoveCard.vue';
 import AppIconDemo from '../RottaApp/AppIconDemo.vue';
 import PhoneScreenDemo from '../RottaApp/PhoneScreenDemo.vue';
 import DocDemo from '../RottaDocs/DocDemo.vue';
+import HubDocCard from '../RottaHub/HubDocCard.vue';
 import HubActivityNote from '../RottaHub/HubActivityNote.vue';
 import { signKey } from 'dashboard/composables/useRottaCalendarAlerts';
 import * as sample from './newsSample';
@@ -155,6 +156,13 @@ defineExpose({ body });
         doc-key="contract"
         :conversation-id="1"
         is-conversation-open
+      />
+      <HubDocCard
+        v-else-if="scene === 'outside'"
+        class="ns__notice"
+        :doc="sample.justSent"
+        doc-key="contract"
+        :outside-sample="sample.outside"
       />
       <DocDemo
         v-else-if="isDocument"

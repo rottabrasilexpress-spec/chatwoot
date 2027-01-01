@@ -14,7 +14,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
   wrap_parameters false
 
   before_action :ensure_configured, except: [:divergence_check, :divergence_override, :closing_gaps, :quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :driver_photo, :link_preview, :link_preview_image, :route, :route_insights, :antt_status, :archived_cleanup, :ai_credits]
-  before_action :set_contact, only: [:quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan, :documents]
+  before_action :set_contact, only: [:quote_cubage, :recalculate_cubage, :quote_history, :contact_photo, :refresh, :remind, :reminder, :resend_document, :cancel_document, :outside_papers, :outside_signature, :download_document, :driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text, :payment_scan, :documents]
   before_action :set_freight, only: [:driver_documents, :inventory_drafts, :freight_driver, :unlink_freight_driver, :payments, :update_payment, :payment_text]
 
   # Never 502, 503 or 504 with a message: the Easypanel proxy swaps the body for
@@ -23,7 +23,7 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { error: error.message }, status: :failed_dependency
   end
 
-  rescue_from RottaHub::PaymentDesk::Error do |error|
+  rescue_from RottaHub::PaymentDesk::Error, RottaHub::OutsideSignature::Error do |error|
     render json: { error: error.message }, status: :unprocessable_entity
   end
 
@@ -91,14 +91,30 @@ class Api::V1::Accounts::RottaHubController < Api::V1::Accounts::BaseController
     render json: { ok: true, contact: @contact.reload.push_event_data }
   end
 
+  # "Assinou por fora": the PDFs the client sent since the contract went out.
+  def outside_papers
+    render json: { papers: RottaHub::OutsideSignature.new(@contact, params.require(:envelope_id)).papers }
+  end
+
+  # A contract signed by GOV.BR or on paper is signed everywhere in the chat
+  # from this click on; undo takes the mark back.
+  def outside_signature
+    signature = RottaHub::OutsideSignature.new(@contact, params.require(:envelope_id), user: Current.user)
+    params[:op].to_s == 'undo' ? signature.undo! : signature.mark!(way: params[:way], message_id: params[:message_id])
+    RottaHub::Sync.new(Current.account).sync_contact!(@contact)
+    render json: { ok: true, contact: @contact.reload.push_event_data }
+  end
+
   # The PDF of a trail document: kind "original" (as sent) or "signed".
   def download_document
     envelope_id = params.require(:envelope_id).to_s
     kind = params[:kind].to_s
     return render json: { error: 'Download inválido.' }, status: :unprocessable_entity unless %w[original signed].include?(kind)
-    return render json: { error: 'Documento não encontrado na trilha deste cliente.' }, status: :not_found unless trail_docs.any? { |doc| doc['envelope_id'] == envelope_id }
+    document = trail_docs.find { |doc| doc['envelope_id'] == envelope_id }
+    return render json: { error: 'Documento não encontrado na trilha deste cliente.' }, status: :not_found unless document
 
-    bytes, file_name = RottaHub::Client.new.download(envelope_id: envelope_id, kind: kind)
+    outside = kind == 'signed' && document['outside'].present?
+    bytes, file_name = outside ? RottaHub::OutsideSignature.new(@contact, envelope_id).paper : RottaHub::Client.new.download(envelope_id: envelope_id, kind: kind)
     response.headers['Cache-Control'] = 'private, no-store'
     send_data bytes, type: 'application/pdf', disposition: 'attachment', filename: file_name
   end

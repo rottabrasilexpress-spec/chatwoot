@@ -395,6 +395,12 @@ export const RELEASE_INFO = {
     title: 'Celular com a tela livre',
     text: 'Os avisos não cobrem mais a busca nem os botões, e a conversa ganhou espaço.',
   },
+  '2027-01-01a-por-fora': {
+    kind: 'new',
+    icon: 'i-lucide-pen-line',
+    title: 'Contrato assinado pelo GOV.BR',
+    text: 'Quando o cliente assina por fora, você marca o contrato e a cobrança é liberada.',
+  },
 };
 
 const DAY = 86400000;

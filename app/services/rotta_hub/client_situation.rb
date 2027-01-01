@@ -123,7 +123,7 @@ module RottaHub
 
     def document_state(doc)
       case doc['state']
-      when 'signed' then "assinado por todos#{on(doc['done_at'])}"
+      when 'signed' then doc['outside'].present? ? "assinado pelo cliente fora da ClickSign#{on(doc['done_at'])}, já conferido pela equipe" : "assinado por todos#{on(doc['done_at'])}"
       when 'partial' then partial_state(doc)
       when 'sent', 'sending' then "enviado#{on(doc['sent_at'])} e ainda sem a assinatura do cliente#{deadline(doc)}"
       when 'viewed' then "enviado#{on(doc['sent_at'])}; o link já foi aberto, mas ainda falta a assinatura do cliente#{deadline(doc)}"

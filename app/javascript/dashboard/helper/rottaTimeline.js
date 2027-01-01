@@ -140,6 +140,11 @@ const documentCard = (text, note, opened) => {
   const doc =
     DOCS.find(item => item.key === note.doc) ||
     DOCS.find(item => item.test.test(text));
+  if (doc && /voltou a esperar a assinatura/i.test(text)) {
+    return card(doc.key, 'sent', `${doc.name} sem assinatura de novo`, {
+      detail: 'Alguém tirou a marca de assinado',
+    });
+  }
   let state = doc && documentState(text);
   if (!state) return null;
 
@@ -166,6 +171,18 @@ const documentCard = (text, note, opened) => {
       `${driver ? 'Motorista' : 'Cliente'} assinou ${doc.o} ${thing}`,
       { detail: `Falta ${driver ? 'o cliente' : 'o motorista'}${until}` }
     );
+  }
+
+  // Signed by GOV.BR or on paper, as somebody of the team said.
+  const [, way, who] =
+    text.match(
+      /fora da ClickSign \(([^)]+)\)(?:, marcado por (.+?))?(?: · |$)/i
+    ) || [];
+  if (state === 'signed' && way) {
+    const how = { 'GOV.BR': 'Pelo GOV.BR', papel: 'No papel' }[way];
+    return card(doc.key, state, `${name} assinad${doc.o}`, {
+      detail: `${how || 'Fora da ClickSign'}. Marcado por ${who || 'alguém da equipe'}`,
+    });
   }
 
   const by = /recusad[oa] pelo (cliente|motorista)/i.exec(text)?.[1];

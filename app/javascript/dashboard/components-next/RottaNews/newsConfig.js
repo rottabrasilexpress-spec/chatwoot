@@ -75,6 +75,7 @@ export const RELEASES = [
   '2026-12-29d-comprovantes',
   '2026-12-31-rottachat',
   '2026-12-31b-celular',
+  '2027-01-01a-por-fora',
 ];
 export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';

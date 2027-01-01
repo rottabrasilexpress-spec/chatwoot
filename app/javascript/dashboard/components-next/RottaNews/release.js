@@ -1725,6 +1725,25 @@ const NOBODY_IS_LOST = [
       'O cartão avisa que o cliente não informou o valor. Você não precisa fazer nada.',
   },
 ];
+const SIGNED_OUTSIDE = [
+  {
+    demo: { scene: 'outside', focus: '.outs__papers' },
+    icon: 'i-lucide-pen-line',
+    title: 'O cliente assinou pelo GOV.BR?',
+    body: 'Abra o contrato dele e clique em “O cliente assinou por fora”. O chat procura o PDF na conversa e mostra se ele tem assinatura digital.',
+    list: [
+      ['i-lucide-file-search', 'Abra o PDF e confira antes de marcar'],
+      ['i-lucide-file-text', 'Serve também para contrato assinado no papel'],
+    ],
+  },
+  {
+    demo: { scene: 'outside', focus: '.outs__actions .is-good' },
+    icon: 'i-lucide-badge-check',
+    title: 'Um clique e a cobrança é liberada',
+    body: 'Diga como ele assinou e clique em “Marcar como assinado”. O chat para de pedir a assinatura, e o Financeiro volta a marcar os pagamentos sozinho.',
+    after: 'Marcou errado? No mesmo lugar aparece “Desfazer”.',
+  },
+];
 const RELEASE_STEPS = {
   '2026-12-23-calendario': CALENDAR_TOUR,
   '2026-12-24-ajustes': FIXES_DEC_24,
@@ -1790,6 +1809,7 @@ const RELEASE_STEPS = {
   '2026-12-29d-comprovantes': RECEIPTS,
   '2026-12-31-rottachat': NEW_NAME,
   '2026-12-31b-celular': FREE_PHONE,
+  '2027-01-01a-por-fora': SIGNED_OUTSIDE,
 };
 const THE_END = {
   icon: 'i-lucide-circle-check',

@@ -53,6 +53,11 @@ module RottaHub
       post('/api/integrations/chatwoot/cancel', envelope_id: envelope_id, agent: agent)
     end
 
+    # "Assinou por fora": op 'mark' or 'undo'. ClickSign is not called.
+    def outside_signature(payload)
+      post('/api/integrations/chatwoot/outside-signature', payload.compact)
+    end
+
     # An expired document again, with a new link. check: only tells whether it may.
     def resend_document(envelope_id:, contact_phone:, agent:, check: false)
       post('/api/integrations/chatwoot/resend', envelope_id: envelope_id, contact_phone: contact_phone, agent: agent, check: check)

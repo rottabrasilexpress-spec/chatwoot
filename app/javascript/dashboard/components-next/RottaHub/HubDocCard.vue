@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import RottaHubAPI from 'dashboard/api/rottaHub';
 import HubSeal from './HubSeal.vue';
+import OutsideSignature from './OutsideSignature.vue';
 import {
   docName,
   docStateText,
@@ -25,6 +26,8 @@ const props = defineProps({
   contact: { type: Object, default: () => ({}) },
   doc: { type: Object, required: true },
   docKey: { type: String, required: true },
+  // The guide opens "O cliente assinou por fora" with an invented PDF.
+  outsideSample: { type: Object, default: null },
 });
 
 const { t } = useI18n();
@@ -349,9 +352,18 @@ const SIGNER_ICON = { driver: 'i-lucide-truck', customer: 'i-lucide-user' };
       </p>
     </div>
 
+    <OutsideSignature
+      v-if="docKey === 'contract'"
+      :contact="contact"
+      :doc="doc"
+      :sample="outsideSample"
+    />
+
     <div v-if="canDownload || isWaiting" class="hub-doc__actions">
       <button
-        v-if="canDownload && isSigned"
+        v-if="
+          canDownload && isSigned && (!doc.outside || doc.outside.message_id)
+        "
         type="button"
         class="hub-doc__btn is-good"
         :disabled="Boolean(downloading)"

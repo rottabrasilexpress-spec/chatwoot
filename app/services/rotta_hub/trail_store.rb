@@ -14,7 +14,7 @@ module RottaHub
     DOC_TYPES = %w[contract service_order inventory].freeze
     DATE_FIELDS = %w[collection_date delivery_date].freeze
     FREIGHT_FIELDS = %w[id code name number status collection_date delivery_date created_at cancellation driver_cost].freeze
-    DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers].freeze
+    DOC_FIELDS = %w[state status envelope_id sent_at deadline_at done_at can_remind signers outside].freeze
 
     def self.value_for(contact)
       value = contact.custom_attributes.to_h[KEY]

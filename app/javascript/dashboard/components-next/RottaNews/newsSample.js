@@ -27,6 +27,17 @@ export const justSent = {
   deadline_at: iso(5),
   signers: [{ role: 'customer', status: 'pending', phone: '5511900000000' }],
 };
+// The PDF a client signed by GOV.BR and sent back in the conversation.
+export const outside = {
+  papers: [
+    {
+      message_id: 1,
+      name: 'contrato-assinado.pdf',
+      sent_at: iso(0),
+      signature: 'gov',
+    },
+  ],
+};
 export const expired = {
   id: 2,
   name: 'Bruno Exemplo',

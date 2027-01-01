@@ -94,6 +94,8 @@ Rails.application.routes.draw do
           get 'rotta_hub/reminder', to: 'rotta_hub#reminder'
           post 'rotta_hub/resend_document', to: 'rotta_hub#resend_document'
           post 'rotta_hub/cancel_document', to: 'rotta_hub#cancel_document'
+          get 'rotta_hub/outside_signature', to: 'rotta_hub#outside_papers'
+          post 'rotta_hub/outside_signature', to: 'rotta_hub#outside_signature'
           post 'rotta_hub/download_document', to: 'rotta_hub#download_document'
           post 'rotta_hub/drafts', to: 'rotta_hub#drafts'
           post 'rotta_hub/contacts/:contact_id/documents', to: 'rotta_hub#documents'

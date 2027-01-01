@@ -9,6 +9,25 @@ const one = (text, attributes, opened) =>
   readTimelineNote(text, attributes, opened)[0];
 
 describe('readTimelineNote', () => {
+  it('says how a contract was signed outside ClickSign, and who said so', () => {
+    const gov = one(
+      'Hub Rotta · Contrato assinado pelo cliente fora da ClickSign (GOV.BR), marcado por Ana Lima · frete ab12cd34'
+    );
+    expect([gov.state, gov.detail]).toEqual([
+      'signed',
+      'Pelo GOV.BR. Marcado por Ana Lima',
+    ]);
+    const other = one(
+      'Hub Rotta · Contrato assinado pelo cliente fora da ClickSign (outro jeito)'
+    );
+    expect(other.detail).toBe(
+      'Fora da ClickSign. Marcado por alguém da equipe'
+    );
+    expect(
+      one('Hub Rotta · Contrato voltou a esperar a assinatura').state
+    ).toBe('sent');
+  });
+
   it.each([
     ['Contrato enviado para assinatura', 'contract', 'sent', 'wait'],
     ['Contrato reenviado para assinatura', 'contract', 'sent', 'wait'],

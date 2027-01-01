@@ -55,6 +55,22 @@ class RottaHubAPI extends ApiClient {
     });
   }
 
+  // "O cliente assinou por fora": the PDFs the client sent back, and the mark
+  // ({ op: 'mark' | 'undo', way, message_id }).
+  outsidePapers(contactId, envelopeId) {
+    return axios.get(`${this.url}/outside_signature`, {
+      params: { contact_id: contactId, envelope_id: envelopeId },
+    });
+  }
+
+  outsideSignature(contactId, envelopeId, body) {
+    return axios.post(`${this.url}/outside_signature`, {
+      contact_id: contactId,
+      envelope_id: envelopeId,
+      ...body,
+    });
+  }
+
   // The PDF as a Blob: kind "original" (as sent) or "signed".
   downloadDocument(contactId, envelopeId, kind) {
     return axios.post(

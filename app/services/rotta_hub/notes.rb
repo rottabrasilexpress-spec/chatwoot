@@ -102,7 +102,7 @@ module RottaHub
     # missing and until when. Never a phone.
     def document_facts(doc)
       {
-        'envelope_id' => doc['envelope_id'], 'deadline_at' => doc['deadline_at'],
+        'envelope_id' => doc['envelope_id'], 'deadline_at' => doc['deadline_at'], 'outside' => doc['outside'].presence,
         'signers' => Array(doc['signers']).map { |signer| signer.slice('role', 'status', 'signed_at') }.presence
       }.compact
     end
@@ -183,19 +183,32 @@ module RottaHub
       new_envelope = old_doc['envelope_id'] != new_doc['envelope_id']
       return if old_state == new_state && !new_envelope && new_state != 'partial'
 
+      return reopened_event(type) if old_doc['outside'].present? && new_doc['outside'].blank? && !new_envelope && new_state != 'archived'
+
       case new_state
-      when 'signed' then signed_event(type, old_state)
+      when 'signed' then signed_event(type, old_state, new_doc['outside'])
       when 'partial' then partial_event(type, old_doc, new_doc)
       when *SENT_STATES then sent_event(type, old_state, old_doc, new_envelope)
       when *CLOSED_STATES then closed_event(type, new_state, new_doc)
       end
     end
 
-    def signed_event(type, old_state)
+    def signed_event(type, old_state, outside)
       return if old_state == 'signed'
+      return outside_event(type, outside) if outside.present?
 
       who = DOCS[type][:signers].map { |role| "pelo #{ROLES[role]}" }.join(' e ')
       { kind: 'signed', text: "#{label(type)} #{gendered(type, 'assinado')} #{who}" }
+    end
+
+    def outside_event(type, outside)
+      by = ", marcado por #{outside['by']}" if outside['by'].present?
+      { kind: 'signed', text: "#{label(type)} assinado pelo cliente fora da ClickSign (#{OutsideSignature::WAYS[outside['way']] || 'outro jeito'})#{by}" }
+    end
+
+    # Somebody took back the mark of a contract signed outside ClickSign.
+    def reopened_event(type)
+      { kind: 'signature_reopened', text: "#{label(type)} voltou a esperar a assinatura" }
     end
 
     def partial_event(type, old_doc, new_doc)
