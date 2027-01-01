@@ -46,6 +46,8 @@ COPY \
   db/migrate/20270101120000_create_rotta_announcements.rb \
   db/migrate/20270101150000_create_rotta_team_members.rb \
   db/migrate/20270101160000_create_rotta_team_invites.rb \
+  db/migrate/20270101190000_create_rotta_team_acts.rb \
+  db/migrate/20270101200000_create_rotta_team_findings.rb \
   /app/db/migrate/
 COPY app/finders/conversation_finder.rb /app/app/finders/conversation_finder.rb
 COPY app/dispatchers/async_dispatcher.rb /app/app/dispatchers/async_dispatcher.rb
@@ -118,7 +120,7 @@ COPY app/models/message_star.rb /app/app/models/message_star.rb
 COPY app/models/uazapi_webhook_delivery.rb /app/app/models/uazapi_webhook_delivery.rb
 COPY app/models/account.rb /app/app/models/account.rb
 COPY app/models/rotta_automatic_label_log.rb /app/app/models/rotta_automatic_label_log.rb
-COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb app/models/rotta_announcement.rb app/models/rotta_announcement_receipt.rb app/models/rotta_team_member.rb app/models/rotta_team_invite.rb /app/app/models/
+COPY app/models/global_ai_thread.rb app/models/global_ai_message.rb app/models/global_ai_action_receipt.rb app/models/rotta_ai_memory.rb app/models/rotta_announcement.rb app/models/rotta_announcement_receipt.rb app/models/rotta_team_member.rb app/models/rotta_team_invite.rb app/models/rotta_team_act.rb app/models/rotta_team_shift.rb app/models/rotta_team_finding.rb app/models/rotta_team_read_mark.rb /app/app/models/
 COPY app/models/user.rb /app/app/models/user.rb
 COPY app/models/label.rb /app/app/models/label.rb
 COPY app/policies/conversation_policy.rb /app/app/policies/conversation_policy.rb

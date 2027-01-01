@@ -31,6 +31,7 @@ button[disabled]{opacity:.55;cursor:default}
 button.plain{margin-top:.5rem;color:var(--ink);background:transparent}
 .error{min-height:1.5rem;margin-top:.75rem;color:var(--bad);font-size:.9375rem}
 .big{display:grid;place-items:center;width:4rem;height:4rem;margin:0 auto 1rem;font-size:1.75rem;border-radius:50%;background:var(--field)}
+.know{margin-top:1rem;font-size:.8125rem}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -74,7 +75,8 @@ button.plain{margin-top:.5rem;color:var(--ink);background:transparent}
     const eye = el('button', { type: 'button' }, 'Mostrar');
     eye.onclick = () => { const on = pass.type === 'password'; pass.type = on ? 'text' : 'password'; eye.textContent = on ? 'Esconder' : 'Mostrar'; };
     form.append(...field('name', 'Nome e sobrenome', { value: kept.name, autocomplete: 'name' }), ...field('email', 'E-mail', { value: kept.email, type: 'email', autocomplete: 'email', inputMode: 'email' }),
-      el('label', { htmlFor: 'password' }, 'Crie uma senha'), el('div', { className: 'pass' }, pass, eye), el('small', {}, 'De 10 a 72 caracteres, com maiúscula, minúscula, número e símbolo.'), el('p', { className: 'error', role: 'alert' }), button);
+      el('label', { htmlFor: 'password' }, 'Crie uma senha'), el('div', { className: 'pass' }, pass, eye), el('small', {}, 'De 10 a 72 caracteres, com maiúscula, minúscula, número e símbolo.'), el('p', { className: 'error', role: 'alert' }), button,
+      el('p', { className: 'know' }, 'O que você faz no RottaChat fica registrado, e as mensagens aos clientes podem ser lidas por quem lidera e por uma IA.'));
     form.onsubmit = e => { e.preventDefault(); kept = { name: form.querySelector("#name").value, email: form.querySelector("#email").value }; send(form, button, { step: 'data', name: kept.name, email: kept.email, password: pass.value }); };
     show(el('h1', { tabIndex: -1 }, 'Entrar na equipe'), el('p', {}, `O código vai chegar no WhatsApp ${phone()}.`), steps(1), form);
   };

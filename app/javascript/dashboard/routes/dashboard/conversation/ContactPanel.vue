@@ -9,6 +9,7 @@ import {
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { FEATURE_FLAGS } from 'dashboard/featureFlags';
+import { may } from 'dashboard/helper/rottaTeam';
 
 import AccordionItem from 'dashboard/components/Accordion/AccordionItem.vue';
 import ContactConversations from './ContactConversations.vue';
@@ -196,7 +197,11 @@ onMounted(() => {
           "
         />
         <LinkedMoveCard :contact="contact" />
-        <DriverOfferButton :contact="contact" @open="driverOpen = Date.now()" />
+        <DriverOfferButton
+          v-if="may('driver_value')"
+          :contact="contact"
+          @open="driverOpen = Date.now()"
+        />
         <HubTrailPanel :contact="contact" :conversation-id="conversationId" />
       </div>
       <div class="rotta-contact-panel__details">

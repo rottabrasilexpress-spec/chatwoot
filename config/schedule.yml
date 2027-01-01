@@ -137,6 +137,13 @@ rotta_contract_watch_job:
   class: 'Rotta::ContractWatchJob'
   queue: scheduled_jobs
 
+# executed once an hour from 8h to 21h in Brasilia; the AI reads what the team
+# wrote to customers since the last time (nothing new, no call)
+rotta_team_audit_job:
+  cron: '50 11-23,0 * * *'
+  class: 'Rotta::TeamAuditJob'
+  queue: scheduled_jobs
+
 # executed every 10 minutes; origin and destination of the closed clients that
 # still miss them (the label itself already triggers the reading at once).
 rotta_closed_route_job:

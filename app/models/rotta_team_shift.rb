@@ -1,0 +1,2 @@
+class RottaTeamShift < ApplicationRecord
+end

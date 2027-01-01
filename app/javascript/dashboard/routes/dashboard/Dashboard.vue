@@ -12,6 +12,7 @@ import { useWindowSize } from '@vueuse/core';
 
 import wootConstants from 'dashboard/constants/globals';
 import { isUpgradePageBypassRoute } from 'dashboard/helper/routeHelpers';
+import { isAgent } from 'dashboard/helper/rottaTeam';
 
 const CommandBar = defineAsyncComponent(
   () => import('./commands/commandbar.vue')
@@ -89,6 +90,7 @@ export default {
       windowWidth,
       hasActiveCall: computed(() => callsStore.hasActiveCall),
       hasIncomingCall: computed(() => callsStore.hasIncomingCall),
+      isAgent,
     };
   },
   data() {
@@ -212,7 +214,7 @@ export default {
           @toggle="toggleMobileSidebar"
         />
         <CopilotContainer />
-        <RottaAi />
+        <RottaAi v-if="!isAgent()" />
         <FloatingCallWidget v-if="hasActiveCall || hasIncomingCall" />
       </template>
       <CommandBar :is-paywalled="isAccountPaywalled" />

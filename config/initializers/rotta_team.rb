@@ -20,4 +20,8 @@ Rails.application.config.to_prepare do
   [Api::BaseController, Api::V1::Accounts::Conversations::DirectUploadsController].each do |controller|
     controller.include(Rotta::Team::Gate::Requests) unless controller.ancestors.include?(Rotta::Team::Gate::Requests)
   end
+
+  # What the team does, for who leads it. After the door: what was denied did not happen.
+  Api::BaseController.include(Rotta::Team::Activity::Requests) unless Api::BaseController.ancestors.include?(Rotta::Team::Activity::Requests)
+  RoomChannel.prepend(Rotta::Team::Activity::Room) unless RoomChannel.ancestors.include?(Rotta::Team::Activity::Room)
 end

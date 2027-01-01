@@ -19,6 +19,27 @@ class Api::V1::Accounts::RottaTeamController < Api::V1::Accounts::BaseController
     render json: { role: role, can: can }.compact
   end
 
+  def activity
+    target = Current.account.account_users.find_by(user_id: params[:user_id])
+    return head :forbidden unless Rotta::Team::Activity.may_read?(Current.account_user, target)
+
+    render json: Rotta::Team::Activity.day(Current.account, target.user_id, params[:day])
+  end
+
+  # What the AI noticed in what the team wrote.
+  def findings
+    render json: { findings: Rotta::Team::Auditor.list(Current.account, Current.account_user) }
+  end
+
+  # "Concordo" or "Não concordo": only the master teaches the AI.
+  def judge
+    return head :forbidden unless Rotta::Team.master?(Current.account_user)
+
+    finding = RottaTeamFinding.find_by!(id: params[:id], account_id: Current.account.id)
+    finding.update!(verdict: params[:verdict].presence, comment: params[:comment].to_s.squish.first(250).presence, judged_at: Time.current)
+    findings
+  end
+
   def invite
     service = Rotta::Team::Invites.new(Current.account, lead: Current.user)
     case params[:op].to_s

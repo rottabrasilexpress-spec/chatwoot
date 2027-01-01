@@ -1,0 +1,2 @@
+class RottaTeamReadMark < ApplicationRecord
+end

@@ -18,6 +18,7 @@ import GalleryView from 'dashboard/components/widgets/conversation/components/Ga
 import { sameOriginStorageUrl } from 'dashboard/helper/URLHelper';
 import GoogleMapsButton from 'dashboard/components-next/RottaMap/GoogleMapsButton.vue';
 import PaymentCard from 'dashboard/components-next/RottaPayments/PaymentCard.vue';
+import { may } from 'dashboard/helper/rottaTeam';
 import ProfileTotal from 'dashboard/components-next/RottaPayments/ProfileTotal.vue';
 import QuoteTimeline from 'dashboard/components-next/RottaQuotes/QuoteTimeline.vue';
 import ServiceConfirm from 'dashboard/components-next/RottaServices/ServiceConfirm.vue';
@@ -910,6 +911,7 @@ const noteGroups = computed(() => {
 
       <!-- Financeiro: só depois do contrato assinado; abre a janela completa -->
       <PaymentCard
+        v-if="may('payments')"
         :contact="contact"
         :conversation-id="conversationId"
         :schedule="paymentSchedule"

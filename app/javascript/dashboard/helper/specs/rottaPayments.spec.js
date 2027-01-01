@@ -67,7 +67,7 @@ describe('rottaPayments', () => {
     expect(view.remaining).toBe(1490);
     expect(view.next.key).toBe('coleta');
     expect(view.next.remaining).toBe(200);
-    expect(paymentMark(view).text).toBe('1/3');
+    expect(paymentMark(view).text).toBe('1/3 · falta R$ 200,00');
   });
 
   describe('another total for the move', () => {

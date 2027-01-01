@@ -1,4 +1,6 @@
 import { reactive } from 'vue';
+import { useAlert } from 'dashboard/composables';
+import { may } from './rottaTeam';
 
 // The client's payments as the chat shows them: the hub owns the parcels
 // (they come with the signature trail) and custom_attributes.rotta_payments
@@ -413,6 +415,10 @@ export const openPayments = ({
   conversationId = null,
   freightId = null,
 } = {}) => {
+  if (!may('payments')) {
+    useAlert('Os pagamentos não estão liberados para você.');
+    return;
+  }
   Object.assign(paymentWindow, {
     open: true,
     minimized: false,

@@ -19,6 +19,20 @@ class RottaTeamAPI extends ApiClient {
     return axios.post(`${this.url}/invite`, body);
   }
 
+  activity(userId, day) {
+    return axios.get(`${this.url}/activity`, {
+      params: { user_id: userId, day },
+    });
+  }
+
+  findings() {
+    return axios.get(`${this.url}/findings`);
+  }
+
+  judge(id, body) {
+    return axios.post(`${this.url}/findings/${id}`, body);
+  }
+
   member(body) {
     return axios.post(`${this.url}/member`, body);
   }

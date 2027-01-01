@@ -48,6 +48,8 @@ export const teamWindow = reactive({
   tab: 'people',
   // '' until the server says it. Only master and manager have the window.
   role: '',
+  // What who answers customers may do; null for everybody else, who may do it all.
+  can: null,
   // Reports nobody has looked at yet.
   waiting: 0,
   // The report that has just arrived, shown in the corner of the screen.
@@ -58,6 +60,10 @@ export const teamWindow = reactive({
 
 export const isMaster = () => teamWindow.role === 'master';
 export const leads = () => ['master', 'manager'].includes(teamWindow.role);
+
+export const isAgent = () => teamWindow.can !== null;
+// The server is who denies: this only keeps the useless button off the screen.
+export const may = permission => !isAgent() || !!teamWindow.can[permission];
 
 export const openTeam = (tab = '') => {
   const first = isMaster() && teamWindow.waiting ? 'reports' : 'people';

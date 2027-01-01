@@ -18,6 +18,7 @@ import SidebarGroup from './SidebarGroup.vue';
 import SidebarProfileMenu from './SidebarProfileMenu.vue';
 import RottaAppButton from './RottaAppButton.vue';
 import RottaCredits from './RottaCredits.vue';
+import { isAgent } from 'dashboard/helper/rottaTeam';
 import RottaNewsButton from './RottaNewsButton.vue';
 import RottaReportButton from './RottaReportButton.vue';
 import RottaTeamButton from './RottaTeamButton.vue';
@@ -381,9 +382,16 @@ const HIDDEN_MENU_ITEMS = new Set([
   'Calculator',
 ]);
 
+// Only for who leads (see Rotta::Team::Access).
+const LEADS_MENU_ITEMS = new Set(['Follow-up', 'Gmail', 'Settings']);
+
 const withoutHidden = items =>
   items
-    .filter(item => !HIDDEN_MENU_ITEMS.has(item.name))
+    .filter(
+      item =>
+        !HIDDEN_MENU_ITEMS.has(item.name) &&
+        !(isAgent() && LEADS_MENU_ITEMS.has(item.name))
+    )
     .map(item =>
       item.children ? { ...item, children: withoutHidden(item.children) } : item
     );
@@ -818,6 +826,7 @@ const menuItems = computed(() => withoutHidden(allMenuItems.value));
           @opened="closeMobileSidebar"
         />
         <RottaCredits
+          v-if="!isAgent()"
           :is-collapsed="isEffectivelyCollapsed"
           :is-mobile="isMobile"
           :is-menu-open="isMobileSidebarOpen"
