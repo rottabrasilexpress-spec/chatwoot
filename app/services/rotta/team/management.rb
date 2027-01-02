@@ -45,6 +45,11 @@ class Rotta::Team::Management
     ActionCable.server.broadcast(target.user.pubsub_token, { event: 'rotta_team.news', data: { account_id: @account.id, skip_news: allowed } })
   end
 
+  # "Integração" from the beginning, on the screen of the person right away.
+  def train_again!(user_id)
+    Rotta::Team::Training.again!(@account, member!(user_id).user)
+  end
+
   # Every device out; the person can come in again with the password.
   def disconnect!(user_id)
     member = member!(user_id)

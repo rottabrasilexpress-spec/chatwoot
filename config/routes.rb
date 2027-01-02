@@ -88,6 +88,8 @@ Rails.application.routes.draw do
           get 'rotta_team/me', to: 'rotta_team#me'
           post 'rotta_team/invite', to: 'rotta_team#invite'
           post 'rotta_team/member', to: 'rotta_team#member'
+          get 'rotta_training', to: 'rotta_training#show'
+          post 'rotta_training', to: 'rotta_training#update'
           get 'rotta_team/activity', to: 'rotta_team#activity'
           get 'rotta_team/findings', to: 'rotta_team#findings'
           post 'rotta_team/findings/:id', to: 'rotta_team#judge'

@@ -51,6 +51,8 @@ export const teamWindow = reactive({
   role: '',
   // What who answers customers may do; null for everybody else, who may do it all.
   can: null,
+  // The server already said who this person is, or could not be asked.
+  known: false,
   // The master lets this person close "Novidades" without going through it.
   skipNews: false,
   // Reports nobody has looked at yet.
@@ -60,6 +62,41 @@ export const teamWindow = reactive({
   // Goes up when a report arrives, for the open list to read again.
   arrived: 0,
 });
+
+// How far somebody went in "Integração".
+export const trainingText = ({
+  started_at: started,
+  finished_at: finished,
+  done,
+  chapters,
+}) => {
+  if (finished)
+    return `Concluída em ${new Intl.DateTimeFormat('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      timeZone: 'America/Sao_Paulo',
+    }).format(new Date(finished))}`;
+  if (!started) return 'Ainda não começou';
+  return `Fez ${done} de ${chapters} capítulos`;
+};
+const CHAPTER_NAMES = {
+  welcome: 'boas-vindas',
+  journey: 'o caminho da mudança',
+  screen: 'a tela',
+  assistant: 'a Isabela',
+  person: 'o aviso de pessoa',
+  labels: 'as etiquetas',
+  talk: 'conversar bem',
+  documents: 'os documentos',
+  calendar: 'datas',
+  rules: 'o que fazemos ou não',
+  safety: 'segurança',
+};
+// Where somebody got more wrong: what the lead can go over with them.
+export const trainingHelp = ({ hard = [] }) =>
+  hard.length
+    ? `Errou mais em: ${hard.map(key => CHAPTER_NAMES[key]).join(', ')}`
+    : '';
 
 export const isMaster = () => teamWindow.role === 'master';
 export const leads = () => ['master', 'manager'].includes(teamWindow.role);

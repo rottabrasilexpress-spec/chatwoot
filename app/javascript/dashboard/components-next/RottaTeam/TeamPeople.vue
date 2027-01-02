@@ -5,6 +5,7 @@ import RottaTeamAPI from 'dashboard/api/rottaTeam';
 import MemberCare from './MemberCare.vue';
 import TeamInvites from './TeamInvites.vue';
 import { isMaster, roleOf } from 'dashboard/helper/rottaTeam';
+import { openTraining } from 'dashboard/helper/rottaTraining';
 
 // Everybody of the company, with the role and what it allows.
 const REFRESH = 30000;
@@ -118,6 +119,9 @@ const presence = item => {
           {{ people.length }} {{ people.length === 1 ? 'pessoa' : 'pessoas' }},
           {{ online }} online agora
         </p>
+        <button type="button" class="fin-btn" @click="openTraining('preview')">
+          <Icon icon="i-lucide-graduation-cap" /> Ver a integração
+        </button>
       </header>
       <TeamInvites
         :invites="invites"
@@ -209,7 +213,16 @@ const presence = item => {
 }
 
 .team__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
   margin-bottom: 1rem;
+}
+
+.team__head .fin-btn {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  min-height: 2.25rem;
 }
 
 .team h2,

@@ -58,7 +58,8 @@ module Rotta::Team
     return {} unless row[:role] == :agent
 
     found = RottaTeamMember.active.find_by(user_id: row[:id])
-    { can: found.allowed, phone: found.phone, paused: found.paused_at.present?, hours: found.hours, blocked: found.blocked }
+    { can: found.allowed, phone: found.phone, paused: found.paused_at.present?, hours: found.hours, blocked: found.blocked,
+      training: Rotta::Team::Training.summary(found.account, row[:id], found.allowed) }
   end
 
   def left(account)

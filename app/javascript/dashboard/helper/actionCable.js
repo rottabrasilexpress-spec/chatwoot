@@ -3,6 +3,7 @@ import { pushHubUpdate } from 'dashboard/composables/useRottaHubUpdates';
 import { pushDateNotice } from 'dashboard/composables/useRottaDateNotices';
 import { reportAnswered } from 'dashboard/helper/rottaReport';
 import { reportArrived, teamWindow } from 'dashboard/helper/rottaTeam';
+import { trainingAsked } from 'dashboard/helper/rottaTraining';
 import { loadAnnouncements } from 'dashboard/helper/rottaAnnouncements';
 import { notifyClosedLabels } from 'dashboard/helper/rottaClosedLabels';
 import { whenTabVisible } from 'dashboard/composables/whenTabVisible';
@@ -72,6 +73,7 @@ class ActionCableConnector extends BaseActionCableConnector {
       'rotta_announcement.created': loadAnnouncements,
       // The access of this person was paused or closed by who leads.
       'rotta_team.out': () => window.location.assign('/app/login'),
+      'rotta_team.training': trainingAsked,
       'rotta_team.news': data => {
         teamWindow.skipNews = !!data.skip_news;
       },

@@ -44,6 +44,7 @@ import {
   phoneApp,
   startPhoneApp,
 } from 'dashboard/helper/phoneApp';
+import { isPending, training } from 'dashboard/helper/rottaTraining';
 import { hasNews } from './components-next/RottaNews/newsConfig';
 
 export default {
@@ -66,6 +67,9 @@ export default {
     RottaMailToastHost,
     RottaNewsTour: defineAsyncComponent(
       () => import('./components-next/RottaNews/RottaNewsTour.vue')
+    ),
+    TrainingWindow: defineAsyncComponent(
+      () => import('./components-next/RottaTraining/TrainingWindow.vue')
     ),
     NewsWindow: defineAsyncComponent(
       () => import('./components-next/RottaNews/NewsWindow.vue')
@@ -133,6 +137,7 @@ export default {
       phoneApp,
       newsWindow,
       endReplay,
+      training,
       router,
       store,
       currentAccountId: accountId,
@@ -157,7 +162,11 @@ export default {
     // Once the person is known: before that the settings are empty.
     showRottaNews() {
       if (!this.currentUser?.id) return false;
-      return Boolean(this.newsWindow.replay) || hasNews(this.uiSettings);
+      if (this.newsWindow.replay) return true;
+      // Who is new learns everything in "Integração" first, not update by update.
+      if (!this.teamWindow.known || this.training.open || isPending())
+        return false;
+      return hasNews(this.uiSettings);
     },
     hideOnOnboardingView() {
       return !isOnOnboardingView(this.$route);
@@ -279,10 +288,16 @@ export default {
     <TeamWindow v-if="currentAccountId && teamWindow.open" />
     <ReportNotice v-if="currentAccountId && teamWindow.notice" />
     <AnnouncementNotice
-      v-if="currentAccountId && nextAnnouncement && !showRottaNews"
+      v-if="
+        currentAccountId && nextAnnouncement && !showRottaNews && !training.open
+      "
     />
     <PhoneAppWindow v-if="currentAccountId && phoneApp.open" />
     <NewsWindow v-if="currentAccountId && newsWindow.open" />
+    <TrainingWindow
+      v-if="currentAccountId && hideOnOnboardingView && training.open"
+      :key="training.mode"
+    />
     <RottaNewsTour
       v-if="currentAccountId && hideOnOnboardingView && showRottaNews"
       :key="newsWindow.replay || 'pending'"

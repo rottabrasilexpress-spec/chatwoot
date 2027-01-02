@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue';
 import RottaTeamAPI from 'dashboard/api/rottaTeam';
 import RottaReportsAPI from 'dashboard/api/rottaReports';
 import { loadAnnouncements } from 'dashboard/helper/rottaAnnouncements';
+import { takeTraining } from 'dashboard/helper/rottaTraining';
 import {
   isMaster,
   leads,
@@ -32,6 +33,8 @@ onMounted(async () => {
     teamWindow.role = data.role || '';
     teamWindow.can = data.can || null;
     teamWindow.skipNews = !!data.skip_news;
+    takeTraining(data.training);
+    teamWindow.known = true;
     if (!isMaster()) return;
     const { data: reports } = await RottaReportsAPI.unseen();
     teamWindow.waiting = reports.waiting || 0;
@@ -40,6 +43,8 @@ onMounted(async () => {
     if (searchParams.get('painel') === 'relatos') openTeam('reports');
   } catch {
     // The chat works without the panel; it comes back with the next load.
+  } finally {
+    teamWindow.known = true;
   }
 });
 </script>

@@ -37,7 +37,7 @@ module Rotta::Team::Activity
                  'undo_move' => 'Desfez o novo transporte', 'clear' => 'Arquivou documentos para refazer', 'cancel_move' => 'Cancelou o frete',
                  'reactivate_move' => 'Reativou o frete', 'refund_move' => 'Registrou a devolução ao cliente' }.freeze
   MEMBER = { 'permissions' => 'Mudou as permissões de', 'pause' => 'Pausou ou liberou', 'hours' => 'Mudou o horário de', 'disconnect' => 'Desconectou',
-             'dismiss' => 'Demitiu' }.freeze
+             'dismiss' => 'Demitiu', 'training' => 'Pediu a integração de novo para' }.freeze
   INVITE = { 'send' => 'Convidou uma pessoa', 'resend' => 'Reenviou um convite', 'cancel' => 'Cancelou um convite', 'refuse' => 'Recusou um pedido de entrada',
              'approve' => 'Aprovou a entrada de uma pessoa' }.freeze
   SETTINGS = { 'agents' => 'as pessoas', 'inboxes' => 'as caixas de entrada', 'labels' => 'as etiquetas', 'webhooks' => 'as integrações',

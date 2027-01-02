@@ -55,7 +55,7 @@ module Rotta::Team::Access
     "#{BASE}rotta_calendar" => %w[index show alerts later crew done finish dates undo answer read reading],
     "#{BASE}rotta_linked_quotes" => %w[index search link undo],
     "#{BASE}rotta_automatic_labels" => %w[show person_needed],
-    "#{BASE}rotta_team" => %w[me], "#{BASE}rotta_announcements" => %w[pending read],
+    "#{BASE}rotta_team" => %w[me], "#{BASE}rotta_training" => %w[show update], "#{BASE}rotta_announcements" => %w[pending read],
     "#{BASE}rotta_reports" => %w[index create unseen seen upload], "#{BASE}rotta_push" => %w[test],
     "#{BASE}rotta_hub" => %w[refresh remind reminder resend_document cancel_document outside_papers outside_signature download_document
                              documents contract_drafts contract_preview contract_check driver_documents driver_document inventory_drafts

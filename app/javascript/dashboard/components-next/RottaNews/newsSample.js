@@ -215,7 +215,7 @@ export const profileDemo = {
 // "Precisa de uma pessoa": who waits, and what the team answers.
 const need = {
   category: 'duvida_comercial',
-  excerpt: 'O seguro já está incluso nesse valor?',
+  excerpt: 'Vocês levam a minha moto junto?',
   message_id: 1,
   applied_at: iso(-0.05),
 };
@@ -229,7 +229,7 @@ export const inNeed = {
   name: 'Carla Exemplo',
   last: need.excerpt,
   chat: chatOf(need),
-  reply: 'Está sim! O seguro já vem no valor.',
+  reply: 'Levamos sim, Carla! Me manda uma foto do documento dela?',
 };
 
 // The driver's WhatsApp group, with the value already agreed.

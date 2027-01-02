@@ -6,6 +6,8 @@ import {
   hoursText,
   isMaster,
   permissionGroups,
+  trainingHelp,
+  trainingText,
 } from 'dashboard/helper/rottaTeam';
 
 // What a lead does with one person who answers customers. Of everybody else the
@@ -25,12 +27,17 @@ const groups = computed(() => permissionGroups(props.permissions));
 const editing = ref(false);
 const hours = reactive({ days: [], from: '08:00', to: '18:00' });
 const leaving = ref(false);
+const asking = ref(false);
+const stopAsking = () => {
+  asking.value = false;
+};
 const reason = ref('');
 watch(
   () => props.person.id,
   () => {
     editing.value = false;
     leaving.value = false;
+    asking.value = false;
     reason.value = '';
   }
 );
@@ -87,6 +94,49 @@ const close = () => {
     </section>
 
     <template v-if="person.role === 'agent'">
+      <section v-if="person.training">
+        <h4>Integração</h4>
+        <div class="care__row">
+          <span>
+            <b>{{ trainingText(person.training) }}</b>
+            <small v-if="person.training.total">
+              Acertou {{ person.training.score }} de
+              {{ person.training.total }} na prova, de primeira
+            </small>
+            <progress
+              v-else
+              :value="person.training.done"
+              :max="person.training.chapters"
+              aria-label="Capítulos feitos"
+            />
+            <small v-if="trainingHelp(person.training)">
+              {{ trainingHelp(person.training) }}
+            </small>
+          </span>
+          <button
+            v-if="!asking && person.training.started_at"
+            type="button"
+            class="fin-btn"
+            @click="asking = true"
+          >
+            Pedir de novo
+          </button>
+        </div>
+        <form v-if="asking" @submit.prevent="act('training', {}, stopAsking)">
+          <p>
+            A integração abre na tela de {{ person.name }} agora, do começo. A
+            nota anterior sai.
+          </p>
+          <div class="care__actions">
+            <button type="button" class="fin-btn" @click="stopAsking">
+              Voltar
+            </button>
+            <button type="submit" class="fin-btn is-main" :disabled="busy">
+              Sim, pedir de novo
+            </button>
+          </div>
+        </form>
+      </section>
       <section>
         <h4>Acesso</h4>
         <div class="care__row">
@@ -416,6 +466,33 @@ const close = () => {
 .care .care__danger.is-sure {
   color: #fff;
   background: var(--f-bad, #9a3f37);
+}
+
+.care progress {
+  width: 100%;
+  height: 0.3125rem;
+  margin-top: 0.375rem;
+  overflow: hidden;
+  appearance: none;
+  background: var(--f-line);
+  border: 0;
+  border-radius: 999px;
+}
+
+.care progress::-webkit-progress-bar {
+  background: var(--f-line);
+}
+
+.care progress::-webkit-progress-value {
+  background: var(--f-accent);
+}
+
+.care progress::-moz-progress-bar {
+  background: var(--f-accent);
+}
+
+.care form p {
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

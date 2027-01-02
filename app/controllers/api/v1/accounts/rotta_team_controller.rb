@@ -16,7 +16,8 @@ class Api::V1::Accounts::RottaTeamController < Api::V1::Accounts::BaseController
   def me
     role = Rotta::Team.role(Current.account_user)
     can = role == :agent ? RottaTeamMember.active.find_by(user_id: Current.user.id)&.allowed : nil
-    render json: { role: role, can: can, skip_news: Rotta::Team.skips_news?(Current.account_user) }.compact
+    render json: { role: role, can: can, skip_news: Rotta::Team.skips_news?(Current.account_user),
+                   training: Rotta::Team::Training.new(Current.account, Current.account_user).state }.compact
   end
 
   def activity
@@ -60,6 +61,7 @@ class Api::V1::Accounts::RottaTeamController < Api::V1::Accounts::BaseController
     when 'pause' then service.pause!(params[:user_id], params[:paused] == true)
     when 'hours' then service.hours!(params[:user_id], params[:hours]&.to_unsafe_h)
     when 'news' then service.skip_news!(params[:user_id], params[:skip] == true)
+    when 'training' then service.train_again!(params[:user_id])
     when 'disconnect' then service.disconnect!(params[:user_id])
     when 'dismiss' then service.dismiss!(params[:user_id], reason: params[:reason])
     else return head :unprocessable_entity
