@@ -101,7 +101,7 @@ module Rotta::Team::Activity
   end
 
   def member(input)
-    return unless MEMBER.key?(input['op'])
+    return unless MEMBER.key?(input['op']) # 'news' is only the master's, who is never written
 
     who = RottaTeamMember.find_by(user_id: input['user_id'])
     ['team', "#{MEMBER[input['op']]} #{who&.left_details&.dig('name') || who&.user&.name}"]

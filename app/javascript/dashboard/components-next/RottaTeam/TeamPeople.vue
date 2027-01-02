@@ -4,7 +4,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import RottaTeamAPI from 'dashboard/api/rottaTeam';
 import MemberCare from './MemberCare.vue';
 import TeamInvites from './TeamInvites.vue';
-import { roleOf } from 'dashboard/helper/rottaTeam';
+import { isMaster, roleOf } from 'dashboard/helper/rottaTeam';
 
 // Everybody of the company, with the role and what it allows.
 const REFRESH = 30000;
@@ -169,7 +169,10 @@ const presence = item => {
             </li>
           </ul>
           <MemberCare
-            v-if="person.role === 'agent'"
+            v-if="
+              person.role === 'agent' ||
+              (isMaster() && person.role !== 'master')
+            "
             :person="person"
             :permissions="permissions"
             :busy="busy"

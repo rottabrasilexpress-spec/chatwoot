@@ -1,4 +1,6 @@
+import { teamWindow } from 'dashboard/helper/rottaTeam';
 import {
+  canSkipNews,
   LAST_RELEASE,
   NEWS_KEY,
   RELEASES,
@@ -158,5 +160,13 @@ describe('Novidades', () => {
     expect(isDeveloper({ id: 1 })).toBe(true);
     expect(isDeveloper({ id: 2 })).toBe(false);
     expect(isDeveloper(undefined)).toBe(false);
+  });
+
+  it('lets who the master chose skip it too', () => {
+    expect(canSkipNews({ id: 1 })).toBe(true);
+    expect(canSkipNews({ id: 2 })).toBe(false);
+    teamWindow.skipNews = true;
+    expect(canSkipNews({ id: 2 })).toBe(true);
+    teamWindow.skipNews = false;
   });
 });

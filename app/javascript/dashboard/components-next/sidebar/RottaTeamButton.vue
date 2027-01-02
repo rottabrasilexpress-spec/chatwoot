@@ -31,6 +31,7 @@ onMounted(async () => {
     const { data } = await RottaTeamAPI.me();
     teamWindow.role = data.role || '';
     teamWindow.can = data.can || null;
+    teamWindow.skipNews = !!data.skip_news;
     if (!isMaster()) return;
     const { data: reports } = await RottaReportsAPI.unseen();
     teamWindow.waiting = reports.waiting || 0;

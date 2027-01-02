@@ -43,7 +43,14 @@ module Rotta::Team
     row = { id: user.id, name: user.available_name, email: user.email, photo: user.avatar_url.presence, role: role(membership), me: user.id == viewer.user_id }
     return row.merge(hidden: true) if row[:role] == :master && !master?(viewer)
 
+    row[:skip_news] = skips_news?(membership) if master?(viewer) && row[:role] != :master
     row.merge(online: online.include?(user.id), seen_at: membership.active_at&.iso8601).merge(member(row))
+  end
+
+  # Who may close "Novidades" without going through it: the master, and whoever
+  # the master chose.
+  def skips_news?(membership)
+    master?(membership) || RottaNewsSkip.exists?(account_id: membership.account_id, user_id: membership.user_id)
   end
 
   # What the leads see and change of who answers customers.

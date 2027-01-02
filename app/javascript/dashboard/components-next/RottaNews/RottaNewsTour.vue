@@ -12,7 +12,7 @@ import Icon from 'dashboard/components-next/icon/Icon.vue';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import {
-  isDeveloper,
+  canSkipNews,
   LAST_RELEASE,
   NEWS_KEY,
   pendingReleases,
@@ -58,7 +58,7 @@ const router = useRouter();
 const { uiSettings, updateUISettings } = useUISettings();
 const currentUser = useMapGetter('getCurrentUser');
 const canLeave = computed(
-  () => Boolean(props.replay) || isDeveloper(currentUser.value)
+  () => Boolean(props.replay) || canSkipNews(currentUser.value)
 );
 
 // Chosen once: finishing must not change what is on the screen.
@@ -298,6 +298,10 @@ const finish = async () => {
   if (cameFrom && route.fullPath !== cameFrom) router.push(cameFrom);
   emit('done');
 };
+// Allowed in the middle of a step: no more waiting to go on.
+watch(canLeave, allowed => {
+  if (allowed) canGo.value = true;
+});
 const next = () => {
   if (!canGo.value) return;
   if (isLast.value) finish();
@@ -435,7 +439,7 @@ onBeforeUnmount(() => {
             {{ step.fallback }}
           </p>
         </div>
-        <!-- Only Kelvin: everybody else goes through the steps. -->
+        <!-- Kelvin and who he chose in Equipe: everybody else goes through the steps. -->
         <button
           v-if="canLeave && !replay"
           type="button"

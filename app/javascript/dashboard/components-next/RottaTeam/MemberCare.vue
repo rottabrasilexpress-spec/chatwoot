@@ -1,9 +1,15 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue';
 import Icon from 'dashboard/components-next/icon/Icon.vue';
-import { DAYS, hoursText, permissionGroups } from 'dashboard/helper/rottaTeam';
+import {
+  DAYS,
+  hoursText,
+  isMaster,
+  permissionGroups,
+} from 'dashboard/helper/rottaTeam';
 
-// What a lead does with one person who answers customers.
+// What a lead does with one person who answers customers. Of everybody else the
+// master only chooses who may skip "Novidades".
 const props = defineProps({
   person: { type: Object, required: true },
   permissions: { type: Array, required: true },
@@ -56,156 +62,182 @@ const close = () => {
     </p>
     <p v-if="error" role="alert" class="care__error">{{ error }}</p>
 
-    <section>
-      <h4>Acesso</h4>
-      <div class="care__row">
-        <span>
-          <b>Horário</b>
-          <small>{{ hoursText(person.hours) }}</small>
-        </span>
-        <button
-          v-if="!editing"
-          type="button"
-          class="fin-btn"
-          @click="editHours"
-        >
-          Mudar
-        </button>
-      </div>
-      <form
-        v-if="editing"
-        class="care__hours"
-        @submit.prevent="act('hours', { hours: { ...hours } }, close)"
-      >
-        <div role="group" aria-label="Dias de trabalho">
-          <button
-            v-for="(day, index) in DAYS"
-            :key="day.name"
-            type="button"
-            role="checkbox"
-            :aria-checked="hours.days.includes(index)"
-            :aria-label="day.name"
-            @click="toggleDay(index)"
-          >
-            {{ day.short }}
-          </button>
-        </div>
-        <label>Das <input v-model="hours.from" type="time" required /></label>
-        <label>às <input v-model="hours.to" type="time" required /></label>
-        <div class="care__actions">
-          <button
-            v-if="person.hours"
-            type="button"
-            class="fin-btn"
-            :disabled="busy"
-            @click="act('hours', { hours: null }, close)"
-          >
-            Sem limite
-          </button>
-          <button type="button" class="fin-btn" @click="close">Voltar</button>
-          <button type="submit" class="fin-btn is-main" :disabled="busy">
-            Salvar
-          </button>
-        </div>
-      </form>
-      <div class="care__row">
-        <span>
-          <b>{{ person.paused ? 'Liberar o acesso' : 'Pausar o acesso' }}</b>
-          <small>
-            {{
-              person.paused
-                ? 'A pessoa volta a entrar na hora'
-                : 'Sai do chat agora e só volta quando você liberar'
-            }}
-          </small>
-        </span>
-        <button
-          type="button"
-          class="fin-btn"
-          :disabled="busy"
-          @click="act('pause', { paused: !person.paused })"
-        >
-          {{ person.paused ? 'Liberar' : 'Pausar' }}
-        </button>
-      </div>
-      <div class="care__row">
-        <span>
-          <b>Desconectar aparelhos</b>
-          <small>Precisa entrar de novo com a senha</small>
-        </span>
-        <button
-          type="button"
-          class="fin-btn"
-          :disabled="busy"
-          @click="act('disconnect')"
-        >
-          Desconectar
-        </button>
-      </div>
-    </section>
-
-    <section v-for="group in groups" :key="group.name">
-      <h4>{{ group.name }}</h4>
+    <section v-if="isMaster()">
+      <h4>Novidades</h4>
       <button
-        v-for="item in group.items"
-        :key="item.key"
         type="button"
         role="switch"
         class="care__row"
-        :aria-checked="!!person.can?.[item.key]"
+        :aria-checked="!!person.skip_news"
         :disabled="busy"
-        @click="
-          act('permissions', {
-            permissions: { [item.key]: !person.can?.[item.key] },
-          })
-        "
+        @click="act('news', { skip: !person.skip_news })"
       >
         <span>
-          <b>{{ item.name }}</b>
-          <small>{{ item.about }}</small>
+          <b>Pode pular as novidades</b>
+          <small>
+            {{
+              person.skip_news
+                ? 'Aparece o botão para fechar sem ver tudo'
+                : 'Precisa passar por todas as telas uma vez'
+            }}
+          </small>
         </span>
         <i aria-hidden="true" />
       </button>
     </section>
 
-    <section>
-      <h4>Saída</h4>
-      <div v-if="!leaving" class="care__row">
-        <span>
-          <b>Demitir</b>
-          <small>Fecha a conta. As conversas e o histórico ficam</small>
-        </span>
-        <button
-          type="button"
-          class="fin-btn care__danger"
-          @click="leaving = true"
-        >
-          Demitir
-        </button>
-      </div>
-      <form v-else @submit.prevent="act('dismiss', { reason })">
-        <p>
-          {{ person.name }} perde o acesso na hora, em todos os aparelhos. Para
-          voltar, precisa de um convite novo.
-        </p>
-        <label>
-          Motivo, se quiser guardar
-          <input v-model="reason" type="text" maxlength="300" />
-        </label>
-        <div class="care__actions">
-          <button type="button" class="fin-btn" @click="leaving = false">
-            Voltar
-          </button>
+    <template v-if="person.role === 'agent'">
+      <section>
+        <h4>Acesso</h4>
+        <div class="care__row">
+          <span>
+            <b>Horário</b>
+            <small>{{ hoursText(person.hours) }}</small>
+          </span>
           <button
-            type="submit"
-            class="fin-btn care__danger is-sure"
-            :disabled="busy"
+            v-if="!editing"
+            type="button"
+            class="fin-btn"
+            @click="editHours"
           >
-            {{ busy ? 'Fechando…' : 'Sim, demitir' }}
+            Mudar
           </button>
         </div>
-      </form>
-    </section>
+        <form
+          v-if="editing"
+          class="care__hours"
+          @submit.prevent="act('hours', { hours: { ...hours } }, close)"
+        >
+          <div role="group" aria-label="Dias de trabalho">
+            <button
+              v-for="(day, index) in DAYS"
+              :key="day.name"
+              type="button"
+              role="checkbox"
+              :aria-checked="hours.days.includes(index)"
+              :aria-label="day.name"
+              @click="toggleDay(index)"
+            >
+              {{ day.short }}
+            </button>
+          </div>
+          <label>Das <input v-model="hours.from" type="time" required /></label>
+          <label>às <input v-model="hours.to" type="time" required /></label>
+          <div class="care__actions">
+            <button
+              v-if="person.hours"
+              type="button"
+              class="fin-btn"
+              :disabled="busy"
+              @click="act('hours', { hours: null }, close)"
+            >
+              Sem limite
+            </button>
+            <button type="button" class="fin-btn" @click="close">Voltar</button>
+            <button type="submit" class="fin-btn is-main" :disabled="busy">
+              Salvar
+            </button>
+          </div>
+        </form>
+        <div class="care__row">
+          <span>
+            <b>{{ person.paused ? 'Liberar o acesso' : 'Pausar o acesso' }}</b>
+            <small>
+              {{
+                person.paused
+                  ? 'A pessoa volta a entrar na hora'
+                  : 'Sai do chat agora e só volta quando você liberar'
+              }}
+            </small>
+          </span>
+          <button
+            type="button"
+            class="fin-btn"
+            :disabled="busy"
+            @click="act('pause', { paused: !person.paused })"
+          >
+            {{ person.paused ? 'Liberar' : 'Pausar' }}
+          </button>
+        </div>
+        <div class="care__row">
+          <span>
+            <b>Desconectar aparelhos</b>
+            <small>Precisa entrar de novo com a senha</small>
+          </span>
+          <button
+            type="button"
+            class="fin-btn"
+            :disabled="busy"
+            @click="act('disconnect')"
+          >
+            Desconectar
+          </button>
+        </div>
+      </section>
+
+      <section v-for="group in groups" :key="group.name">
+        <h4>{{ group.name }}</h4>
+        <button
+          v-for="item in group.items"
+          :key="item.key"
+          type="button"
+          role="switch"
+          class="care__row"
+          :aria-checked="!!person.can?.[item.key]"
+          :disabled="busy"
+          @click="
+            act('permissions', {
+              permissions: { [item.key]: !person.can?.[item.key] },
+            })
+          "
+        >
+          <span>
+            <b>{{ item.name }}</b>
+            <small>{{ item.about }}</small>
+          </span>
+          <i aria-hidden="true" />
+        </button>
+      </section>
+
+      <section>
+        <h4>Saída</h4>
+        <div v-if="!leaving" class="care__row">
+          <span>
+            <b>Demitir</b>
+            <small>Fecha a conta. As conversas e o histórico ficam</small>
+          </span>
+          <button
+            type="button"
+            class="fin-btn care__danger"
+            @click="leaving = true"
+          >
+            Demitir
+          </button>
+        </div>
+        <form v-else @submit.prevent="act('dismiss', { reason })">
+          <p>
+            {{ person.name }} perde o acesso na hora, em todos os aparelhos.
+            Para voltar, precisa de um convite novo.
+          </p>
+          <label>
+            Motivo, se quiser guardar
+            <input v-model="reason" type="text" maxlength="300" />
+          </label>
+          <div class="care__actions">
+            <button type="button" class="fin-btn" @click="leaving = false">
+              Voltar
+            </button>
+            <button
+              type="submit"
+              class="fin-btn care__danger is-sure"
+              :disabled="busy"
+            >
+              {{ busy ? 'Fechando…' : 'Sim, demitir' }}
+            </button>
+          </div>
+        </form>
+      </section>
+    </template>
   </div>
 </template>
 

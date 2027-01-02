@@ -32,6 +32,19 @@ class Rotta::Team::Management
     member
   end
 
+  # Only the master chooses, for anybody else of the company, leads included.
+  def skip_news!(user_id, allowed)
+    fail!('Só o master escolhe quem pode pular as novidades.', :forbidden) unless @lead.id == Rotta::Team::MASTER_ID
+    target = @account.account_users.where.not(user_id: Rotta::Team::MASTER_ID).find_by(user_id: user_id) || fail!('Esta pessoa não está mais na equipe.', :not_found)
+    if allowed
+      RottaNewsSkip.create_or_find_by!(account: @account, user_id: target.user_id)
+    else
+      RottaNewsSkip.where(account: @account, user_id: target.user_id).find_each(&:destroy!)
+    end
+    # The chat this person has open changes without a reload.
+    ActionCable.server.broadcast(target.user.pubsub_token, { event: 'rotta_team.news', data: { account_id: @account.id, skip_news: allowed } })
+  end
+
   # Every device out; the person can come in again with the password.
   def disconnect!(user_id)
     member = member!(user_id)

@@ -8,6 +8,7 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import { closeNews, replayNews } from 'dashboard/helper/rottaNews';
 import RottaWindow from '../RottaWindow/RottaWindow.vue';
 import {
+  canSkipNews,
   isDeveloper,
   LAST_RELEASE,
   NEWS_KEY,
@@ -24,6 +25,7 @@ import { dayName, dayOf, KINDS, RELEASE_INFO } from './releaseInfo';
 const { uiSettings, updateUISettings } = useUISettings();
 const currentUser = useMapGetter('getCurrentUser');
 const isKelvin = computed(() => isDeveloper(currentUser.value));
+const canSkip = computed(() => canSkipNews(currentUser.value));
 const pending = computed(() => pendingReleases(uiSettings.value));
 
 const updates = [...RELEASES].reverse().map(id => ({
@@ -94,7 +96,7 @@ const progressOf = ({ left }) => {
     <template #pill-icon><span class="i-lucide-gift size-4" /></template>
 
     <div class="nw">
-      <div v-if="isKelvin && pending.length" class="nw__pending" role="status">
+      <div v-if="canSkip && pending.length" class="nw__pending" role="status">
         <span>
           {{
             pending.length === 1

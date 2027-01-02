@@ -1,3 +1,5 @@
+import { teamWindow } from 'dashboard/helper/rottaTeam';
+
 // "Novidades": what everybody has to read after an update, be it something new
 // (a guided tour) or only a fix (one or two cards), in the words of who uses it.
 //
@@ -81,10 +83,12 @@ export const LAST_RELEASE = RELEASES[RELEASES.length - 1];
 export const NEWS_KEY = 'rotta_news_seen';
 export const STEP_KEY = 'rotta_news_step';
 
-// Kelvin builds the chat with us and already knows what changed: only he can
-// say "já vi". Everybody else goes through every step once.
+// Kelvin builds the chat with us and already knows what changed: he can always
+// say "já vi", and in Equipe he chooses who else can. Everybody else goes
+// through every step once.
 const DEVELOPER_ID = 1;
 export const isDeveloper = user => user?.id === DEVELOPER_ID;
+export const canSkipNews = user => isDeveloper(user) || teamWindow.skipNews;
 
 const read = key => {
   try {

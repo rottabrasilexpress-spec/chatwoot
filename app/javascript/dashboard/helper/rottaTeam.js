@@ -12,6 +12,7 @@ export const ROLES = {
       'Responde e encerra os relatos',
       'Vê quem está online e quando cada um entrou',
       'Vê os créditos da IA em valores',
+      'Pula as novidades e escolhe quem mais pode pular',
       'Convida, libera, pausa e demite atendentes',
     ],
   },
@@ -50,6 +51,8 @@ export const teamWindow = reactive({
   role: '',
   // What who answers customers may do; null for everybody else, who may do it all.
   can: null,
+  // The master lets this person close "Novidades" without going through it.
+  skipNews: false,
   // Reports nobody has looked at yet.
   waiting: 0,
   // The report that has just arrived, shown in the corner of the screen.
